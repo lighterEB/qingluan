@@ -28,7 +28,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime 检查与测试 | ESLint、Prettier、node:test、node:assert/strict |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 为初始 LTS 基线，已在 mise 配置中锁定；macOS Flutter 初始工程及 material_ui 依赖和锁文件已入库。node:sqlite 尚需实际验证 API 稳定性和平台打包兼容性；gen-l10n 与新 Material 本地化代理须按官方迁移指南验证。Pi SDK、Fastify、SQLite 以及桌面三平台构建兼容性尚未实测。技术栈表为目标选型，不是已安装或已验证的版本清单。实际进度见[开发进度](progress.md)。
+Node.js 26.13.1 为初始 LTS 基线，已在 mise 配置中锁定；macOS Flutter 初始工程及 material_ui 依赖和锁文件已入库。[SP-01 预研](spikes/pi-sdk.md)已在 Linux x64 的 Node.js 26.13.1 运行锁定的 Pi SDK 1.6.1，确认本机模拟模型的基本会话和流式链路；完整 SDK 兼容性与正式依赖锁定仍待后续实测。node:sqlite、Fastify、三平台打包、gen-l10n 与新 Material 本地化代理尚待验证。技术栈表为目标选型，不是完整的已安装或已验证版本清单。实际进度见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 

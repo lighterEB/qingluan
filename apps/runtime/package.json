@@ -1,0 +1,23 @@
+{
+  "name": "@qingluan/runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.13.1"
+  },
+  "scripts": {
+    "build:spikes": "tsc -p tsconfig.json",
+    "check:spikes": "tsc -p tsconfig.json --noEmit",
+    "format:check": "prettier --check --single-quote --trailing-comma all spikes package.json tsconfig.json",
+    "spike:01": "npm run build:spikes && node --test dist/spikes/01-basic-session.test.js"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "prettier": "3.10.1",
+    "typescript": "7.0.2"
+  }
+}
