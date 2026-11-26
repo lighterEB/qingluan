@@ -9,14 +9,16 @@ import type { TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import {
-  createAgentSession,
-  DefaultResourceLoader,
+  createAgentSessionFromServices,
+  createAgentSessionRuntime,
+  createAgentSessionServices,
   ModelRuntime,
   SessionManager,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import type {
-  AgentSession,
+  AgentSessionRuntime,
+  CreateAgentSessionRuntimeFactory,
   RetrySettings,
 } from '@earendil-works/pi-coding-agent';
 
@@ -67,16 +69,7 @@ export async function streamCompletion(
   response.end('data: [DONE]\n\n');
 }
 
-async function createIsolatedSession(
-  root: string,
-  baseUrl: string,
-  retry: RetrySettings,
-) {
-  const cwd = join(root, 'workspace');
-  const agentDir = join(root, 'agent');
-  await mkdir(cwd);
-  await mkdir(agentDir);
-
+async function createLocalModelRuntime(agentDir: string, baseUrl: string) {
   const modelsPath = join(agentDir, 'models.json');
   await writeFile(
     modelsPath,
@@ -105,50 +98,67 @@ async function createIsolatedSession(
     authPath: join(agentDir, 'auth.json'),
     modelsPath,
   });
-  const model = modelRuntime.getModel(providerId, modelId);
-  assert.ok(model, 'Local model is registered by Pi');
-
-  const settingsManager = SettingsManager.inMemory({
-    compaction: { enabled: false },
-    cacheWarming: 'off',
-    // Observe session-level retry events rather than transparent provider retries.
-    retry: { ...retry, provider: { maxRetries: 0 } },
-  });
-  const resourceLoader = new DefaultResourceLoader({
-    cwd,
-    agentDir,
-    settingsManager,
-    noExtensions: true,
-    noSkills: true,
-    noPromptTemplates: true,
-    noThemes: true,
-    noContextFiles: true,
-  });
-  await resourceLoader.reload();
-  return createAgentSession({
-    cwd,
-    agentDir,
-    modelRuntime,
-    model,
-    thinkingLevel: 'off',
-    sessionManager: SessionManager.inMemory(cwd),
-    settingsManager,
-    resourceLoader,
-    noTools: 'all',
-  });
+  return modelRuntime;
 }
 
-export async function openLocalSession(
+type Respond = (
+  response: ServerResponse,
+  requestNumber: number,
+) => void | Promise<void>;
+
+function runtimeFactory(
+  modelRuntime: ModelRuntime,
+  retry: RetrySettings,
+): CreateAgentSessionRuntimeFactory {
+  return async ({ cwd, agentDir, sessionManager, sessionStartEvent }) => {
+    const settingsManager = SettingsManager.inMemory({
+      compaction: { enabled: false },
+      cacheWarming: 'off',
+      // Observe session-level retries rather than transparent provider retries.
+      retry: { ...retry, provider: { maxRetries: 0 } },
+    });
+    const services = await createAgentSessionServices({
+      cwd,
+      agentDir,
+      modelRuntime,
+      settingsManager,
+      resourceLoaderOptions: {
+        noExtensions: true,
+        noSkills: true,
+        noPromptTemplates: true,
+        noThemes: true,
+        noContextFiles: true,
+      },
+    });
+    const model = modelRuntime.getModel(providerId, modelId);
+    assert.ok(model, 'Local model is registered by Pi');
+    const result = await createAgentSessionFromServices({
+      services,
+      sessionManager,
+      sessionStartEvent,
+      model,
+      thinkingLevel: 'off',
+      noTools: 'all',
+    });
+    return { ...result, services, diagnostics: services.diagnostics };
+  };
+}
+
+export async function openLocalModel(
   t: TestContext,
-  respond: (
-    response: ServerResponse,
-    requestNumber: number,
-  ) => void | Promise<void> = streamCompletion,
+  respond: Respond = streamCompletion,
   retry: RetrySettings = { enabled: false },
 ) {
   const root = await mkdtemp(join(tmpdir(), 'qingluan-pi-spike-'));
+  const cwd = join(root, 'workspace');
+  const agentDir = join(root, 'agent');
+  const sessionDir = join(root, 'sessions');
   const requests: string[] = [];
-  let session: AgentSession | undefined;
+  const runtimes = new Set<AgentSessionRuntime>();
+  async function closeRuntime(runtime: AgentSessionRuntime): Promise<void> {
+    await runtime.dispose();
+    runtimes.delete(runtime);
+  }
   const server = createServer(async (request, response) => {
     if (request.method !== 'POST' || request.url !== '/v1/chat/completions') {
       response.writeHead(404).end();
@@ -162,10 +172,7 @@ export async function openLocalSession(
   });
   t.after(async () => {
     try {
-      if (session) {
-        await session.abort();
-        session.dispose();
-      }
+      for (const runtime of runtimes) await closeRuntime(runtime);
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) => {
@@ -175,15 +182,36 @@ export async function openLocalSession(
     }
   });
 
+  await mkdir(cwd);
+  await mkdir(agentDir);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
-  const created = await createIsolatedSession(
-    root,
+  const modelRuntime = await createLocalModelRuntime(
+    agentDir,
     `http://127.0.0.1:${address.port}/v1`,
-    retry,
   );
-  session = created.session;
-  return { session, requests };
+  const factory = runtimeFactory(modelRuntime, retry);
+
+  async function openRuntime(manager = SessionManager.inMemory(cwd)) {
+    const runtime = await createAgentSessionRuntime(factory, {
+      cwd: manager.getCwd(),
+      agentDir,
+      sessionManager: manager,
+    });
+    runtimes.add(runtime);
+    return runtime;
+  }
+  return { cwd, sessionDir, requests, openRuntime, closeRuntime };
+}
+
+export async function openLocalSession(
+  t: TestContext,
+  respond: Respond = streamCompletion,
+  retry: RetrySettings = { enabled: false },
+) {
+  const model = await openLocalModel(t, respond, retry);
+  const runtime = await model.openRuntime();
+  return { session: runtime.session, requests: model.requests };
 }

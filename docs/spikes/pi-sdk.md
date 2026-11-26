@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | SP-01 | 最小 SDK、会话创建、流式事件与空闲释放 | 已通过（本机模拟模型） |
 | SP-02 | 执行生命周期、停止、取消、异常与重试 | 已通过（5 个本机模拟场景） |
-| SP-03 | 持久化、恢复、多会话隔离与运行时切换 | 下一项 |
-| SP-04 | Tree、Fork、Clone、cwd 及跨项目历史延续 | 待验证 |
+| SP-03 | 持久化、恢复、多会话隔离与运行时切换 | 已通过（3 个本机模拟场景） |
+| SP-04 | Tree、Fork、Clone、cwd 及跨项目历史延续 | 下一项 |
 | SP-05 | 工具、审批拦截与项目信任 | 待验证 |
 | SP-06 | 模型目录、API Key、兼容服务商及动态思考档位 | 待验证 |
 | SP-07 | Token、费用、上下文与压缩 | 待验证 |
@@ -122,6 +122,44 @@ mise exec -- npm run test:spikes
 
 官方依据：[SDK 生命周期与事件](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sdk.md)、[AgentSession 源码](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/agent-session.ts)、[设置](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/settings.md)。
 
-## 下一步 SP-03
+## SP-03 会话持久化、并发与运行时切换
 
-验证原生会话持久化与重开恢复、多个独立会话的隔离、AgentSessionRuntime 替换会话与订阅重新绑定。区分产品界面切换与 SDK 会话替换；切换界面不得误停正在运行的任务。分叉、克隆与跨 cwd 迁移语义留在 SP-04。
+关联 P02-01/02/03/04/05、Q01-03/13、P08-14。2026-11-26，沿用 Pi SDK 1.6.1、Node.js 26.13.1、Linux x64 及本机 SSE 模拟模型。代码：[03-session-management.test.ts](../../apps/runtime/spikes/03-session-management.test.ts)。共享测试设施 local-model.ts 改用 SDK 自带 createAgentSessionServices、createAgentSessionFromServices、createAgentSessionRuntime，允许在同一测试中创建多个运行时、共享同一个 ModelRuntime，并通过 SDK 原生 dispose 释放；不引入业务会话容器、调度器或数据库。
+
+### 复现
+
+```sh
+cd apps/runtime
+mise exec -- npm ci
+mise exec -- npm run format:check
+mise exec -- npm run check:spikes
+mise exec -- npm run spike:03
+mise exec -- npm run test:spikes
+```
+
+### 实测结果
+
+| 场景 | 实际行为 |
+| --- | --- |
+| 持久化会话创建与首次提交 | SessionManager.create(cwd, sessionDir) 分配 ID 与路径，空会话没有 JSONL 文件且不出现在 list；首条用户消息在模型流尚未结束时已写入 JSONL |
+| 历史、名称与恢复 | 执行完成后 setSessionName，释放运行时，再通过 SessionManager.open(file) 创建新 SDK 对象；同一 ID、cwd、名称、活动叶子及历史消息均保持，list 返回同一条记录 |
+| 恢复后的真实请求 | 后续 prompt 的实际 HTTP 请求携带第一条用户消息、第一条助手回复和新的用户输入；未创建另一份会话历史文件 |
+| 两个持久化会话并发 | 同一进程、同一 cwd、共享 ModelRuntime；两个独立 AgentSessionRuntime 同时 streaming，各自拥有独立 ID、JSONL、模型请求与事件 |
+| 停止隔离 | abort A 后 A settle.aborted=true，B 仍 streaming 且未发出 settled；B 继续完成且 aborted=false。两者请求和历史均不包含对方独有消息 |
+| 原生运行时替换 | 活跃会话上调用 runtime.newSession() 会取消旧流、等待旧会话结束，旧用户消息和 aborted 助手消息保留在原 JSONL；beforeSessionInvalidate、setRebindSession 回调被调用，新旧对象及 ID 不同 |
+| 重新绑定与恢复 | 新会话 prompt 不会通知旧订阅；空闲时 switchSession(旧文件) 创建不同 SDK 对象但恢复旧 ID 和 aborted 历史，重新触发宿主绑定回调；继续 prompt 不携带新会话的历史 |
+
+新增 3 个场景测试，SP-01/02 回归均通过，共 9 个测试。所有模型请求仅连接 127.0.0.1 随机端口；会话文件仅位于临时目录，测试结束清理。复现仍是同一进程中释放并重建 SDK 对象，不等于已经完成整个应用退出重启、异常断电或真实服务商验证。共享 ModelRuntime 的测试仅涉及受控文本模型；不能据此承诺任意扩展、凭据刷新、同一文件并发写入或多进程安全。
+
+### 对青鸾设计的影响
+
+- 原生 JSONL 继续作为 Agent 历史事实来源，SQLite 只存青鸾自身的项目、会话索引及业务元数据。利用 Pi 首次会话消息才创建实际历史文件的机制，但单草稿、提交前校验与首次接受后的业务登记仍由青鸾负责。会话索引与 JSONL 文件的失败恢复、删除与归档一致性须在正式工程验证。
+- 产品视图切换仅改变可见会话和 UI 订阅，不应停止后台任务。可为独立活动会话保留各自的 AgentSessionRuntime / AgentSession，按会话 ID 管理事件和停止；不为每个会话启动一个 Node.js 进程，不提前固定缓存或并发上限。
+- AgentSessionRuntime 是单个当前会话的所有者，而非多会话调度器。源码表明 newSession、switchSession 等原生替换操作会先 abort、发出 shutdown、调用失效回调并 dispose 旧会话；创建替换对象失败时错误会向宿主传播，不能假定旧对象仍可继续使用。实际测试覆盖活跃 newSession、空闲 switchSession、旧订阅不接收新对象事件及重新绑定；替换失败恢复尚未实测。
+- 分叉、克隆、树内历史导航、跨 cwd 延续及缺失工作目录的具体语义仍由 SP-04 验证；工具执行并发与项目权限隔离留待 SP-05，进程退出/重启及三平台打包留待后续验证。HTML 原型与功能分层不变。
+
+官方固定版本依据：[SDK](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sdk.md)、[SessionManager](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/session-manager.ts)、[AgentSessionRuntime](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/agent-session-runtime.ts)、[Sessions](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sessions.md)。
+
+## 下一步 SP-04
+
+验证树内活动叶子切换、用户节点前分叉与指定节点分叉、克隆当前活动分支、跨工作目录历史延续及缺失 cwd。重点判定历史、身份和文件目录是否变化，确认原型的「从助手回复分叉」及「移动到项目」是否需要调整。不回滚工作区文件，不将 v1.1 完整会话树界面提前纳入首版。
