@@ -13,7 +13,7 @@
 - 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
-当前处于桌面交互候选 v5.8.1 的设计收敛与开发准备阶段。macOS Flutter 初始工程及 mise Node.js 版本配置已入库；正式 Client 业务界面和 Runtime 尚未实现，上述架构为目标设计，不代表真实功能或三平台已验证。详见[开发进度](docs/progress.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+当前处于原型设计阶段（桌面交互候选 v5.8.1），依据[功能映射与设计基线](docs/feature-matrix.md)逐项确认 Pi 对标、青鸾自有功能、交互细节及验收范围。macOS Flutter 初始工程及 mise Node.js 版本配置已入库；正式 Client 业务界面和 Runtime 尚未实现，上述架构为目标设计，不代表真实功能或三平台已验证。详见[开发进度](docs/progress.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
 
 ## 品牌资产
 
@@ -29,6 +29,7 @@
 - [中文语言与产品文案规范](docs/copywriting.md)
 - [通信协议约束](docs/protocol.md)
 - [开发进度与待办](docs/progress.md)
+- [功能映射与设计基线](docs/feature-matrix.md)
 
 - [桌面交互原型（v5.8.1 候选 HTML 演示）](docs/prototypes/qingluan-v5-draft.html)
 - [桌面交互研究与后续细化计划](docs/agent-desktop-ux-research.md)
