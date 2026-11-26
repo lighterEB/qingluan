@@ -13,7 +13,7 @@
 - 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
-当前处于核心技术预研阶段（功能基线 1.1、桌面交互候选 v5.8.1），SP-01 最小 Pi SDK 接入已在 Node.js 26.13.1 上通过本机模拟模型验证，后续逐项验证执行、会话、工具和资源等实际能力，再定向收口原型。macOS Flutter 初始工程及最小 Runtime 预研环境已入库；正式 Client 业务界面和 Runtime 尚未实现。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+当前处于核心技术预研阶段（功能基线 1.1、桌面交互候选 v5.8.1），SP-01 最小 SDK 接入及 SP-02 执行生命周期、停止、错误与重试已在 Node.js 26.13.1 上通过本机模拟模型验证；下一项为 SP-03 会话持久化与恢复。后续逐项验证会话、工具和资源等能力，再定向收口原型。macOS Flutter 初始工程及最小 Runtime 预研环境已入库；正式 Client 业务界面和 Runtime 尚未实现。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
 
 ## 品牌资产
 

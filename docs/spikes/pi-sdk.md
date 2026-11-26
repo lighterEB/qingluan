@@ -7,8 +7,8 @@
 | 编号 | 验证范围 | 状态 |
 | --- | --- | --- |
 | SP-01 | 最小 SDK、会话创建、流式事件与空闲释放 | 已通过（本机模拟模型） |
-| SP-02 | 执行生命周期、停止、取消、异常与重试 | 下一项 |
-| SP-03 | 持久化、恢复、多会话隔离与运行时切换 | 待验证 |
+| SP-02 | 执行生命周期、停止、取消、异常与重试 | 已通过（5 个本机模拟场景） |
+| SP-03 | 持久化、恢复、多会话隔离与运行时切换 | 下一项 |
 | SP-04 | Tree、Fork、Clone、cwd 及跨项目历史延续 | 待验证 |
 | SP-05 | 工具、审批拦截与项目信任 | 待验证 |
 | SP-06 | 模型目录、API Key、兼容服务商及动态思考档位 | 待验证 |
@@ -81,6 +81,47 @@ agent_start -> turn_start
 
 官方固定版本依据：[SDK](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sdk.md)、[模型配置](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/models-configuration.md)、[上游编译配置](https://github.com/earendil-works/pi/blob/v1.6.1/tsconfig.base.json)。
 
-## 下一步 SP-02
+## SP-02 执行生命周期、停止与重试
 
-复用本机可控服务端，覆盖正在生成时 abort、停止后空闲、模型错误与自动重试，记录 prompt 返回、agent_end、agent_settled、消息结束原因与请求取消的实际行为。不要将 SDK dispose 当作产品停止操作，也不提前制定 HTTP/WS 事件字段。
+关联 P01-01/02/03、P08-02/14、Q01-13。2026-11-26，沿用 SP-01 的 Node.js 26.13.1、Pi SDK 1.6.1 和 Linux x64 环境，未调整依赖版本。代码：[02-execution-lifecycle.test.ts](../../apps/runtime/spikes/02-execution-lifecycle.test.ts)，与 SP-01 共享 [local-model.ts](../../apps/runtime/spikes/local-model.ts) 的本机模型服务与隔离会话创建；仅抽取实际重复的测试设施，不引入正式业务架构。
+
+### 复现与实验条件
+
+```sh
+cd apps/runtime
+mise exec -- npm ci
+mise exec -- npm run format:check
+mise exec -- npm run check:spikes
+mise exec -- npm run spike:02
+mise exec -- npm run test:spikes
+```
+
+本轮沿用经官方校验的临时 Node.js 26.13.1 发行包。模型替身返回正常 SSE、保持流未结束以观测请求取消、HTTP 401 或 HTTP 503。全部工具、上下文压缩及缓存预热关闭；关闭 provider 层自动重试，以独立观察 AgentSession 层重试。实验将会话层重试上限设为 1、延时 20 ms，取消重试场景设为 2000 ms 以确定性地等待重试事件；这些是测试参数，不是产品默认设置。所有请求仅发往本地随机端口，不调用付费模型。
+
+### 实测结果
+
+`agent_end.willRetry`、`agent_settled.aborted`、助手 `message_end.stopReason` 及 `auto_retry_end.success` 实际数据：
+
+| 场景 | HTTP 请求数 | 助手 stopReason 序列 | willRetry 序列 | settled.aborted | retry_end.success | prompt 返回 |
+| --- | ---: | --- | --- | --- | --- | --- |
+| 正常完成（SP-01 回归） | 1 | stop（SP-02 恢复场景也验证） | false | false | 无 | resolve |
+| 活跃流停止 | 1 | aborted | false | true | 无 | resolve |
+| 不可重试的 401 | 1 | error | false | false | 无 | resolve |
+| 503 后恢复 | 2 | error、stop | true、false | false | true | resolve |
+| 503 重试耗尽 | 2 | error、error | true、false | false | false | resolve |
+| 503 后等待重试时取消 | 1 | error | true | true | false | resolve |
+
+活跃流停止：观察到首个 text_delta 后调用 session.abort()，HTTP 服务端在正常 EOF 前收到 close；abort() 与原 prompt() 均 resolve，isIdle 为 true、isStreaming 为 false。随后在同一个 sessionId 再次 prompt，成功返回完整回复；不是通过销毁或新建会话假装恢复。重试取消：收到 auto_retry_start 后调用 abort()，未发出第二个 HTTP 请求；最后的助手消息仍为 error，但最终 settled.aborted 为 true。重试成功：前一轮 agent_end.willRetry 为 true，后续正常回复，最终才有一次 agent_settled。失败场景：prompt resolve，并不等价于成功；401 助手消息实际包含认证错误，重试耗尽最终仍为 error。五个 SP-02 场景与 SP-01 回归共 6 个测试通过。
+
+### 对青鸾设计的影响
+
+- 正常已接受的 Agent 执行，依据 agent_settled 与最终助手消息的 stopReason、错误信息以及实际运行状态归纳产品终态，不将 prompt resolve、任意 agent_end 或单一 aborted=false 当作成功。
+- 停止通过 session.abort() 并等待原执行结束与空闲；已取消的重试即使保留最后一个 error 消息，也以 settled.aborted=true 判定取消。禁止使用 dispose() 作为普通停止。主动停止后保留同一会话及已取得的真实历史，不自动回滚文件操作。
+- agent_end.willRetry=true 时仍为运行中；auto_retry_start/end 可用于提示重试状态，不能把暂时失败当作任务终态，也不额外叠加一套青鸾自动重试。v1.0 沿用 SDK 默认重试策略；高级设置仍按功能基线留到 v1.1。
+- 测试验证了正常文本、模型 HTTP 错误、活跃流与会话层重试取消。实际工具执行中取消、审批等待、提交前拒绝/异常、其他 stopReason（如长度限制）、provider 层重试、队列、并发任务及进程退出须另行验证；目前不据这六种场景固化完整状态枚举或 HTTP/WS 字段。
+
+官方依据：[SDK 生命周期与事件](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sdk.md)、[AgentSession 源码](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/agent-session.ts)、[设置](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/settings.md)。
+
+## 下一步 SP-03
+
+验证原生会话持久化与重开恢复、多个独立会话的隔离、AgentSessionRuntime 替换会话与订阅重新绑定。区分产品界面切换与 SDK 会话替换；切换界面不得误停正在运行的任务。分叉、克隆与跨 cwd 迁移语义留在 SP-04。

@@ -10,7 +10,9 @@
     "build:spikes": "tsc -p tsconfig.json",
     "check:spikes": "tsc -p tsconfig.json --noEmit",
     "format:check": "prettier --check --single-quote --trailing-comma all spikes package.json tsconfig.json",
-    "spike:01": "npm run build:spikes && node --test dist/spikes/01-basic-session.test.js"
+    "spike:01": "npm run build:spikes && node --test dist/spikes/01-basic-session.test.js",
+    "spike:02": "npm run build:spikes && node --test dist/spikes/02-execution-lifecycle.test.js",
+    "test:spikes": "npm run build:spikes && node --test dist/spikes/*.test.js"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.6.1"
