@@ -2,9 +2,9 @@
 
 ## 产品与范围
 
-青鸾（Qingluan）是以 DaWaltz 产品经验为参考、独立实现的开源 AI Agent 工作台。MIT License；开发期保持私有，待 v1.0.0 成熟后公开。只复用有权公开的设计和代码，不引入泄漏或未获授权的第三方源码。
+青鸾（Qingluan）是以 DaWaltz 产品经验为参考、独立实现的开源 AI Agent 应用，以 Pi 为内置内核，而非连接外部 Pi 服务的图形客户端。MIT License；开发期保持私有，待 v1.0.0 成熟后公开。只复用有权公开的设计和代码，不引入泄漏或未获授权的第三方源码。
 
-目标平台：macOS、Windows、Linux、Android、iOS。桌面优先，移动端初期连接本地网络或远程 Host；不要求移动端本地运行 Pi。应用主体界面不使用 Electron、WebView 或嵌入浏览器。
+目标平台：macOS、Windows、Linux、Android、iOS。桌面端（macOS、Windows、Linux）是可独立安装和运行的完整青鸾应用；移动端（Android、iOS）初期通过局域网或远程连接已授权的青鸾 Runtime，不要求移动端本地运行 Pi。应用主体界面不使用 Electron、WebView 或嵌入浏览器。
 
 ## 固定技术栈
 
@@ -19,13 +19,13 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | 通信 | http、web_socket_channel |
 | 国际化基础设施 | Flutter gen-l10n / ARB（默认简体中文，不提前扩充语言） |
 | 客户端检查与测试 | flutter_lints、flutter_test、integration_test |
-| Host | Node.js 26 LTS（初始基线 26.13.1）、TypeScript Stable、ESM |
+| Runtime | Node.js 26 LTS（初始基线 26.13.1）、TypeScript Stable、ESM |
 | HTTP 与 WS | Fastify 5、@fastify/websocket |
 | 请求校验 | Fastify JSON Schema / Ajv |
 | Agent | @earendil-works/pi-coding-agent 官方 SDK |
 | 数据库 | SQLite、node:sqlite、参数化原生 SQL |
 | 日志 | Fastify / Pino |
-| Host 检查与测试 | ESLint、Prettier、node:test、node:assert/strict |
+| Runtime 检查与测试 | ESLint、Prettier、node:test、node:assert/strict |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
 Node.js 26.13.1 为官方 LTS 安全发布版本；node:sqlite 尚需实际验证 API 稳定性和平台打包兼容性。Flutter 3.50 的 Material 实现使用官方独立包；gen-l10n 与新 Material 本地化代理须按官方迁移指南验证。Pi SDK、Fastify、SQLite 以及五端构建兼容性尚未实测。上述是固定技术方向，不是已安装或已验证的版本清单。
@@ -34,15 +34,50 @@ Node.js 26.13.1 为官方 LTS 安全发布版本；node:sqlite 尚需实际验�
 
 ## 运行架构
 
-采用跨平台客户端 + 模块化单体 Host + Pi SDK，避免微服务或通用 Agent 框架。
+采用产品一体化、进程分离式架构：Flutter 客户端 + 青鸾内置 Runtime（模块化单体）+ Pi SDK。进程隔离服务于跨语言集成及生命周期管理，不等于将产品拆成需分别部署的客户端和后端服务，也不为实现单进程而嵌入 Node.js 到 Flutter Engine。
 
-- 本地模式：桌面客户端通过 loopback HTTP / WebSocket 访问本机 Host，Host 使用 Pi 操作本机工作区。正式桌面发行包包含可用的 Host 和 Node.js 运行时，不要求用户自行安装开发工具。
-- 远程模式：各客户端使用同一套 Host API，通过 HTTPS / WSS 连接已授权的远程 Host。
-- Client：UI、交互、状态、消息渲染、工作区与 Git 检视、用户决策交互。
-- Host：API、连接管理、项目与会话索引、Pi 会话生命周期、事件转发、业务持久化、设置及凭据管理。
-- Pi：模型调用、Agent Loop、上下文管理、压缩、工具执行、原生会话、分支、Skills 和 Extensions。审批和 MCP 等能力根据实际需求通过 Pi 支持的扩展机制实现，不假设内核已经内置。
+```mermaid
+flowchart TB
+    subgraph Qingluan["青鸾桌面应用（统一安装、配置、升级）"]
+        subgraph Client["进程 A：Flutter / Dart"]
+            UI["原生界面"]
+            PM["Runtime 生命周期管理"]
+        end
+        subgraph Runtime["进程 B：Node.js / TypeScript"]
+            API["Fastify / WebSocket"]
+            Biz["青鸾业务模块"]
+            Pi["Pi SDK"]
+            DB["SQLite"]
+            API --> Biz
+            Biz --> Pi
+            Biz --> DB
+        end
+        UI <-->|HTTP / WebSocket| API
+        PM -->|启动、状态检查、关闭| API
+    end
+    Pi --> Models["模型服务"]
+    Pi --> Workspace["文件 / Shell / Git"]
+    Remote["其他设备上的青鸾"] <-->|可选 HTTPS / WSS| API
+```
 
-Pi 原生历史是 Agent 会话的事实来源；SQLite 保存项目、应用设置、会话索引和普通对话等青鸾自身业务数据，不复制一份完整 Pi 会话历史。凭据由 Host 管理，不暴露给客户端、日志或普通导出。UI 不直接执行 Agent 或访问 Host 数据库。
+### 产品形态与运行模式
+
+- 桌面本地模式：青鸾默认直接进入本地工作台，自动启动并连接自身内置 Runtime，通过 loopback HTTP / WebSocket 通信；使用本机工作区。不要求用户自行安装或配置 Node.js、Pi CLI、独立 Agent 服务、本地服务地址或端口。
+- 安装与升级：桌面端统一安装包分发客户端、对应平台的 Node.js 运行环境、编译后的 Runtime 及其必要依赖。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。
+- 远程协作模式：仅在用户显式开启远程访问后，其他设备上的青鸾才可通过同一套 Runtime API 连接。默认关闭远程访问，使用 HTTPS / WSS、身份验证与资源授权。远程连接不是桌面端正常使用的前置条件；移动端初期优先使用此模式。
+- 不设计两套本地和远程业务实现，不引入外部 Pi CLI 包装、TUI 输出解析、多 Agent 适配框架或额外进程桥接框架。
+
+### 进程职责与生命周期
+
+| 组件 | 职责 |
+| --- | --- |
+| Client（Flutter / Dart） | 原生 UI、交互、客户端状态、消息渲染、工作区和 Git 检视、审批交互；桌面端负责启动、连接、观察及管理内置 Runtime 进程 |
+| Runtime（Node.js / TypeScript） | API、连接管理、项目与会话索引、Pi 会话生命周期、事件转发、业务持久化、设置及凭据管理 |
+| Pi SDK（Runtime 进程内部依赖） | 模型调用、Agent Loop、上下文管理、压缩、工具执行、原生会话、分支、Skills 和 Extensions；审批、MCP 等按实际需求通过 Pi 支持的扩展机制实现，不假设内核已内置 |
+
+桌面客户端负责自动启动 Runtime、确认其就绪、建立本地连接及管理进程退出；使用 Dart 和平台已有的进程能力，按实际需要实现启动参数与连接凭据交接。Runtime 异常时反馈真实状态，提供必要的恢复操作，不以假数据冒充正常运行。关闭窗口、客户端断连、主动停止 Agent 任务和应用退出不是同一事件；不得因 UI 销毁或网络中断而误停 Agent。窗口关闭与后台任务的具体产品行为、打包方式及退出时的任务处理策略在实现前确定，并同步更新相关规范，不预先引入守护进程或复杂调度系统。
+
+Pi 原生历史是 Agent 会话的事实来源；SQLite 保存项目、应用设置、会话索引和普通对话等青鸾自身业务数据，不复制一份完整 Pi 会话历史。凭据由 Runtime 管理，不暴露给客户端、日志或普通导出。UI 不直接执行 Agent 或访问 Runtime 数据库。
 
 ## 目录与职责
 
@@ -56,7 +91,7 @@ qingluan/
       test/
       integration_test/
       pubspec.yaml
-    host/               # Node.js / TypeScript 工程
+    runtime/            # 青鸾内置 Node.js / TypeScript 运行时
       src/
       test/
       package.json
@@ -89,7 +124,7 @@ lib/
 
 复杂功能可拆为页面、状态、控制器、数据访问、数据模型和 widgets；UI 与数据访问分离，状态单向流动。简单页面可直接使用 Riverpod provider 或局部状态，不强制 Repository、Controller、Domain、Use Case 等层。build() 不执行网络或文件副作用。
 
-### Host：按业务模块组织
+### Runtime：按业务模块组织
 
 ```text
 src/
@@ -110,6 +145,10 @@ src/
 ```
 
 Pi SDK 调用集中于 agent 模块，按真实职责拆分；不要创建多套 Provider/Runtime/Factory/Adapter 抽象。路由可以直接调用简单查询函数，Service、Repository、DTO、Mapper 仅在有独立职责时设置。内部调用不人为套用 HTTP、事件总线或 RPC。
+
+## 架构与实现一致性
+
+本文件定义已确认的技术栈、产品架构和职责。架构决策、目录、依赖、进程生命周期或运行方式发生变化时，应在同一任务中同步本文、通信规范、开发约束、README 以及其他受影响的设计和实现。不得将未经批准的实现偏离直接改写成新规范。尚未验证的打包、兼容性及运行能力明确标注；正式实现后补齐验证结果。详细同步要求见[开发与工程规范](development.md)。
 
 ## 参考资料
 
