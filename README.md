@@ -13,7 +13,7 @@
 - 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
-当前处于核心技术预研阶段（功能基线 1.1、桌面交互候选 v5.8.1），SP-01～SP-08 已通过真实 SDK、本机模型及隔离目录验证，下一项 SP-09 Steering、Follow-up 与 MCP。正式 Client 业务界面和 Runtime 尚未实现。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+当前处于核心技术预研阶段（功能基线 1.1、桌面交互候选 v5.8.1），SP-01～SP-09 已通过真实 SDK、本机模型及隔离目录验证，下一项 SP-10 Flutter 桌面基线。正式 Client 业务界面和 Runtime 尚未实现。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
 
 ## 品牌资产
 

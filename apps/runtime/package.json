@@ -18,6 +18,7 @@
     "spike:06": "npm run build:spikes && node --test dist/spikes/06-models.test.js",
     "spike:07": "npm run build:spikes && node --test dist/spikes/07-context.test.js",
     "spike:08": "npm run build:spikes && node --test dist/spikes/08-resources.test.js",
+    "spike:09": "npm run build:spikes && node --test dist/spikes/09-*.test.js",
     "test:spikes": "npm run build:spikes && node --test dist/spikes/*.test.js"
   },
   "dependencies": {

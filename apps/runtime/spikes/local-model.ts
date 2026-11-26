@@ -46,6 +46,37 @@ export function writeChunk(
   );
 }
 
+export function writeToolCall(
+  response: ServerResponse,
+  name: string,
+  input: object,
+  id: string,
+): void {
+  writeChunk(response, {
+    tool_calls: [
+      {
+        index: 0,
+        id,
+        type: 'function',
+        function: { name, arguments: JSON.stringify(input) },
+      },
+    ],
+  });
+  writeChunk(response, {}, 'tool_calls');
+  response.end('data: [DONE]\n\n');
+}
+
+export function streamTool(
+  response: ServerResponse,
+  name: string,
+  input: object,
+  id: string,
+): void {
+  response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+  writeChunk(response, { role: 'assistant' });
+  writeToolCall(response, name, input, id);
+}
+
 export async function streamCompletion(
   response: ServerResponse,
 ): Promise<void> {

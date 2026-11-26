@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import type { ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -10,29 +9,7 @@ import type {
   ExtensionFactory,
 } from '@earendil-works/pi-coding-agent';
 
-import { openLocalModel, streamCompletion, writeChunk } from './local-model.js';
-
-export function streamTool(
-  response: ServerResponse,
-  name: string,
-  input: object,
-  id: string,
-): void {
-  response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-  writeChunk(response, { role: 'assistant' });
-  writeChunk(response, {
-    tool_calls: [
-      {
-        index: 0,
-        id,
-        type: 'function',
-        function: { name, arguments: JSON.stringify(input) },
-      },
-    ],
-  });
-  writeChunk(response, {}, 'tool_calls');
-  response.end('data: [DONE]\n\n');
-}
+import { openLocalModel, streamCompletion, streamTool } from './local-model.js';
 
 const timeout = { timeout: 20_000 };
 
