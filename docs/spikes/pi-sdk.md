@@ -9,8 +9,8 @@
 | SP-01 | 最小 SDK、会话创建、流式事件与空闲释放 | 已通过（本机模拟模型） |
 | SP-02 | 执行生命周期、停止、取消、异常与重试 | 已通过（5 个本机模拟场景） |
 | SP-03 | 持久化、恢复、多会话隔离与运行时切换 | 已通过（3 个本机模拟场景） |
-| SP-04 | Tree、Fork、Clone、cwd 及跨项目历史延续 | 下一项 |
-| SP-05 | 工具、审批拦截与项目信任 | 待验证 |
+| SP-04 | Tree、Fork、Clone、cwd 及跨项目历史延续 | 已通过（4 个本机模拟场景） |
+| SP-05 | 工具、审批拦截与项目信任 | 下一项 |
 | SP-06 | 模型目录、API Key、兼容服务商及动态思考档位 | 待验证 |
 | SP-07 | Token、费用、上下文与压缩 | 待验证 |
 | SP-08 | Skills、Extensions、Packages、资源重载 | 待验证 |
@@ -160,6 +160,47 @@ mise exec -- npm run test:spikes
 
 官方固定版本依据：[SDK](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sdk.md)、[SessionManager](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/session-manager.ts)、[AgentSessionRuntime](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/agent-session-runtime.ts)、[Sessions](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sessions.md)。
 
-## 下一步 SP-04
+## SP-04 会话分支与工作目录
 
-验证树内活动叶子切换、用户节点前分叉与指定节点分叉、克隆当前活动分支、跨工作目录历史延续及缺失 cwd。重点判定历史、身份和文件目录是否变化，确认原型的「从助手回复分叉」及「移动到项目」是否需要调整。不回滚工作区文件，不将 v1.1 完整会话树界面提前纳入首版。
+关联 P02-05/06/07/08/09/17、Q01-05。2026-11-26，Pi SDK 1.6.1、Node.js 26.13.1、Linux x64。使用 SP-03 本机模拟模型、临时工作区及真实 Pi JSONL。新增 [04-session-branches.test.ts](../../apps/runtime/spikes/04-session-branches.test.ts) 和 [04-session-cwd.test.ts](../../apps/runtime/spikes/04-session-cwd.test.ts)，分别验证历史分支和目录绑定。
+
+### 复现
+
+```sh
+cd apps/runtime
+mise exec -- npm ci
+mise exec -- npm run format:check
+mise exec -- npm run check:spikes
+mise exec -- npm run spike:04
+mise exec -- npm run test:spikes
+```
+
+### 实测结果
+
+| 操作 | SDK 方法 | 身份、历史与目录 |
+| --- | --- | --- |
+| Tree 选择用户消息 | session.navigateTree(userEntryId, { summarize: false }) | 同一 ID、同一 JSONL；活动叶子移动到用户节点之前，editorText 返回选中用户消息；不删原分支 |
+| Tree 选择助手回复 | session.navigateTree(assistantEntryId, { summarize: false }) | 活动叶子位于选中回复；无 editorText；后续 prompt 追加新分支，仅发送活动路径 |
+| Tree 仅导航后重开 | SessionManager.open(file) | 无新条目时导航不写 JSONL，重开恢复最后追加条目，而非仅在内存中选中的叶子；追加新消息后该分支成为重开路径 |
+| 默认 Fork | runtime.fork(userEntryId) | 新 ID、独立 JSONL、原文件为 parentSession；包含选中用户节点之前的路径，不含该用户节点，selectedText 返回原文供编辑 |
+| 包含回复的 Fork | runtime.fork(assistantEntryId, { position: 'at' }) | 新 ID、独立 JSONL；包含选中回复，不含之后的消息；不返回 selectedText |
+| Clone | runtime.fork(activeLeafId, { position: 'at' }) | 与固定版本 CLI handleCloneCommand 一致；仅复制所选活动路径，不复制其他历史分支 |
+| 跨 cwd 延续 | SessionManager.forkFrom(sourceFile, targetCwd, targetSessionDir) | 默认生成新 ID、新 JSONL；新 header 记录目标 cwd 和源文件 parentSession；复制源文件全部持久化条目，包括其他分支，重开叶子为最后追加节点，不继承未持久化的导航位置 |
+| 缺失 cwd | runtime.switchSession(file) | MissingSessionCwdError；测试中当前宿主会话未被替换，原历史未改动 |
+| 临时覆盖 cwd | runtime.switchSession(file, { cwdOverride: replacement }) | 保留源 ID 和原 JSONL，本次 SDK 使用新 cwd 并将新消息追加到原文件；源 header 仍为原目录，再次不带覆盖打开仍提示缺失 |
+| 永久恢复到新目录 | SessionManager.forkFrom(file, replacement, sessionDir) | 新 ID 与目标 cwd，保留源文件；可以重开并继续历史 |
+
+实际四个测试场景：Tree/Clone、before/at Fork、跨 cwd 完整历史复制、缺失 cwd 及临时/永久恢复，全部通过。直接比对模型 HTTP 请求确认历史包含/排除关系，比较源文件字节确认复制没有修改源历史；Tree/Clone 及跨 cwd 测试写入的工作区标记文件保持不变。所有模型请求仅连接本机临时端点，未启用工具或摘要调用。
+
+### 对青鸾设计的影响
+
+- P02-08 现有「从助手回复分叉」可以原生实现，使用 position: 'at' 并包含选中已完成回复，源会话和工作区保留。不要求用户先选择历史用户消息；默认 before Fork 与完整 Tree 的用户编辑分支语义分别保留证据，不新增 v1.0 重复入口。P02-09 克隆候选是整个当前活动路径的独立会话。原生 runtime.fork 会替换其宿主旧对象，正式工程应按 SP-03 区分独立会话管理与界面切换。
+- Q01-05 原型「移动到项目」不可直接改 UI 归属或把临时 cwdOverride 当成持久迁移。推荐「在项目中继续」，使用 forkFrom 建立目标目录的新会话，保留源历史和身份，不自动删除源会话；待原型终审确认名称、原会话展示/归档、草稿与附件的保留或转移、索引登记和失败清理。此处是可行技术方案与待评审产品语义，不是已经实现的新交互。若要求原会话 ID 永久不变，当前实测不能支持该承诺。跨目录复制不迁移文件，也不意味着源历史中的路径或工具结果在目标工作区自动有效。
+- P02-17 缺失目录的历史仍可读；建议允许取消、重新选择目录后创建独立会话，临时覆盖仅作为明确区分的备选（会追加至原历史，重新打开仍需选择），是否在首版呈现临时选项待终审。目标目录权限及项目可信必须按实际授权验证，不以历史继承替代。
+- P02-05/06/07 需明确活动叶子持久化边界：Pi 的追加记录可持久化分支，但无新条目时仅内存导航不持久。v1.0 维持只读历史定位；将来实现完整 Tree 如需恢复精确导航位置，仅记录必要的叶子 ID 元数据并验证恢复，不复制整套历史。分支摘要、工具历史/压缩与跨 cwd 路径/信任的特殊情况尚未实测。
+
+固定版本依据：[SDK](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sdk.md)、[Sessions](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sessions.md)、[SessionManager](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/session-manager.ts)、[AgentSessionRuntime](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/agent-session-runtime.ts)、[目录缺失处理](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/session-cwd.ts)、[CLI 克隆实现](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/modes/interactive/interactive-mode.ts)。
+
+## 下一步 SP-05
+
+验证 Pi 原生工具、tool_call 拦截及异步审批、批准/拒绝回流、等待审批时停止、工具执行取消与项目可信；使用隔离工作区及可控本机工具调用，不提前搭建正式审批系统。
