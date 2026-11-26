@@ -175,6 +175,7 @@ Agent 实际执行记录、工具调用、模型提供的推理摘要及诊断�
 | Tool Call | 工具调用 |
 | Skill | 技能 |
 | Extension | 扩展 |
+| Package（Pi Package） | 扩展包 |
 | Context | 上下文 |
 | Compaction | 上下文压缩 |
 | Token | Token |
