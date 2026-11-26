@@ -15,7 +15,7 @@
 | SP-07 | [上下文与压缩](sp-07-context.md) | 已通过（3 个本机场景） |
 | SP-08 | [资源管理与重载](sp-08-resources.md) | 已通过（2 个本机场景） |
 | SP-09 | [Steering、Follow-up 与 MCP](sp-09-queues-mcp.md) | 已通过（2 个本机场景，v1.1 边界） |
-| SP-10 | Flutter 桌面基线、进程管理、渲染与平台输入 | 下一项 |
+| SP-10 | [Flutter 桌面基线、进程管理、渲染与平台输入](sp-10-flutter.md) | 部分通过（3 个新增测试，原生平台验收待补） |
 
 ## SP-01 基础接入
 
@@ -201,6 +201,6 @@ mise exec -- npm run test:spikes
 
 固定版本依据：[SDK](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sdk.md)、[Sessions](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/sessions.md)、[SessionManager](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/session-manager.ts)、[AgentSessionRuntime](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/agent-session-runtime.ts)、[目录缺失处理](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/session-cwd.ts)、[CLI 克隆实现](https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/modes/interactive/interactive-mode.ts)。
 
-## 下一步 SP-05
+## SP-05～SP-10 独立记录
 
-验证 Pi 原生工具、tool_call 拦截及异步审批、批准/拒绝回流、等待审批时停止、工具执行取消与项目可信；使用隔离工作区及可控本机工具调用，不提前搭建正式审批系统。
+各项结果见本页任务索引所链接的独立文档。SP-01～SP-09 合计 26 个本机 SDK 集成测试通过；SP-10 的 3 个新增 Flutter/Dart 测试及 1 个既有回归通过，原生桌面能力尚未完全验收。后续按功能基线定向收口原型，保持正式工程与预研证据分离。
