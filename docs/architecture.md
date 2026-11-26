@@ -96,6 +96,7 @@ qingluan/
       test/
       package.json
       tsconfig.json
+  assets/              # 品牌标识、图标、设计资料及动画资产（按实际收录）
   docs/
   scripts/
   .github/

@@ -1,5 +1,7 @@
 # 青鸾 · Qingluan
 
+![青鸾](assets/brand/logo-horizontal.svg)
+
 基于 Pi 内核、原生渲染的轻量跨平台 AI Agent。
 
 青鸾参考 DaWaltz 的产品经验独立开发，面向个人 AI 对话与 Agent 工作。目标平台为 macOS、Windows、Linux、Android 和 iOS。
@@ -12,6 +14,10 @@
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
 当前处于项目设计与开发准备阶段，上述为目标设计，不代表功能已实现或完成五端验证。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+
+## 品牌资产
+
+青黛金色青鸾标识已确认，SVG 矢量标识、色彩表和使用规范见[品牌资产](assets/README.md)。原始 PNG、平台图标及动画参考文件待补充入库；正式启动动画和界面原型尚未定稿。
 
 ## 开发文档
 
