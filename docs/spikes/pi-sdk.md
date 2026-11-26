@@ -13,8 +13,8 @@
 | SP-05 | [工具、审批拦截与项目信任](sp-05-tools.md) | 已通过（4 个本机场景） |
 | SP-06 | [模型与认证](sp-06-models.md) | 已通过（2 个本机场景） |
 | SP-07 | [上下文与压缩](sp-07-context.md) | 已通过（3 个本机场景） |
-| SP-08 | Skills、Extensions、Packages、资源重载 | 下一项 |
-| SP-09 | Steering、Follow-up、MCP 等 v1.1 能力边界 | 待验证 |
+| SP-08 | [资源管理与重载](sp-08-resources.md) | 已通过（2 个本机场景） |
+| SP-09 | Steering、Follow-up、MCP 等 v1.1 能力边界 | 下一项 |
 | SP-10 | Flutter 桌面基线、进程管理、渲染与平台输入 | 待验证 |
 
 ## SP-01 基础接入
