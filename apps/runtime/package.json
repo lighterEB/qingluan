@@ -14,6 +14,7 @@
     "spike:02": "npm run build:spikes && node --test dist/spikes/02-execution-lifecycle.test.js",
     "spike:03": "npm run build:spikes && node --test dist/spikes/03-session-management.test.js",
     "spike:04": "npm run build:spikes && node --test dist/spikes/04-session-*.test.js",
+    "spike:05": "npm run build:spikes && node --test dist/spikes/05-*.test.js",
     "test:spikes": "npm run build:spikes && node --test dist/spikes/*.test.js"
   },
   "dependencies": {

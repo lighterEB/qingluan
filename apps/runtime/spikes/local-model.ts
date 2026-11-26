@@ -19,6 +19,8 @@ import {
 import type {
   AgentSessionRuntime,
   CreateAgentSessionRuntimeFactory,
+  CreateAgentSessionServicesOptions,
+  CreateAgentSessionFromServicesOptions,
   RetrySettings,
 } from '@earendil-works/pi-coding-agent';
 
@@ -106,9 +108,15 @@ type Respond = (
   requestNumber: number,
 ) => void | Promise<void>;
 
+type LocalOptions = {
+  resources?: CreateAgentSessionServicesOptions['resourceLoaderOptions'];
+  tools?: CreateAgentSessionFromServicesOptions['tools'];
+};
+
 function runtimeFactory(
   modelRuntime: ModelRuntime,
   retry: RetrySettings,
+  options: LocalOptions,
 ): CreateAgentSessionRuntimeFactory {
   return async ({ cwd, agentDir, sessionManager, sessionStartEvent }) => {
     const settingsManager = SettingsManager.inMemory({
@@ -128,6 +136,7 @@ function runtimeFactory(
         noPromptTemplates: true,
         noThemes: true,
         noContextFiles: true,
+        ...options.resources,
       },
     });
     const model = modelRuntime.getModel(providerId, modelId);
@@ -138,7 +147,7 @@ function runtimeFactory(
       sessionStartEvent,
       model,
       thinkingLevel: 'off',
-      noTools: 'all',
+      ...(options.tools ? { tools: options.tools } : { noTools: 'all' }),
     });
     return { ...result, services, diagnostics: services.diagnostics };
   };
@@ -148,6 +157,7 @@ export async function openLocalModel(
   t: TestContext,
   respond: Respond = streamCompletion,
   retry: RetrySettings = { enabled: false },
+  options: LocalOptions = {},
 ) {
   const root = await mkdtemp(join(tmpdir(), 'qingluan-pi-spike-'));
   const cwd = join(root, 'workspace');
@@ -192,7 +202,7 @@ export async function openLocalModel(
     agentDir,
     `http://127.0.0.1:${address.port}/v1`,
   );
-  const factory = runtimeFactory(modelRuntime, retry);
+  const factory = runtimeFactory(modelRuntime, retry, options);
 
   async function openRuntime(manager = SessionManager.inMemory(cwd)) {
     const runtime = await createAgentSessionRuntime(factory, {
