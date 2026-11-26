@@ -1,0 +1,3964 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>青鸾 · Qingluan 桌面界面原型草稿 v4 候选</title>
+<style>
+/* 青鸾 Qingluan · 桌面界面原型草稿 v4 candidate (Material Design 3 · 单层工作台布局) */
+[data-theme="light"] {
+  /* M3 ColorScheme derived from seed #087F8C (HCT tonal palette) */
+  --md-sys-color-primary: #006874;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #B2EBF2;
+  --md-sys-color-on-primary-container: #001F24;
+
+  --md-sys-color-secondary: #4A6267;
+  --md-sys-color-on-secondary: #FFFFFF;
+  --md-sys-color-secondary-container: #CDE7EC;
+  --md-sys-color-on-secondary-container: #051F23;
+
+  --md-sys-color-tertiary: #7A590C;
+  --md-sys-color-on-tertiary: #FFFFFF;
+  --md-sys-color-tertiary-container: #FBE2AA;
+  --md-sys-color-on-tertiary-container: #261900;
+
+  --md-sys-color-error: #BA1A1A;
+  --md-sys-color-on-error: #FFFFFF;
+  --md-sys-color-error-container: #FFDAD6;
+  --md-sys-color-on-error-container: #410002;
+
+  --md-sys-color-surface: #F5FAFA;
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-low: #EFF5F5;
+  --md-sys-color-surface-container: #E9F0F0;
+  --md-sys-color-surface-container-high: #E3EBEB;
+  --md-sys-color-surface-container-highest: #DDE5E5;
+
+  --md-sys-color-on-surface: #171D1E;
+  --md-sys-color-on-surface-variant: #3F484A;
+  --md-sys-color-outline: #6F797B;
+  --md-sys-color-outline-variant: #BFC8CA;
+  --md-sys-color-inverse-surface: #2B3133;
+  --md-sys-color-inverse-on-surface: #ECF2F2;
+  --md-sys-color-inverse-primary: #4FD8EB;
+  --md-sys-color-scrim: rgba(0, 0, 0, 0.32);
+
+  /* State layers */
+  --md-state-hover: rgba(23, 29, 30, 0.08);
+  --md-state-pressed: rgba(23, 29, 30, 0.12);
+  --md-state-primary-hover: rgba(0, 104, 116, 0.08);
+
+  /* Semantic accents */
+  --ql-success: #146C43;
+  --ql-success-container: #D1F2E1;
+  --ql-on-success-container: #062818;
+  --ql-gold: #D0A860;
+  --ql-diff-add-bg: rgba(20, 108, 67, 0.10);
+  --ql-diff-add-ink: #0D4F30;
+  --ql-diff-del-bg: rgba(186, 26, 26, 0.10);
+  --ql-diff-del-ink: #8C1313;
+
+  /* M3 Elevation */
+  --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.12), 0 1px 3px 1px rgba(0, 0, 0, 0.06);
+  --md-elev-2: 0 1px 2px rgba(0, 0, 0, 0.14), 0 2px 6px 2px rgba(0, 0, 0, 0.08);
+  --md-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.09), 0 1px 3px rgba(0, 0, 0, 0.14);
+
+  /* M3 Motion */
+  --md-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-motion-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --md-sys-color-primary: #4FD8EB;
+  --md-sys-color-on-primary: #00363D;
+  --md-sys-color-primary-container: #004F58;
+  --md-sys-color-on-primary-container: #97F0FF;
+
+  --md-sys-color-secondary: #B1CBD0;
+  --md-sys-color-on-secondary: #1C3438;
+  --md-sys-color-secondary-container: #334B4F;
+  --md-sys-color-on-secondary-container: #CDE7EC;
+
+  --md-sys-color-tertiary: #E8BD6D;
+  --md-sys-color-on-tertiary: #402D00;
+  --md-sys-color-tertiary-container: #5C4209;
+  --md-sys-color-on-tertiary-container: #FBE2AA;
+
+  --md-sys-color-error: #FFB4AB;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000A;
+  --md-sys-color-on-error-container: #FFDAD6;
+
+  --md-sys-color-surface: #0E1416;
+  --md-sys-color-surface-container-lowest: #090F10;
+  --md-sys-color-surface-container-low: #171D1E;
+  --md-sys-color-surface-container: #1B2122;
+  --md-sys-color-surface-container-high: #252B2D;
+  --md-sys-color-surface-container-highest: #303638;
+
+  --md-sys-color-on-surface: #DEE3E5;
+  --md-sys-color-on-surface-variant: #BFC8CA;
+  --md-sys-color-outline: #899294;
+  --md-sys-color-outline-variant: #3F484A;
+  --md-sys-color-inverse-surface: #DEE3E5;
+  --md-sys-color-inverse-on-surface: #2B3133;
+  --md-sys-color-inverse-primary: #006874;
+  --md-sys-color-scrim: rgba(0, 0, 0, 0.56);
+
+  --md-state-hover: rgba(222, 227, 229, 0.08);
+  --md-state-pressed: rgba(222, 227, 229, 0.12);
+  --md-state-primary-hover: rgba(79, 216, 235, 0.10);
+
+  --ql-success: #7AD5AA;
+  --ql-success-container: #0D472D;
+  --ql-on-success-container: #BFF2D8;
+  --ql-gold: #E8BD6D;
+  --ql-diff-add-bg: rgba(122, 213, 170, 0.14);
+  --ql-diff-add-ink: #92E3BC;
+  --ql-diff-del-bg: rgba(255, 180, 171, 0.14);
+  --ql-diff-del-ink: #FFB4AB;
+
+  --md-elev-1: 0 1px 3px rgba(0, 0, 0, 0.36);
+  --md-elev-2: 0 3px 8px rgba(0, 0, 0, 0.44);
+  --md-elev-3: 0 6px 16px rgba(0, 0, 0, 0.52);
+
+  color-scheme: dark;
+}
+
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font-family: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei UI", "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+body[data-density="compact"] {
+  font-size: 13px;
+}
+
+button, input, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+code, pre, .mono {
+  font-family: "JetBrains Mono", "Cascadia Code", "SF Mono", "Noto Sans Mono", ui-monospace, monospace;
+}
+
+/* Qingluan custom functional icons: 24px grid, 1.8px strokes, rounded joins. */
+.ms-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  flex-shrink: 0;
+  fill: currentColor;
+  stroke: none;
+}
+.ms-icon.sm { width: 18px; height: 18px; }
+.ms-icon.xs { width: 16px; height: 16px; }
+.ms-icon.filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ==================== 外部原型预览条（非产品本体） ==================== */
+.proto-bar {
+  height: 36px;
+  padding: 0 12px;
+  background: var(--md-sys-color-surface-container-highest);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+  z-index: 60;
+}
+.proto-bar.hidden { display: none; }
+.proto-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.proto-title {
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+}
+.proto-seg {
+  display: inline-flex;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--md-sys-color-surface-container-low);
+}
+.proto-seg button {
+  padding: 2px 10px;
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+}
+.proto-seg button:last-child { border-right: none; }
+.proto-seg button.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 500;
+}
+.proto-hide-btn {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.proto-hide-btn:hover { background: var(--md-state-hover); }
+
+.proto-reopen {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  padding: 2px 12px 3px;
+  border-radius: 0 0 10px 10px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  box-shadow: var(--md-elev-1);
+  display: none;
+}
+.proto-reopen.visible { display: inline-flex; align-items: center; }
+
+/* ==================== 页面主框架 ==================== */
+.viewport-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+.stage-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--md-sys-color-surface-container-low);
+  overflow: hidden;
+}
+
+
+.app-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  position: relative;
+  background: var(--md-sys-color-surface-container-low);
+  overflow: hidden;
+}
+
+
+/* ==================== Material Design 3 通用官方组件 ==================== */
+.md-btn {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  position: relative;
+  overflow: hidden;
+  transition: background-color 140ms var(--md-motion-standard), box-shadow 140ms var(--md-motion-standard);
+}
+.md-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  pointer-events: none;
+  transition: background-color 120ms ease;
+}
+.md-btn:hover:not(:disabled)::after { background: var(--md-state-hover); }
+.md-btn:active:not(:disabled)::after { background: var(--md-state-pressed); }
+
+.md-btn-filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.md-btn-filled:hover:not(:disabled)::after { background: rgba(255, 255, 255, 0.10); }
+.md-btn-filled:disabled {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-outline);
+  cursor: not-allowed;
+}
+
+.md-btn-tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.md-btn-outlined {
+  border: 1px solid var(--md-sys-color-outline);
+  color: var(--md-sys-color-primary);
+  background: transparent;
+}
+.md-btn-outlined:hover:not(:disabled)::after { background: var(--md-state-primary-hover); }
+
+.md-btn-text {
+  height: 36px;
+  padding: 0 12px;
+  color: var(--md-sys-color-primary);
+}
+.md-btn-text:hover:not(:disabled)::after { background: var(--md-state-primary-hover); }
+
+.md-btn-danger-tonal {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.md-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+  transition: background-color 120ms var(--md-motion-standard), color 120ms var(--md-motion-standard);
+}
+.md-icon-btn:hover { background: var(--md-state-hover); color: var(--md-sys-color-on-surface); }
+.md-icon-btn.selected {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* M3 Extended FAB（桌面左栏主新建入口） */
+.md-fab-extended {
+  height: 48px;
+  width: 100%;
+  padding: 0 18px 0 14px;
+  border-radius: 16px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  box-shadow: var(--md-elev-1);
+  transition: box-shadow 150ms var(--md-motion-standard), filter 150ms var(--md-motion-standard);
+}
+.md-fab-extended:hover {
+  box-shadow: var(--md-elev-2);
+  filter: brightness(0.98);
+}
+
+/* 正宗 M3 SegmentedButton（外框胶囊 + 选中 secondaryContainer + 勾选图标） */
+.md-segmented {
+  display: inline-flex;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 999px;
+  overflow: hidden;
+  height: 36px;
+  flex-shrink: 0;
+}
+.md-segmented-btn {
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  border-right: 1px solid var(--md-sys-color-outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background-color 120ms var(--md-motion-standard);
+}
+.md-segmented-btn:last-child { border-right: none; }
+.md-segmented-btn:hover { background: var(--md-state-hover); }
+.md-segmented-btn.selected {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.md-segmented-btn .seg-check {
+  display: none;
+  width: 15px;
+  height: 15px;
+}
+.md-segmented-btn.selected .seg-check {
+  display: inline-block;
+}
+
+/* 正宗 M3 FilterChip（8px 圆角 + 选中态前置勾选） */
+.md-chip {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 120ms var(--md-motion-standard);
+}
+.md-chip:hover { background: var(--md-state-hover); }
+.md-chip.selected {
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.md-chip .chip-check { display: none; width: 14px; height: 14px; }
+.md-chip.selected .chip-check { display: inline-block; }
+
+/* 正宗 M3 Switch（52×32dp 宽轨道，关 16dp / 开 24dp 带勾） */
+.md-switch {
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-highest);
+  border: 2px solid var(--md-sys-color-outline);
+  position: relative;
+  flex-shrink: 0;
+  transition: background-color 160ms var(--md-motion-standard), border-color 160ms var(--md-motion-standard);
+}
+.md-switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-sys-color-outline);
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  transition: left 160ms var(--md-motion-emphasized), width 160ms var(--md-motion-emphasized), height 160ms var(--md-motion-emphasized), background-color 160ms ease;
+}
+.md-switch-thumb svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  color: var(--md-sys-color-on-primary-container);
+  transition: opacity 120ms ease;
+}
+.md-switch[aria-checked="true"] {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+}
+.md-switch[aria-checked="true"] .md-switch-thumb {
+  width: 24px;
+  height: 24px;
+  left: 22px;
+  background: var(--md-sys-color-on-primary);
+}
+.md-switch[aria-checked="true"] .md-switch-thumb svg {
+  opacity: 1;
+  color: var(--md-sys-color-primary);
+}
+
+.md-divider {
+  height: 1px;
+  background: var(--md-sys-color-outline-variant);
+  border: none;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* ==================== 方案 B：单层固定左侧 M3 NavigationDrawer ==================== */
+.nav-drawer {
+  width: 276px;
+  background: var(--md-sys-color-surface-container-low);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 10px;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 0;
+  z-index: 20;
+}
+.nav-drawer.collapsed {
+  display: none;
+}
+
+.drawer-brand {
+  height: 44px;
+  padding: 0 4px 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-logo-svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+.brand-logo-dark { display: none; }
+[data-theme="dark"] .brand-logo-light { display: none; }
+[data-theme="dark"] .brand-logo-dark { display: block; }
+.brand-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--md-sys-color-on-surface);
+}
+.brand-name-en {
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 400;
+  margin-left: 2px;
+}
+
+/* M3 NavigationDrawerDestination */
+.drawer-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.drawer-dest {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: left;
+  transition: background-color 120ms var(--md-motion-standard), color 120ms var(--md-motion-standard);
+}
+.drawer-dest:hover { background: var(--md-state-hover); color: var(--md-sys-color-on-surface); }
+.drawer-dest.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.drawer-dest .icon-solid { display: none; }
+.drawer-dest.active .icon-outline { display: none; }
+.drawer-dest.active .icon-solid { display: inline-block; }
+.drawer-dest-badge {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-tertiary);
+  font-weight: 600;
+}
+
+/* 左侧内置会话搜索与最近会话区 */
+.drawer-section-head {
+  padding: 6px 12px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* M3 胶囊 SearchBar（无边框纯 Tonal 容器） */
+.md-search-bar {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-high);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.md-search-bar input {
+  border: none;
+  background: transparent;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface);
+}
+.md-search-bar input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0.78; }
+
+.drawer-filters {
+  display: flex;
+  gap: 6px;
+  padding: 2px 2px 2px;
+}
+
+.drawer-session-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.session-group {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 3px 0 6px;
+}
+.session-group-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.session-group-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 4px;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.session-group-toggle:not(:disabled):hover { background: var(--md-state-hover); }
+.session-group-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.session-group-attention { font-size: 11px; font-weight: 500; color: var(--md-sys-color-primary); white-space: nowrap; }
+.group-new-session { width: 28px; height: 28px; min-width: 28px; }
+.session-group .session-dest { margin-left: 18px; width: calc(100% - 18px); border-radius: 10px; }
+
+.session-dest {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  color: var(--md-sys-color-on-surface);
+  transition: background-color 110ms var(--md-motion-standard);
+}
+.session-dest:hover { background: var(--md-state-hover); }
+.session-dest.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.session-dest-row1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.session-dest-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.state-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.state-dot.approval { background: var(--md-sys-color-tertiary); }
+.state-dot.running { background: var(--md-sys-color-primary); animation: m3Pulse 1.4s ease-in-out infinite; }
+.state-dot.error { background: var(--md-sys-color-error); }
+@keyframes m3Pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.session-dest-row2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.session-dest.active .session-dest-row2 {
+  color: var(--md-sys-color-on-secondary-container);
+  opacity: 0.8;
+}
+.session-dest-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-footer {
+  padding-top: 6px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ==================== 右侧 M3 Pane 主舞台 ==================== */
+.workspace-panes {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 8px 8px 0;
+  display: flex;
+  gap: 8px;
+  position: relative;
+}
+
+.primary-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.view-panel {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.view-panel.active { display: flex; }
+
+/* M3 TopAppBar */
+.md-top-bar {
+  height: 56px;
+  padding: 0 12px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.top-bar-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.top-bar-title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-bar-sub {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.mobile-only { display: none; }
+
+/* M3 MaterialBanner（仅运行时异常时显示） */
+.md-banner {
+  padding: 10px 16px;
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.md-banner.visible { display: flex; }
+.md-banner-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* ==================== 对话主区域 ==================== */
+.message-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 24px 28px;
+}
+.message-col {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* 克制的空会话态 */
+.empty-state {
+  max-width: 440px;
+  margin: 88px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.empty-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.empty-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.empty-sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.empty-context-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* 用户消息（简洁右对齐 Tonal 容器） */
+.msg-user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.msg-user-bubble {
+  max-width: min(80%, 600px);
+  padding: 11px 16px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg-time {
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 助手消息（文档式排版，无大卡片包裹） */
+.msg-assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.msg-model {
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+
+/* 运行过程折叠区（纯 Tonal 表面，无多余硬边线） */
+.run-trace {
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-low);
+  overflow: hidden;
+}
+.run-trace-summary {
+  width: 100%;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.run-trace-summary:hover { background: var(--md-state-hover); }
+.run-trace-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.run-trace-chev {
+  transition: transform 160ms var(--md-motion-standard);
+}
+.run-trace.open .run-trace-chev { transform: rotate(90deg); }
+.run-trace-body {
+  display: none;
+  padding: 4px 14px 12px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  flex-direction: column;
+}
+.run-trace.open .run-trace-body { display: flex; }
+
+.trace-step {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--md-sys-color-surface-container-high);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.trace-step:last-child { border-bottom: none; padding-bottom: 0; }
+.trace-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.trace-tool {
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+}
+.trace-detail {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.trace-action {
+  color: var(--md-sys-color-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.trace-action:hover { text-decoration: underline; }
+
+/* 助手正文 */
+.msg-prose {
+  line-height: 1.68;
+  color: var(--md-sys-color-on-surface);
+  text-wrap: pretty;
+}
+.msg-prose p { margin: 0 0 10px; }
+.msg-prose p:last-child { margin-bottom: 0; }
+.msg-prose ul { margin: 4px 0 10px; padding-left: 20px; }
+.msg-prose li { margin: 4px 0; }
+.msg-prose code {
+  background: var(--md-sys-color-surface-container);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.code-surface {
+  margin: 10px 0;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container);
+  overflow: hidden;
+}
+.code-surface-head {
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.code-surface pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.58;
+}
+
+.table-surface {
+  margin: 10px 0;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-low);
+}
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.md-table th, .md-table td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+}
+.md-table th { font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
+.md-table tr:last-child td { border-bottom: none; }
+
+/* 审批动作区（M3 Filled Card，使用 Tertiary Container 柔和强调，不贴多余胶囊） */
+.approval-card {
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.approval-card.pending {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+.approval-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.approval-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.approval-state-text {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.approval-cmd {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-size: 12.5px;
+  overflow-x: auto;
+}
+.approval-meta {
+  font-size: 12.5px;
+  opacity: 0.86;
+  overflow-wrap: anywhere;
+}
+.approval-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 流式执行状态行 */
+.streaming-surface {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-low);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* 底部输入区（M3 Tonal 表面容器，聚焦态柔和主色描边） */
+.composer-dock {
+  padding: 8px 24px 16px;
+  background: var(--md-sys-color-surface-container-lowest);
+  flex-shrink: 0;
+}
+.composer-surface {
+  max-width: 780px;
+  margin: 0 auto;
+  border-radius: 20px;
+  background: var(--md-sys-color-surface-container-low);
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1.5px solid transparent;
+  transition: border-color 140ms var(--md-motion-standard), background-color 140ms var(--md-motion-standard);
+}
+.composer-surface:focus-within {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface);
+}
+.composer-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.composer-attachments:empty { display: none; }
+.composer-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  resize: none;
+  min-height: 44px;
+  max-height: 150px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.composer-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0.72; }
+
+.composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.composer-left, .composer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.model-anchor {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  max-width: 240px;
+  min-width: 0;
+  transition: background-color 120ms ease;
+}
+.model-anchor:hover { background: var(--md-state-hover); color: var(--md-sys-color-on-surface); }
+.model-anchor-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer-status-text {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+
+/* ==================== 右侧 M3 Supporting Pane（按需检视器，零套娃白卡片） ==================== */
+.supporting-pane {
+  width: 344px;
+  background: var(--md-sys-color-surface-container);
+  border-radius: 16px;
+  display: none;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.supporting-pane.open { display: flex; }
+
+.supporting-head {
+  height: 56px;
+  padding: 0 8px 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.supporting-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 检视器内采用干净分段 + M3 Divider，不再套白边卡片 */
+.pane-block {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pane-block:last-child { border-bottom: none; }
+.pane-block-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.02em;
+}
+.kv-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.kv-label {
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+.kv-val {
+  color: var(--md-sys-color-on-surface);
+  text-align: right;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.step-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+}
+.step-row-tool {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+}
+.step-row-path {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.file-list-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  text-align: left;
+  transition: background-color 110ms ease;
+}
+.file-list-btn:hover { background: var(--md-state-hover); }
+.file-list-btn.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.file-list-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.diff-counts {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.diff-counts .add { color: var(--ql-success); }
+.diff-counts .del { color: var(--md-sys-color-error); }
+
+.diff-surface {
+  border-radius: 10px;
+  background: var(--md-sys-color-surface-container-lowest);
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 6px 0;
+}
+.md-detail .diff-surface {
+  background: var(--md-sys-color-surface-container-low);
+}
+.diff-line {
+  padding: 1px 10px;
+  white-space: pre;
+  min-width: 100%;
+  width: max-content;
+}
+.diff-line.add { background: var(--ql-diff-add-bg); color: var(--ql-diff-add-ink); }
+.diff-line.del { background: var(--ql-diff-del-bg); color: var(--ql-diff-del-ink); }
+.diff-line.hunk { color: var(--md-sys-color-on-surface-variant); }
+
+.md-linear-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+}
+.md-linear-fill {
+  height: 100%;
+  background: var(--md-sys-color-primary);
+  border-radius: 999px;
+}
+
+/* ==================== 工作总览 & Master-Detail 次级页面 ==================== */
+.overview-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 28px 32px;
+}
+.overview-grid {
+  max-width: 980px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+.overview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.section-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  margin: 0 0 8px;
+}
+
+/* M3 列表容器（柔和 Tonal 表面，内部用 ListTile + Divider，无重框） */
+.md-list-card {
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container-low);
+  overflow: hidden;
+}
+.md-list-tile {
+  width: 100%;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  transition: background-color 110ms ease;
+}
+.md-list-tile:last-child { border-bottom: none; }
+button.md-list-tile:hover { background: var(--md-state-hover); }
+.tile-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tile-headline {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tile-supporting {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.tile-trailing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Master-Detail 双栏布局（彻底消除工作区/助手/扩展/设置的大片空白） */
+.master-detail {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+.md-master {
+  width: 300px;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 0;
+}
+.md-master-head {
+  padding: 14px 16px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.md-master-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.master-item {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: background-color 110ms ease;
+}
+.master-item:hover { background: var(--md-state-hover); }
+.master-item.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.master-item-title {
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.master-item-sub {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.master-item.active .master-item-sub {
+  color: var(--md-sys-color-on-secondary-container);
+  opacity: 0.82;
+}
+
+.md-detail {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 28px 32px;
+}
+.detail-inner {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.detail-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.detail-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.prompt-preview {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-low);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--md-sys-color-on-surface);
+  white-space: pre-wrap;
+}
+
+/* ==================== M3 Dialog & ModalBottomSheet ==================== */
+.overlay-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--md-sys-color-scrim);
+  z-index: 40;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms var(--md-motion-standard);
+}
+.overlay-scrim.open {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.md-sheet {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -48%);
+  width: min(460px, calc(100% - 32px));
+  max-height: 78%;
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: 28px;
+  box-shadow: var(--md-elev-3);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+.md-sheet.open {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+.sheet-handle-wrap {
+  display: none;
+  justify-content: center;
+  padding: 12px 0 4px;
+}
+.sheet-handle {
+  width: 32px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--md-sys-color-outline);
+  opacity: 0.45;
+}
+.sheet-head {
+  padding: 20px 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sheet-title {
+  font-size: 18px;
+  font-weight: 500;
+}
+.sheet-body {
+  overflow-y: auto;
+  padding: 0 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sheet-item {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  transition: background-color 110ms ease;
+}
+.sheet-item:hover { background: var(--md-state-hover); }
+.sheet-item.selected {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* 移动端 Bottom Sheet 锚定 */
+.app-shell.is-compact .md-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  max-height: 76%;
+  transform: translateY(100%);
+  border-radius: 28px 28px 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 8px);
+}
+.app-shell.is-compact .sheet-handle-wrap { display: flex; }
+.app-shell.is-compact .sheet-head { padding: 6px 20px 10px; }
+.app-shell.is-compact .md-sheet.open {  transform: translateY(0);
+}
+
+.prototype-form {
+  display: grid;
+  gap: 16px;
+  padding: 4px 0;
+}
+.prototype-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+.prototype-form label[hidden] { display: none; }
+.prototype-form select,
+.prototype-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 8px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-low);
+  font: inherit;
+}
+.prototype-form select:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* M3 SnackBar（顶部居于 TopAppBar 下方，绝不遮挡底部输入区） */
+.md-snackbar {
+  position: fixed;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: var(--md-elev-3);
+  z-index: 80;
+  max-width: calc(100% - 32px);
+  display: none;
+}
+.md-snackbar.visible { display: block; }
+/* ==================== 桌面窄窗口自适应（共享 .is-compact） ==================== */.app-shell.is-compact {
+  background: var(--md-sys-color-surface);
+}
+.app-shell.is-compact .workspace-panes {
+  padding: 0;
+  gap: 0;
+}
+.app-shell.is-compact .primary-pane {
+  border-radius: 0;
+  background: var(--md-sys-color-surface);
+}
+.app-shell.is-compact .md-top-bar {
+  background: var(--md-sys-color-surface);
+  padding: 0 4px 0 4px;
+  height: 56px;
+}
+.app-shell.is-compact .mobile-only { display: inline-grid; }
+.app-shell.is-compact .desktop-only { display: none !important; }
+.app-shell.is-compact .md-icon-btn { width: 44px; height: 44px; }
+.app-shell.is-compact .message-scroll { padding: 12px 14px 18px; }
+.app-shell.is-compact .composer-dock {
+  padding: 8px 12px 12px;
+  background: var(--md-sys-color-surface);
+}
+.app-shell.is-compact .composer-input { font-size: 16px; }
+.app-shell.is-compact .composer-status-text { display: none; }
+.app-shell.is-compact .model-anchor { height: 44px; max-width: 170px; }
+.app-shell.is-compact .md-btn { height: 44px; }
+
+/* 紧凑态 NavigationDrawer 变为 M3 ModalNavigationDrawer（关闭时严禁聚焦与点击） */
+.app-shell.is-compact .nav-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(312px, 84%);
+  border-radius: 0 16px 16px 0;
+  box-shadow: var(--md-elev-3);
+  z-index: 45;
+  display: flex;
+  transform: translateX(-104%);
+  visibility: hidden;
+  pointer-events: none;
+}
+.app-shell.is-compact.drawer-animating .nav-drawer {
+  transition: transform 200ms var(--md-motion-emphasized);
+}
+.app-shell.is-compact .nav-drawer.drawer-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* 紧凑态 Supporting Pane（检视器）变为右侧覆盖抽屉 */
+.app-shell.is-compact .supporting-pane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: min(340px, 90%);
+  border-radius: 16px 0 0 16px;
+  box-shadow: var(--md-elev-3);
+  z-index: 45;
+  display: flex;
+  transform: translateX(104%);
+  visibility: hidden;
+  pointer-events: none;
+}
+.app-shell.is-compact.drawer-animating .supporting-pane {
+  transition: transform 200ms var(--md-motion-emphasized);
+}
+.app-shell.is-compact .supporting-pane.open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* 紧凑态总览 & Master-Detail 转为单列堆叠 */
+.app-shell.is-compact .overview-scroll { padding: 14px 14px 24px; }
+.app-shell.is-compact .overview-grid { grid-template-columns: 1fr; gap: 16px; }
+.app-shell.is-compact .master-detail { flex-direction: column; overflow-y: auto; }
+.app-shell.is-compact .md-master {
+  width: 100%;
+  border-right: none;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  flex-shrink: 0;
+}
+.app-shell.is-compact .md-master-list {
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 12px 10px;
+}
+.app-shell.is-compact .master-item {
+  width: auto;
+  min-width: 148px;
+  flex-shrink: 0;
+}
+.app-shell.is-compact .md-detail {
+  overflow-y: visible;
+  padding: 16px 14px 28px;
+}
+
+/* 窄桌面（821–1180px）检视器改为覆盖面板，不挤压阅读列 */
+@media (max-width: 1180px) and (min-width: 821px) {
+  .supporting-pane {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    right: 8px;
+    z-index: 35;
+    box-shadow: var(--md-elev-3);
+  }
+}
+
+@media (max-width: 680px) {
+  .proto-bar { height: auto; padding: 6px 8px; flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Preview controls may wrap without changing the product layout. */
+.proto-bar { min-height: 36px; height: auto; padding-block: 5px; flex-wrap: wrap; }
+.proto-bar-group { flex-wrap: wrap; }
+.proto-seg { flex-shrink: 0; max-width: 100%; overflow-x: auto; }
+</style>
+<!-- Functional glyphs in this candidate are custom SVG geometry designed for Qingluan. -->
+</head>
+<body data-density="normal">
+<!-- Qingluan icon candidate: inline SVG, no external icon library. -->
+<div class="viewport-root">
+  <!-- 外部原型预览控制条（独立于产品界面，可一键收起） -->
+  <div class="proto-bar" id="protoBar" role="region" aria-label="原型预览控制">
+    <div class="proto-bar-group">
+      <span class="proto-title">青鸾 v4 · 专属图标设计</span>
+      <div class="proto-seg" role="group" aria-label="主题">
+        <button type="button" id="btnThemeLight" class="active">浅色</button>
+        <button type="button" id="btnThemeDark">深色</button>
+        <button type="button" id="btnThemeSystem">跟随系统</button>
+      </div>
+    </div>
+    <div class="proto-bar-group">
+      <div class="proto-seg" role="group" aria-label="演示场景（切换时重置示例数据）" title="切换场景将重置示例数据">
+        <button type="button" data-scenario="approval" class="active">待审批</button>
+        <button type="button" data-scenario="running">执行中</button>
+        <button type="button" data-scenario="chat">普通对话</button>
+        <button type="button" data-scenario="empty">空会话</button>
+        <button type="button" data-scenario="first-use">首次使用</button>
+        <button type="button" data-scenario="runtime-error">运行时异常</button>
+      </div>
+      <button type="button" class="proto-hide-btn" id="btnHideProtoBar">隐藏预览条</button>
+    </div>
+  </div>
+  <button type="button" class="proto-reopen" id="btnShowProtoBar">原型预览</button>
+
+  <div class="stage-wrap">
+    <div class="app-shell" id="appShell">
+      <!-- 方案 B：单层固定左侧 Material 3 NavigationDrawer -->
+      <aside class="nav-drawer" id="navDrawer" aria-label="主导航与会话">
+        <div class="drawer-brand">
+          <button type="button" class="brand-lockup" id="btnBrandOverview" title="工作总览">
+            <svg class="brand-logo-svg brand-logo-light" viewBox="0 0 1000 1000" aria-hidden="true"><title>Qingluan</title><g transform="translate(97.423 45.000) scale(0.8003518)"><path fill="#055A69" fill-rule="evenodd" d="M831,882 L814,898 L789,916 L774,925 L742,941 L713,953 L687,962 L648,971 L625,973 L624,974 L587,974 L586,973 L581,973 L622,982 L628,982 L635,984 L645,984 L646,985 L660,985 L661,986 L689,986 L690,985 L708,984 L723,981 L738,976 L757,967 L771,958 L796,935 L818,906 Z M337,805 L304,837 L285,859 L274,874 L263,892 L256,907 L252,918 L248,936 L247,953 L248,954 L249,970 L254,987 L264,1007 L278,1026 L297,1045 L314,1058 L299,1038 L293,1027 L284,1004 L278,975 L277,946 L278,945 L278,935 L279,934 L280,922 L285,901 L296,871 L315,835 L325,820 Z M474,753 L462,777 L456,792 L448,822 L448,827 L447,828 L447,856 L451,874 L463,897 L480,916 L505,934 L525,944 L540,949 L530,942 L512,924 L502,912 L489,892 L476,862 L470,838 L469,820 L468,819 L468,792 L469,791 L470,774 L475,753 Z M929,663 L936,675 L940,685 L948,712 L949,725 L950,726 L950,737 L951,738 L951,752 L950,753 L949,773 L943,801 L933,828 L916,860 L903,879 L877,909 L858,927 L839,942 L805,963 L803,963 L801,965 L786,972 L756,983 L745,985 L737,988 L728,989 L759,988 L760,987 L767,987 L768,986 L774,986 L775,985 L802,981 L832,973 L871,958 L897,944 L924,925 L946,904 L966,877 L979,850 L985,829 L985,824 L988,811 L988,779 L987,778 L986,764 L979,739 L973,724 L964,707 L947,683 Z M492,224 L494,229 L501,239 L514,251 L528,258 L544,262 L570,262 L584,259 L605,252 L634,239 L653,234 L683,233 L693,235 L673,230 L646,230 L645,231 L627,233 L603,240 L576,246 L544,247 L525,243 L512,238 L503,233 Z M603,194 L628,196 L643,199 L661,205 L672,210 L692,223 L712,240 L707,224 L698,211 L690,204 L678,197 L664,192 L653,191 L652,190 L626,190 L625,191 L617,191 Z M520,152 L519,174 L520,175 L521,185 L525,196 L534,211 L543,220 L557,228 L575,233 L596,233 L597,232 L610,231 L633,225 L651,224 L652,223 L671,224 L683,228 L678,224 L656,214 L636,210 L622,210 L621,209 L614,209 L613,210 L612,209 L591,208 L569,202 L548,190 L538,181 L527,166 L521,153 L521,150 Z M491,101 L456,122 L430,142 L397,174 L375,202 L384,191 L411,164 L439,142 L469,124 L505,108 L543,97 L560,95 L561,94 L568,94 L569,93 L578,93 L579,92 L627,92 L628,93 L638,93 L639,94 L659,96 L687,103 L714,112 L730,120 L732,120 L734,122 L736,122 L750,129 L767,139 L804,166 L839,199 L863,227 L885,258 L903,292 L914,319 L921,342 L926,363 L928,381 L929,382 L929,389 L930,390 L930,400 L931,401 L931,430 L932,434 L931,435 L930,461 L929,462 L926,487 L918,520 L904,558 L894,578 L883,597 L868,619 L837,654 L808,678 L781,695 L809,680 L834,663 L850,650 L881,620 L901,596 L919,570 L934,544 L950,508 L958,484 L967,445 L969,421 L970,420 L970,407 L971,406 L971,371 L970,370 L970,358 L969,357 L967,335 L960,303 L958,299 L956,289 L952,280 L951,274 L938,244 L921,213 L900,183 L882,162 L853,135 L835,121 L805,102 L772,86 L747,77 L744,77 L741,75 L701,66 L685,65 L684,64 L673,64 L672,63 L619,64 L618,65 L610,65 L609,66 L590,68 L548,78 L522,87 L493,101 Z M93,2 L88,10 L80,28 L73,50 L68,73 L66,96 L65,97 L65,137 L66,138 L66,147 L67,148 L69,169 L78,204 L88,229 L96,244 L108,262 L121,278 L146,302 L145,303 L142,302 L104,278 L71,253 L43,226 L25,204 L14,187 L6,171 L5,171 L2,186 L2,221 L3,222 L3,230 L4,231 L6,248 L16,281 L32,314 L42,330 L52,343 L77,369 L98,386 L132,406 L160,418 L163,418 L172,422 L192,428 L191,429 L182,429 L181,428 L158,425 L138,420 L97,405 L76,394 L50,377 L40,369 L19,348 L14,341 L16,358 L23,383 L27,393 L43,423 L57,442 L75,461 L95,477 L126,495 L150,505 L174,512 L201,516 L202,517 L209,517 L210,518 L242,519 L243,520 L239,522 L229,524 L206,526 L205,527 L170,526 L169,525 L157,524 L132,517 L129,515 L124,514 L102,502 L113,524 L125,540 L146,559 L166,572 L183,580 L206,588 L223,592 L247,594 L248,595 L272,595 L273,594 L293,593 L323,587 L332,583 L335,584 L315,597 L293,607 L258,616 L237,617 L245,624 L267,636 L282,641 L306,646 L333,647 L334,646 L344,646 L345,645 L357,644 L377,639 L401,630 L436,611 L453,599 L458,594 L460,595 L446,615 L434,629 L421,641 L404,654 L385,664 L377,666 L371,669 L285,690 L253,702 L223,718 L204,732 L189,746 L171,769 L157,796 L153,807 L149,825 L155,812 L163,800 L183,779 L202,765 L223,754 L239,748 L245,747 L248,745 L261,742 L265,743 L250,759 L236,777 L233,783 L239,777 L250,769 L277,755 L288,751 L291,751 L297,748 L349,734 L352,732 L355,732 L373,725 L390,717 L392,718 L381,726 L363,735 L336,746 L328,748 L318,753 L313,754 L280,770 L265,779 L231,804 L210,825 L199,838 L185,858 L170,886 L168,893 L165,898 L157,925 L157,930 L154,942 L154,949 L153,950 L153,985 L154,986 L156,1004 L162,1026 L163,996 L166,981 L171,965 L182,942 L199,917 L232,883 L249,868 L304,824 L347,787 L393,754 L422,738 L424,739 L421,742 L404,754 L379,775 L356,798 L343,813 L325,839 L310,869 L301,898 L298,913 L298,921 L297,922 L297,954 L303,983 L311,1005 L325,1030 L343,1054 L366,1077 L378,1087 L395,1099 L428,1117 L443,1123 L467,1130 L446,1114 L425,1093 L407,1070 L398,1055 L383,1023 L377,1005 L378,1001 L391,1028 L409,1055 L433,1080 L444,1089 L447,1090 L457,1098 L467,1104 L485,1113 L511,1123 L535,1129 L553,1131 L554,1132 L563,1132 L564,1133 L583,1133 L584,1134 L612,1133 L613,1132 L636,1130 L668,1123 L701,1112 L718,1103 L722,1102 L707,1105 L696,1105 L695,1106 L668,1106 L667,1105 L656,1105 L655,1104 L642,1103 L619,1098 L606,1093 L600,1092 L577,1083 L551,1070 L526,1054 L507,1039 L478,1009 L465,990 L455,972 L444,944 L445,940 L456,962 L480,996 L502,1019 L530,1041 L559,1057 L588,1069 L619,1077 L637,1079 L638,1080 L648,1080 L649,1081 L693,1081 L694,1080 L725,1077 L760,1069 L794,1058 L822,1047 L869,1023 L902,1002 L937,974 L962,948 L983,921 L993,905 L1003,883 L998,890 L974,914 L945,937 L912,957 L880,972 L840,986 L801,995 L795,995 L775,999 L759,1000 L758,1001 L707,1003 L706,1002 L683,1002 L682,1001 L651,999 L650,998 L630,996 L599,990 L553,977 L548,974 L540,972 L505,956 L481,941 L464,928 L447,911 L439,901 L432,889 L427,878 L423,863 L423,858 L422,857 L422,831 L423,830 L424,820 L429,803 L442,775 L455,754 L474,729 L489,712 L519,682 L520,684 L512,694 L500,714 L489,743 L488,753 L487,754 L487,764 L486,765 L487,786 L493,808 L505,829 L519,843 L537,854 L530,846 L524,836 L519,823 L516,807 L516,787 L517,786 L518,774 L524,754 L532,737 L532,726 L531,725 L531,708 L532,706 L534,705 L536,707 L537,731 L543,762 L551,782 L553,784 L552,782 L553,757 L556,743 L563,724 L570,711 L583,693 L602,674 L611,667 L613,668 L600,688 L593,704 L609,693 L623,686 L628,685 L648,676 L650,674 L661,669 L674,660 L693,641 L707,619 L708,620 L708,625 L704,641 L697,656 L687,669 L692,667 L714,651 L731,633 L743,613 L749,597 L752,583 L757,571 L759,561 L759,554 L760,553 L760,534 L761,533 L764,539 L767,553 L767,560 L768,561 L768,584 L766,594 L774,579 L774,576 L777,569 L777,564 L779,557 L779,540 L774,519 L761,495 L762,494 L768,500 L777,512 L784,525 L787,536 L788,535 L788,508 L784,489 L777,471 L764,449 L741,423 L725,408 L710,390 L708,380 L706,376 L704,358 L709,340 L713,332 L722,321 L735,311 L750,303 L762,299 L777,296 L795,296 L796,297 L806,298 L810,300 L809,296 L804,289 L788,279 L758,272 L740,257 L724,250 L708,245 L692,242 L667,242 L653,245 L639,250 L627,256 L618,263 L627,259 L646,255 L663,255 L664,256 L646,264 L615,285 L591,294 L577,295 L567,293 L577,300 L596,305 L612,304 L625,299 L627,300 L615,317 L597,335 L579,346 L565,351 L542,352 L559,357 L580,357 L597,352 L613,343 L628,330 L651,300 L667,283 L680,276 L685,276 L686,277 L677,282 L667,290 L658,301 L651,312 L642,337 L635,384 L631,398 L628,404 L633,399 L640,389 L646,377 L649,366 L651,365 L652,366 L653,380 L659,406 L660,420 L661,421 L660,446 L658,455 L654,465 L647,476 L636,486 L624,491 L614,493 L605,493 L604,492 L597,492 L592,490 L588,490 L576,486 L557,477 L534,459 L520,443 L515,434 L510,428 L496,400 L486,384 L463,361 L451,353 L443,350 L435,345 L394,330 L371,319 L366,318 L329,299 L296,280 L266,260 L234,236 L223,225 L217,221 L182,185 L157,153 L146,137 L142,129 L137,123 L124,100 L113,77 L101,44 L95,19 Z"/><path fill="#078798" fill-rule="evenodd" d="M278,772 L265,779 L231,804 L202,834 L185,858 L170,886 L168,893 L165,898 L158,921 L154,942 L154,949 L153,950 L153,985 L154,986 L156,1004 L162,1024 L162,1003 L168,974 L173,960 L182,942 L199,917 L232,883 L267,853 L301,826 L301,823 L299,824 L301,825 L300,827 L297,825 L297,823 L294,820 L292,820 L290,823 L281,814 L280,809 L277,806 L280,802 L273,799 L270,795 L270,791 L266,787 L269,783 L269,780 L271,777 Z M366,833 L367,838 L366,849 L365,850 L366,876 L368,882 L368,887 L370,891 L370,895 L377,914 L388,935 L399,951 L409,963 L425,979 L438,990 L458,1004 L479,1016 L487,1019 L475,1005 L458,978 L444,944 L445,940 L456,962 L480,996 L502,1019 L530,1041 L559,1057 L588,1069 L619,1077 L637,1079 L638,1080 L648,1080 L649,1081 L693,1081 L694,1080 L725,1077 L745,1072 L749,1072 L802,1055 L822,1047 L853,1032 L860,1027 L884,1014 L902,1002 L937,974 L962,948 L983,921 L993,905 L1003,883 L998,890 L965,922 L933,945 L912,957 L880,972 L856,980 L853,982 L825,989 L821,991 L801,995 L795,995 L775,999 L759,1000 L758,1001 L746,1001 L745,1002 L707,1003 L706,1002 L670,1001 L669,1000 L660,1000 L659,999 L651,999 L650,998 L630,996 L599,990 L575,984 L535,970 L505,956 L481,941 L464,928 L447,911 L439,901 L427,878 L422,857 L422,831 L423,830 L424,820 L429,803 L442,775 L455,754 L474,729 L518,682 L508,690 L505,691 L485,705 L444,726 L426,737 L409,754 L387,783 L374,808 Z M506,605 L492,618 L476,630 L448,645 L433,651 L401,661 L388,664 L386,663 L364,671 L352,673 L340,677 L285,690 L253,702 L223,718 L196,739 L182,754 L171,769 L159,791 L153,807 L149,824 L155,812 L163,800 L183,779 L202,765 L223,754 L239,748 L245,747 L248,745 L261,742 L265,743 L250,759 L236,777 L233,783 L244,773 L266,760 L268,760 L282,753 L312,744 L307,736 L300,731 L301,730 L277,738 L267,744 L265,743 L289,720 L305,709 L316,704 L318,702 L339,694 L343,694 L353,691 L370,690 L371,689 L406,688 L407,687 L422,686 L441,681 L453,675 L457,675 L468,666 L480,654 L487,645 L500,622 Z M168,341 L174,358 L184,379 L200,404 L214,421 L227,434 L250,452 L266,462 L286,472 L311,481 L338,487 L353,488 L354,490 L357,490 L360,488 L375,488 L376,486 L367,483 L350,474 L330,459 L315,444 L305,431 L292,408 L291,402 L288,403 L284,401 L273,399 L249,391 L228,382 L194,362 L172,344 L169,340 Z M603,194 L628,196 L643,199 L661,205 L672,210 L692,223 L712,240 L707,224 L698,211 L690,204 L678,197 L664,192 L653,191 L652,190 L626,190 L625,191 L617,191 Z M520,152 L519,174 L520,175 L521,185 L525,196 L534,211 L543,220 L557,228 L575,233 L596,233 L597,232 L610,231 L633,225 L651,224 L652,223 L671,224 L683,228 L678,224 L656,214 L636,210 L622,210 L621,209 L614,209 L613,210 L612,209 L591,208 L569,202 L548,190 L538,181 L527,166 L521,153 L521,150 Z M137,124 L139,126 L139,131 L145,152 L145,156 L159,197 L170,220 L170,222 L188,255 L202,276 L222,301 L245,324 L265,340 L290,356 L329,374 L336,373 L346,376 L378,382 L400,389 L422,399 L441,412 L486,458 L497,467 L513,478 L539,491 L558,497 L574,500 L586,500 L587,501 L605,500 L627,493 L630,493 L630,492 L615,492 L614,493 L597,492 L576,486 L557,477 L537,462 L520,443 L515,434 L510,428 L496,400 L486,384 L463,361 L451,353 L443,350 L435,345 L389,328 L344,307 L296,280 L252,250 L217,221 L182,185 L165,164 L146,137 L142,129 Z"/><path fill="#36B3C0" fill-rule="evenodd" d="M472,758 L472,760 L470,762 L456,792 L448,822 L448,827 L447,828 L447,856 L451,874 L463,897 L480,916 L505,934 L525,944 L538,948 L530,942 L512,924 L502,912 L489,892 L476,862 L472,848 L470,832 L469,831 L469,824 L468,823 L468,784 L473,759 Z M929,663 L936,675 L940,685 L948,712 L949,725 L950,726 L950,737 L951,738 L951,752 L950,753 L949,773 L943,801 L933,828 L916,860 L903,879 L877,909 L858,927 L839,942 L805,963 L803,963 L801,965 L786,972 L756,983 L745,985 L737,988 L728,989 L759,988 L760,987 L767,987 L768,986 L774,986 L775,985 L802,981 L832,973 L871,958 L897,944 L924,925 L946,904 L966,877 L979,850 L985,829 L985,824 L988,811 L988,779 L987,778 L986,764 L979,739 L973,724 L964,707 L947,683 Z M241,477 L258,501 L277,519 L295,531 L316,541 L343,549 L353,550 L354,551 L363,551 L364,552 L389,552 L390,551 L406,550 L421,546 L425,547 L408,558 L388,567 L372,572 L357,574 L361,577 L382,583 L400,584 L401,585 L415,584 L435,578 L454,567 L486,539 L506,525 L486,531 L474,532 L473,533 L443,533 L442,532 L436,532 L419,528 L396,519 L381,510 L372,501 L374,500 L384,502 L414,502 L415,501 L424,501 L440,498 L405,495 L386,490 L377,486 L375,489 L360,489 L357,491 L335,492 L334,493 L300,492 L299,491 L292,491 L271,487 L252,481 L242,476 Z M668,367 L673,381 L681,397 L705,438 L717,465 L725,493 L727,521 L726,522 L725,539 L722,552 L716,568 L714,570 L714,572 L709,581 L698,596 L681,613 L666,624 L681,619 L695,612 L709,603 L720,594 L731,582 L740,569 L746,557 L751,543 L753,544 L754,547 L754,574 L755,574 L760,552 L760,529 L753,498 L742,475 L743,473 L775,509 L784,525 L787,536 L788,535 L787,501 L782,483 L770,458 L748,436 L706,407 L689,393 L675,378 Z"/><path fill="#D0A860" fill-rule="evenodd" d="M622,1106 L630,1106 L631,1104 L636,1103 L638,1104 L638,1106 L633,1107 L691,1106 L656,1105 L624,1099 L631,1102 L627,1103 L630,1104 Z M648,1105 L653,1104 L654,1106 L649,1107 Z M831,882 L820,893 L805,905 L774,925 L742,941 L713,953 L687,962 L660,968 L660,969 L662,968 L664,969 L663,970 L665,973 L663,975 L661,975 L657,969 L641,972 L625,973 L624,974 L587,974 L586,973 L581,973 L622,982 L628,982 L635,984 L645,984 L646,985 L660,985 L661,986 L689,986 L690,985 L708,984 L723,981 L738,976 L757,967 L771,958 L796,935 L818,906 Z M363,847 L362,863 L364,864 L364,847 Z M335,807 L304,837 L285,859 L274,874 L263,892 L256,907 L252,918 L248,936 L247,953 L248,954 L249,970 L254,987 L264,1007 L278,1026 L297,1045 L314,1058 L307,1050 L294,1029 L285,1007 L281,992 L279,976 L278,975 L278,966 L277,965 L277,946 L278,945 L279,928 L281,921 L279,916 L281,915 L282,917 L282,913 L289,889 L296,871 L315,835 Z M537,685 L533,686 L533,691 L532,692 L532,702 L533,703 L536,698 Z M415,445 L430,445 L431,447 L440,446 L440,445 Z M744,301 L749,302 L761,297 L762,299 L776,297 L777,294 L781,294 L782,296 L802,297 L810,300 L810,298 L804,289 L794,282 L785,278 L764,274 L757,271 L765,283 Z M492,224 L494,229 L501,239 L514,251 L528,258 L544,262 L546,260 L549,260 L550,262 L570,262 L584,259 L605,252 L634,239 L653,234 L683,233 L693,235 L673,230 L646,230 L645,231 L627,233 L591,243 L574,246 L573,248 L571,246 L566,247 L544,247 L540,246 L538,248 L536,245 L525,243 L506,235 Z M491,101 L456,122 L430,142 L397,174 L375,202 L384,191 L411,164 L439,142 L469,124 L505,108 L543,97 L560,95 L561,94 L568,94 L569,93 L578,93 L579,92 L627,92 L628,93 L638,93 L639,94 L659,96 L687,103 L714,112 L730,120 L732,120 L734,122 L736,122 L750,129 L767,139 L804,166 L839,199 L863,227 L885,258 L903,292 L914,319 L921,342 L926,363 L928,381 L929,382 L929,389 L930,390 L930,400 L931,401 L931,430 L932,434 L931,435 L930,461 L929,462 L926,487 L918,520 L904,558 L894,578 L883,597 L868,619 L837,654 L808,678 L781,695 L809,680 L834,663 L850,650 L881,620 L901,596 L919,570 L934,544 L950,508 L958,484 L967,445 L969,421 L970,420 L970,407 L971,406 L971,371 L970,370 L970,358 L969,357 L967,335 L960,303 L958,299 L956,289 L952,280 L951,274 L938,244 L921,213 L900,183 L882,162 L853,135 L835,121 L805,102 L772,86 L747,77 L744,77 L741,75 L701,66 L685,65 L684,64 L673,64 L672,63 L619,64 L618,65 L610,65 L609,66 L590,68 L548,78 L522,87 L493,101 Z"/><path fill="#E8BD6D" fill-rule="evenodd" d="M658,969 L661,974 L664,973 L662,970 L663,969 L661,970 Z M362,864 L362,884 L363,885 L364,901 L369,923 L378,949 L388,968 L399,985 L408,997 L434,1024 L468,1050 L493,1065 L495,1065 L497,1067 L527,1081 L551,1090 L554,1090 L583,1099 L610,1103 L611,1104 L619,1104 L620,1105 L629,1104 L626,1103 L630,1102 L625,1101 L623,1099 L606,1095 L574,1082 L539,1063 L515,1046 L489,1022 L479,1018 L458,1006 L442,995 L425,981 L401,956 L392,944 L381,926 L369,898 L365,881 L364,865 Z M448,680 L435,685 L422,688 L415,688 L407,690 L394,690 L393,691 L368,691 L367,692 L359,692 L339,696 L320,703 L305,711 L284,726 L271,739 L288,732 L310,726 L336,722 L342,720 L347,720 L353,718 L358,718 L381,712 L413,700 L438,687 Z M698,471 L697,471 L697,474 L692,487 L685,498 L673,510 L657,519 L642,523 L579,522 L578,523 L565,524 L552,527 L538,532 L526,538 L509,550 L497,562 L488,574 L485,580 L495,571 L511,560 L527,552 L544,546 L563,542 L583,541 L584,540 L602,541 L603,542 L601,545 L589,553 L574,568 L562,585 L552,604 L545,622 L545,625 L540,640 L540,644 L537,654 L537,660 L535,666 L534,684 L533,685 L537,684 L539,670 L545,648 L552,630 L559,616 L576,591 L596,571 L607,563 L619,557 L626,555 L638,555 L642,557 L648,563 L649,573 L647,578 L640,585 L632,589 L623,589 L619,587 L618,588 L624,593 L629,595 L642,595 L652,591 L663,581 L671,566 L673,558 L673,551 L683,537 L693,514 L698,488 Z M291,397 L293,406 L301,422 L316,443 L330,457 L352,473 L384,488 L387,488 L402,493 L424,495 L425,496 L447,496 L456,494 L456,493 L437,493 L436,492 L427,492 L426,491 L416,490 L404,487 L383,479 L364,468 L352,459 L327,433 L329,431 L343,438 L377,447 L409,449 L410,448 L423,448 L424,447 L430,447 L430,446 L415,446 L414,445 L393,443 L378,439 L374,439 L348,431 L320,418 L304,408 Z M761,298 L749,303 L745,303 L743,301 L749,295 L741,303 L736,311 L747,304 L760,299 L761,300 Z M138,135 L139,156 L140,157 L140,163 L141,164 L141,170 L144,186 L152,215 L154,218 L158,231 L163,240 L163,242 L165,244 L165,246 L179,270 L201,299 L230,327 L250,342 L266,352 L285,362 L309,372 L328,378 L350,383 L350,382 L330,376 L308,367 L274,348 L244,325 L215,295 L200,276 L188,258 L165,215 L153,186 L143,155 L139,135 Z"/><path fill="#F6F8F8" fill-rule="evenodd" d="M758,287 L738,292 L723,299 L717,303 L704,317 L697,333 L696,355 L702,375 L708,384 L709,384 L705,372 L704,358 L709,340 L713,332 L718,325 L728,316 L732,314 L740,303 Z M686,273 L709,273 L710,272 L725,273 L731,275 L734,278 L732,281 L726,282 L723,281 L721,279 L721,277 L721,279 L719,280 L713,276 L710,276 L714,280 L721,283 L730,283 L736,278 L746,280 L733,270 L729,268 L719,267 L718,266 L702,267 L689,271 Z"/></g></svg>
+            <svg class="brand-logo-svg brand-logo-dark" viewBox="0 0 1000 1000" aria-hidden="true"><title>Qingluan</title><g transform="translate(97.423 45.000) scale(0.8003518)"><path fill="#FFFFFF" fill-rule="evenodd" d="M831,882 L814,898 L789,916 L774,925 L742,941 L713,953 L687,962 L648,971 L625,973 L624,974 L587,974 L586,973 L581,973 L622,982 L628,982 L635,984 L645,984 L646,985 L660,985 L661,986 L689,986 L690,985 L708,984 L723,981 L738,976 L757,967 L771,958 L796,935 L818,906 Z M337,805 L304,837 L285,859 L274,874 L263,892 L256,907 L252,918 L248,936 L247,953 L248,954 L249,970 L254,987 L264,1007 L278,1026 L297,1045 L314,1058 L299,1038 L293,1027 L284,1004 L278,975 L277,946 L278,945 L278,935 L279,934 L280,922 L285,901 L296,871 L315,835 L325,820 Z M474,753 L462,777 L456,792 L448,822 L448,827 L447,828 L447,856 L451,874 L463,897 L480,916 L505,934 L525,944 L540,949 L530,942 L512,924 L502,912 L489,892 L476,862 L470,838 L469,820 L468,819 L468,792 L469,791 L470,774 L475,753 Z M929,663 L936,675 L940,685 L948,712 L949,725 L950,726 L950,737 L951,738 L951,752 L950,753 L949,773 L943,801 L933,828 L916,860 L903,879 L877,909 L858,927 L839,942 L805,963 L803,963 L801,965 L786,972 L756,983 L745,985 L737,988 L728,989 L759,988 L760,987 L767,987 L768,986 L774,986 L775,985 L802,981 L832,973 L871,958 L897,944 L924,925 L946,904 L966,877 L979,850 L985,829 L985,824 L988,811 L988,779 L987,778 L986,764 L979,739 L973,724 L964,707 L947,683 Z M492,224 L494,229 L501,239 L514,251 L528,258 L544,262 L570,262 L584,259 L605,252 L634,239 L653,234 L683,233 L693,235 L673,230 L646,230 L645,231 L627,233 L603,240 L576,246 L544,247 L525,243 L512,238 L503,233 Z M603,194 L628,196 L643,199 L661,205 L672,210 L692,223 L712,240 L707,224 L698,211 L690,204 L678,197 L664,192 L653,191 L652,190 L626,190 L625,191 L617,191 Z M520,152 L519,174 L520,175 L521,185 L525,196 L534,211 L543,220 L557,228 L575,233 L596,233 L597,232 L610,231 L633,225 L651,224 L652,223 L671,224 L683,228 L678,224 L656,214 L636,210 L622,210 L621,209 L614,209 L613,210 L612,209 L591,208 L569,202 L548,190 L538,181 L527,166 L521,153 L521,150 Z M491,101 L456,122 L430,142 L397,174 L375,202 L384,191 L411,164 L439,142 L469,124 L505,108 L543,97 L560,95 L561,94 L568,94 L569,93 L578,93 L579,92 L627,92 L628,93 L638,93 L639,94 L659,96 L687,103 L714,112 L730,120 L732,120 L734,122 L736,122 L750,129 L767,139 L804,166 L839,199 L863,227 L885,258 L903,292 L914,319 L921,342 L926,363 L928,381 L929,382 L929,389 L930,390 L930,400 L931,401 L931,430 L932,434 L931,435 L930,461 L929,462 L926,487 L918,520 L904,558 L894,578 L883,597 L868,619 L837,654 L808,678 L781,695 L809,680 L834,663 L850,650 L881,620 L901,596 L919,570 L934,544 L950,508 L958,484 L967,445 L969,421 L970,420 L970,407 L971,406 L971,371 L970,370 L970,358 L969,357 L967,335 L960,303 L958,299 L956,289 L952,280 L951,274 L938,244 L921,213 L900,183 L882,162 L853,135 L835,121 L805,102 L772,86 L747,77 L744,77 L741,75 L701,66 L685,65 L684,64 L673,64 L672,63 L619,64 L618,65 L610,65 L609,66 L590,68 L548,78 L522,87 L493,101 Z M93,2 L88,10 L80,28 L73,50 L68,73 L66,96 L65,97 L65,137 L66,138 L66,147 L67,148 L69,169 L78,204 L88,229 L96,244 L108,262 L121,278 L146,302 L145,303 L142,302 L104,278 L71,253 L43,226 L25,204 L14,187 L6,171 L5,171 L2,186 L2,221 L3,222 L3,230 L4,231 L6,248 L16,281 L32,314 L42,330 L52,343 L77,369 L98,386 L132,406 L160,418 L163,418 L172,422 L192,428 L191,429 L182,429 L181,428 L158,425 L138,420 L97,405 L76,394 L50,377 L40,369 L19,348 L14,341 L16,358 L23,383 L27,393 L43,423 L57,442 L75,461 L95,477 L126,495 L150,505 L174,512 L201,516 L202,517 L209,517 L210,518 L242,519 L243,520 L239,522 L229,524 L206,526 L205,527 L170,526 L169,525 L157,524 L132,517 L129,515 L124,514 L102,502 L113,524 L125,540 L146,559 L166,572 L183,580 L206,588 L223,592 L247,594 L248,595 L272,595 L273,594 L293,593 L323,587 L332,583 L335,584 L315,597 L293,607 L258,616 L237,617 L245,624 L267,636 L282,641 L306,646 L333,647 L334,646 L344,646 L345,645 L357,644 L377,639 L401,630 L436,611 L453,599 L458,594 L460,595 L446,615 L434,629 L421,641 L404,654 L385,664 L377,666 L371,669 L285,690 L253,702 L223,718 L204,732 L189,746 L171,769 L157,796 L153,807 L149,825 L155,812 L163,800 L183,779 L202,765 L223,754 L239,748 L245,747 L248,745 L261,742 L265,743 L250,759 L236,777 L233,783 L239,777 L250,769 L277,755 L288,751 L291,751 L297,748 L349,734 L352,732 L355,732 L373,725 L390,717 L392,718 L381,726 L363,735 L336,746 L328,748 L318,753 L313,754 L280,770 L265,779 L231,804 L210,825 L199,838 L185,858 L170,886 L168,893 L165,898 L157,925 L157,930 L154,942 L154,949 L153,950 L153,985 L154,986 L156,1004 L162,1026 L163,996 L166,981 L171,965 L182,942 L199,917 L232,883 L249,868 L304,824 L347,787 L393,754 L422,738 L424,739 L421,742 L404,754 L379,775 L356,798 L343,813 L325,839 L310,869 L301,898 L298,913 L298,921 L297,922 L297,954 L303,983 L311,1005 L325,1030 L343,1054 L366,1077 L378,1087 L395,1099 L428,1117 L443,1123 L467,1130 L446,1114 L425,1093 L407,1070 L398,1055 L383,1023 L377,1005 L378,1001 L391,1028 L409,1055 L433,1080 L444,1089 L447,1090 L457,1098 L467,1104 L485,1113 L511,1123 L535,1129 L553,1131 L554,1132 L563,1132 L564,1133 L583,1133 L584,1134 L612,1133 L613,1132 L636,1130 L668,1123 L701,1112 L718,1103 L722,1102 L707,1105 L696,1105 L695,1106 L668,1106 L667,1105 L656,1105 L655,1104 L642,1103 L619,1098 L606,1093 L600,1092 L577,1083 L551,1070 L526,1054 L507,1039 L478,1009 L465,990 L455,972 L444,944 L445,940 L456,962 L480,996 L502,1019 L530,1041 L559,1057 L588,1069 L619,1077 L637,1079 L638,1080 L648,1080 L649,1081 L693,1081 L694,1080 L725,1077 L760,1069 L794,1058 L822,1047 L869,1023 L902,1002 L937,974 L962,948 L983,921 L993,905 L1003,883 L998,890 L974,914 L945,937 L912,957 L880,972 L840,986 L801,995 L795,995 L775,999 L759,1000 L758,1001 L707,1003 L706,1002 L683,1002 L682,1001 L651,999 L650,998 L630,996 L599,990 L553,977 L548,974 L540,972 L505,956 L481,941 L464,928 L447,911 L439,901 L432,889 L427,878 L423,863 L423,858 L422,857 L422,831 L423,830 L424,820 L429,803 L442,775 L455,754 L474,729 L489,712 L519,682 L520,684 L512,694 L500,714 L489,743 L488,753 L487,754 L487,764 L486,765 L487,786 L493,808 L505,829 L519,843 L537,854 L530,846 L524,836 L519,823 L516,807 L516,787 L517,786 L518,774 L524,754 L532,737 L532,726 L531,725 L531,708 L532,706 L534,705 L536,707 L537,731 L543,762 L551,782 L553,784 L552,782 L553,757 L556,743 L563,724 L570,711 L583,693 L602,674 L611,667 L613,668 L600,688 L593,704 L609,693 L623,686 L628,685 L648,676 L650,674 L661,669 L674,660 L693,641 L707,619 L708,620 L708,625 L704,641 L697,656 L687,669 L692,667 L714,651 L731,633 L743,613 L749,597 L752,583 L757,571 L759,561 L759,554 L760,553 L760,534 L761,533 L764,539 L767,553 L767,560 L768,561 L768,584 L766,594 L774,579 L774,576 L777,569 L777,564 L779,557 L779,540 L774,519 L761,495 L762,494 L768,500 L777,512 L784,525 L787,536 L788,535 L788,508 L784,489 L777,471 L764,449 L741,423 L725,408 L710,390 L708,380 L706,376 L704,358 L709,340 L713,332 L722,321 L735,311 L750,303 L762,299 L777,296 L795,296 L796,297 L806,298 L810,300 L809,296 L804,289 L788,279 L758,272 L740,257 L724,250 L708,245 L692,242 L667,242 L653,245 L639,250 L627,256 L618,263 L627,259 L646,255 L663,255 L664,256 L646,264 L615,285 L591,294 L577,295 L567,293 L577,300 L596,305 L612,304 L625,299 L627,300 L615,317 L597,335 L579,346 L565,351 L542,352 L559,357 L580,357 L597,352 L613,343 L628,330 L651,300 L667,283 L680,276 L685,276 L686,277 L677,282 L667,290 L658,301 L651,312 L642,337 L635,384 L631,398 L628,404 L633,399 L640,389 L646,377 L649,366 L651,365 L652,366 L653,380 L659,406 L660,420 L661,421 L660,446 L658,455 L654,465 L647,476 L636,486 L624,491 L614,493 L605,493 L604,492 L597,492 L592,490 L588,490 L576,486 L557,477 L534,459 L520,443 L515,434 L510,428 L496,400 L486,384 L463,361 L451,353 L443,350 L435,345 L394,330 L371,319 L366,318 L329,299 L296,280 L266,260 L234,236 L223,225 L217,221 L182,185 L157,153 L146,137 L142,129 L137,123 L124,100 L113,77 L101,44 L95,19 Z"/></g></svg>
+            <span class="brand-name">青鸾<span class="brand-name-en">Qingluan</span></span>
+          </button>
+          <div style="display:flex;align-items:center;gap:2px">
+            <button type="button" class="md-icon-btn desktop-only" id="btnCmdOpen" title="快捷搜索 (Ctrl+K)" aria-label="快捷搜索">
+              <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.2" cy="10.2" r="5.7"/><path d="m14.5 14.5 5.5 5.5"/></g></svg>
+            </button>
+            <button type="button" class="md-icon-btn desktop-only" id="btnCollapseDrawer" title="收起侧栏" aria-label="收起侧栏">
+              <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 4.5v15M16.8 12h-5.6m2.6 -2.6L11.2 12l2.6 2.6"/></g></svg>
+            </button>
+            <button type="button" class="md-icon-btn mobile-only" id="btnCloseMobileDrawer" aria-label="关闭导航抽屉">
+              <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></g></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- M3 Extended FAB：左栏唯一主动作 -->
+        <button type="button" class="md-fab-extended" id="btnNewSession">
+          <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5H6A3.5 3.5 0 0 0 2.5 8v6A3.5 3.5 0 0 0 6 17.5h.8V21l5-3.5H18a3.5 3.5 0 0 0 3.5-3.5v-2.5M7.5 9.5H12M7.5 13h7.5M18 2.5v7M14.5 6h7"/></g></svg>
+          <span>新建会话</span>
+        </button>
+
+        <!-- 核心视图导航 -->
+        <nav class="drawer-nav-group" id="drawerNav" aria-label="视图">
+          <button type="button" class="drawer-dest" data-view="overview">
+            <svg class="ms-icon sm icon-outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7.5v3M6 14v3"/><circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="18.5" r="2"/><path d="M11 5.5h9M11 12h6M11 18.5h9"/></g></svg>
+            <svg class="ms-icon sm filled icon-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7.5v3M6 14v3"/><circle cx="6" cy="5.5" r="2" fill="currentColor" stroke="none"/><circle cx="6" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="6" cy="18.5" r="2" fill="currentColor" stroke="none"/><path d="M11 5.5h9M11 12h6M11 18.5h9"/></g></svg>
+            <span>工作总览</span>
+            <span class="drawer-dest-badge" id="overviewAttentionCount"></span>
+          </button>
+          <button type="button" class="drawer-dest" data-view="workspaces">
+            <svg class="ms-icon sm icon-outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8V5.5A1.5 1.5 0 0 1 5 4h4l2.5 3H19a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V8Z"/><path d="M8 11.5v4.5h3.5M8 11.5h8"/><circle cx="16.5" cy="11.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.15" fill="currentColor" stroke="none"/></g></svg>
+            <svg class="ms-icon sm filled icon-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8V5.5A1.5 1.5 0 0 1 5 4h4l2.5 3H19a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V8Z" fill="currentColor" fill-opacity=".13"/><path d="M8 11.5v4.5h3.5M8 11.5h8"/><circle cx="16.5" cy="11.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="16" r="1.15" fill="currentColor" stroke="none"/></g></svg>
+            <span>工作区</span>
+          </button>
+          <button type="button" class="drawer-dest" data-view="assistants">
+            <svg class="ms-icon sm icon-outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5C12.2 7.8 14.9 10.5 19 11.5C14.9 12.5 12.2 15.2 11 19.5C9.8 15.2 7.1 12.5 3 11.5C7.1 10.5 9.8 7.8 11 3.5Z"/><path d="M19 2.5v5M16.5 5h5"/><circle cx="19.5" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></g></svg>
+            <svg class="ms-icon sm filled icon-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5C12.2 7.8 14.9 10.5 19 11.5C14.9 12.5 12.2 15.2 11 19.5C9.8 15.2 7.1 12.5 3 11.5C7.1 10.5 9.8 7.8 11 3.5Z" fill="currentColor"/><path d="M19 2.5v5M16.5 5h5"/><circle cx="19.5" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></g></svg>
+            <span>助手</span>
+          </button>
+          <button type="button" class="drawer-dest" data-view="extensions">
+            <svg class="ms-icon sm icon-outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.4"/><path d="M10 6.75h4.5a2.75 2.75 0 0 1 2.75 2.75V14M6.75 10v4.5a2.75 2.75 0 0 0 2.75 2.75H14"/><circle cx="17.25" cy="6.75" r="1.25" fill="currentColor" stroke="none"/><circle cx="6.75" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></g></svg>
+            <svg class="ms-icon sm filled icon-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4" fill="currentColor" stroke="none"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.4" fill="currentColor" stroke="none"/><path d="M10 6.75h4.5a2.75 2.75 0 0 1 2.75 2.75V14M6.75 10v4.5a2.75 2.75 0 0 0 2.75 2.75H14"/><circle cx="17.25" cy="6.75" r="1.25" fill="currentColor" stroke="none"/><circle cx="6.75" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></g></svg>
+            <span>扩展</span>
+          </button>
+        </nav>
+
+        <hr class="md-divider" />
+
+        <!-- 按工作区组织会话（v4 候选；仍为单层侧栏） -->
+        <div class="drawer-section-head">
+          <span>会话</span>
+        </div>
+        <div class="md-search-bar">
+          <svg class="ms-icon xs" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.2" cy="10.2" r="5.7"/><path d="m14.5 14.5 5.5 5.5"/></g></svg>
+          <input type="text" id="sessionSearchInput" placeholder="筛选会话或工作区" aria-label="筛选会话" />
+        </div>
+        <div class="drawer-filters" id="sessionFilters" role="group" aria-label="会话类型筛选">
+          <button type="button" class="md-chip selected" data-filter="all">
+            <svg class="ms-icon chip-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+            <span>全部</span>
+          </button>
+          <button type="button" class="md-chip" data-filter="agent">
+            <svg class="ms-icon chip-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+            <span>Agent</span>
+          </button>
+          <button type="button" class="md-chip" data-filter="chat">
+            <svg class="ms-icon chip-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+            <span>对话</span>
+          </button>
+        </div>
+
+        <div class="drawer-session-list" id="sessionList"></div>
+
+        <!-- 左栏底部：设置入口 -->
+        <div class="drawer-footer">
+          <button type="button" class="drawer-dest" data-view="settings" style="flex:1">
+            <svg class="ms-icon sm icon-outline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h4.7m4 0h8.3M3.5 12h10.3m4 0h2.7M3.5 18h6.2m4 0h6.8"/><circle cx="10.2" cy="6" r="2"/><circle cx="15.8" cy="12" r="2"/><circle cx="11.7" cy="18" r="2"/></g></svg>
+            <svg class="ms-icon sm filled icon-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h4.7m4 0h8.3M3.5 12h10.3m4 0h2.7M3.5 18h6.2m4 0h6.8"/><circle cx="10.2" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15.8" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="11.7" cy="18" r="2" fill="currentColor" stroke="none"/></g></svg>
+            <span>设置</span>
+            <span class="state-dot error" id="settingsErrorDot" style="display:none;margin-left:auto" title="运行时异常"></span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- 右侧 M3 Pane 区域：主舞台 + 按需支持面板 -->
+      <div class="workspace-panes">
+        <main class="primary-pane">
+          <!-- 1. 对话主视图 -->
+          <section class="view-panel active" id="view-session" aria-label="会话">
+            <header class="md-top-bar">
+              <div class="top-bar-left">
+                <button type="button" class="md-icon-btn mobile-only" id="btnMobileMenu" aria-label="打开导航与会话">
+                  <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h11M4 17.5h16"/></g></svg>
+                </button>
+                <button type="button" class="md-icon-btn desktop-only" id="btnExpandDrawer" style="display:none" title="展开侧栏" aria-label="展开侧栏">
+                  <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 4.5v15M11.2 12h5.6m-2.6 -2.6L16.8 12l-2.6 2.6"/></g></svg>
+                </button>
+                <div class="top-bar-titles">
+                  <div class="top-bar-title" id="chatTitle">重构会话状态恢复逻辑</div>
+                  <div class="top-bar-sub" id="chatSubtitle"></div>
+                </div>
+              </div>
+              <div class="top-bar-actions">
+                <button type="button" class="md-icon-btn desktop-only" id="btnToggleInspector" title="检视器" aria-label="切换检视器">
+                  <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M16 4.5v15M12.8 12h-5.6m2.6 -2.6L7.2 12l2.6 2.6"/></g></svg>
+                </button>
+                <button type="button" class="md-icon-btn mobile-only" id="btnMobileMore" aria-label="更多操作">
+                  <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.55" fill="currentColor" stroke="none"/></g></svg>
+                </button>
+              </div>
+            </header>
+
+            <!-- M3 MaterialBanner：仅连接/运行时异常时出现 -->
+            <div class="md-banner" id="runtimeBanner" role="alert">
+              <div class="md-banner-lead">
+                <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.7 4.5a1.5 1.5 0 0 1 2.6 0l7.7 13a1.5 1.5 0 0 1-1.3 2.3H4.3A1.5 1.5 0 0 1 3 17.5Z M12 9v4.2"/><circle cx="12" cy="16.5" r="1" fill="currentColor" stroke="none"/></g></svg>
+                <span id="runtimeBannerText">连接中断，当前无法发送消息，已输入草稿已保留。</span>
+              </div>
+              <button type="button" class="md-btn md-btn-filled" id="btnRecoverRuntime" style="height:34px;padding:0 14px">重新启动</button>
+            </div>
+
+            <div class="message-scroll" id="messageScroll">
+              <div class="message-col" id="messageCol"></div>
+            </div>
+
+            <div class="composer-dock">
+              <div class="composer-surface">
+                <div class="composer-attachments" id="composerAttachments"></div>
+                <textarea class="composer-input" id="composerInput" rows="2" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+                <div class="composer-bar">
+                  <div class="composer-left">
+                    <button type="button" class="md-icon-btn" id="btnAttach" title="添加附件" aria-label="添加附件">
+                      <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 13.5 14.8 7.2a2.4 2.4 0 0 1 3.4 3.4l-7.9 7.9a4.1 4.1 0 0 1-5.8-5.8l8.1-8.1a5.5 5.5 0 0 1 7.8 7.8l-6.6 6.6"/></g></svg>
+                    </button>
+                    <button type="button" class="model-anchor" id="btnModelPicker" aria-label="选择模型">
+                      <span class="model-anchor-text mono" id="modelTriggerLabel">claude-sonnet-4</span>
+                      <svg class="ms-icon xs" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9 12 15.5 18.5 9"/></g></svg>
+                    </button>
+                  </div>
+                  <div class="composer-right">
+                    <span class="composer-status-text" id="composerHint">Enter 发送</span>
+                    <button type="button" class="md-btn md-btn-danger-tonal" id="btnStopRun" style="display:none">
+                      <svg class="ms-icon xs filled" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2.2" fill="currentColor" stroke="none"/></g></svg>
+                      <span>停止执行</span>
+                    </button>
+                    <button type="button" class="md-btn md-btn-filled" id="btnSendMsg" disabled>
+                      <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 20.5 3.5 14 20.5 10.5 13.5 3.5 10.5Z"/><path d="M10.5 13.5 20.5 3.5"/></g></svg>
+                      <span>发送</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. 工作总览（待处理项优先 + 最近会话 + 常用工作区） -->
+          <section class="view-panel" id="view-overview" aria-label="工作总览">
+            <header class="md-top-bar">
+              <div class="top-bar-left">
+                <button type="button" class="md-icon-btn mobile-only" data-open-drawer aria-label="打开导航">
+                  <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h11M4 17.5h16"/></g></svg>
+                </button>
+                <button type="button" class="md-icon-btn desktop-only" data-expand-drawer style="display:none" aria-label="展开侧栏">
+                  <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 4.5v15M11.2 12h5.6m-2.6 -2.6L16.8 12l-2.6 2.6"/></g></svg>
+                </button>
+                <div class="top-bar-title">工作总览</div>
+              </div>
+            </header>
+            <hr class="md-divider" />
+            <div class="overview-scroll" id="overviewContent"></div>
+          </section>
+
+          <!-- 3. 工作区（Master-Detail：左选项目，右看变更 Diff 与会话） -->
+          <section class="view-panel" id="view-workspaces" aria-label="工作区">
+            <header class="md-top-bar">
+              <div class="top-bar-left">
+                <button type="button" class="md-icon-btn mobile-only" data-open-drawer aria-label="打开导航">
+                  <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h11M4 17.5h16"/></g></svg>
+                </button>
+                <button type="button" class="md-icon-btn desktop-only" data-expand-drawer style="display:none" aria-label="展开侧栏">
+                  <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 4.5v15M11.2 12h5.6m-2.6 -2.6L16.8 12l-2.6 2.6"/></g></svg>
+                </button>
+                <div class="top-bar-title">工作区</div>
+              </div>
+              <div class="top-bar-actions">
+                <button type="button" class="md-btn md-btn-text" id="btnAddWorkspace">添加目录</button>
+              </div>
+            </header>
+            <hr class="md-divider" />
+            <div class="master-detail">
+              <div class="md-master"><div class="md-master-list" id="wsMasterList"></div></div>
+              <div class="md-detail" id="wsDetailPane"></div>
+            </div>
+          </section>
+
+          <!-- 4. 助手（Master-Detail：左选助手，右看提示词、模型与技能） -->
+          <section class="view-panel" id="view-assistants" aria-label="助手">
+            <header class="md-top-bar">
+              <div class="top-bar-left">
+                <button type="button" class="md-icon-btn mobile-only" data-open-drawer aria-label="打开导航">
+                  <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h11M4 17.5h16"/></g></svg>
+                </button>
+                <button type="button" class="md-icon-btn desktop-only" data-expand-drawer style="display:none" aria-label="展开侧栏">
+                  <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 4.5v15M11.2 12h5.6m-2.6 -2.6L16.8 12l-2.6 2.6"/></g></svg>
+                </button>
+                <div class="top-bar-title">助手</div>
+              </div>
+              <div class="top-bar-actions">
+                <button type="button" class="md-btn md-btn-text" id="btnCreateAssistant">新建助手</button>
+              </div>
+            </header>
+            <hr class="md-divider" />
+            <div class="master-detail">
+              <div class="md-master"><div class="md-master-list" id="asstMasterList"></div></div>
+              <div class="md-detail" id="asstDetailPane"></div>
+            </div>
+          </section>
+
+          <!-- 5. 扩展（M3 SegmentedButton + Master-Detail） -->
+          <section class="view-panel" id="view-extensions" aria-label="扩展">
+            <header class="md-top-bar">
+              <div class="top-bar-left">
+                <button type="button" class="md-icon-btn mobile-only" data-open-drawer aria-label="打开导航">
+                  <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h11M4 17.5h16"/></g></svg>
+                </button>
+                <button type="button" class="md-icon-btn desktop-only" data-expand-drawer style="display:none" aria-label="展开侧栏">
+                  <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 4.5v15M11.2 12h5.6m-2.6 -2.6L16.8 12l-2.6 2.6"/></g></svg>
+                </button>
+                <div class="top-bar-title">扩展</div>
+              </div>
+              <div class="top-bar-actions">
+                <div class="md-segmented" id="extSeg" role="group" aria-label="扩展分类">
+                  <button type="button" class="md-segmented-btn selected" data-ext="skills">
+                    <svg class="ms-icon seg-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+                    <span>技能</span>
+                  </button>
+                  <button type="button" class="md-segmented-btn" data-ext="extensions">
+                    <svg class="ms-icon seg-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+                    <span>扩展</span>
+                  </button>
+                </div>
+              </div>
+            </header>
+            <hr class="md-divider" />
+            <div class="master-detail">
+              <div class="md-master"><div class="md-master-list" id="extMasterList"></div></div>
+              <div class="md-detail" id="extDetailPane"></div>
+            </div>
+          </section>
+
+          <!-- 6. 设置（Master-Detail + M3 控件） -->
+          <section class="view-panel" id="view-settings" aria-label="设置">
+            <header class="md-top-bar">
+              <div class="top-bar-left">
+                <button type="button" class="md-icon-btn mobile-only" data-open-drawer aria-label="打开导航">
+                  <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h11M4 17.5h16"/></g></svg>
+                </button>
+                <button type="button" class="md-icon-btn desktop-only" data-expand-drawer style="display:none" aria-label="展开侧栏">
+                  <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 4.5v15M11.2 12h5.6m-2.6 -2.6L16.8 12l-2.6 2.6"/></g></svg>
+                </button>
+                <div class="top-bar-title">设置</div>
+              </div>
+            </header>
+            <hr class="md-divider" />
+            <div class="master-detail">
+              <div class="md-master">
+                <div class="md-master-list" id="settingsMasterList">
+                  <button type="button" class="master-item active" data-stab="appearance"><span class="master-item-title">外观</span><span class="master-item-sub">浅色、深色与界面密度</span></button>
+                  <button type="button" class="master-item" data-stab="models"><span class="master-item-title">模型服务商</span><span class="master-item-sub">已配置的模型与安全凭据</span></button>
+                  <button type="button" class="master-item" data-stab="runtime"><span class="master-item-title">运行时与诊断</span><span class="master-item-sub">内置运行时状态与日志</span></button>
+                  <button type="button" class="master-item" data-stab="about"><span class="master-item-title">关于青鸾</span><span class="master-item-sub">版本与许可</span></button>
+                </div>
+              </div>
+              <div class="md-detail" id="settingsDetailPane"></div>
+            </div>
+          </section>
+        </main>
+
+        <!-- 右侧 M3 Supporting Pane（按需检视器，仅会话视图可用） -->
+        <aside class="supporting-pane" id="supportingPane" aria-label="会话检视器">
+          <div class="supporting-head">
+            <div class="md-segmented" id="inspectorSeg" role="tablist">
+              <button type="button" class="md-segmented-btn selected" data-tab="run">
+                <svg class="ms-icon seg-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+                <span>运行</span>
+              </button>
+              <button type="button" class="md-segmented-btn" data-tab="files">
+                <svg class="ms-icon seg-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+                <span>文件</span>
+              </button>
+              <button type="button" class="md-segmented-btn" data-tab="session">
+                <svg class="ms-icon seg-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>
+                <span>会话</span>
+              </button>
+            </div>
+            <button type="button" class="md-icon-btn" id="btnCloseInspector" aria-label="关闭检视器">
+              <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M16 4.5v15M7.2 12h5.6m-2.6 -2.6L12.8 12l-2.6 2.6"/></g></svg>
+            </button>
+          </div>
+          <hr class="md-divider" />
+          <div class="supporting-body" id="inspectorBody"></div>
+        </aside>
+      </div>
+
+      <!-- 遮罩、M3 Dialog / ModalBottomSheet、SnackBar（锚定于 .app-shell） -->
+      <div class="overlay-scrim" id="overlayScrim"></div>
+
+      <div class="md-sheet" id="mdSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
+        <div class="sheet-head">
+          <span class="sheet-title" id="sheetTitle">选择</span>
+          <button type="button" class="md-icon-btn" id="btnCloseSheet" aria-label="关闭">
+            <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></g></svg>
+          </button>
+        </div>
+        <div class="sheet-body" id="sheetBody"></div>
+      </div>
+
+      <div class="md-snackbar" id="mdSnackbar" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const ICON_PATHS = {
+    "right_panel_open": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M16 4.5v15M12.8 12h-5.6m2.6 -2.6L7.2 12l2.6 2.6\"/></g>",
+    "right_panel_close": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M16 4.5v15M7.2 12h5.6m-2.6 -2.6L12.8 12l-2.6 2.6\"/></g>",
+    "expand_more": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5.5 9 12 15.5 18.5 9\"/></g>",
+    "chevron_right": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 5.5 15.5 12 9 18.5\"/></g>",
+    "chat_bubble": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 4.5h12A3.5 3.5 0 0 1 21.5 8v6A3.5 3.5 0 0 1 18 17.5h-6l-5 3.5v-3.5H6A3.5 3.5 0 0 1 2.5 14V8A3.5 3.5 0 0 1 6 4.5Z\"/><path d=\"M7.5 9.5h9M7.5 13h5\"/></g>",
+    "folder": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 8V5.5A1.5 1.5 0 0 1 5 4h4l2.5 3H19a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V8Z\"/><path d=\"M8 11.5v4.5h3.5M8 11.5h8\"/><circle cx=\"16.5\" cy=\"11.5\" r=\"1.15\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"16\" r=\"1.15\" fill=\"currentColor\" stroke=\"none\"/></g>"
+  };
+  const SWITCH_CHECK_SVG = '<svg class="ms-icon xs" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>';
+  const SEG_CHECK_SVG = '<svg class="ms-icon seg-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.4 17 19.2 7.2"/></g></svg>';
+
+  const MODELS = [
+    { id: 'claude-sonnet-4', provider: 'Anthropic', contextWindow: 200000, note: '通用均衡' },
+    { id: 'claude-opus-4-1', provider: 'Anthropic', contextWindow: 200000, note: '复杂推理' },
+    { id: 'gpt-5.2-codex', provider: 'OpenAI', contextWindow: 256000, note: '代码与工具执行' },
+    { id: 'gemini-3.5-pro-preview-2026-09', provider: 'Google', contextWindow: 1000000, note: '长上下文检索' }
+  ];
+
+  const FILES_DIFF = {
+    'apps/runtime/src/session/recovery.ts': {
+      adds: 18,
+      dels: 6,
+      lines: [
+        { type: 'hunk', text: '@@ -42,10 +42,22 @@ export async function reconcileSession(id: string)' },
+        { type: 'ctx',  text: '   const active = runningTasks.get(id);' },
+        { type: 'del',  text: '-  if (!active) return { status: "idle" };' },
+        { type: 'add',  text: '+  if (!active) {' },
+        { type: 'add',  text: '+    const receipt = await readLatestReceipt(id);' },
+        { type: 'add',  text: '+    return receipt ?? { status: "idle", verified: true };' },
+        { type: 'add',  text: '+  }' },
+        { type: 'ctx',  text: '   return {' },
+        { type: 'ctx',  text: '     status: active.state,' },
+        { type: 'add',  text: '+    runId: active.runId,' },
+        { type: 'add',  text: '+    pendingApprovalId: active.pendingApproval?.id ?? null,' },
+        { type: 'ctx',  text: '   };' }
+      ]
+    },
+    'apps/client/lib/features/session/session_state.dart': {
+      adds: 11,
+      dels: 4,
+      lines: [
+        { type: 'hunk', text: '@@ -18,9 +18,16 @@ class SessionStatus {' },
+        { type: 'del',  text: '-  final bool isConnectedAndIdle;' },
+        { type: 'add',  text: '+  final ConnectionState connection;' },
+        { type: 'add',  text: '+  final ExecutionState execution;' },
+        { type: 'add',  text: '+  bool get canSend => connection == ConnectionState.ready &&' },
+        { type: 'add',  text: '+      execution == ExecutionState.idle;' },
+        { type: 'ctx',  text: ' }' }
+      ]
+    }
+  };
+
+  const WORKSPACES = [
+    {
+      id: 'ws-qingluan',
+      name: 'qingluan',
+      path: '/Users/demo/projects/qingluan-agent-workspace/core',
+      branch: 'feat/runtime-lifecycle',
+      files: ['apps/runtime/src/session/recovery.ts', 'apps/client/lib/features/session/session_state.dart']
+    },
+    {
+      id: 'ws-notes',
+      name: 'personal-notes',
+      path: '/Users/demo/documents/knowledge-base',
+      branch: 'main',
+      files: []
+    }
+  ];
+
+  const ASSISTANTS = [
+    {
+      id: 'asst-dev',
+      name: '工程开发',
+      summary: '按代码规范审查实现、定位缺陷并完成最小范围修改。',
+      defaultModel: 'claude-sonnet-4',
+      skills: ['code-review', 'git-diff'],
+      prompt: '先阅读相关实现和规范文档，定位根因后再提出最小改动方案。修改后运行受影响的静态检查与单元测试，明确区分已验证结果与未验证项。'
+    },
+    {
+      id: 'asst-copy',
+      name: '中文文案校对',
+      summary: '核对界面文案、错误提示与技术文档，去除翻译腔与冗余表述。',
+      defaultModel: 'claude-sonnet-4',
+      skills: ['copywriting-check'],
+      prompt: '使用自然、准确、克制的简体中文。检查术语统一性，不将开发思路、架构说明或未实现承诺写入用户可见界面。'
+    },
+    {
+      id: 'asst-ui',
+      name: 'Flutter 界面审查',
+      summary: '对照 Material Design 3 规范检查主题、对比度、响应式断点与键盘焦点。',
+      defaultModel: 'gpt-5.2-codex',
+      skills: ['flutter-m3-audit'],
+      prompt: '优先使用官方 Material 3 组件与 ColorScheme 表面层级，避免层层嵌套卡片与过量胶囊标签。所有界面判断以真实渲染与截屏核验为准。'
+    }
+  ];
+
+  const EXTENSIONS_DATA = {
+    skills: [
+      {
+        id: 'sk-1',
+        name: 'code-review',
+        source: '工作区 .pi/skills',
+        desc: '提交前代码质量、文件规模与信任边界检查。',
+        scope: '代码修改与合并前审查',
+        enabled: true
+      },
+      {
+        id: 'sk-2',
+        name: 'copywriting-check',
+        source: '工作区 .pi/skills',
+        desc: '按中文文案规范核对界面术语、空状态与错误提示。',
+        scope: '界面文案、文档与发布说明',
+        enabled: true
+      },
+      {
+        id: 'sk-3',
+        name: 'flutter-m3-audit',
+        source: '用户目录',
+        desc: '核查 Flutter Material 3 主题色阶、组件规格与无障碍焦点。',
+        scope: '客户端界面与响应式布局',
+        enabled: false
+      }
+    ],
+    extensions: [
+      {
+        id: 'ext-1',
+        name: 'workspace-approval-guard',
+        source: '内置扩展',
+        desc: '在执行高风险命令或跨工作区写入前暂停并请求用户确认。',
+        scope: '全部 Agent 会话',
+        enabled: true
+      },
+      {
+        id: 'ext-2',
+        name: 'git-status-provider',
+        source: '内置扩展',
+        desc: '向工作区和会话检视器提供分支状态与变更对比。',
+        scope: '绑定 Git 仓库的工作区',
+        enabled: true
+      },
+      {
+        id: 'ext-3',
+        name: 'mcp-bridge-local',
+        source: '用户目录',
+        desc: '按需挂载本地与受信任的外部工具服务。',
+        scope: '显式启用的会话',
+        enabled: false
+      }
+    ]
+  };
+
+  const PROVIDERS = [
+    { name: 'Anthropic', status: '已配置', models: 'claude-sonnet-4, claude-opus-4-1', note: '凭据保存在系统安全存储中' },
+    { name: 'OpenAI', status: '已配置', models: 'gpt-5.2-codex', note: '凭据保存在系统安全存储中' },
+    { name: 'Google', status: '未配置', models: '尚未启用', note: '未设置凭据' }
+  ];
+
+  function createInitialSessions() {
+    return [
+      {
+        id: 'sess-approval',
+        title: '重构会话状态恢复逻辑',
+        mode: 'agent',
+        workspaceId: 'ws-qingluan',
+        workspaceName: 'qingluan',
+        workspacePath: '/Users/demo/projects/qingluan-agent-workspace/core',
+        branch: 'feat/runtime-lifecycle',
+        assistantName: '工程开发',
+        nextModel: 'claude-sonnet-4',
+        execution: 'approval',
+        updatedAt: '11:20',
+        tokensUsed: 38420,
+        tokensLimit: 200000,
+        compacted: false,
+        branches: ['main (当前)', 'branch/receipt-fallback'],
+        activeBranch: 'main (当前)',
+        files: ['apps/runtime/src/session/recovery.ts', 'apps/client/lib/features/session/session_state.dart'],
+        messages: [
+          {
+            id: 'm1',
+            role: 'user',
+            time: '11:16',
+            text: '检查断连重连后把运行中任务误判为空闲的问题，按通信约束区分连接状态和执行状态。'
+          },
+          {
+            id: 'm2',
+            role: 'assistant',
+            time: '11:18',
+            model: 'claude-sonnet-4',
+            trace: {
+              duration: '4.1 秒',
+              steps: [
+                { tool: 'read_file', target: 'apps/runtime/src/session/recovery.ts', detail: '读取重连对账函数，确认无内存任务时直接返回 idle。' },
+                { tool: 'patch', target: 'apps/runtime/src/session/recovery.ts', detail: '补充最近一次终态回执校验，返回 runId 与待审批标识。', fileRef: 'apps/runtime/src/session/recovery.ts' },
+                { tool: 'patch', target: 'apps/client/lib/features/session/session_state.dart', detail: '将原混合布尔值拆分为 connection 与 execution 两个字段。', fileRef: 'apps/client/lib/features/session/session_state.dart' }
+              ]
+            },
+            blocks: [
+              { type: 'p', text: '已拆分连接状态与执行状态，并补齐重连后的终态回执核对：' },
+              {
+                type: 'ul',
+                items: [
+                  '在 `apps/runtime/src/session/recovery.ts` 增加最近终态回执查询，避免断线重连后直接回退为空闲。',
+                  '在 `apps/client/lib/features/session/session_state.dart` 将混合布尔值拆分为 `connection` 与 `execution`，仅在两者同时满足条件时允许发送。'
+                ]
+              },
+              { type: 'p', text: '接下来需要运行单元测试验证重连场景，请确认是否允许执行命令。' }
+            ],
+            approval: {
+              id: 'apr-20261126-01',
+              tool: 'bash',
+              command: 'npm test --prefix apps/runtime -- test/session-recovery.test.ts',
+              scope: '/Users/demo/projects/qingluan-agent-workspace/core',
+              note: '仅运行本地会话恢复单元测试，不修改依赖或推送远端。',
+              status: 'pending'
+            }
+          }
+        ]
+      },
+      {
+        id: 'sess-running',
+        title: '排查 WebSocket 断连重连',
+        mode: 'agent',
+        workspaceId: 'ws-qingluan',
+        workspaceName: 'qingluan',
+        workspacePath: '/Users/demo/projects/qingluan-agent-workspace/core',
+        branch: 'feat/runtime-lifecycle',
+        assistantName: '工程开发',
+        nextModel: 'gpt-5.2-codex',
+        execution: 'running',
+        updatedAt: '11:22',
+        tokensUsed: 24100,
+        tokensLimit: 256000,
+        compacted: false,
+        branches: ['main (当前)'],
+        activeBranch: 'main (当前)',
+        files: ['apps/runtime/src/session/recovery.ts'],
+        messages: [
+          {
+            id: 'm3',
+            role: 'user',
+            time: '11:21',
+            text: '核对 WebSocket 意外断开时，关闭窗口是否会误发取消任务请求。'
+          },
+          {
+            id: 'm4',
+            role: 'assistant',
+            time: '11:22',
+            model: 'gpt-5.2-codex',
+            trace: {
+              duration: '执行中',
+              steps: [
+                { tool: 'search_files', target: 'apps/client/lib', detail: '正在检索 dispose() 与 WebSocketChannel.sink.close() 调用点。' }
+              ]
+            },
+            streaming: true,
+            streamingText: '正在核对窗口关闭回调与订阅释放路径……'
+          }
+        ]
+      },
+      {
+        id: 'sess-chat',
+        title: '梳理 Flutter 3.50 迁移清单',
+        mode: 'chat',
+        workspaceId: null,
+        workspaceName: null,
+        workspacePath: null,
+        branch: null,
+        assistantName: 'Flutter 界面审查',
+        nextModel: 'claude-sonnet-4',
+        execution: 'idle',
+        updatedAt: '昨天',
+        tokensUsed: 9840,
+        tokensLimit: 200000,
+        compacted: false,
+        branches: ['main (当前)'],
+        activeBranch: 'main (当前)',
+        files: [],
+        messages: [
+          {
+            id: 'm5',
+            role: 'user',
+            time: '昨天 19:40',
+            text: '整理 Flutter 3.50 独立 material_ui 包迁移时，桌面端需要优先核对的项。'
+          },
+          {
+            id: 'm6',
+            role: 'assistant',
+            time: '昨天 19:41',
+            model: 'claude-sonnet-4',
+            blocks: [
+              { type: 'p', text: '初始化 `apps/client` 时建议优先核对以下三项：' },
+              {
+                type: 'table',
+                headers: ['检查项', '目标约束', '验证状态'],
+                rows: [
+                  ['Material 组件包', '使用官方独立 material_ui 包', '待初始化验证'],
+                  ['本地化代理', 'gen-l10n / ARB 对接新 Material 代理', '待初始化验证'],
+                  ['深浅色主题', '由种子色 #087F8C 生成并核对对比度', '待实机核对']
+                ]
+              },
+              {
+                type: 'code',
+                lang: 'dart',
+                code: 'final colorScheme = ColorScheme.fromSeed(\n  seedColor: const Color(0xFF087F8C),\n  brightness: brightness,\n);'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'sess-empty',
+        title: '新会话',
+        mode: 'agent',
+        workspaceId: 'ws-qingluan',
+        workspaceName: 'qingluan',
+        workspacePath: '/Users/demo/projects/qingluan-agent-workspace/core',
+        branch: 'feat/runtime-lifecycle',
+        assistantName: '工程开发',
+        nextModel: 'claude-sonnet-4',
+        execution: 'idle',
+        updatedAt: '刚刚',
+        tokensUsed: 0,
+        tokensLimit: 200000,
+        compacted: false,
+        branches: ['main (当前)'],
+        activeBranch: 'main (当前)',
+        files: [],
+        messages: []
+      }
+    ];
+  }
+
+  const state = {
+    view: 'session', // session | overview | workspaces | assistants | extensions | settings
+    theme: 'light',
+    density: 'normal',
+    runtimeStatus: 'ready', // ready | error
+    enabledProviders: PROVIDERS.filter((p) => p.status === '已配置').map((p) => p.name),
+    sessions: createInitialSessions(),
+    activeSessionId: 'sess-approval',
+    collapsedSessionGroups: new Set(),
+    sessionFilter: 'all',
+    sessionQuery: '',
+    drawerCollapsed: false,
+    mobileDrawerOpen: false,
+    inspectorOpen: true,
+    inspectorTab: 'run',
+    selectedDiffFile: 'apps/runtime/src/session/recovery.ts',
+    selectedWsId: 'ws-qingluan',
+    selectedWsDiffFile: 'apps/runtime/src/session/recovery.ts',
+    selectedAsstId: 'asst-dev',
+    extTab: 'skills',
+    selectedExtId: 'sk-1',
+    settingsTab: 'appearance',
+    drafts: {},
+    attachments: {},
+    activeSheet: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const compactMedia = window.matchMedia('(max-width: 820px)');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const EXECUTION_LABELS = { idle: '空闲', running: '执行中', approval: '等待审批', stopping: '停止中', stopped: '已停止', completed: '已完成', error: '执行失败' };
+  const isBusy = (s) => ['running', 'approval', 'stopping'].includes(s.execution);
+  const availableModels = () => MODELS.filter((m) => state.enabledProviders.includes(m.provider));
+  const currentModel = (s) => availableModels().find((m) => m.id === s.nextModel);
+  const effectiveTheme = () => state.theme === 'system' ? (systemTheme.matches ? 'dark' : 'light') : state.theme;
+  let lastCompact = null;
+  let snackTimer = null;
+
+  function showSnack(msg) {
+    const el = $('mdSnackbar');
+    el.textContent = msg;
+    el.classList.add('visible');
+    clearTimeout(snackTimer);
+    snackTimer = setTimeout(() => el.classList.remove('visible'), 3200);
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function inlineCode(str) {
+    return esc(str).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
+  function isCompact() {
+    return compactMedia.matches;  }
+
+  function getActiveSession() {
+    return state.sessions.find((s) => s.id === state.activeSessionId) || state.sessions[0];
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    root.setAttribute('data-theme', effectiveTheme());
+    void root.offsetHeight;
+    root.classList.remove('theme-switching');
+
+    $('btnThemeLight').classList.toggle('active', theme === 'light');
+    $('btnThemeDark').classList.toggle('active', theme === 'dark');
+    $('btnThemeSystem').classList.toggle('active', theme === 'system');
+    if (state.view === 'settings' && state.settingsTab === 'appearance') renderSettingsDetail();
+  }
+
+  function syncCompactLayout(isModeSwitch) {
+    const shell = $('appShell');
+    const compact = isCompact();
+    const changed = lastCompact !== null && lastCompact !== compact;
+    lastCompact = compact;
+    if (isModeSwitch || changed) {
+      shell.classList.remove('drawer-animating');
+      state.mobileDrawerOpen = false;
+      if (compact) state.inspectorOpen = false;
+      closeSheet();
+    }
+    shell.classList.toggle('is-compact', compact);
+
+    updateChromeVisibility();
+    renderChatHeader();
+  }
+
+  function updateChromeVisibility() {
+    const compact = isCompact();
+    const drawer = $('navDrawer');
+    const insp = $('supportingPane');
+    const scrim = $('overlayScrim');
+    const showInsp = state.view === 'session' && state.inspectorOpen;
+
+    if (compact) {
+      drawer.classList.remove('collapsed');
+      drawer.classList.toggle('drawer-open', state.mobileDrawerOpen);
+      insp.classList.toggle('open', showInsp);
+      scrim.classList.toggle('open', state.mobileDrawerOpen || showInsp || Boolean(state.activeSheet));
+    } else {
+      drawer.classList.remove('drawer-open');
+      drawer.classList.toggle('collapsed', state.drawerCollapsed);
+      insp.classList.toggle('open', showInsp);
+      scrim.classList.toggle('open', Boolean(state.activeSheet));
+    }
+
+    const toggleInspector = $('btnToggleInspector');
+    toggleInspector.classList.toggle('selected', showInsp);
+    toggleInspector.setAttribute('aria-pressed', String(showInsp));
+    toggleInspector.setAttribute('aria-label', showInsp ? '收起检视器' : '展开检视器');
+    toggleInspector.title = showInsp ? '收起检视器' : '展开检视器';
+    toggleInspector.querySelector('svg').innerHTML = ICON_PATHS[showInsp ? 'right_panel_close' : 'right_panel_open'];
+    document.querySelectorAll('#btnExpandDrawer, [data-expand-drawer]').forEach((btn) => {
+      btn.style.display = (!compact && state.drawerCollapsed) ? 'inline-grid' : 'none';
+    });
+  }
+
+  function setMobileDrawer(open) {
+    $('appShell').classList.add('drawer-animating');
+    state.mobileDrawerOpen = open;
+    if (open) {
+      state.inspectorOpen = false;
+      closeSheet();
+    }
+    updateChromeVisibility();
+  }
+
+  function setInspectorOpen(open, tab) {
+    if (isCompact()) $('appShell').classList.add('drawer-animating');
+    state.inspectorOpen = open;
+    if (tab) state.inspectorTab = tab;
+    if (open && isCompact()) {
+      state.mobileDrawerOpen = false;
+      closeSheet();
+    }
+    updateChromeVisibility();
+    if (open) renderInspector();
+  }
+
+  function openSheet(title, buildFn) {
+    state.activeSheet = title;
+    state.mobileDrawerOpen = false;
+    if (isCompact()) state.inspectorOpen = false;
+    $('sheetTitle').textContent = title;
+    const body = $('sheetBody');
+    body.innerHTML = '';
+    buildFn(body);
+    $('mdSheet').classList.add('open');
+    updateChromeVisibility();
+  }
+
+  function closeSheet() {
+    state.activeSheet = null;
+    $('mdSheet').classList.remove('open');
+    updateChromeVisibility();
+  }
+
+  /* ==================== 左侧单层导航与会话列表 ==================== */
+  function renderDrawerState() {
+    document.querySelectorAll('#drawerNav .drawer-dest, .drawer-footer .drawer-dest').forEach((btn) => {
+      const act = btn.dataset.view === state.view;
+      btn.classList.toggle('active', act);
+      if (act) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+
+    const attention = state.sessions.filter((s) => isBusy(s) || s.execution === 'error').length;
+    $('overviewAttentionCount').textContent = attention ? String(attention) : '';
+    $('settingsErrorDot').style.display = state.runtimeStatus === 'ready' ? 'none' : 'inline-block';
+  }
+
+  function sessionGroupKey(s) {
+    return s.mode === 'chat' ? 'chat' : (s.workspaceId || 'agent');
+  }
+
+  function renderSessionList() {
+    const list = $('sessionList');
+    const q = state.sessionQuery.trim().toLowerCase();
+    const filtered = state.sessions.filter((s) => {
+      if (state.sessionFilter !== 'all' && s.mode !== state.sessionFilter) return false;
+      return !q || s.title.toLowerCase().includes(q) || (s.workspaceName || '').toLowerCase().includes(q);
+    });
+    if (!filtered.length) {
+      list.innerHTML = '<div style="padding:14px 12px;font-size:12.5px;color:var(--md-sys-color-on-surface-variant)">暂无匹配会话</div>';
+      return;
+    }
+
+    const groups = new Map();
+    filtered.forEach((s) => {
+      const key = sessionGroupKey(s);
+      if (!groups.has(key)) {
+        groups.set(key, { key, name: s.mode === 'chat' ? '普通对话' : (s.workspaceName || 'Agent 会话'), workspaceId: s.workspaceId, sessions: [] });
+      }
+      groups.get(key).sessions.push(s);
+    });
+
+    const renderRow = (s) => {
+      const active = state.view === 'session' && s.id === state.activeSessionId;
+      const attention = isBusy(s) || s.execution === 'error';
+      const dotClass = s.execution === 'stopping' ? 'running' : s.execution;
+      const dot = attention ? `<span class="state-dot ${dotClass}" aria-hidden="true"></span>` : '';
+      const status = s.execution === 'idle' ? '' : EXECUTION_LABELS[s.execution];
+      return `
+        <button type="button" class="session-dest${active ? ' active' : ''}" data-sid="${esc(s.id)}" title="${esc(s.title)}"${active ? ' aria-current="page"' : ''}>
+          <div class="session-dest-row1">
+            ${dot}<span class="session-dest-title">${esc(s.title)}</span>
+          </div>
+          <div class="session-dest-row2">
+            <span class="session-dest-meta">${esc(status)}</span>
+            <span>${esc(s.updatedAt)}</span>
+          </div>
+        </button>`;
+    };
+
+    list.innerHTML = Array.from(groups.values()).map((g) => {
+      const expanded = Boolean(q) || !state.collapsedSessionGroups.has(g.key);
+      const pending = g.sessions.filter(s => s.execution === 'approval').length;
+      const busy = g.sessions.filter(s => isBusy(s)).length;
+      const attention = pending ? `${pending} 待审批` : busy ? `${busy} 进行中` : '';
+      return `
+        <section class="session-group" aria-label="${esc(g.name)}">
+          <div class="session-group-head">
+            <button type="button" class="session-group-toggle" data-session-group="${esc(g.key)}" aria-expanded="${expanded}"${q ? ' disabled' : ''}>
+              <svg class="ms-icon xs" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[expanded ? 'expand_more' : 'chevron_right']}</svg>
+              <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[g.key === 'chat' ? 'chat_bubble' : 'folder']}</svg>
+              <span class="session-group-name">${esc(g.name)}</span>
+              ${!expanded && attention ? `<span class="session-group-attention">${attention}</span>` : ''}
+            </button>
+            ${g.workspaceId ? `<button type="button" class="md-icon-btn group-new-session" data-group-new="${esc(g.workspaceId)}" title="在 ${esc(g.name)} 新建会话" aria-label="在 ${esc(g.name)} 新建会话"><svg class="ms-icon xs" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g></svg></button>` : ''}
+          </div>
+          ${expanded ? g.sessions.map(renderRow).join('') : ''}
+        </section>`;
+    }).join('');
+  }
+
+  /* ==================== 会话主视图 ==================== */
+  function renderChatHeader() {
+    const s = getActiveSession();
+    $('chatTitle').textContent = s.title;
+
+    const parts = [];
+    if (s.workspaceName) {
+      parts.push(s.branch ? `${s.workspaceName} · ${s.branch}` : s.workspaceName);
+    } else {
+      parts.push('对话');
+    }
+    if (s.execution !== 'idle') parts.push(EXECUTION_LABELS[s.execution]);
+    $('chatSubtitle').textContent = parts.join(' · ');
+
+    // 连接状态与任务状态独立
+    const banner = $('runtimeBanner');
+    banner.classList.toggle('visible', state.runtimeStatus !== 'ready');
+    $('runtimeBannerText').textContent = '连接意外中断，当前无法发送消息，已输入草稿已保留。';
+  }
+
+  function renderMessages() {
+    const s = getActiveSession();
+    const col = $('messageCol');
+
+    if (!s.messages.length) {
+      col.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-head">
+            <span style="display:inline-flex;width:32px;height:32px">${document.querySelector('.brand-lockup').querySelector('.brand-logo-light').outerHTML}${document.querySelector('.brand-lockup').querySelector('.brand-logo-dark').outerHTML}</span>
+            <h2 class="empty-title">开始新会话</h2>
+          </div>
+          <p class="empty-sub">${currentModel(s) ? '输入问题或工作区任务即可开始。' : '尚未配置可用模型。'}</p>
+          ${currentModel(s) ? '' : '<button type="button" class="md-btn md-btn-filled" data-configure-model>配置模型</button>'}
+          <div class="empty-context-row">
+            <span>${s.mode === 'agent' ? 'Agent' : '对话'}</span>
+            ${s.workspaceName ? `<span>·</span><span>工作区：${esc(s.workspaceName)}</span>` : ''}
+            <span>·</span>
+            <span class="mono">${esc(s.nextModel || '未选择模型')}</span>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    col.innerHTML = s.messages.map((m) => {
+      if (m.role === 'user') {
+        return `
+          <div class="msg-user">
+            <div class="msg-user-bubble">${esc(m.text)}</div>
+            <span class="msg-time">${esc(m.time)}</span>
+          </div>
+        `;
+      }
+
+      let traceHtml = '';
+      if (m.trace) {
+        const stepsHtml = m.trace.steps.map((st) => `
+          <div class="trace-step">
+            <div class="trace-step-top">
+              <span class="trace-tool mono">${esc(st.tool)}</span>
+              ${st.fileRef
+                ? `<button type="button" class="trace-action" data-diff-file="${esc(st.fileRef)}">查看变更对比</button>`
+                : `<span class="mono" style="font-size:12px;color:var(--md-sys-color-on-surface-variant)">${esc(st.target)}</span>`
+              }
+            </div>
+            <div class="trace-detail">${esc(st.detail)}</div>
+          </div>
+        `).join('');
+        traceHtml = `
+          <div class="run-trace" data-trace-id="${m.id}">
+            <button type="button" class="run-trace-summary" aria-expanded="false">
+              <span class="run-trace-left">
+                <svg class="ms-icon xs run-trace-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.5 12 9 18.5"/></g></svg>
+                <span>运行过程 · ${m.trace.steps.length} 步 · ${esc(m.trace.duration)}</span>
+              </span>
+              <span style="font-size:12px;color:var(--md-sys-color-primary)">展开</span>
+            </button>
+            <div class="run-trace-body">${stepsHtml}</div>
+          </div>
+        `;
+      }
+
+      let bodyHtml = '';
+      if (m.streaming) {
+        bodyHtml = `
+          <div class="streaming-surface">
+            <span class="state-dot running"></span>
+            <span>${esc(m.streamingText)}</span>
+          </div>
+        `;
+      } else if (m.blocks) {
+        bodyHtml = `<div class="msg-prose">${m.blocks.map((b) => {
+          if (b.type === 'p') return `<p>${inlineCode(b.text)}</p>`;
+          if (b.type === 'ul') return `<ul>${b.items.map((it) => `<li>${inlineCode(it)}</li>`).join('')}</ul>`;
+          if (b.type === 'code') {
+            return `
+              <div class="code-surface">
+                <div class="code-surface-head">
+                  <span class="mono">${esc(b.lang)}</span>
+                  <button type="button" class="md-btn md-btn-text" style="height:28px;padding:0 8px;font-size:12px" data-copy-code="${esc(b.code)}">复制</button>
+                </div>
+                <pre><code>${esc(b.code)}</code></pre>
+              </div>
+            `;
+          }
+          if (b.type === 'table') {
+            return `
+              <div class="table-surface">
+                <table class="md-table">
+                  <thead><tr>${b.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+                  <tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table>
+              </div>
+            `;
+          }
+          return '';
+        }).join('')}</div>`;
+      }
+
+      let approvalHtml = '';
+      if (m.approval) {
+        const a = m.approval;
+        const pending = a.status === 'pending';
+        const stateText = { pending: '等待审批', approved: '已允许本次', denied: '已拒绝', cancelled: '已取消' }[a.status];
+        const disabled = state.runtimeStatus !== 'ready' || s.execution !== 'approval' ? ' disabled' : '';
+        approvalHtml = `
+          <div class="approval-card${pending ? ' pending' : ''}">
+            <div class="approval-head">
+              <div class="approval-title">
+                <svg class="ms-icon sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h8L20 9v10a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6.5 3.5Z M14.5 3.5V9H20 M8.5 14l2.6 2.6 4.7-4.7"/></g></svg>
+                <span>工具调用审批 · <span class="mono">${esc(a.tool)}</span></span>
+              </div>
+              <span class="approval-state-text">${stateText}</span>
+            </div>
+            <div class="approval-cmd mono">${esc(a.command)}</div>
+            <div class="approval-meta">工作区：${esc(a.scope)} · ${esc(a.note)}</div>
+            ${pending ? `
+              <div class="approval-actions">
+                <button type="button" class="md-btn md-btn-filled" data-approve="approved" data-mid="${m.id}"${disabled}>允许本次</button>
+                <button type="button" class="md-btn md-btn-outlined" data-approve="denied" data-mid="${m.id}"${disabled}>拒绝</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <article class="msg-assistant">
+          <div class="msg-meta">
+            <span class="msg-model mono">${esc(m.model)}</span>
+            <span>·</span>
+            <span class="msg-time">${esc(m.time)}</span>
+          </div>
+          ${traceHtml}
+          ${bodyHtml}
+          ${approvalHtml}
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderComposer() {
+    const s = getActiveSession();
+    const input = $('composerInput');
+    const draft = state.drafts[s.id] || '';
+    if (input.value !== draft) input.value = draft;
+
+    const atts = state.attachments[s.id] || [];
+    $('composerAttachments').innerHTML = atts.map((f, i) => `
+      <span class="md-chip selected">
+        <span>${esc(f)}</span>
+        <button type="button" data-rm-att="${i}" aria-label="移除附件 ${esc(f)}" style="margin-left:2px;font-weight:700">×</button>
+      </span>
+    `).join('');
+
+    const model = currentModel(s);
+    $('modelTriggerLabel').textContent = model ? model.id : '选择模型';
+
+    const isConnected = state.runtimeStatus === 'ready';
+    const busy = isBusy(s);
+    const hasContent = draft.trim().length > 0 || atts.length > 0;
+
+    $('btnStopRun').style.display = busy ? 'inline-flex' : 'none';
+    $('btnStopRun').disabled = !isConnected || s.execution === 'stopping';
+    $('btnStopRun').querySelector('span').textContent = s.execution === 'stopping' ? '停止中' : '停止执行';
+    $('btnSendMsg').disabled = !isConnected || busy || !model || !hasContent;
+
+    const hint = $('composerHint');
+    if (!isConnected) hint.textContent = '连接断开，草稿已保留';
+    else if (busy) hint.textContent = EXECUTION_LABELS[s.execution] + '，可继续编辑草稿';
+    else if (!model) hint.textContent = '请选择可用模型';
+    else if (!hasContent) hint.textContent = 'Enter 发送';
+    else hint.textContent = '可发送';
+  }
+
+  /* ==================== 右侧 M3 Supporting Pane（检视器） ==================== */
+  function renderInspector() {
+    const s = getActiveSession();
+    const body = $('inspectorBody');
+    document.querySelectorAll('#inspectorSeg .md-segmented-btn').forEach((b) => {
+      b.classList.toggle('selected', b.dataset.tab === state.inspectorTab);
+    });
+
+    if (state.inspectorTab === 'run') {
+      const pending = s.messages.find((m) => m.approval && m.approval.status === 'pending');
+      const lastTrace = [...s.messages].reverse().find((m) => m.trace);
+      const execLabel = EXECUTION_LABELS[s.execution];
+      body.innerHTML = `
+        <div class="pane-block">
+          <div class="pane-block-title">任务状态</div>
+          <div class="kv-row"><span class="kv-label">连接</span><span class="kv-val">${state.runtimeStatus === 'ready' ? '已连接' : '连接断开'}</span></div>
+          <div class="kv-row"><span class="kv-label">执行</span><span class="kv-val">${execLabel}</span></div>
+          <div class="kv-row"><span class="kv-label">待审批</span><span class="kv-val">${pending ? esc(pending.approval.tool) : '无'}</span></div>
+        </div>
+        <div class="pane-block">
+          <div class="pane-block-title">最近轮次步骤</div>
+          ${lastTrace
+            ? lastTrace.trace.steps.map((st, i) => `
+              <div class="step-row">
+                <span class="step-row-tool mono">${i + 1}. ${esc(st.tool)}</span>
+                <span class="step-row-path mono">${esc(st.target)}</span>
+              </div>
+            `).join('')
+            : '<div style="font-size:13px;color:var(--md-sys-color-on-surface-variant)">暂无工具调用记录</div>'}
+        </div>
+      `;
+      return;
+    }
+
+    if (state.inspectorTab === 'files') {
+      if (!s.files.length) {
+        body.innerHTML = `
+          <div class="pane-block">
+            <div class="pane-block-title">变更文件</div>
+            <div style="font-size:13px;color:var(--md-sys-color-on-surface-variant)">${s.workspaceName ? '暂无 Git 变更' : '当前会话未绑定工作区'}</div>
+          </div>
+        `;
+        return;
+      }
+      if (!s.files.includes(state.selectedDiffFile)) state.selectedDiffFile = s.files[0];
+      const diff = FILES_DIFF[state.selectedDiffFile];
+      body.innerHTML = `
+        <div class="pane-block">
+          <div class="pane-block-title">已变更文件（${s.files.length}）</div>
+          ${s.files.map((fp) => {
+            const d = FILES_DIFF[fp] || { adds: 0, dels: 0 };
+            return `
+              <button type="button" class="file-list-btn${fp === state.selectedDiffFile ? ' active' : ''}" data-insp-file="${esc(fp)}">
+                <span class="file-list-name mono" title="${esc(fp)}">${esc(fp)}</span>
+                <span class="diff-counts"><span class="add">+${d.adds}</span> <span class="del">-${d.dels}</span></span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${diff ? `
+          <div class="pane-block">
+            <div class="pane-block-title mono" style="overflow-wrap:anywhere">${esc(state.selectedDiffFile)}</div>
+            <div class="diff-surface mono">
+              ${diff.lines.map((l) => `<div class="diff-line ${l.type}">${esc(l.text)}</div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+      return;
+    }
+
+    const pct = s.tokensLimit ? Math.min(100, Math.round((s.tokensUsed / s.tokensLimit) * 100)) : 0;
+    body.innerHTML = `
+      <div class="pane-block">
+        <div class="pane-block-title">会话信息</div>
+        <div class="kv-row"><span class="kv-label">类型</span><span class="kv-val">${s.mode === 'agent' ? 'Agent' : '对话'}</span></div>
+        <div class="kv-row"><span class="kv-label">助手</span><span class="kv-val">${esc(s.assistantName)}</span></div>
+        <div class="kv-row"><span class="kv-label">下一轮模型</span><span class="kv-val mono">${esc(s.nextModel || '未选择')}</span></div>
+        <div class="kv-row"><span class="kv-label">工作区</span><span class="kv-val mono">${esc(s.workspacePath || '未绑定')}</span></div>
+        ${s.branch ? `<div class="kv-row"><span class="kv-label">分支</span><span class="kv-val mono">${esc(s.branch)}</span></div>` : ''}
+      </div>
+      <div class="pane-block">
+        <div class="pane-block-title">上下文</div>
+        <div class="kv-row"><span class="kv-label">Token</span><span class="kv-val mono">${s.tokensLimit ? `${s.tokensUsed.toLocaleString()} / ${s.tokensLimit.toLocaleString()} (${pct}%)` : '暂无数据'}</span></div>
+        ${s.tokensLimit ? `<div class="md-linear-track"><div class="md-linear-fill" style="width:${pct}%"></div></div>` : ''}
+        <div style="font-size:12px;color:var(--md-sys-color-on-surface-variant)">上下文压缩：${s.compacted ? '已执行' : '未触发'}</div>
+      </div>
+      <div class="pane-block">
+        <div class="pane-block-title">会话分支</div>
+        ${s.branches.map((br) => `
+          <button type="button" class="file-list-btn${br === s.activeBranch ? ' active' : ''}" data-branch-pick="${esc(br)}">
+            <span class="file-list-name mono">${esc(br)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  /* ==================== 工作总览 & Master-Detail 次级页面 ==================== */
+  function renderOverview() {
+    const attention = state.sessions.filter((s) => isBusy(s) || s.execution === 'error');
+    const recent = state.sessions.slice(0, 5);
+    $('overviewContent').innerHTML = `
+      <div class="overview-grid">
+        <div class="overview-col">
+          <div>
+            <h2 class="section-label">待处理与执行中</h2>
+            <div class="md-list-card">
+              ${attention.length ? attention.map((s) => `
+                <button type="button" class="md-list-tile" data-jump-session="${s.id}">
+                  <div class="tile-main">
+                    <div class="tile-headline">
+                      <span class="state-dot ${s.execution}"></span>
+                      <span>${esc(s.title)}</span>
+                    </div>
+                    <div class="tile-supporting">${EXECUTION_LABELS[s.execution]}${s.workspaceName ? ' · ' + esc(s.workspaceName) : ''}</div>
+                  </div>
+                  <div class="tile-trailing">查看</div>
+                </button>
+              `).join('') : '<div class="md-list-tile"><div class="tile-supporting">暂无待处理任务</div></div>'}
+            </div>
+          </div>
+
+          <div>
+            <h2 class="section-label">最近会话</h2>
+            <div class="md-list-card">
+              ${recent.map((s) => `
+                <button type="button" class="md-list-tile" data-jump-session="${s.id}">
+                  <div class="tile-main">
+                    <div class="tile-headline">${esc(s.title)}</div>
+                    <div class="tile-supporting">${s.mode === 'agent' ? (s.workspaceName ? `Agent · ${esc(s.workspaceName)}` : 'Agent') : '对话'} · ${esc(s.nextModel)}</div>
+                  </div>
+                  <div class="tile-trailing">${esc(s.updatedAt)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="overview-col">
+          <div>
+            <h2 class="section-label">常用工作区</h2>
+            <div class="md-list-card">
+              ${WORKSPACES.map((w) => `
+                <button type="button" class="md-list-tile" data-jump-ws="${w.id}">
+                  <div class="tile-main">
+                    <div class="tile-headline">${esc(w.name)}</div>
+                    <div class="tile-supporting mono">${esc(w.branch)} · ${w.files.length ? `${w.files.length} 项变更` : '工作区干净'}</div>
+                  </div>
+                  <div class="tile-trailing">进入</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWorkspacesView() {
+    $('wsMasterList').innerHTML = WORKSPACES.map((w) => `
+      <button type="button" class="master-item${w.id === state.selectedWsId ? ' active' : ''}" data-ws-select="${w.id}">
+        <span class="master-item-title">
+          <span>${esc(w.name)}</span>
+          <span style="font-size:11.5px;font-weight:400">${w.files.length ? `${w.files.length} 变更` : '干净'}</span>
+        </span>
+        <span class="master-item-sub mono">${esc(w.branch)}</span>
+      </button>
+    `).join('');
+
+    const ws = WORKSPACES.find((w) => w.id === state.selectedWsId) || WORKSPACES[0];
+    const wsSessions = state.sessions.filter((s) => s.workspaceId === ws.id);
+    if (ws.files.length && !ws.files.includes(state.selectedWsDiffFile)) state.selectedWsDiffFile = ws.files[0];
+    const diff = ws.files.length ? FILES_DIFF[state.selectedWsDiffFile] : null;
+
+    $('wsDetailPane').innerHTML = `
+      <div class="detail-inner">
+        <div class="detail-header">
+          <div style="min-width:0">
+            <h1 class="detail-title">${esc(ws.name)}</h1>
+            <p class="detail-sub mono">${esc(ws.path)} · 分支 ${esc(ws.branch)}</p>
+          </div>
+          <button type="button" class="md-btn md-btn-filled" data-ws-new="${ws.id}">新建会话</button>
+        </div>
+
+        <div>
+          <h2 class="section-label">Git 变更对比</h2>
+          ${ws.files.length ? `
+            <div class="md-list-card" style="margin-bottom:10px">
+              ${ws.files.map((fp) => {
+                const d = FILES_DIFF[fp] || { adds: 0, dels: 0 };
+                return `
+                  <button type="button" class="md-list-tile" data-ws-diff="${esc(fp)}" style="${fp === state.selectedWsDiffFile ? 'background:var(--md-sys-color-secondary-container)' : ''}">
+                    <span class="mono" style="font-size:13px;overflow-wrap:anywhere">${esc(fp)}</span>
+                    <span class="diff-counts"><span class="add">+${d.adds}</span> <span class="del">-${d.dels}</span></span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${diff ? `
+              <div class="diff-surface mono">
+                ${diff.lines.map((l) => `<div class="diff-line ${l.type}">${esc(l.text)}</div>`).join('')}
+              </div>
+            ` : ''}
+          ` : '<div class="md-list-card"><div class="md-list-tile"><span class="tile-supporting">暂无 Git 变更</span></div></div>'}
+        </div>
+
+        <div>
+          <h2 class="section-label">关联会话</h2>
+          <div class="md-list-card">
+            ${wsSessions.length ? wsSessions.map((s) => `
+              <button type="button" class="md-list-tile" data-jump-session="${s.id}">
+                <div class="tile-main">
+                  <div class="tile-headline">${esc(s.title)}</div>
+                  <div class="tile-supporting mono">${esc(s.nextModel)}</div>
+                </div>
+                <div class="tile-trailing">${esc(s.updatedAt)}</div>
+              </button>
+            `).join('') : '<div class="md-list-tile"><span class="tile-supporting">该工作区暂无会话</span></div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAssistantsView() {
+    $('asstMasterList').innerHTML = ASSISTANTS.map((a) => `
+      <button type="button" class="master-item${a.id === state.selectedAsstId ? ' active' : ''}" data-asst-select="${a.id}">
+        <span class="master-item-title">${esc(a.name)}</span>
+        <span class="master-item-sub mono">${esc(a.defaultModel)}</span>
+      </button>
+    `).join('');
+
+    const a = ASSISTANTS.find((x) => x.id === state.selectedAsstId) || ASSISTANTS[0];
+    $('asstDetailPane').innerHTML = `
+      <div class="detail-inner">
+        <div class="detail-header">
+          <div style="min-width:0">
+            <h1 class="detail-title">${esc(a.name)}</h1>
+            <p class="detail-sub">${esc(a.summary)}</p>
+          </div>
+          <button type="button" class="md-btn md-btn-filled" data-asst-new="${a.id}">使用此助手</button>
+        </div>
+        <div>
+          <h2 class="section-label">提示词</h2>
+          <div class="prompt-preview">${esc(a.prompt)}</div>
+        </div>
+        <div>
+          <h2 class="section-label">默认配置</h2>
+          <div class="md-list-card">
+            <div class="md-list-tile">
+              <div class="tile-main"><div class="tile-headline">默认模型</div></div>
+              <div class="tile-trailing mono">${esc(a.defaultModel)}</div>
+            </div>
+            <div class="md-list-tile">
+              <div class="tile-main"><div class="tile-headline">关联技能</div></div>
+              <div class="tile-trailing mono">${esc(a.skills.join('、'))}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderExtensionsView() {
+    document.querySelectorAll('#extSeg .md-segmented-btn').forEach((b) => {
+      b.classList.toggle('selected', b.dataset.ext === state.extTab);
+    });
+    const list = EXTENSIONS_DATA[state.extTab] || [];
+    if (!list.some((x) => x.id === state.selectedExtId) && list.length) state.selectedExtId = list[0].id;
+
+    $('extMasterList').innerHTML = list.map((it) => `
+      <button type="button" class="master-item${it.id === state.selectedExtId ? ' active' : ''}" data-ext-select="${it.id}">
+        <span class="master-item-title">
+          <span class="mono" style="font-size:13px">${esc(it.name)}</span>
+          <span style="font-size:11.5px;font-weight:400">${it.enabled ? '已启用' : '已停用'}</span>
+        </span>
+        <span class="master-item-sub">${esc(it.source)}</span>
+      </button>
+    `).join('');
+
+    const item = list.find((x) => x.id === state.selectedExtId) || list[0];
+    $('extDetailPane').innerHTML = `
+      <div class="detail-inner">
+        <div class="detail-header">
+          <div style="min-width:0">
+            <h1 class="detail-title mono">${esc(item.name)}</h1>
+            <p class="detail-sub">${esc(item.desc)}</p>
+          </div>
+          <button type="button" class="md-switch" role="switch" aria-checked="${item.enabled}" data-ext-toggle="${item.id}" aria-label="切换 ${esc(item.name)}">
+            <span class="md-switch-thumb">${SWITCH_CHECK_SVG}</span>
+          </button>
+        </div>
+        <div class="md-list-card">
+          <div class="md-list-tile"><div class="tile-headline">来源</div><div class="tile-trailing">${esc(item.source)}</div></div>
+          <div class="md-list-tile"><div class="tile-headline">适用范围</div><div class="tile-trailing">${esc(item.scope)}</div></div>
+          <div class="md-list-tile"><div class="tile-headline">状态</div><div class="tile-trailing">${item.enabled ? '已启用' : '已停用'}</div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSettingsDetail() {
+    document.querySelectorAll('#settingsMasterList .master-item').forEach((b) => {
+      b.classList.toggle('active', b.dataset.stab === state.settingsTab);
+    });
+    const pane = $('settingsDetailPane');
+
+    if (state.settingsTab === 'appearance') {
+      pane.innerHTML = `
+        <div class="detail-inner">
+          <h1 class="detail-title">外观</h1>
+          <div class="md-list-card">
+            <div class="md-list-tile">
+              <div class="tile-main">
+                <div class="tile-headline">主题模式</div>
+                <div class="tile-supporting">跟随系统或手动选择主题</div>
+              </div>
+              <div class="md-segmented" id="settingThemeSeg">
+                <button type="button" class="md-segmented-btn${state.theme === 'light' ? ' selected' : ''}" data-stheme="light">${SEG_CHECK_SVG}<span>浅色</span></button>
+                <button type="button" class="md-segmented-btn${state.theme === 'dark' ? ' selected' : ''}" data-stheme="dark">${SEG_CHECK_SVG}<span>深色</span></button>
+                <button type="button" class="md-segmented-btn${state.theme === 'system' ? ' selected' : ''}" data-stheme="system">${SEG_CHECK_SVG}<span>跟随系统</span></button>
+              </div>
+            </div>
+            <div class="md-list-tile">
+              <div class="tile-main">
+                <div class="tile-headline">信息密度</div>
+                <div class="tile-supporting">调整列表与正文的显示密度</div>
+              </div>
+              <div class="md-segmented" id="settingDensitySeg">
+                <button type="button" class="md-segmented-btn${state.density === 'normal' ? ' selected' : ''}" data-sdensity="normal">${SEG_CHECK_SVG}<span>标准</span></button>
+                <button type="button" class="md-segmented-btn${state.density === 'compact' ? ' selected' : ''}" data-sdensity="compact">${SEG_CHECK_SVG}<span>紧凑</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.settingsTab === 'models') {
+      pane.innerHTML = `
+        <div class="detail-inner">
+          <h1 class="detail-title">模型服务商</h1>
+          <div class="md-list-card">
+            ${PROVIDERS.map((p) => {
+              const enabled = state.enabledProviders.includes(p.name);
+              const models = MODELS.filter((m) => m.provider === p.name).map((m) => m.id).join('、');
+              return `
+                <div class="md-list-tile">
+                  <div class="tile-main">
+                    <div class="tile-headline">${esc(p.name)}</div>
+                    <div class="tile-supporting">${enabled ? esc(models) + ' · 示例配置' : '尚未配置'}</div>
+                  </div>
+                  <button type="button" class="md-btn md-btn-outlined" data-provider-cfg="${esc(p.name)}" style="height:34px;padding:0 14px">${enabled ? '管理' : '配置'}</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.settingsTab === 'runtime') {
+      const ok = state.runtimeStatus === 'ready';
+      pane.innerHTML = `
+        <div class="detail-inner">
+          <h1 class="detail-title">运行时与诊断</h1>
+          <div class="md-list-card">
+            <div class="md-list-tile">
+              <div class="tile-main">
+                <div class="tile-headline">内置运行时</div>
+                <div class="tile-supporting">${ok ? '运行正常 · 随应用自动管理并统一升级' : '意外退出 · 请重新启动'}</div>
+              </div>
+              <button type="button" class="md-btn ${ok ? 'md-btn-outlined' : 'md-btn-filled'}" id="btnRestartRuntime" style="height:36px">${ok ? '重启运行时' : '重新启动'}</button>
+            </div>
+            <div class="md-list-tile">
+              <div class="tile-main">
+                <div class="tile-headline">诊断日志</div>
+                <div class="tile-supporting">导出本地运行状态日志，不含模型密钥与凭据</div>
+              </div>
+              <button type="button" class="md-btn md-btn-text" id="btnExportDiag">导出</button>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+
+    pane.innerHTML = `
+      <div class="detail-inner">
+        <h1 class="detail-title">关于青鸾</h1>
+        <div class="md-list-card">
+          <div class="md-list-tile">
+            <div class="tile-main">
+              <div class="tile-headline">青鸾 · Qingluan</div>
+              <div class="tile-supporting">界面原型草稿（未定稿） · MIT License</div>
+            </div>
+          </div>
+          <div class="md-list-tile">
+            <div class="tile-main">
+              <div class="tile-headline">设计体系</div>
+              <div class="tile-supporting">Material Design 3 · 青黛种子色 #087F8C</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ==================== 视图切换与会话动作 ==================== */
+  function switchView(view) {
+    state.view = view;
+    document.querySelectorAll('.view-panel').forEach((p) => p.classList.toggle('active', p.id === `view-${view}`));
+    if (isCompact()) state.mobileDrawerOpen = false;
+    renderDrawerState();
+    renderSessionList();
+    updateChromeVisibility();
+    if (view === 'overview') renderOverview();
+    else if (view === 'workspaces') renderWorkspacesView();
+    else if (view === 'assistants') renderAssistantsView();
+    else if (view === 'extensions') renderExtensionsView();
+    else if (view === 'settings') renderSettingsDetail();
+    else renderAllSessionUI();
+  }
+
+  function selectSession(id) {
+    state.activeSessionId = id;
+    state.collapsedSessionGroups.delete(sessionGroupKey(getActiveSession()));
+    state.view = 'session';
+    state.inspectorOpen = getActiveSession().mode === 'agent' && !isCompact();
+    document.querySelectorAll('.view-panel').forEach((p) => p.classList.toggle('active', p.id === 'view-session'));
+    if (isCompact()) setMobileDrawer(false);
+    renderDrawerState();
+    renderAllSessionUI();
+    updateChromeVisibility();
+  }
+
+  function createSession({ mode, workspace, assistant, model }) {
+    const id = 'sess-' + Date.now();
+    state.sessions.unshift({
+      id,
+      title: mode === 'agent' ? '新 Agent 会话' : '新对话',
+      mode,
+      workspaceId: workspace?.id || null,
+      workspaceName: workspace?.name || null,
+      workspacePath: workspace?.path || null,
+      branch: workspace?.branch || null,
+      assistantName: assistant.name,
+      nextModel: model?.id || '',
+      execution: 'idle',
+      updatedAt: '刚刚',
+      tokensUsed: 0,
+      tokensLimit: model?.contextWindow || 0,
+      compacted: false,
+      branches: ['main (当前)'],
+      activeBranch: 'main (当前)',
+      files: [],
+      messages: []
+    });
+    selectSession(id);
+    $('composerInput').focus();
+  }
+
+  function renderRunUpdate(s) {
+    if (!state.sessions.includes(s)) return;
+    renderDrawerState();
+    if (state.view === 'session' && state.activeSessionId === s.id) {
+      renderAllSessionUI();
+      $('messageScroll').scrollTop = $('messageScroll').scrollHeight;
+    } else {
+      renderSessionList();
+      if (state.view === 'overview') renderOverview();
+    }
+  }
+
+  // 原型只模拟事件与状态转换，不调用模型、不执行 Shell。
+  function runDemo(s, model, progress, result, trace = null) {
+    const msg = {
+      id: 'a-' + Date.now(),
+      role: 'assistant',
+      time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+      model,
+      streaming: true,
+      streamingText: progress
+    };
+    if (trace) msg.trace = trace;
+    s.messages.push(msg);
+    s.execution = 'running';
+    s.updatedAt = '刚刚';
+    renderRunUpdate(s);
+    setTimeout(() => {
+      if (!state.sessions.includes(s) || s.execution !== 'running' || !msg.streaming) return;
+      msg.streaming = false;
+      msg.blocks = [{ type: 'p', text: result }];
+      if (msg.trace) msg.trace.duration = '1.6 秒';
+      s.execution = 'completed';
+      s.tokensUsed += 320;
+      renderRunUpdate(s);
+    }, 1600);
+  }
+
+  function sendCurrentMessage() {
+    const s = getActiveSession();
+    const model = currentModel(s);
+    const text = (state.drafts[s.id] || '').trim();
+    const atts = state.attachments[s.id] || [];
+    if (state.runtimeStatus !== 'ready' || isBusy(s) || !model) return;
+    if (!text && !atts.length) return;
+
+    const hhmm = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    const displayText = atts.length ? `${text}${text ? '\n' : ''}[附件：${atts.join('、')}]` : text;
+    if (!s.messages.length && text) s.title = text.slice(0, 18) + (text.length > 18 ? '…' : '');
+    s.messages.push({ id: 'u-' + Date.now(), role: 'user', time: hhmm, text: displayText });
+    state.drafts[s.id] = '';
+    state.attachments[s.id] = [];
+    s.tokensLimit = model.contextWindow;
+    runDemo(s, model.id, '正在生成回复……', '原型演示：回复已完成，未调用真实模型服务。');
+  }
+
+  function openModelSettings() {
+    closeSheet();
+    state.settingsTab = 'models';
+    switchView('settings');
+  }
+
+  function openModelSheet() {
+    const s = getActiveSession();
+    openSheet('选择下一轮回复模型', (body) => {
+      const models = availableModels();
+      if (!models.length) {
+        body.innerHTML = '<p>尚未配置可用模型。</p>';
+      }
+      models.forEach((m) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sheet-item' + (m.id === s.nextModel ? ' selected' : '');
+        btn.innerHTML = `
+          <div style="min-width:0">
+            <div class="mono" style="font-size:13.5px;font-weight:500;overflow-wrap:anywhere">${esc(m.id)}</div>
+            <div style="font-size:12px;color:var(--md-sys-color-on-surface-variant)">${esc(m.provider)} · ${esc(m.note)}</div>
+          </div>
+          ${m.id === s.nextModel ? '<span style="font-size:12.5px;font-weight:500">当前</span>' : ''}
+        `;
+        btn.addEventListener('click', () => {
+          s.nextModel = m.id;
+          if (!isBusy(s)) s.tokensLimit = m.contextWindow;
+          closeSheet();
+          renderAllSessionUI();
+        });
+        body.appendChild(btn);
+      });
+      const configure = document.createElement('button');
+      configure.type = 'button';
+      configure.className = 'md-btn ' + (models.length ? 'md-btn-text' : 'md-btn-filled');
+      configure.textContent = '配置模型服务商';
+      configure.addEventListener('click', openModelSettings);
+      body.appendChild(configure);
+    });
+  }
+
+  function openProviderSheet(name) {
+    const enabled = state.enabledProviders.includes(name);
+    const models = MODELS.filter((m) => m.provider === name);
+    openSheet(name + ' 配置', (body) => {
+      body.innerHTML = `
+        <p style="margin:0 0 12px">原型演示：使用示例配置，不输入真实 API 密钥，不连接模型服务。</p>
+        <div class="prototype-form">
+          <label>服务商<input value="${esc(name)}" readonly></label>
+          <label>API 密钥<input type="password" value="demo-key" readonly></label>
+          <div>示例模型：${models.map((m) => esc(m.id)).join('、')}</div>
+          <button type="button" id="btnSaveProvider" class="md-btn md-btn-filled">${enabled ? '停用示例配置' : '启用示例配置'}</button>
+        </div>
+      `;
+      $('btnSaveProvider').addEventListener('click', () => {
+        state.enabledProviders = enabled
+          ? state.enabledProviders.filter((p) => p !== name)
+          : [...state.enabledProviders, name];
+        const fallback = availableModels()[0];
+        state.sessions.forEach((s) => {
+          if (!currentModel(s)) {
+            s.nextModel = fallback?.id || '';
+            if (!isBusy(s)) s.tokensLimit = fallback?.contextWindow || 0;
+          }
+        });
+        closeSheet();
+        renderSettingsDetail();
+      });
+    });
+  }
+
+  function openNewSessionSheet({ workspace, assistant } = {}) {
+    openSheet('新建会话', (body) => {
+      body.innerHTML = `
+        <form class="prototype-form" id="newSessionForm">
+          <label>会话类型
+            <select id="newSessionMode"><option value="agent">Agent 会话</option><option value="chat">普通对话</option></select>
+          </label>
+          <label id="newWorkspaceField">工作区
+            <select id="newSessionWorkspace">${WORKSPACES.map((w) => `<option value="${esc(w.id)}">${esc(w.name)} · ${esc(w.path)}</option>`).join('')}</select>
+          </label>
+          <label>助手
+            <select id="newSessionAssistant">${ASSISTANTS.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>
+          </label>
+          <label>模型
+            <select id="newSessionModel">${availableModels().map((m) => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('') || '<option value="">尚未配置模型</option>'}</select>
+          </label>
+          <button type="submit" class="md-btn md-btn-filled">新建会话</button>
+        </form>
+      `;
+      const mode = $('newSessionMode');
+      const ws = $('newSessionWorkspace');
+      const asst = $('newSessionAssistant');
+      const model = $('newSessionModel');
+      ws.value = workspace?.id || getActiveSession().workspaceId || state.selectedWsId;
+      asst.value = assistant?.id || ASSISTANTS[0].id;
+      function updateDefaultModel() {
+        const defaultModel = ASSISTANTS.find((a) => a.id === asst.value).defaultModel;
+        model.value = availableModels().some((m) => m.id === defaultModel) ? defaultModel : availableModels()[0]?.id || '';
+      }
+      updateDefaultModel();
+      asst.addEventListener('change', updateDefaultModel);
+      mode.addEventListener('change', () => { $('newWorkspaceField').hidden = mode.value === 'chat'; });
+      $('newSessionForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        closeSheet();
+        createSession({
+          mode: mode.value,
+          workspace: mode.value === 'agent' ? WORKSPACES.find((w) => w.id === ws.value) : null,
+          assistant: ASSISTANTS.find((a) => a.id === asst.value),
+          model: availableModels().find((m) => m.id === model.value)
+        });
+      });
+    });
+  }
+
+  function openMobileMoreSheet() {
+    openSheet('更多操作', (body) => {
+      [
+        { label: '新建会话', fn: () => openNewSessionSheet() },
+        { label: '打开检视器', fn: () => { closeSheet(); setInspectorOpen(true); } },
+        { label: '选择模型', fn: () => openModelSheet() },
+        { label: effectiveTheme() === 'light' ? '切换到深色主题' : '切换到浅色主题', fn: () => { closeSheet(); applyTheme(effectiveTheme() === 'light' ? 'dark' : 'light'); } }
+      ].forEach((act) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sheet-item';
+        btn.innerHTML = `<span style="font-size:14px">${act.label}</span>`;
+        btn.addEventListener('click', act.fn);
+        body.appendChild(btn);
+      });
+    });
+  }
+
+  function openCommandSheet() {
+    openSheet('快捷搜索', (body) => {
+      const box = document.createElement('div');
+      box.className = 'md-search-bar';
+      box.style.marginBottom = '8px';
+      box.innerHTML = '<svg class="ms-icon xs" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.2" cy="10.2" r="5.7"/><path d="m14.5 14.5 5.5 5.5"/></g></svg><input type="text" placeholder="搜索会话、工作区或操作" />';
+      const input = box.querySelector('input');
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+      body.appendChild(box);
+      body.appendChild(list);
+
+      const cmds = [
+        { label: '新建会话', hint: '操作', fn: () => openNewSessionSheet() },
+        { label: '打开工作总览', hint: '视图', fn: () => { closeSheet(); switchView('overview'); } },
+        { label: '切换浅色 / 深色主题', hint: '外观', fn: () => { closeSheet(); applyTheme(effectiveTheme() === 'light' ? 'dark' : 'light'); } },
+        ...state.sessions.map((s) => ({
+          label: s.title,
+          hint: s.mode === 'agent' ? 'Agent' : '对话',
+          fn: () => { closeSheet(); selectSession(s.id); }
+        }))
+      ];
+
+      function draw(q) {
+        const k = q.trim().toLowerCase();
+        list.innerHTML = '';
+        cmds.filter((c) => !k || c.label.toLowerCase().includes(k)).forEach((c) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sheet-item';
+          b.innerHTML = `<span style="font-size:13.5px">${esc(c.label)}</span><span style="font-size:12px;color:var(--md-sys-color-on-surface-variant)">${esc(c.hint)}</span>`;
+          b.addEventListener('click', c.fn);
+          list.appendChild(b);
+        });
+      }
+      draw('');
+      input.addEventListener('input', () => draw(input.value));
+      setTimeout(() => input.focus(), 20);
+    });
+  }
+
+  function applyScenario(name) {
+    closeSheet();
+    document.querySelectorAll('[data-scenario]').forEach((b) => b.classList.toggle('active', b.dataset.scenario === name));
+    state.sessions = createInitialSessions();
+    state.collapsedSessionGroups.clear();
+    state.drafts = {};
+    state.attachments = {};
+    state.runtimeStatus = name === 'runtime-error' ? 'error' : 'ready';
+    state.enabledProviders = name === 'first-use' ? [] : PROVIDERS.filter((p) => p.status === '已配置').map((p) => p.name);
+    if (name === 'first-use') {
+      const empty = state.sessions.find((s) => s.id === 'sess-empty');
+      empty.nextModel = '';
+      empty.tokensLimit = 0;
+      state.sessions = [empty];
+    }
+    const map = { approval: 'sess-approval', running: 'sess-running', chat: 'sess-chat', empty: 'sess-empty', 'first-use': 'sess-empty', 'runtime-error': 'sess-approval' };
+    selectSession(map[name]);
+  }
+
+  function renderAllSessionUI() {
+    renderSessionList();
+    renderChatHeader();
+    renderMessages();
+    renderComposer();
+    if (state.inspectorOpen && state.view === 'session') renderInspector();
+  }
+
+  /* ==================== 事件绑定 ==================== */
+  $('btnThemeLight').addEventListener('click', () => applyTheme('light'));
+  $('btnThemeDark').addEventListener('click', () => applyTheme('dark'));
+  $('btnThemeSystem').addEventListener('click', () => applyTheme('system'));
+
+  systemTheme.addEventListener('change', () => { if (state.theme === 'system') applyTheme('system'); });
+  $('btnHideProtoBar').addEventListener('click', () => {
+    $('protoBar').classList.add('hidden');
+    $('btnShowProtoBar').classList.add('visible');
+  });
+  $('btnShowProtoBar').addEventListener('click', () => {
+    $('protoBar').classList.remove('hidden');
+    $('btnShowProtoBar').classList.remove('visible');
+  });
+  document.querySelectorAll('[data-scenario]').forEach((btn) => {
+    btn.addEventListener('click', () => applyScenario(btn.dataset.scenario));
+  });
+
+  $('btnBrandOverview').addEventListener('click', () => switchView('overview'));
+  $('btnCmdOpen').addEventListener('click', openCommandSheet);
+  $('btnCollapseDrawer').addEventListener('click', () => { state.drawerCollapsed = true; updateChromeVisibility(); });
+  $('btnCloseMobileDrawer').addEventListener('click', () => setMobileDrawer(false));
+  $('btnMobileMenu').addEventListener('click', () => setMobileDrawer(!state.mobileDrawerOpen));
+  document.querySelectorAll('[data-open-drawer]').forEach((b) => b.addEventListener('click', () => setMobileDrawer(true)));
+  document.querySelectorAll('#btnExpandDrawer, [data-expand-drawer]').forEach((b) => b.addEventListener('click', () => {
+    state.drawerCollapsed = false;
+    updateChromeVisibility();
+  }));
+
+  document.querySelectorAll('#drawerNav .drawer-dest, .drawer-footer .drawer-dest').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+
+  $('btnNewSession').addEventListener('click', () => openNewSessionSheet());
+  $('sessionSearchInput').addEventListener('input', (e) => { state.sessionQuery = e.target.value; renderSessionList(); });
+  $('sessionFilters').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-filter]');
+    if (!chip) return;
+    state.sessionFilter = chip.dataset.filter;
+    document.querySelectorAll('#sessionFilters .md-chip').forEach((c) => c.classList.toggle('selected', c === chip));
+    renderSessionList();
+  });
+  $('sessionList').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-group-new]');
+    if (add) {
+      const workspace = WORKSPACES.find(w => w.id === add.dataset.groupNew);
+      if (workspace) openNewSessionSheet({ workspace });
+      return;
+    }
+    const group = e.target.closest('[data-session-group]');
+    if (group) {
+      const key = group.dataset.sessionGroup;
+      if (state.collapsedSessionGroups.has(key)) state.collapsedSessionGroups.delete(key);
+      else state.collapsedSessionGroups.add(key);
+      renderSessionList();
+      listGroupFocus(key);
+      return;
+    }
+    const item = e.target.closest('[data-sid]');
+    if (item) selectSession(item.dataset.sid);
+  });
+
+  function listGroupFocus(key) {
+    const button = Array.from($('sessionList').querySelectorAll('[data-session-group]')).find(b => b.dataset.sessionGroup === key);
+    button?.focus();
+  }
+
+  $('btnToggleInspector').addEventListener('click', () => setInspectorOpen(!state.inspectorOpen));
+  $('btnCloseInspector').addEventListener('click', () => setInspectorOpen(false));
+  $('btnMobileMore').addEventListener('click', openMobileMoreSheet);
+  $('btnCloseSheet').addEventListener('click', closeSheet);
+  $('overlayScrim').addEventListener('click', () => {
+    if (state.activeSheet) closeSheet();
+    else if (state.mobileDrawerOpen) setMobileDrawer(false);
+    else if (isCompact() && state.inspectorOpen) setInspectorOpen(false);
+  });
+
+  $('messageCol').addEventListener('click', (e) => {
+    const sum = e.target.closest('.run-trace-summary');
+    if (sum) {
+      const box = sum.closest('.run-trace');
+      const open = box.classList.toggle('open');
+      sum.setAttribute('aria-expanded', String(open));
+      sum.lastElementChild.textContent = open ? '收起' : '展开';
+      return;
+    }
+    const diffBtn = e.target.closest('[data-diff-file]');
+    if (diffBtn) {
+      state.selectedDiffFile = diffBtn.dataset.diffFile;
+      setInspectorOpen(true, 'files');
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy-code]');
+    if (copyBtn) {
+      if (navigator.clipboard) navigator.clipboard.writeText(copyBtn.dataset.copyCode).catch(() => {});
+      showSnack('已复制代码');
+      return;
+    }
+    if (e.target.closest('[data-configure-model]')) {
+      openModelSettings();
+      return;
+    }
+    const apprBtn = e.target.closest('[data-approve]');
+    if (apprBtn) {
+      const s = getActiveSession();
+      const msg = s.messages.find((m) => m.id === apprBtn.dataset.mid);
+      if (state.runtimeStatus !== 'ready' || s.execution !== 'approval' || msg?.approval?.status !== 'pending') return;
+      const approved = apprBtn.dataset.approve === 'approved';
+      msg.approval.status = apprBtn.dataset.approve;
+      runDemo(s, msg.model, approved ? '正在执行已审批的工具调用……' : '正在根据拒绝结果调整后续操作……',
+        approved ? '原型演示：工具调用及后续回复已完成，未运行真实命令。' : '原型演示：工具调用已拒绝，Agent 未执行该命令，后续回复已完成。',
+        approved ? { duration: '执行中', steps: [{ tool: msg.approval.tool, target: msg.approval.command, detail: '原型模拟工具执行结果' }] } : null);
+    }
+  });
+
+  $('composerInput').addEventListener('input', (e) => {
+    const s = getActiveSession();
+    state.drafts[s.id] = e.target.value;
+    renderComposer();
+  });
+  $('composerInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      if (!$('btnSendMsg').disabled) {
+        e.preventDefault();
+        sendCurrentMessage();
+      }
+    }
+  });
+  $('btnSendMsg').addEventListener('click', sendCurrentMessage);
+  $('btnStopRun').addEventListener('click', () => {
+    const s = getActiveSession();
+    if (state.runtimeStatus !== 'ready' || !isBusy(s) || s.execution === 'stopping') return;
+    s.execution = 'stopping';
+    renderRunUpdate(s);
+    setTimeout(() => {
+      if (!state.sessions.includes(s) || s.execution !== 'stopping') return;
+      s.messages.forEach((msg) => {
+        if (msg.approval?.status === 'pending') msg.approval.status = 'cancelled';
+        if (msg.streaming) {
+          msg.streaming = false;
+          msg.blocks = [{ type: 'p', text: msg.streamingText + '（已停止）' }];
+          if (msg.trace) msg.trace.duration = '已停止';
+        }
+      });
+      s.execution = 'stopped';
+      renderRunUpdate(s);
+    }, 600);
+  });
+  $('btnModelPicker').addEventListener('click', openModelSheet);
+  $('btnAttach').addEventListener('click', () => {
+    const s = getActiveSession();
+    const list = state.attachments[s.id] || [];
+    const name = `log-${list.length + 1}.txt`;
+    state.attachments[s.id] = [...list, name];
+    renderComposer();
+    showSnack(`原型演示：已添加示例附件 ${name}`);
+  });
+  $('composerAttachments').addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm-att]');
+    if (!rm) return;
+    const s = getActiveSession();
+    const idx = Number(rm.dataset.rmAtt);
+    state.attachments[s.id] = (state.attachments[s.id] || []).filter((_, i) => i !== idx);
+    renderComposer();
+  });
+
+  $('btnRecoverRuntime').addEventListener('click', () => {
+    state.runtimeStatus = 'ready';
+    renderDrawerState();
+    renderAllSessionUI();
+    showSnack('原型演示：连接已恢复');
+  });
+
+  $('inspectorSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (b) { state.inspectorTab = b.dataset.tab; renderInspector(); }
+  });
+  $('inspectorBody').addEventListener('click', (e) => {
+    const f = e.target.closest('[data-insp-file]');
+    if (f) { state.selectedDiffFile = f.dataset.inspFile; renderInspector(); return; }
+    const br = e.target.closest('[data-branch-pick]');
+    if (br) {
+      const s = getActiveSession();
+      s.activeBranch = br.dataset.branchPick;
+      renderInspector();
+      showSnack(`原型演示：已切换检视分支 ${s.activeBranch}`);
+    }
+  });
+
+  /* 总览 / 工作区 / 助手 / 扩展 / 设置委托 */
+  $('overviewContent').addEventListener('click', (e) => {
+    const jsess = e.target.closest('[data-jump-session]');
+    if (jsess) { selectSession(jsess.dataset.jumpSession); return; }
+    const jws = e.target.closest('[data-jump-ws]');
+    if (jws) { state.selectedWsId = jws.dataset.jumpWs; switchView('workspaces'); }
+  });
+
+  $('wsMasterList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ws-select]');
+    if (b) { state.selectedWsId = b.dataset.wsSelect; renderWorkspacesView(); }
+  });
+  $('wsDetailPane').addEventListener('click', (e) => {
+    const d = e.target.closest('[data-ws-diff]');
+    if (d) { state.selectedWsDiffFile = d.dataset.wsDiff; renderWorkspacesView(); return; }
+    const nw = e.target.closest('[data-ws-new]');
+    if (nw) {
+      const ws = WORKSPACES.find((w) => w.id === nw.dataset.wsNew);
+      if (ws) openNewSessionSheet({ workspace: ws });
+      return;
+    }
+    const jsess = e.target.closest('[data-jump-session]');
+    if (jsess) selectSession(jsess.dataset.jumpSession);
+  });
+  $('btnAddWorkspace').addEventListener('click', () => showSnack('原型演示：正式版将调用系统目录选择器'));
+
+  $('asstMasterList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-asst-select]');
+    if (b) { state.selectedAsstId = b.dataset.asstSelect; renderAssistantsView(); }
+  });
+  $('asstDetailPane').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-asst-new]');
+    if (b) {
+      const a = ASSISTANTS.find((x) => x.id === b.dataset.asstNew);
+      if (a) openNewSessionSheet({ assistant: a });
+    }
+  });
+  $('btnCreateAssistant').addEventListener('click', () => showSnack('原型演示：正式版将打开助手配置表单'));
+
+  $('extSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ext]');
+    if (b) { state.extTab = b.dataset.ext; renderExtensionsView(); }
+  });
+  $('extMasterList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ext-select]');
+    if (b) { state.selectedExtId = b.dataset.extSelect; renderExtensionsView(); }
+  });
+  $('extDetailPane').addEventListener('click', (e) => {
+    const sw = e.target.closest('[data-ext-toggle]');
+    if (!sw) return;
+    const item = EXTENSIONS_DATA[state.extTab].find((x) => x.id === sw.dataset.extToggle);
+    if (item) {
+      item.enabled = !item.enabled;
+      renderExtensionsView();
+      showSnack(`原型演示：${item.name} 已${item.enabled ? '启用' : '停用'}`);
+    }
+  });
+
+  $('settingsMasterList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-stab]');
+    if (b) { state.settingsTab = b.dataset.stab; renderSettingsDetail(); }
+  });
+  $('settingsDetailPane').addEventListener('click', (e) => {
+    const st = e.target.closest('[data-stheme]');
+    if (st) { applyTheme(st.dataset.stheme); return; }
+    const sd = e.target.closest('[data-sdensity]');
+    if (sd) {
+      state.density = sd.dataset.sdensity;
+      document.body.setAttribute('data-density', state.density);
+      renderSettingsDetail();
+      return;
+    }
+    const pv = e.target.closest('[data-provider-cfg]');
+    if (pv) { openProviderSheet(pv.dataset.providerCfg); return; }
+    if (e.target.closest('#btnRestartRuntime')) {
+      state.runtimeStatus = 'ready';
+      renderDrawerState();
+      renderSettingsDetail();
+      showSnack('原型演示：已触发内置运行时重启');
+      return;
+    }
+    if (e.target.closest('#btnExportDiag')) { showSnack('原型演示：已导出本地诊断信息'); return; }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCommandSheet();
+    } else if (e.key === 'Escape') {
+      if (state.activeSheet) closeSheet();
+      else if (state.mobileDrawerOpen) setMobileDrawer(false);
+      else if (isCompact() && state.inspectorOpen) setInspectorOpen(false);
+    }
+  });
+  compactMedia.addEventListener('change', () => syncCompactLayout(true));
+
+  /* 初始化 */
+  renderDrawerState();
+  syncCompactLayout(false);
+  renderAllSessionUI();
+})();
+
+</script>
+</body>
+</html>

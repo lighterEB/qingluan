@@ -4,7 +4,7 @@
 
 青鸾（Qingluan）是以 DaWaltz 产品经验为参考、独立实现的开源 AI Agent 应用，以 Pi 为内置内核，而非连接外部 Pi 服务的图形客户端。MIT License；开发期保持私有，待 v1.0.0 成熟后公开。只复用有权公开的设计和代码，不引入泄漏或未获授权的第三方源码。
 
-目标平台：macOS、Windows、Linux、Android、iOS。桌面端（macOS、Windows、Linux）是可独立安装和运行的完整青鸾应用；移动端（Android、iOS）初期通过局域网或远程连接已授权的青鸾 Runtime，不要求移动端本地运行 Pi。应用主体界面不使用 Electron、WebView 或嵌入浏览器。
+v1.0.0 首版目标平台：macOS、Windows、Linux。桌面端是可独立安装和运行的完整青鸾应用。Android、iOS 移动端及多设备远程访问延期，不纳入首版开发、构建、分发与验收；后续根据实际需求重新确定范围。应用主体界面不使用 Electron、WebView 或嵌入浏览器。
 
 ## 固定技术栈
 
@@ -28,7 +28,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime 检查与测试 | ESLint、Prettier、node:test、node:assert/strict |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 为官方 LTS 安全发布版本；node:sqlite 尚需实际验证 API 稳定性和平台打包兼容性。Flutter 3.50 的 Material 实现使用官方独立包；gen-l10n 与新 Material 本地化代理须按官方迁移指南验证。Pi SDK、Fastify、SQLite 以及五端构建兼容性尚未实测。上述是固定技术方向，不是已安装或已验证的版本清单。
+Node.js 26.13.1 为官方 LTS 安全发布版本；node:sqlite 尚需实际验证 API 稳定性和平台打包兼容性。Flutter 3.50 的 Material 实现使用官方独立包；gen-l10n 与新 Material 本地化代理须按官方迁移指南验证。Pi SDK、Fastify、SQLite 以及桌面三平台构建兼容性尚未实测。上述是固定技术方向，不是已安装或已验证的版本清单。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 
@@ -57,15 +57,14 @@ flowchart TB
     end
     Pi --> Models["模型服务"]
     Pi --> Workspace["文件 / Shell / Git"]
-    Remote["其他设备上的青鸾"] <-->|可选 HTTPS / WSS| API
 ```
 
 ### 产品形态与运行模式
 
 - 桌面本地模式：青鸾默认直接进入本地工作台，自动启动并连接自身内置 Runtime，通过 loopback HTTP / WebSocket 通信；使用本机工作区。不要求用户自行安装或配置 Node.js、Pi CLI、独立 Agent 服务、本地服务地址或端口。
 - 安装与升级：桌面端统一安装包分发客户端、对应平台的 Node.js 运行环境、编译后的 Runtime 及其必要依赖。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。
-- 远程协作模式：仅在用户显式开启远程访问后，其他设备上的青鸾才可通过同一套 Runtime API 连接。默认关闭远程访问，使用 HTTPS / WSS、身份验证与资源授权。远程连接不是桌面端正常使用的前置条件；移动端初期优先使用此模式。
-- 不设计两套本地和远程业务实现，不引入外部 Pi CLI 包装、TUI 输出解析、多 Agent 适配框架或额外进程桥接框架。
+- 远程协作模式（后续方向）：如后续开发，其他设备上的青鸾通过用户显式授权的 HTTPS / WSS 连接同一套 Runtime API；移动端优先考虑远程协作，不要求在移动设备本地运行 Pi。首版不提供远程监听、配对、远程管理界面或移动端客户端。
+- 首版仅实现本地业务协议，不为后续远程访问增加抽象或接口。不引入外部 Pi CLI 包装、TUI 输出解析、多 Agent 适配框架或额外进程桥接框架。
 
 ### 进程职责与生命周期
 
