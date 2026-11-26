@@ -12,8 +12,8 @@
 | SP-04 | Tree、Fork、Clone、cwd 及跨项目历史延续 | 已通过（4 个本机模拟场景） |
 | SP-05 | [工具、审批拦截与项目信任](sp-05-tools.md) | 已通过（4 个本机场景） |
 | SP-06 | [模型与认证](sp-06-models.md) | 已通过（2 个本机场景） |
-| SP-07 | Token、费用、上下文与压缩 | 下一项 |
-| SP-08 | Skills、Extensions、Packages、资源重载 | 待验证 |
+| SP-07 | [上下文与压缩](sp-07-context.md) | 已通过（3 个本机场景） |
+| SP-08 | Skills、Extensions、Packages、资源重载 | 下一项 |
 | SP-09 | Steering、Follow-up、MCP 等 v1.1 能力边界 | 待验证 |
 | SP-10 | Flutter 桌面基线、进程管理、渲染与平台输入 | 待验证 |
 
