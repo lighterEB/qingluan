@@ -75,6 +75,17 @@ export type RuntimeWsEvent =
       readonly errorMessage?: string;
     }
   | {
+      readonly type: 'session.compaction';
+      readonly sessionId: string;
+      readonly phase: 'start' | 'end';
+      readonly reason: 'manual' | 'threshold' | 'overflow';
+      readonly summary?: string;
+      readonly tokensBefore?: number;
+      readonly aborted?: boolean;
+      readonly willRetry?: boolean;
+      readonly errorMessage?: string;
+    }
+  | {
       readonly type: 'message.start';
       readonly sessionId: string;
       readonly message: TimelineMessage;

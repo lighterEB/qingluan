@@ -5,6 +5,7 @@ import type {
   ApprovalPolicy,
   CustomModelInput,
   DefaultModelSetting,
+  ProjectResourcePolicy,
   SettingsStore,
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
@@ -141,6 +142,7 @@ function registerAppSettingsRoutes(
       defaultModel?: DefaultModelSetting;
       defaultThinkingLevel?: ThinkingLevelSetting;
       approvalPolicy?: ApprovalPolicy;
+      projectResourcePolicy?: ProjectResourcePolicy;
     };
   }>('/api/settings', async (request) => {
     const body = request.body;
@@ -167,6 +169,18 @@ function registerAppSettingsRoutes(
         throw new ServiceError(400, 'invalid_policy', '无效的审批策略');
       }
       deps.settingsStore.setJson('approval_policy', body.approvalPolicy);
+    }
+    if (body.projectResourcePolicy !== undefined) {
+      if (
+        body.projectResourcePolicy !== 'ask' &&
+        body.projectResourcePolicy !== 'deny'
+      ) {
+        throw new ServiceError(400, 'invalid_policy', '无效的工作区资源策略');
+      }
+      deps.settingsStore.setJson(
+        'project_resource_policy',
+        body.projectResourcePolicy,
+      );
     }
     return { settings: deps.settingsStore.getSnapshot() };
   });

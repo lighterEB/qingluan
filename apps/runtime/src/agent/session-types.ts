@@ -36,6 +36,33 @@ export interface SessionDetailDto {
   readonly pendingApprovals: PendingApprovalPayload[];
 }
 
+export type ContextFileKind = 'context' | 'system_replace' | 'system_append';
+export type ContextFileScope = 'user' | 'workspace';
+
+export interface SessionContextFileDto {
+  readonly path: string;
+  readonly name: string;
+  readonly kind: ContextFileKind;
+  readonly scope: ContextFileScope;
+  readonly size: number;
+}
+
+export interface ContextFilePreviewDto {
+  readonly path: string;
+  readonly name: string;
+  readonly kind: ContextFileKind;
+  readonly scope: ContextFileScope;
+  readonly content: string;
+  readonly size: number;
+  readonly truncated: boolean;
+}
+
+export interface CompactionResultDto {
+  readonly summary: string;
+  readonly firstKeptEntryId: string;
+  readonly tokensBefore: number;
+}
+
 export interface SessionContextDto {
   readonly sessionId: string;
   readonly contextUsage: {
@@ -58,10 +85,7 @@ export interface SessionContextDto {
     readonly name: string;
     readonly description: string;
   }>;
-  readonly contextFiles: Array<{
-    readonly path: string;
-    readonly size: number;
-  }>;
+  readonly contextFiles: SessionContextFileDto[];
 }
 
 export async function isDirectory(dirPath: string): Promise<boolean> {

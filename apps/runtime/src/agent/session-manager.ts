@@ -16,17 +16,23 @@ import type {
   SessionStatusSummary,
 } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ApprovalGate } from './approval-gate.js';
 import {
   createContinuedWorkspaceSession,
   createForkedSessionRecord,
 } from './session-branching.js';
 import {
+  compactManagedSession,
+  reloadWorkspaceSessionsTrust,
+} from './session-context.js';
+import {
   dispatchFollowUpMessage,
   dispatchNewSession,
   type SessionDispatchDeps,
 } from './session-dispatch.js';
 import {
+  queryContextFile,
   querySessionContext,
   querySessionDetail,
   querySessionList,
@@ -37,13 +43,21 @@ import {
   isDirectory,
   resolveWorkspaceCwd,
   toSessionSummarySync,
+  type CompactionResultDto,
+  type ContextFilePreviewDto,
   type ManagedSession,
   type SessionContextDto,
   type SessionDetailDto,
   type SessionSummaryDto,
 } from './session-types.js';
 
-export type { SessionContextDto, SessionDetailDto, SessionSummaryDto };
+export type {
+  CompactionResultDto,
+  ContextFilePreviewDto,
+  SessionContextDto,
+  SessionDetailDto,
+  SessionSummaryDto,
+};
 
 export class QingluanSessionCoordinator {
   private readonly managed = new Map<string, ManagedSession>();
@@ -55,6 +69,7 @@ export class QingluanSessionCoordinator {
     private readonly sessionStore: SessionStore,
     private readonly settingsStore: SettingsStore,
     private readonly providerService: ProviderService,
+    private readonly trustService: WorkspaceTrustService,
     private readonly wsHub: WsHub,
   ) {}
 
@@ -250,8 +265,49 @@ export class QingluanSessionCoordinator {
     return querySessionContext(this.queryDeps(), sessionId);
   }
 
+  async getContextFile(
+    sessionId: string,
+    filePath: string,
+  ): Promise<ContextFilePreviewDto> {
+    return queryContextFile(this.queryDeps(), sessionId, filePath);
+  }
+
+  async compactSession(
+    sessionId: string,
+    instructions?: string,
+  ): Promise<CompactionResultDto> {
+    const record = this.getRecordOrThrow(sessionId);
+    if (record.archived) {
+      throw new ServiceError(
+        409,
+        'session_archived',
+        '已归档会话仅支持只读查看',
+      );
+    }
+    this.assertNotBusy(sessionId);
+    const managed = await this.ensureManagedSession(record);
+    const result = await compactManagedSession(managed, instructions);
+    this.sessionStore.touch(sessionId, new Date().toISOString());
+    this.wsHub.broadcast({ type: 'context.updated', sessionId });
+    this.wsHub.broadcast({ type: 'session.updated', sessionId });
+    return result;
+  }
+
+  async reloadWorkspaceTrust(workspaceId: string): Promise<void> {
+    const ws = this.workspaceStore.getById(workspaceId);
+    if (!ws) return;
+    await reloadWorkspaceSessionsTrust(
+      this.managed,
+      this.sessionStore,
+      workspaceId,
+      this.trustService.isPathTrusted(ws.path),
+      this.wsHub,
+    );
+  }
+
   private queryDeps(): SessionQueryDeps {
     return {
+      agentDir: this.config.agentDir,
       sessionStore: this.sessionStore,
       managed: this.managed,
       approvalGate: this.approvalGate,
@@ -313,6 +369,9 @@ export class QingluanSessionCoordinator {
   }): Promise<ManagedSession> {
     return openManagedSessionEntry({
       ...options,
+      isProjectTrusted:
+        options.isWorkspaceSession &&
+        this.trustService.isPathTrusted(options.cwd),
       agentDir: this.config.agentDir,
       providerService: this.providerService,
       approvalGate: this.approvalGate,

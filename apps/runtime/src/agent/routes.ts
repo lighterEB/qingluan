@@ -122,6 +122,26 @@ function registerSessionActionRoutes(
       context: await coordinator.getSessionContext(request.params.id),
     }),
   );
+
+  app.get<{ Params: { id: string }; Querystring: { path?: string } }>(
+    '/api/sessions/:id/context-file',
+    async (request) => ({
+      file: await coordinator.getContextFile(
+        request.params.id,
+        request.query.path ?? '',
+      ),
+    }),
+  );
+
+  app.post<{ Params: { id: string }; Body?: { instructions?: string } }>(
+    '/api/sessions/:id/compact',
+    async (request) => ({
+      compaction: await coordinator.compactSession(
+        request.params.id,
+        request.body?.instructions,
+      ),
+    }),
+  );
 }
 
 export function registerSessionRoutes(

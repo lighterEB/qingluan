@@ -1,0 +1,245 @@
+import { homedir } from 'node:os';
+import { basename, resolve, sep } from 'node:path';
+
+import { SessionManager } from '@earendil-works/pi-coding-agent';
+
+import type { SessionRecord, SessionStore } from '../database/session-store.js';
+import { ServiceError } from '../settings/provider-service.js';
+import type { WsHub } from '../transport/ws-hub.js';
+import type {
+  CompactionResultDto,
+  ContextFileKind,
+  ContextFilePreviewDto,
+  ContextFileScope,
+  ManagedSession,
+  SessionContextDto,
+  SessionContextFileDto,
+} from './session-types.js';
+
+const MAX_CONTEXT_PREVIEW_BYTES = 256 * 1024;
+
+interface LoadedContextEntry extends SessionContextFileDto {
+  readonly content: string;
+}
+
+function isUnderDir(filePath: string, dirPath: string): boolean {
+  const normalizedFile = resolve(filePath);
+  const normalizedDir = resolve(dirPath);
+  return (
+    normalizedFile === normalizedDir ||
+    normalizedFile.startsWith(`${normalizedDir}${sep}`)
+  );
+}
+
+function resolveContextScope(
+  filePath: string,
+  agentDir: string,
+): ContextFileScope {
+  const home = homedir();
+  if (
+    isUnderDir(filePath, agentDir) ||
+    isUnderDir(filePath, resolve(home, '.pi')) ||
+    isUnderDir(filePath, resolve(home, '.agents'))
+  ) {
+    return 'user';
+  }
+  return 'workspace';
+}
+
+function collectLoadedContextEntries(
+  managed: ManagedSession,
+  agentDir: string,
+): LoadedContextEntry[] {
+  const loader = managed.runtime.session.resourceLoader;
+  const entries: LoadedContextEntry[] = [];
+  const seen = new Set<string>();
+
+  const pushEntry = (
+    filePath: string,
+    kind: ContextFileKind,
+    content: string,
+  ): void => {
+    const key = `${kind}:${resolve(filePath)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    entries.push({
+      path: filePath,
+      name: basename(filePath) || filePath,
+      kind,
+      scope: resolveContextScope(filePath, agentDir),
+      size: Buffer.byteLength(content, 'utf8'),
+      content,
+    });
+  };
+
+  for (const file of loader.getAgentsFiles().agentsFiles) {
+    pushEntry(file.path, 'context', file.content);
+  }
+
+  const sysSource = loader.getSystemPromptSource();
+  const sysContent = loader.getSystemPrompt();
+  if (sysSource && typeof sysContent === 'string') {
+    pushEntry(sysSource.path, 'system_replace', sysContent);
+  }
+
+  const appendSources = loader.getAppendSystemPromptSources();
+  const appendTexts = loader.getAppendSystemPrompt();
+  for (let i = 0; i < appendSources.length; i++) {
+    pushEntry(appendSources[i].path, 'system_append', appendTexts[i] ?? '');
+  }
+
+  return entries;
+}
+
+export function buildReadonlySessionContext(
+  record: SessionRecord,
+): SessionContextDto {
+  const reader = SessionManager.open(record.sessionFile);
+  let userMessages = 0;
+  let assistantMessages = 0;
+  for (const entry of reader.getBranch()) {
+    if (entry.type !== 'message') continue;
+    const role = (entry.message as unknown as Record<string, unknown>).role;
+    if (role === 'user') userMessages += 1;
+    else if (role === 'assistant') assistantMessages += 1;
+  }
+  return {
+    sessionId: record.id,
+    contextUsage: null,
+    stats: {
+      userMessages,
+      assistantMessages,
+      totalMessages: userMessages + assistantMessages,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      totalTokens: 0,
+      cost: 0,
+    },
+    availableTools: [],
+    contextFiles: [],
+  };
+}
+
+export function buildManagedSessionContext(
+  managed: ManagedSession,
+  agentDir: string,
+): SessionContextDto {
+  const session = managed.runtime.session;
+  const usage = session.getContextUsage();
+  const stats = session.getSessionStats();
+  const activeNames = new Set(session.getActiveToolNames());
+  const availableTools = session
+    .getAllTools()
+    .filter((t) => activeNames.has(t.name))
+    .map((t) => ({ name: t.name, description: t.description }));
+  const contextFiles: SessionContextFileDto[] = collectLoadedContextEntries(
+    managed,
+    agentDir,
+  ).map(({ content: _content, ...meta }) => meta);
+
+  return {
+    sessionId: managed.sessionId,
+    contextUsage: usage
+      ? {
+          tokens: usage.tokens,
+          contextWindow: usage.contextWindow,
+          percent: usage.percent,
+        }
+      : null,
+    stats: {
+      userMessages: stats.userMessages,
+      assistantMessages: stats.assistantMessages,
+      totalMessages: stats.totalMessages,
+      inputTokens: stats.tokens.input,
+      outputTokens: stats.tokens.output,
+      cacheReadTokens: stats.tokens.cacheRead,
+      cacheWriteTokens: stats.tokens.cacheWrite,
+      totalTokens: stats.tokens.total,
+      cost: stats.cost,
+    },
+    availableTools,
+    contextFiles,
+  };
+}
+
+export function readLoadedContextFile(
+  managed: ManagedSession,
+  agentDir: string,
+  requestedPath: string,
+): ContextFilePreviewDto {
+  const trimmed = requestedPath.trim();
+  if (!trimmed) {
+    throw new ServiceError(400, 'invalid_path', '文件路径不能为空');
+  }
+  const normalizedTarget = resolve(trimmed);
+  const entry = collectLoadedContextEntries(managed, agentDir).find(
+    (item) => item.path === trimmed || resolve(item.path) === normalizedTarget,
+  );
+  if (!entry) {
+    throw new ServiceError(
+      404,
+      'context_file_not_found',
+      '未找到已加载的上下文文件',
+    );
+  }
+
+  const buf = Buffer.from(entry.content, 'utf8');
+  const truncated = buf.length > MAX_CONTEXT_PREVIEW_BYTES;
+  const content = truncated
+    ? buf.subarray(0, MAX_CONTEXT_PREVIEW_BYTES).toString('utf8')
+    : entry.content;
+
+  return {
+    path: entry.path,
+    name: entry.name,
+    kind: entry.kind,
+    scope: entry.scope,
+    content,
+    size: entry.size,
+    truncated,
+  };
+}
+
+export async function compactManagedSession(
+  managed: ManagedSession,
+  instructions?: string,
+): Promise<CompactionResultDto> {
+  try {
+    const customInstructions = instructions?.trim() || undefined;
+    const result = await managed.runtime.session.compact(customInstructions);
+    return {
+      summary: result.summary,
+      firstKeptEntryId: result.firstKeptEntryId,
+      tokensBefore: result.tokensBefore,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new ServiceError(400, 'compaction_failed', message);
+  }
+}
+
+export async function reloadWorkspaceSessionsTrust(
+  managedMap: ReadonlyMap<string, ManagedSession>,
+  sessionStore: SessionStore,
+  workspaceId: string,
+  trusted: boolean,
+  wsHub: WsHub,
+): Promise<void> {
+  const records = sessionStore.listByWorkspace(workspaceId);
+  for (const record of records) {
+    const managed = managedMap.get(record.id);
+    if (!managed) continue;
+    if (
+      managed.status === 'running' ||
+      managed.status === 'waiting_approval' ||
+      managed.status === 'stopping'
+    ) {
+      continue;
+    }
+    managed.runtime.services.settingsManager.setProjectTrusted(trusted);
+    await managed.runtime.session.reload();
+    wsHub.broadcast({ type: 'context.updated', sessionId: record.id });
+  }
+}

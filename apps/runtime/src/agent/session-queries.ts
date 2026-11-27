@@ -1,15 +1,18 @@
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
+import { ServiceError } from '../settings/provider-service.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { mapBranchEntriesToTimeline } from './history-mapper.js';
 import {
   buildManagedSessionContext,
   buildReadonlySessionContext,
-} from './session-runtime-factory.js';
+  readLoadedContextFile,
+} from './session-context.js';
 import {
   isDirectory,
   toSessionSummarySync,
+  type ContextFilePreviewDto,
   type ManagedSession,
   type SessionContextDto,
   type SessionDetailDto,
@@ -17,6 +20,7 @@ import {
 } from './session-types.js';
 
 export interface SessionQueryDeps {
+  readonly agentDir: string;
   readonly sessionStore: SessionStore;
   readonly managed: ReadonlyMap<string, ManagedSession>;
   readonly approvalGate: ApprovalGate;
@@ -79,14 +83,35 @@ export async function querySessionContext(
 ): Promise<SessionContextDto> {
   const record = deps.getRecordOrThrow(sessionId);
   const existing = deps.managed.get(record.id);
-  if (existing) return buildManagedSessionContext(existing);
+  if (existing) return buildManagedSessionContext(existing, deps.agentDir);
   if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
     return buildReadonlySessionContext(record);
   }
   try {
     const managed = await deps.ensureManagedSession(record);
-    return buildManagedSessionContext(managed);
+    return buildManagedSessionContext(managed, deps.agentDir);
   } catch {
     return buildReadonlySessionContext(record);
   }
+}
+
+export async function queryContextFile(
+  deps: SessionQueryDeps,
+  sessionId: string,
+  filePath: string,
+): Promise<ContextFilePreviewDto> {
+  const record = deps.getRecordOrThrow(sessionId);
+  const existing = deps.managed.get(record.id);
+  if (existing) {
+    return readLoadedContextFile(existing, deps.agentDir, filePath);
+  }
+  if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
+    throw new ServiceError(
+      409,
+      'workspace_missing',
+      '原工作区目录已不存在，无法读取上下文文件',
+    );
+  }
+  const managed = await deps.ensureManagedSession(record);
+  return readLoadedContextFile(managed, deps.agentDir, filePath);
 }

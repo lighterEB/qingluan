@@ -196,6 +196,45 @@ function handleToolAndRetryEvent(
   }
 }
 
+function handleCompactionEvent(
+  sessionId: string,
+  event: AgentSessionEvent,
+  wsHub: WsHub,
+): boolean {
+  if (event.type === 'compaction_start') {
+    wsHub.broadcast({
+      type: 'session.compaction',
+      sessionId,
+      phase: 'start',
+      reason: event.reason,
+    });
+    return true;
+  }
+  if (event.type === 'compaction_end') {
+    wsHub.broadcast({
+      type: 'session.compaction',
+      sessionId,
+      phase: 'end',
+      reason: event.reason,
+      ...(event.result
+        ? {
+            summary: event.result.summary,
+            tokensBefore: event.result.tokensBefore,
+          }
+        : {}),
+      aborted: event.aborted,
+      willRetry: event.willRetry,
+      ...(event.errorMessage ? { errorMessage: event.errorMessage } : {}),
+    });
+    if (event.result && !event.aborted && !event.errorMessage) {
+      wsHub.broadcast({ type: 'context.updated', sessionId });
+      wsHub.broadcast({ type: 'session.updated', sessionId });
+    }
+    return true;
+  }
+  return false;
+}
+
 export function attachSessionEventBridge(
   sessionId: string,
   session: AgentSession,
@@ -231,6 +270,7 @@ export function attachSessionEventBridge(
       wsHub.broadcast({ type: 'session.updated', sessionId });
       return;
     }
+    if (handleCompactionEvent(sessionId, event, wsHub)) return;
     if (!handleMessageLifecycleEvent(sessionId, event, wsHub, state)) {
       handleToolAndRetryEvent(sessionId, event, wsHub, state);
     }

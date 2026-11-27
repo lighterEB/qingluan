@@ -19,6 +19,7 @@ import { ProviderService } from './settings/provider-service.js';
 import { registerSettingsRoutes } from './settings/routes.js';
 import { WsHub } from './transport/ws-hub.js';
 import { registerWorkspaceRoutes } from './workspace/routes.js';
+import { WorkspaceTrustService } from './workspace/trust-service.js';
 
 export interface RuntimeServerContext {
   readonly app: FastifyInstance;
@@ -38,6 +39,7 @@ export async function buildRuntimeServer(
   const sessionStore = new SessionStore(db);
   const settingsStore = new SettingsStore(db);
   const providerService = await ProviderService.create(config, settingsStore);
+  const trustService = new WorkspaceTrustService(config.agentDir);
   const wsHub = new WsHub();
   const coordinator = new QingluanSessionCoordinator(
     config,
@@ -45,6 +47,7 @@ export async function buildRuntimeServer(
     sessionStore,
     settingsStore,
     providerService,
+    trustService,
     wsHub,
   );
 
@@ -75,6 +78,9 @@ export async function buildRuntimeServer(
   registerWorkspaceRoutes(app, {
     workspaceStore,
     isWorkspaceBusy: (id) => coordinator.isWorkspaceBusy(id),
+    trustService,
+    getResourcePolicy: () => settingsStore.getSnapshot().projectResourcePolicy,
+    onWorkspaceTrustChanged: (id) => coordinator.reloadWorkspaceTrust(id),
   });
   registerFileRoutes(app, workspaceStore);
   registerGitRoutes(app, {
