@@ -1,6 +1,6 @@
-# Client 与 Runtime 通信约束与 4A 实装契约
+# Client 与 Runtime 通信约束与已实装契约
 
-本文记录青鸾桌面 Client 与内置 Runtime 之间已实装并验收的通信契约（阶段 4A），以及后续演进的安全与同步约束。未实装能力（例如远程访问、助手、扩展管理、v1.1 队列与 MCP）不在本文中宣称为已交付。
+本文记录青鸾桌面 Client 与内置 Runtime 之间已实装并验收的通信契约（阶段 4A 与 4B-1），以及后续演进的安全与同步约束。未实装能力（例如远程访问、助手、扩展管理界面、v1.1 队列与 MCP）不在本文中宣称为已交付。
 
 ## 进程连接与生命周期握手
 
@@ -33,9 +33,10 @@
 - `GET /api/health` → `{ status: "ok", version, piVersion, pid }`
 - `POST /api/runtime/shutdown` → `202 { shuttingDown: true }` 并触发服务与数据库优雅关闭
 
-### 工作区、文件与 Git 检视
-- `GET /api/workspaces` → `{ workspaces: WorkspaceItem[] }`（附带 `exists` 目录实际存在性）
+### 工作区、文件、信任与 Git 检视
+- `GET /api/workspaces` → `{ workspaces: WorkspaceItem[] }`（附带 `exists` 目录实际存在性、`hasProtectedResources`、`trustStatus: "trusted" | "denied" | "session_denied" | "undecided"`、`needsTrustPrompt`）
 - `POST /api/workspaces`（`{ path, name? }`）→ `201 { workspace }`
+- `PUT /api/workspaces/:id/trust`（`{ decision: "trust" | "deny" | "deny_once" | "reset" }`）→ `200 { workspace }`（忙碌工作区返回 `409 workspace_busy`；空闲时同步刷新工作区已打开会话的可信资源）
 - `DELETE /api/workspaces/:id` → `204`（该工作区存在忙碌会话时返回 `409 workspace_busy`）
 - `GET /api/workspaces/:id/files?q=` → `{ entries: WorkspaceFileEntry[], truncated: boolean }`
 - `GET /api/workspaces/:id/file-content?path=` → `{ preview: FilePreviewResult }`（文本截断上限 256 KiB，识别二进制文件）
@@ -53,14 +54,16 @@
 - `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason? }`）→ `{ resolved: true }`
 - `POST /api/sessions/:id/fork`（`{ entryId? }`）→ `201 SessionDetailDto`（基于 Pi 原生树分叉生成新独立会话）
 - `POST /api/sessions/:id/continue-in-workspace`（`{ workspaceId, archiveSource? }`）→ `201 SessionDetailDto`（通过 `forkFrom` 绑定目标工作目录并可选归档原自由对话）
-- `GET /api/sessions/:id/context` → `{ context: SessionContextDto }`（上下文占用、会话累计统计、当前可用工具及已加载上下文文件）
+- `GET /api/sessions/:id/context` → `{ context: SessionContextDto }`（上下文占用、会话累计统计、当前可用工具及已加载上下文/系统提示词文件元数据 `kind` / `scope`）
+- `GET /api/sessions/:id/context-file?path=` → `{ file: ContextFilePreviewDto }`（仅允许读取该会话已加载列表白名单内的文件，256 KiB 截断）
+- `POST /api/sessions/:id/compact`（`{ instructions? }`）→ `200 { compaction: { summary, firstKeptEntryId, tokensBefore } }`（空闲、未归档、工作区存在时触发手动上下文压缩；失败保留原历史并返回 `400 compaction_failed`）
 
 ### 服务商、模型、应用设置与诊断
 - `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
 - `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`
-- `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "high_risk" | "always"`）
+- `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "high_risk" | "always"`, `projectResourcePolicy: "ask" | "deny"`）
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`
 
 ## WebSocket 实时事件契约（`/ws`）
@@ -73,6 +76,7 @@
 | `session.status` | `sessionId, status, errorMessage?` | 会话状态切换（`idle` / `running` / `waiting_approval` / `stopping` / `stopped` / `completed` / `failed`） |
 | `session.updated` | `sessionId` | 会话元数据变更（重命名、归档、分叉、删除、延续）通知刷新列表 |
 | `session.retry` | `sessionId, phase, attempt, maxAttempts?, success?, errorMessage?` | SDK 自动重试开始/结束进度提示 |
+| `session.compaction` | `sessionId, phase ("start" \| "end"), reason ("manual" \| "threshold" \| "overflow"), summary?, tokensBefore?, aborted?, willRetry?, errorMessage?` | 自动或手动上下文压缩开始/结束与结果 |
 | `message.start` | `sessionId, message` | 新消息开始进入时间线 |
 | `message.delta` | `sessionId, messageId, kind ("text" \| "thinking"), delta` | 助手文本或思考过程流式增量 |
 | `message.complete` | `sessionId, message` | 消息生成结束并落定完整内容及 stopReason |
