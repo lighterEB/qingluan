@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/runtime/runtime_providers.dart';
+import '../chat/attachment_models.dart';
 import 'session_models.dart';
 
 class SessionsState {
   const SessionsState({
     this.sessions = const [],
     this.selectedSessionId,
-    this.draft = const DraftState(),
+    this.draft = DraftState.empty,
     this.searchQuery = '',
     this.sidebarCollapsed = false,
     this.inspectorOpen = false,
@@ -64,8 +65,10 @@ final sessionsProvider = NotifierProvider<SessionsNotifier, SessionsState>(
 class SessionsNotifier extends Notifier<SessionsState> {
   @override
   SessionsState build() {
-    final api = ref.watch(runtimeApiProvider);
-    if (api != null) {
+    ref.listen(runtimeApiProvider, (previous, next) {
+      if (next != null) unawaited(refresh());
+    });
+    if (ref.read(runtimeApiProvider) != null) {
       Future.microtask(refresh);
     }
     return const SessionsState();
@@ -92,11 +95,15 @@ class SessionsNotifier extends Notifier<SessionsState> {
   }
 
   void startNewDraft({String? workspaceId, bool clearWorkspace = false}) {
-    final nextDraft = clearWorkspace
-        ? state.draft.copyWith(clearWorkspace: true)
-        : (workspaceId != null
-              ? state.draft.copyWith(workspaceId: workspaceId)
-              : state.draft);
+    final nextWorkspaceId = clearWorkspace
+        ? null
+        : (workspaceId ?? state.draft.workspaceId);
+    final workspaceChanged = nextWorkspaceId != state.draft.workspaceId;
+    final nextDraft = state.draft.copyWith(
+      workspaceId: nextWorkspaceId,
+      clearWorkspace: nextWorkspaceId == null,
+      fileRefs: workspaceChanged ? const [] : null,
+    );
     state = state.copyWith(clearSelectedSession: true, draft: nextDraft);
   }
 
@@ -105,10 +112,105 @@ class SessionsNotifier extends Notifier<SessionsState> {
   }
 
   void updateDraftWorkspace(String? workspaceId) {
+    final workspaceChanged = workspaceId != state.draft.workspaceId;
     state = state.copyWith(
       draft: workspaceId == null
-          ? state.draft.copyWith(clearWorkspace: true)
-          : state.draft.copyWith(workspaceId: workspaceId),
+          ? state.draft.copyWith(
+              clearWorkspace: true,
+              fileRefs: workspaceChanged ? const [] : null,
+            )
+          : state.draft.copyWith(
+              workspaceId: workspaceId,
+              fileRefs: workspaceChanged ? const [] : null,
+            ),
+    );
+  }
+
+  void addDraftAttachment(ComposerAttachment attachment) {
+    final attachments = state.draft.attachments;
+    if (attachments.any((item) => item.id == attachment.id)) return;
+    if (attachments.length >= attachmentCountLimit) {
+      throw const ComposerAttachmentException(
+        AttachmentValidationError.tooManyAttachments,
+      );
+    }
+    final totalSize = attachments.fold<int>(
+      attachment.size,
+      (total, item) => total + item.size,
+    );
+    if (totalSize > attachmentTotalBytesLimit) {
+      throw const ComposerAttachmentException(
+        AttachmentValidationError.totalTooLarge,
+      );
+    }
+    state = state.copyWith(
+      draft: state.draft.copyWith(attachments: [...attachments, attachment]),
+    );
+  }
+
+  void removeDraftAttachment(String attachmentId) {
+    final attachments = state.draft.attachments
+        .where((item) => item.id != attachmentId)
+        .toList(growable: false);
+    if (attachments.length == state.draft.attachments.length) return;
+    state = state.copyWith(
+      draft: state.draft.copyWith(attachments: attachments),
+    );
+  }
+
+  void addDraftFileRef(String fileRef) {
+    final fileRefs = state.draft.fileRefs;
+    if (fileRefs.contains(fileRef)) return;
+    if (fileRefs.length >= fileReferenceLimit) {
+      throw const ComposerAttachmentException(
+        AttachmentValidationError.tooManyFileReferences,
+      );
+    }
+    state = state.copyWith(
+      draft: state.draft.copyWith(fileRefs: [...fileRefs, fileRef]),
+    );
+  }
+
+  void removeDraftFileRef(String fileRef) {
+    final fileRefs = state.draft.fileRefs
+        .where((path) => path != fileRef)
+        .toList(growable: false);
+    if (fileRefs.length == state.draft.fileRefs.length) return;
+    state = state.copyWith(draft: state.draft.copyWith(fileRefs: fileRefs));
+  }
+
+  void clearDraftExtras() {
+    if (state.draft.attachments.isEmpty && state.draft.fileRefs.isEmpty) return;
+    state = state.copyWith(
+      draft: state.draft.copyWith(attachments: const [], fileRefs: const []),
+    );
+  }
+
+  void acceptSubmittedDraft(
+    DraftState submittedDraft,
+    String? submittedSelectedSessionId,
+    SessionSummary session,
+  ) {
+    final currentDraft = state.draft;
+    final hasNewDraftChanges =
+        !identical(currentDraft, submittedDraft) ||
+        state.selectedSessionId != submittedSelectedSessionId;
+    final sessions = [
+      session,
+      ...state.sessions.where((item) => item.id != session.id),
+    ];
+    if (hasNewDraftChanges) {
+      state = state.copyWith(sessions: sessions);
+      return;
+    }
+    state = state.copyWith(
+      sessions: sessions,
+      selectedSessionId: session.id,
+      draft: currentDraft.copyWith(
+        text: '',
+        attachments: const [],
+        fileRefs: const [],
+      ),
     );
   }
 

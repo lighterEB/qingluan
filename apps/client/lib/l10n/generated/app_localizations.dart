@@ -346,6 +346,144 @@ abstract class AppLocalizations {
   /// **'选择工作区或直接开始自由对话'**
   String get launchSubtitle;
 
+  /// No description provided for @supportsImagesLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持图片输入'**
+  String get supportsImagesLabel;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加附件'**
+  String get attachFile;
+
+  /// No description provided for @removeAttachment.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除 {name}'**
+  String removeAttachment(String name);
+
+  /// No description provided for @clipboardImageName.
+  ///
+  /// In zh, this message translates to:
+  /// **'剪贴板图片.png'**
+  String get clipboardImageName;
+
+  /// No description provided for @attachmentTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'文本附件不能超过 256 KiB'**
+  String get attachmentTooLarge;
+
+  /// No description provided for @imageAttachmentTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'单张图片不能超过 10 MiB'**
+  String get imageAttachmentTooLarge;
+
+  /// No description provided for @attachmentLimitReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'每条消息最多添加 6 个附件'**
+  String get attachmentLimitReached;
+
+  /// No description provided for @attachmentTotalLimitReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'附件合计不能超过 20 MiB'**
+  String get attachmentTotalLimitReached;
+
+  /// No description provided for @unsupportedAttachment.
+  ///
+  /// In zh, this message translates to:
+  /// **'不支持的附件类型'**
+  String get unsupportedAttachment;
+
+  /// No description provided for @attachmentReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取附件'**
+  String get attachmentReadFailed;
+
+  /// No description provided for @textFileNotSupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅支持 UTF-8 文本文件'**
+  String get textFileNotSupported;
+
+  /// No description provided for @imagesNotSupportedByModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前模型不支持图片输入'**
+  String get imagesNotSupportedByModel;
+
+  /// No description provided for @fileReferenceLimitReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'每条消息最多引用 8 个文件'**
+  String get fileReferenceLimitReached;
+
+  /// No description provided for @fileRefNeedsWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由对话未绑定工作区，无法引用文件'**
+  String get fileRefNeedsWorkspace;
+
+  /// No description provided for @selectWorkspaceForFileRef.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择工作区后即可引用文件'**
+  String get selectWorkspaceForFileRef;
+
+  /// No description provided for @addWorkspaceFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先添加可用的工作区'**
+  String get addWorkspaceFirst;
+
+  /// No description provided for @fileSearchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法搜索工作区文件'**
+  String get fileSearchFailed;
+
+  /// No description provided for @commandBuiltin.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置'**
+  String get commandBuiltin;
+
+  /// No description provided for @commandSkill.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能'**
+  String get commandSkill;
+
+  /// No description provided for @noMatchingCommands.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的命令'**
+  String get noMatchingCommands;
+
+  /// No description provided for @commandsLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法加载命令'**
+  String get commandsLoadFailed;
+
+  /// No description provided for @commandUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前无法执行此命令'**
+  String get commandUnavailable;
+
+  /// No description provided for @loadingSuggestions.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在查找…'**
+  String get loadingSuggestions;
+
   /// No description provided for @composerPlaceholder.
   ///
   /// In zh, this message translates to:

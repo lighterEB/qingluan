@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 class ToolCallItem {
   const ToolCallItem({
     required this.id,
@@ -52,6 +55,7 @@ class TimelineMessageItem {
     required this.id,
     required this.role,
     required this.text,
+    this.displayText,
     this.thinking,
     required this.timestamp,
     this.modelProvider,
@@ -59,11 +63,14 @@ class TimelineMessageItem {
     this.stopReason,
     this.errorMessage,
     this.toolCalls = const [],
+    this.attachments = const [],
+    this.fileRefs = const [],
   });
 
   final String id;
   final String role;
   final String text;
+  final String? displayText;
   final String? thinking;
   final String timestamp;
   final String? modelProvider;
@@ -71,15 +78,21 @@ class TimelineMessageItem {
   final String? stopReason;
   final String? errorMessage;
   final List<ToolCallItem> toolCalls;
+  final List<TimelineAttachmentItem> attachments;
+  final List<String> fileRefs;
 
   factory TimelineMessageItem.fromJson(Map<String, dynamic> json) {
     final calls = (json['toolCalls'] as List<dynamic>? ?? const [])
         .map((e) => ToolCallItem.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
+    final attachments = (json['attachments'] as List<dynamic>? ?? const [])
+        .map((e) => TimelineAttachmentItem.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
     return TimelineMessageItem(
       id: json['id'] as String? ?? '',
       role: json['role'] as String? ?? 'assistant',
       text: json['text'] as String? ?? '',
+      displayText: json['displayText'] as String?,
       thinking: json['thinking'] as String?,
       timestamp: json['timestamp'] as String? ?? '',
       modelProvider: json['modelProvider'] as String?,
@@ -87,20 +100,28 @@ class TimelineMessageItem {
       stopReason: json['stopReason'] as String?,
       errorMessage: json['errorMessage'] as String?,
       toolCalls: calls,
+      attachments: attachments,
+      fileRefs: (json['fileRefs'] as List<dynamic>? ?? const [])
+          .map((e) => e as String)
+          .toList(growable: false),
     );
   }
 
   TimelineMessageItem copyWith({
     String? text,
+    String? displayText,
     String? thinking,
     String? stopReason,
     String? errorMessage,
     List<ToolCallItem>? toolCalls,
+    List<TimelineAttachmentItem>? attachments,
+    List<String>? fileRefs,
   }) {
     return TimelineMessageItem(
       id: id,
       role: role,
       text: text ?? this.text,
+      displayText: displayText ?? this.displayText,
       thinking: thinking ?? this.thinking,
       timestamp: timestamp,
       modelProvider: modelProvider,
@@ -108,7 +129,46 @@ class TimelineMessageItem {
       stopReason: stopReason ?? this.stopReason,
       errorMessage: errorMessage ?? this.errorMessage,
       toolCalls: toolCalls ?? this.toolCalls,
+      attachments: attachments ?? this.attachments,
+      fileRefs: fileRefs ?? this.fileRefs,
     );
+  }
+}
+
+class TimelineAttachmentItem {
+  TimelineAttachmentItem({
+    required this.name,
+    required this.kind,
+    required this.mimeType,
+    this.data,
+    required this.size,
+  });
+
+  final String name;
+  final String kind;
+  final String mimeType;
+  final String? data;
+  final int size;
+  late final Uint8List? imageBytes = _decodeImageBytes();
+
+  factory TimelineAttachmentItem.fromJson(Map<String, dynamic> json) {
+    return TimelineAttachmentItem(
+      name: json['name'] as String? ?? '',
+      kind: json['kind'] as String? ?? 'text',
+      mimeType: json['mimeType'] as String? ?? 'text/plain',
+      data: json['data'] as String?,
+      size: json['size'] as int? ?? 0,
+    );
+  }
+
+  Uint8List? _decodeImageBytes() {
+    final encoded = data;
+    if (kind != 'image' || encoded == null) return null;
+    try {
+      return base64Decode(encoded);
+    } on FormatException {
+      return null;
+    }
   }
 }
 

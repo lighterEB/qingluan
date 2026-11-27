@@ -9,6 +9,7 @@ import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../settings/settings_provider.dart';
 import '../workspace/workspace_provider.dart';
+import 'attachment_models.dart';
 import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 
@@ -181,12 +182,23 @@ class ChatNotifier extends Notifier<ChatState> {
     );
   }
 
-  Future<String> submitDraft() async {
+  Future<String> submitDraft({
+    List<ComposerAttachment>? attachments,
+    List<String>? fileRefs,
+  }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError('运行环境未连接');
-    final draft = ref.read(sessionsProvider).draft;
+    final sessionsState = ref.read(sessionsProvider);
+    final draft = sessionsState.draft;
+    final submissionAttachments = attachments ?? draft.attachments;
+    final submissionFileRefs = fileRefs ?? draft.fileRefs;
     final data = await api.postJson('/api/sessions/submit', {
       'text': draft.text,
+      if (submissionAttachments.isNotEmpty)
+        'attachments': submissionAttachments
+            .map((item) => item.toJson())
+            .toList(),
+      if (submissionFileRefs.isNotEmpty) 'fileRefs': submissionFileRefs,
       if (draft.workspaceId != null) 'workspaceId': draft.workspaceId,
       if (draft.modelProvider != null) 'modelProvider': draft.modelProvider,
       if (draft.modelId != null) 'modelId': draft.modelId,
@@ -196,10 +208,9 @@ class ChatNotifier extends Notifier<ChatState> {
     final session = SessionSummary.fromJson(
       data['session'] as Map<String, dynamic>,
     );
-    final sessionsNotifier = ref.read(sessionsProvider.notifier);
-    sessionsNotifier.updateDraftText('');
-    await sessionsNotifier.refresh();
-    sessionsNotifier.selectSession(session.id);
+    ref
+        .read(sessionsProvider.notifier)
+        .acceptSubmittedDraft(draft, sessionsState.selectedSessionId, session);
     return session.id;
   }
 
@@ -209,21 +220,26 @@ class ChatNotifier extends Notifier<ChatState> {
     String? modelProvider,
     String? modelId,
     String? thinkingLevel,
+    List<ComposerAttachment>? attachments,
+    List<String>? fileRefs,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError('运行环境未连接');
+    await api.postJson('/api/sessions/$sessionId/messages', {
+      'text': text,
+      'modelProvider': ?modelProvider,
+      'modelId': ?modelId,
+      'thinkingLevel': ?thinkingLevel,
+      if (attachments != null && attachments.isNotEmpty)
+        'attachments': attachments.map((item) => item.toJson()).toList(),
+      if (fileRefs != null && fileRefs.isNotEmpty) 'fileRefs': fileRefs,
+    });
     _putSessionState(
       sessionId,
       state
           .forSession(sessionId)
           .copyWith(clearCompactionError: true, contextOverflow: false),
     );
-    await api.postJson('/api/sessions/$sessionId/messages', {
-      'text': text,
-      'modelProvider': ?modelProvider,
-      'modelId': ?modelId,
-      'thinkingLevel': ?thinkingLevel,
-    });
   }
 
   Future<void> compactSession(String sessionId, {String? instructions}) async {
@@ -278,8 +294,30 @@ class ChatNotifier extends Notifier<ChatState> {
     final messages = state.forSession(sessionId).messages;
     for (var i = messages.length - 1; i >= 0; i--) {
       final msg = messages[i];
-      if (msg.role == 'user' && msg.text.trim().isNotEmpty) {
-        await sendMessage(sessionId, msg.text);
+      if (msg.role == 'user' &&
+          (msg.text.trim().isNotEmpty ||
+              msg.attachments.any(
+                (attachment) =>
+                    attachment.kind == 'image' && attachment.imageBytes != null,
+              ))) {
+        final attachments = <ComposerAttachment>[];
+        for (var index = 0; index < msg.attachments.length; index++) {
+          final attachment = msg.attachments[index];
+          final imageBytes = attachment.kind == 'image'
+              ? attachment.imageBytes
+              : null;
+          if (imageBytes != null) {
+            attachments.add(
+              ComposerAttachment.fromBytes(
+                id: '${msg.id}-$index',
+                name: attachment.name,
+                mimeType: attachment.mimeType,
+                bytes: imageBytes,
+              ),
+            );
+          }
+        }
+        await sendMessage(sessionId, msg.text, attachments: attachments);
         return;
       }
     }

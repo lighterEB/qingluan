@@ -34,6 +34,7 @@ class _UserMessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
+    final displayText = message.displayText ?? message.text;
     return LayoutBuilder(
       builder: (context, constraints) {
         final ratio = constraints.maxWidth < 680 ? 0.86 : 0.78;
@@ -51,36 +52,138 @@ class _UserMessageBubble extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SelectableText(
-                    message.text,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: surfaces.ink),
-                  ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      iconSize: 14,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 22,
-                        minHeight: 22,
-                      ),
-                      tooltip: l10n.copy,
-                      icon: Icon(Icons.copy_outlined, color: surfaces.inkMuted),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: message.text));
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(l10n.copied)));
-                      },
+                  for (final attachment in message.attachments)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _TimelineAttachmentDisplay(attachment: attachment),
                     ),
-                  ),
+                  for (final fileRef in message.fileRefs)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: _FileReferenceLabel(path: fileRef),
+                    ),
+                  if (displayText.isNotEmpty)
+                    SelectableText(
+                      displayText,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: surfaces.ink),
+                    ),
+                  if (displayText.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: IconButton(
+                        iconSize: 14,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 22,
+                          minHeight: 22,
+                        ),
+                        tooltip: l10n.copy,
+                        icon: Icon(
+                          Icons.copy_outlined,
+                          color: surfaces.inkMuted,
+                        ),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: displayText));
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text(l10n.copied)));
+                        },
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _TimelineAttachmentDisplay extends StatelessWidget {
+  const _TimelineAttachmentDisplay({required this.attachment});
+
+  final TimelineAttachmentItem attachment;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    final imageBytes = attachment.imageBytes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (imageBytes != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              imageBytes,
+              width: 220,
+              height: 150,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  _attachmentIcon(surfaces),
+            ),
+          )
+        else
+          _attachmentIcon(surfaces),
+        const SizedBox(height: 4),
+        Text(
+          attachment.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
+        ),
+      ],
+    );
+  }
+
+  Widget _attachmentIcon(QingluanSurfaceColors surfaces) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: surfaces.sheet,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: surfaces.border),
+      ),
+      child: Icon(
+        attachment.kind == 'image'
+            ? Icons.image_outlined
+            : Icons.description_outlined,
+        size: 16,
+        color: surfaces.inkMuted,
+      ),
+    );
+  }
+}
+
+class _FileReferenceLabel extends StatelessWidget {
+  const _FileReferenceLabel({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.insert_drive_file_outlined,
+          size: 14,
+          color: surfaces.inkMuted,
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            path,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
+          ),
+        ),
+      ],
     );
   }
 }

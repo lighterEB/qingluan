@@ -47,6 +47,7 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
   final _contextController = TextEditingController(text: '128000');
   final _maxTokensController = TextEditingController(text: '8192');
   bool _reasoning = true;
+  bool _supportsImages = false;
   final Set<String> _selectedLevels = {'off', 'low', 'medium', 'high'};
   String? _errorText;
   bool _saving = false;
@@ -81,6 +82,7 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
             id: modelId,
             name: name.isEmpty ? modelId : name,
             reasoning: _reasoning,
+            supportsImages: _supportsImages,
             thinkingLevels: _selectedLevels.toList(growable: false),
             contextWindow: ctx,
             maxTokens: maxTok,
@@ -170,6 +172,12 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
           title: Text(l10n.supportsReasoningLabel),
           value: _reasoning,
           onChanged: (v) => setState(() => _reasoning = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.supportsImagesLabel),
+          value: _supportsImages,
+          onChanged: (v) => setState(() => _supportsImages = v),
         ),
         Wrap(
           spacing: 6,

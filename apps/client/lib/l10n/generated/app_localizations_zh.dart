@@ -140,6 +140,77 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSubtitle => '选择工作区或直接开始自由对话';
 
   @override
+  String get supportsImagesLabel => '支持图片输入';
+
+  @override
+  String get attachFile => '添加附件';
+
+  @override
+  String removeAttachment(String name) {
+    return '移除 $name';
+  }
+
+  @override
+  String get clipboardImageName => '剪贴板图片.png';
+
+  @override
+  String get attachmentTooLarge => '文本附件不能超过 256 KiB';
+
+  @override
+  String get imageAttachmentTooLarge => '单张图片不能超过 10 MiB';
+
+  @override
+  String get attachmentLimitReached => '每条消息最多添加 6 个附件';
+
+  @override
+  String get attachmentTotalLimitReached => '附件合计不能超过 20 MiB';
+
+  @override
+  String get unsupportedAttachment => '不支持的附件类型';
+
+  @override
+  String get attachmentReadFailed => '无法读取附件';
+
+  @override
+  String get textFileNotSupported => '仅支持 UTF-8 文本文件';
+
+  @override
+  String get imagesNotSupportedByModel => '当前模型不支持图片输入';
+
+  @override
+  String get fileReferenceLimitReached => '每条消息最多引用 8 个文件';
+
+  @override
+  String get fileRefNeedsWorkspace => '自由对话未绑定工作区，无法引用文件';
+
+  @override
+  String get selectWorkspaceForFileRef => '选择工作区后即可引用文件';
+
+  @override
+  String get addWorkspaceFirst => '请先添加可用的工作区';
+
+  @override
+  String get fileSearchFailed => '无法搜索工作区文件';
+
+  @override
+  String get commandBuiltin => '内置';
+
+  @override
+  String get commandSkill => '技能';
+
+  @override
+  String get noMatchingCommands => '没有匹配的命令';
+
+  @override
+  String get commandsLoadFailed => '无法加载命令';
+
+  @override
+  String get commandUnavailable => '当前无法执行此命令';
+
+  @override
+  String get loadingSuggestions => '正在查找…';
+
+  @override
   String get composerPlaceholder => '输入问题或任务，Enter 发送，Shift+Enter 换行';
 
   @override

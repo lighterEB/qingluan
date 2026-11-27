@@ -1,3 +1,5 @@
+import '../chat/attachment_models.dart';
+
 enum SessionRunStatus {
   idle,
   running,
@@ -112,19 +114,45 @@ class SessionSummary {
 }
 
 class DraftState {
-  const DraftState({
+  factory DraftState({
+    String text = '',
+    String? workspaceId,
+    String? modelProvider,
+    String? modelId,
+    String? thinkingLevel,
+    Iterable<ComposerAttachment> attachments = const [],
+    Iterable<String> fileRefs = const [],
+  }) {
+    return DraftState._(
+      text: text,
+      workspaceId: workspaceId,
+      modelProvider: modelProvider,
+      modelId: modelId,
+      thinkingLevel: thinkingLevel,
+      attachments: List.unmodifiable(attachments),
+      fileRefs: List.unmodifiable(fileRefs),
+    );
+  }
+
+  const DraftState._({
     this.text = '',
     this.workspaceId,
     this.modelProvider,
     this.modelId,
     this.thinkingLevel,
+    this.attachments = const [],
+    this.fileRefs = const [],
   });
+
+  static const empty = DraftState._();
 
   final String text;
   final String? workspaceId;
   final String? modelProvider;
   final String? modelId;
   final String? thinkingLevel;
+  final List<ComposerAttachment> attachments;
+  final List<String> fileRefs;
 
   DraftState copyWith({
     String? text,
@@ -135,6 +163,8 @@ class DraftState {
     bool clearModel = false,
     String? thinkingLevel,
     bool clearThinking = false,
+    Iterable<ComposerAttachment>? attachments,
+    Iterable<String>? fileRefs,
   }) {
     return DraftState(
       text: text ?? this.text,
@@ -144,6 +174,8 @@ class DraftState {
       thinkingLevel: clearThinking
           ? null
           : (thinkingLevel ?? this.thinkingLevel),
+      attachments: attachments ?? this.attachments,
+      fileRefs: fileRefs ?? this.fileRefs,
     );
   }
 }

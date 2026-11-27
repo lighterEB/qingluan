@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../chat/chat_provider.dart';
 import '../workspace/workspace_models.dart';
+import 'session_composer_drafts.dart';
 import 'session_models.dart';
 import 'session_provider.dart';
 
@@ -13,18 +14,19 @@ Future<void> showRenameSessionDialog(
   SessionSummary session,
 ) async {
   final l10n = AppLocalizations.of(context)!;
-  final controller = TextEditingController(text: session.title);
+  var title = session.title;
   final nextTitle = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(l10n.rename),
       content: SizedBox(
         width: 360,
-        child: TextField(
-          controller: controller,
+        child: TextFormField(
+          initialValue: title,
+          onChanged: (value) => title = value,
           autofocus: true,
           decoration: const InputDecoration(border: OutlineInputBorder()),
-          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+          onFieldSubmitted: (v) => Navigator.of(ctx).pop(v),
         ),
       ),
       actions: [
@@ -33,14 +35,13 @@ Future<void> showRenameSessionDialog(
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(controller.text),
+          onPressed: () => Navigator.of(ctx).pop(title),
           child: Text(l10n.save),
         ),
       ],
     ),
   );
-  controller.dispose();
-  if (nextTitle == null || nextTitle.trim().isEmpty) return;
+  if (!context.mounted || nextTitle == null || nextTitle.trim().isEmpty) return;
   await ref
       .read(sessionsProvider.notifier)
       .renameSession(session.id, nextTitle.trim());
@@ -73,8 +74,10 @@ Future<void> showDeleteSessionDialog(
       ],
     ),
   );
-  if (confirmed == true) {
+  if (confirmed == true && context.mounted) {
+    final drafts = ref.read(sessionComposerDraftsProvider);
     await ref.read(sessionsProvider.notifier).deleteSession(session.id);
+    drafts.remove(session.id);
   }
 }
 
@@ -89,8 +92,9 @@ Future<void> showContinueInWorkspaceDialog(
       .where((w) => w.exists && w.id != session.workspaceId)
       .toList(growable: false);
   if (valid.isEmpty) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('请先添加可用的工作区目录')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.addWorkspaceFirst)),
+    );
     return;
   }
 
@@ -156,13 +160,16 @@ Future<void> showContinueInWorkspaceDialog(
     ),
   );
 
-  if (confirmed == true) {
-    await ref
+  if (confirmed == true && context.mounted) {
+    final drafts = ref.read(sessionComposerDraftsProvider);
+    final createdId = await ref
         .read(chatProvider.notifier)
         .continueInWorkspace(
           session.id,
           selectedId,
           archiveSource: archiveSource,
         );
+    final draft = drafts.remove(session.id);
+    if (draft != null) drafts[createdId] = draft.copyWith(fileRefs: const []);
   }
 }

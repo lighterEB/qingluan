@@ -78,6 +78,7 @@ class ModelItem {
     required this.enabled,
     required this.available,
     required this.reasoning,
+    this.supportsImages = false,
     required this.thinkingLevels,
     required this.contextWindow,
     required this.maxTokens,
@@ -91,6 +92,7 @@ class ModelItem {
   final bool enabled;
   final bool available;
   final bool reasoning;
+  final bool supportsImages;
   final List<String> thinkingLevels;
   final int contextWindow;
   final int maxTokens;
@@ -110,6 +112,7 @@ class ModelItem {
       enabled: json['enabled'] as bool? ?? true,
       available: json['available'] as bool? ?? false,
       reasoning: json['reasoning'] as bool? ?? false,
+      supportsImages: json['supportsImages'] as bool? ?? false,
       thinkingLevels: levels,
       contextWindow: json['contextWindow'] as int? ?? 128000,
       maxTokens: json['maxTokens'] as int? ?? 8192,

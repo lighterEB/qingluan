@@ -4,15 +4,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../session/session_composer_drafts.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
+import '../session/sidebar_dialogs.dart';
 import '../settings/settings_models.dart';
 import '../settings/settings_provider.dart';
 import '../workspace/workspace_provider.dart';
+import 'attachment_models.dart';
 import 'chat_provider.dart';
+import 'composer_actions.dart';
+import 'composer_attachments.dart';
+import 'composer_commands.dart';
+import 'composer_suggestions.dart';
 import 'composer_triggers.dart';
 
 class ChatComposer extends ConsumerStatefulWidget {
@@ -26,42 +32,39 @@ class ChatComposer extends ConsumerStatefulWidget {
 
 class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _textController = TextEditingController();
-  late final FocusNode _focusNode = FocusNode(onKeyEvent: _handleKeyEvent);
+  final _focusNode = FocusNode();
   bool _submitting = false;
-  String? _sessionModelProvider;
-  String? _sessionModelId;
-  String? _sessionThinking;
+  bool _restoring = false;
+
+  String? get _sessionId => widget.selectedSession?.id;
+  Map<String, DraftState> get _sessionDrafts =>
+      ref.read(sessionComposerDraftsProvider);
+
+  DraftState get _input {
+    final session = widget.selectedSession;
+    if (session == null) return ref.read(sessionsProvider).draft;
+    return _sessionDrafts[session.id] ??
+        DraftState(
+          modelProvider: session.modelProvider,
+          modelId: session.modelId,
+          thinkingLevel: session.thinkingLevel,
+        );
+  }
+
+  bool get _canEdit =>
+      !_submitting && !(widget.selectedSession?.workspaceMissing ?? false);
 
   @override
   void initState() {
     super.initState();
-    _syncFromProps();
+    _restoreText();
+    _textController.addListener(_saveText);
   }
 
   @override
   void didUpdateWidget(covariant ChatComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedSession?.id != widget.selectedSession?.id) {
-      _syncFromProps();
-    }
-  }
-
-  void _syncFromProps() {
-    final session = widget.selectedSession;
-    if (session == null) {
-      final draft = ref.read(sessionsProvider).draft;
-      if (_textController.text != draft.text) {
-        _textController.text = draft.text;
-      }
-      _sessionModelProvider = null;
-      _sessionModelId = null;
-      _sessionThinking = null;
-    } else {
-      _textController.clear();
-      _sessionModelProvider = session.modelProvider;
-      _sessionModelId = session.modelId;
-      _sessionThinking = session.thinkingLevel;
-    }
+    if (oldWidget.selectedSession?.id != _sessionId) _restoreText();
   }
 
   @override
@@ -71,280 +74,306 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     super.dispose();
   }
 
-  ModelItem? _resolveActiveModel(
-    List<ModelItem> available,
-    RuntimeSettingsData settings,
-  ) {
-    final sessionsState = ref.read(sessionsProvider);
-    final pId = widget.selectedSession == null
-        ? sessionsState.draft.modelProvider
-        : _sessionModelProvider;
-    final mId = widget.selectedSession == null
-        ? sessionsState.draft.modelId
-        : _sessionModelId;
-    if (pId != null && mId != null) {
-      for (final m in available) {
-        if (m.providerId == pId && m.modelId == mId) return m;
-      }
-      return null;
-    }
-    if (settings.defaultModelMode == 'fixed' &&
-        settings.defaultModelProvider != null &&
-        settings.defaultModelId != null) {
-      for (final m in available) {
-        if (m.providerId == settings.defaultModelProvider &&
-            m.modelId == settings.defaultModelId) {
-          return m;
-        }
-      }
-    }
-    return available.isNotEmpty ? available.first : null;
+  void _restoreText() {
+    _restoring = true;
+    _setText(_input.text);
+    _restoring = false;
   }
 
-  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final isEnter =
-        event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter;
-    if (!isEnter) return KeyEventResult.ignored;
-    if (HardwareKeyboard.instance.isShiftPressed) {
-      return KeyEventResult.ignored;
+  void _saveText() {
+    if (_restoring || _input.text == _textController.text) return;
+    final sessionId = _sessionId;
+    if (sessionId == null) {
+      ref.read(sessionsProvider.notifier).updateDraftText(_textController.text);
+    } else {
+      _sessionDrafts[sessionId] = _input.copyWith(text: _textController.text);
     }
-    if (!_textController.value.composing.isCollapsed) {
+    setState(() {});
+  }
+
+  void _setText(String text) {
+    _textController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  bool _canSubmit(ModelItem? model) =>
+      _canEdit &&
+      ref.read(runtimeControllerProvider).isConnected &&
+      !(widget.selectedSession?.status.isBusy ?? false) &&
+      model != null &&
+      (model.supportsImages ||
+          !_input.attachments.any(
+            (attachment) => attachment.kind == 'image',
+          )) &&
+      (_textController.text.trim().isNotEmpty ||
+          _input.fileRefs.isNotEmpty ||
+          _input.attachments.isNotEmpty);
+
+  KeyEventResult _handleKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        (event.logicalKey != LogicalKeyboardKey.enter &&
+            event.logicalKey != LogicalKeyboardKey.numpadEnter) ||
+        HardwareKeyboard.instance.isShiftPressed ||
+        !_textController.value.composing.isCollapsed) {
       return KeyEventResult.ignored;
-    }
-    final session = widget.selectedSession;
-    if (session != null && session.status.isBusy) {
-      return KeyEventResult.handled;
     }
     unawaited(_submit());
     return KeyEventResult.handled;
   }
 
-  Future<void> _submit() async {
-    final text = _textController.text;
-    if (text.trim().isEmpty || _submitting) return;
-    final runtimeState = ref.read(runtimeControllerProvider);
-    if (!runtimeState.isConnected) return;
+  void _selectCommand(CommandMenuItem item) {
+    if (item.source == 'skill') {
+      _setText('${item.command} ');
+      _focusNode.requestFocus();
+    } else {
+      unawaited(_runCommand(item.command, ''));
+    }
+  }
 
-    final bundle = ref.read(settingsBundleProvider);
-    final activeModel = _resolveActiveModel(
-      bundle.availableModels,
-      bundle.settings,
+  Future<void> _runCommand(String command, String arguments) async {
+    if (_submitting) return;
+    final id = _sessionId;
+    final currentText = _textController.text;
+    await _runInputAction(
+      () => executeComposerCommand(
+        context: context,
+        ref: ref,
+        session: widget.selectedSession,
+        command: command,
+        arguments: arguments,
+        clearCommand: () {
+          if (mounted &&
+              id == _sessionId &&
+              currentText == _textController.text) {
+            _setText('');
+          }
+        },
+      ),
     );
-    if (activeModel == null) return;
+  }
 
+  Future<void> _submit() async {
+    final input = _input;
+    if (parseComposerCommand(input.text) case (
+      final command,
+      final arguments,
+    )) {
+      await _runCommand(command, arguments);
+      return;
+    }
+    final bundle = ref.read(settingsBundleProvider);
+    if (!_canSubmit(
+      resolveComposerModel(input, bundle.availableModels, bundle.settings),
+    )) {
+      return;
+    }
+    final sessionId = _sessionId;
+    final chat = ref.read(chatProvider.notifier);
+    final sessionDrafts = _sessionDrafts;
+    await _runInputAction(() async {
+      if (sessionId == null) {
+        await chat.submitDraft();
+      } else {
+        await chat.sendMessage(
+          sessionId,
+          input.text,
+          modelProvider: input.modelProvider,
+          modelId: input.modelId,
+          thinkingLevel: input.thinkingLevel,
+          attachments: input.attachments,
+          fileRefs: input.fileRefs,
+        );
+        if (identical(sessionDrafts[sessionId], input)) {
+          sessionDrafts[sessionId] = input.copyWith(
+            text: '',
+            attachments: const [],
+            fileRefs: const [],
+          );
+        }
+      }
+      if (mounted && sessionId == _sessionId) {
+        _restoreText();
+        _focusNode.unfocus();
+      }
+    });
+  }
+
+  Future<void> _runInputAction(Future<void> Function() action) async {
     setState(() => _submitting = true);
     try {
-      final session = widget.selectedSession;
-      if (session == null) {
-        ref.read(sessionsProvider.notifier).updateDraftText(text);
-        await ref.read(chatProvider.notifier).submitDraft();
-        _textController.clear();
-      } else {
-        await ref
-            .read(chatProvider.notifier)
-            .sendMessage(
-              session.id,
-              text,
-              modelProvider: _sessionModelProvider,
-              modelId: _sessionModelId,
-              thinkingLevel: _sessionThinking,
-            );
-        _textController.clear();
-      }
-      _focusNode.unfocus();
+      await action();
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.toString())));
-      }
+      if (mounted) _showNotice(error.toString());
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
-  Future<void> _stop() async {
-    final session = widget.selectedSession;
-    if (session == null) return;
-    await ref.read(chatProvider.notifier).stopSession(session.id);
+  void _showNotice(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
+  void _changeInput(DraftState Function(DraftState) update) {
+    final sessionId = _sessionId;
+    if (sessionId != null) {
+      setState(() => _sessionDrafts[sessionId] = update(_input));
+    }
+  }
+
+  bool _addReference(String path) {
+    final refs = _input.fileRefs;
+    if (refs.contains(path)) return true;
+    if (refs.length >= fileReferenceLimit) {
+      _showNotice(AppLocalizations.of(context)!.fileReferenceLimitReached);
+      return false;
+    }
+    if (_sessionId == null) {
+      ref.read(sessionsProvider.notifier).addDraftFileRef(path);
+    } else {
+      _changeInput((input) => input.copyWith(fileRefs: [...refs, path]));
+    }
+    return true;
+  }
+
+  void _removeReference(String path) {
+    if (_sessionId == null) {
+      ref.read(sessionsProvider.notifier).removeDraftFileRef(path);
+    } else {
+      _changeInput(
+        (input) => input.copyWith(
+          fileRefs: input.fileRefs.where((ref) => ref != path).toList(),
+        ),
+      );
+    }
+  }
+
+  void _removeAttachment(String id) {
+    if (_sessionId == null) {
+      ref.read(sessionsProvider.notifier).removeDraftAttachment(id);
+    } else {
+      _changeInput(
+        (input) => input.copyWith(
+          attachments: input.attachments
+              .where((file) => file.id != id)
+              .toList(),
+        ),
+      );
+    }
+  }
+
+  void _addAttachment(ComposerAttachment attachment) {
+    if (_sessionId == null) {
+      ref.read(sessionsProvider.notifier).addDraftAttachment(attachment);
+    } else {
+      _changeInput(
+        (input) =>
+            input.copyWith(attachments: [...input.attachments, attachment]),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final runtimeState = ref.watch(runtimeControllerProvider);
-    final sessionsState = ref.watch(sessionsProvider);
+    final connected = ref.watch(runtimeControllerProvider).isConnected;
+    final draft = ref.watch(sessionsProvider).draft;
     final workspaces = ref.watch(workspacesProvider);
     final bundle = ref.watch(settingsBundleProvider);
-
     final session = widget.selectedSession;
-    if (session != null && session.archived) {
+    final sessions = ref.read(sessionsProvider.notifier);
+    final chat = ref.read(chatProvider.notifier);
+    if (session?.archived ?? false) {
       return ComposerArchivedReadOnlyBar(
-        onRestore: runtimeState.isConnected
-            ? () => ref
-                  .read(sessionsProvider.notifier)
-                  .setArchived(session.id, false)
+        onRestore: connected
+            ? () => sessions.setArchived(session!.id, false)
             : null,
       );
     }
-
-    final availableModels = bundle.availableModels;
-    final activeModel = _resolveActiveModel(availableModels, bundle.settings);
-    final canSubmit =
-        runtimeState.isConnected &&
-        activeModel != null &&
-        _textController.text.trim().isNotEmpty &&
-        !_submitting &&
-        !(session?.workspaceMissing ?? false);
-
+    final input = _input;
+    final model = resolveComposerModel(
+      input,
+      bundle.availableModels,
+      bundle.settings,
+    );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 760),
-      child: Container(
-        decoration: BoxDecoration(
-          color: surfaces.sheet,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: surfaces.borderStrong),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _textController,
-              focusNode: _focusNode,
-              minLines: 1,
-              maxLines: 7,
-              enabled: !(session?.workspaceMissing ?? false),
-              onChanged: (value) {
-                if (session == null) {
-                  ref.read(sessionsProvider.notifier).updateDraftText(value);
-                }
-                setState(() {});
-              },
-              decoration: InputDecoration(
-                hintText: l10n.composerPlaceholder,
-                border: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+      child: ComposerSuggestions(
+        controller: _textController,
+        focusNode: _focusNode,
+        session: session,
+        workspaceId: session == null ? draft.workspaceId : session.workspaceId,
+        enabled: _canEdit,
+        connected: connected,
+        onCommand: _selectCommand,
+        onFileRef: _addReference,
+        onWorkspace: sessions.updateDraftWorkspace,
+        onContinue: () {
+          if (session == null) return;
+          unawaited(
+            _runInputAction(
+              () => showContinueInWorkspaceDialog(
+                context,
+                ref,
+                session,
+                workspaces,
               ),
             ),
-            if (availableModels.isEmpty && runtimeState.isConnected)
-              const ComposerNoModelNotice(),
-            const SizedBox(height: 4),
-            _buildActionRow(
-              context,
-              l10n,
-              session,
-              sessionsState.draft,
-              workspaces,
-              availableModels,
-              activeModel,
-              bundle.settings,
-              canSubmit,
+          );
+        },
+        onUnhandledKey: _handleKey,
+        child: ComposerAttachmentInput(
+          scopeId: _sessionId,
+          enabled: _canEdit,
+          focusNode: _focusNode,
+          attachments: () => _input.attachments,
+          onAdd: _addAttachment,
+          builder: (onPick) => ComposerSurface(
+            controller: _textController,
+            focusNode: _focusNode,
+            editable: _canEdit,
+            input: input,
+            onRemoveReference: _removeReference,
+            onRemoveAttachment: _removeAttachment,
+            activeModel: model,
+            showNoModel: bundle.availableModels.isEmpty && connected,
+            actions: ComposerActions(
+              session: session,
+              enabled: _canEdit,
+              draft: draft,
+              workspaces: workspaces,
+              availableModels: bundle.availableModels,
+              activeModel: model,
+              thinkingLevel:
+                  input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
+              onModel: (model) {
+                if (session == null) {
+                  sessions.updateDraftModel(model.providerId, model.modelId);
+                } else {
+                  _changeInput(
+                    (input) => input.copyWith(
+                      modelProvider: model.providerId,
+                      modelId: model.modelId,
+                    ),
+                  );
+                }
+              },
+              onThinking: (level) {
+                if (session == null) {
+                  sessions.updateDraftThinking(level);
+                } else {
+                  _changeInput((input) => input.copyWith(thinkingLevel: level));
+                }
+              },
+              onPick: onPick,
+              onStop: connected && session != null
+                  ? () => chat.stopSession(session.id)
+                  : null,
+              onSubmit: _canSubmit(model) ? _submit : null,
             ),
-          ],
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _buildActionRow(
-    BuildContext context,
-    AppLocalizations l10n,
-    SessionSummary? session,
-    DraftState draft,
-    List<dynamic> workspaces,
-    List<ModelItem> availableModels,
-    ModelItem? activeModel,
-    RuntimeSettingsData settings,
-    bool canSubmit,
-  ) {
-    final scheme = Theme.of(context).colorScheme;
-    final isBusy = session != null && session.status.isBusy;
-    final isStopping =
-        session != null && session.status == SessionRunStatus.stopping;
-    return Row(
-      children: [
-        Expanded(
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ComposerWorkspaceTrigger(
-                session: session,
-                draft: draft,
-                workspaces: workspaces.cast(),
-              ),
-              ComposerModelTrigger(
-                available: availableModels,
-                active: activeModel,
-                onSelected: (m) {
-                  if (session == null) {
-                    ref
-                        .read(sessionsProvider.notifier)
-                        .updateDraftModel(m.providerId, m.modelId);
-                  } else {
-                    setState(() {
-                      _sessionModelProvider = m.providerId;
-                      _sessionModelId = m.modelId;
-                    });
-                  }
-                },
-              ),
-              if (activeModel != null &&
-                  activeModel.reasoning &&
-                  activeModel.thinkingLevels.length > 1)
-                ComposerThinkingTrigger(
-                  activeModel: activeModel,
-                  currentLevel:
-                      (session == null
-                          ? draft.thinkingLevel
-                          : _sessionThinking) ??
-                      settings.defaultThinkingLevel,
-                  onSelected: (level) {
-                    if (session == null) {
-                      ref
-                          .read(sessionsProvider.notifier)
-                          .updateDraftThinking(level);
-                    } else {
-                      setState(() => _sessionThinking = level);
-                    }
-                  },
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        IconButton.filled(
-          onPressed: isBusy
-              ? (isStopping ? null : _stop)
-              : (canSubmit ? _submit : null),
-          tooltip: isBusy
-              ? (isStopping ? l10n.stopping : l10n.stopExecution)
-              : l10n.send,
-          style: IconButton.styleFrom(
-            backgroundColor: isBusy ? scheme.error : scheme.primary,
-            foregroundColor: isBusy ? scheme.onError : scheme.onPrimary,
-          ),
-          icon: Icon(
-            isBusy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
-            size: 18,
-          ),
-        ),
-      ],
     );
   }
 }

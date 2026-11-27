@@ -13,11 +13,13 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
   const ComposerWorkspaceTrigger({
     super.key,
     required this.session,
+    required this.enabled,
     required this.draft,
     required this.workspaces,
   });
 
   final SessionSummary? session;
+  final bool enabled;
   final DraftState draft;
   final List<WorkspaceItem> workspaces;
 
@@ -58,8 +60,9 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
 
     return MenuAnchor(
       builder: (context, controller, child) => TextButton.icon(
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
         icon: Icon(
           targetWsId == null
               ? Icons.chat_bubble_outline
@@ -132,11 +135,13 @@ class ComposerThinkingTrigger extends StatelessWidget {
   const ComposerThinkingTrigger({
     super.key,
     required this.activeModel,
+    required this.enabled,
     required this.currentLevel,
     required this.onSelected,
   });
 
   final ModelItem activeModel;
+  final bool enabled;
   final String currentLevel;
   final ValueChanged<String> onSelected;
 
@@ -159,8 +164,9 @@ class ComposerThinkingTrigger extends StatelessWidget {
 
     return MenuAnchor(
       builder: (context, controller, child) => TextButton.icon(
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
         icon: const Icon(Icons.psychology_outlined, size: 14),
         label: Text(
           _levelLabel(l10n, effective),
