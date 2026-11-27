@@ -27,11 +27,12 @@
 2. **Client 与双进程端到端验证**（Flutter `3.50.1` / Dart `3.14.0` + Node.js `26.13.1`）：
    - `dart format --output=none --set-exit-if-changed lib test`：通过
    - `flutter analyze`：`No issues found!`
-   - `flutter test --reporter expanded`：`+8: All tests passed!`（涵盖 SP-10 基线、3 尺寸深浅主题布局与交互回归、基于本地 Mock SSE 模型驱动的真实 Dart <-> Node 双进程全闭环 E2E：自由对话 → 在工作区中继续 → 写入文件审批拦截与放行 → 检视器读取与停止任务 → 子进程零错误退出）
+   - `flutter test --reporter expanded`：`+10: All tests passed!`（涵盖 SP-10 基线、3 尺寸深浅主题布局与交互回归、设置卡片与检视器 `ListTile` 表面回归、基于本地 Mock SSE 模型驱动的真实 Dart <-> Node 双进程全闭环 E2E：自由对话 → 在工作区中继续 → 写入文件审批拦截与放行 → 检视器读取与停止任务 → 子进程零错误退出）
+   - **macOS Debug 构建与实窗口运行验证**（Xcode 26.6）：`flutter build macos --debug` 与 `flutter run -d macos` 实机运行通过；已关闭 macOS App Sandbox 以支持客户端拉起内置 Node Runtime（实测 `127.0.0.1` 监听且退出时同步清理子进程），并修复设置页及检视器中的 `ListTile` 表面遮挡断言。
 3. **代码规模与规范核查**：全仓手写 `.ts` 与 `.dart` 源文件均 `< 500` 行，类 `< 400` 行，普通函数 `< 100` 行，Flutter `build()` `< 150` 行。
 
 ### 明确未验证 / 待后续补验项
-- **macOS 原生 `.app` 构建与实机桌面视觉/交互运行**：当前宿主机仅安装 Xcode Command Line Tools、未安装完整 Xcode，故未运行 `flutter build macos` 与 macOS `.app` 实窗口运行。
+- **macOS Release 打包与内置运行时分发**：尚未验证 `flutter build macos --release` 及内置 Node.js 二进制打包后的独立分发运行。
 - **Windows 与 Linux 桌面构建与打包**：尚未在 Windows/Linux 桌面环境中验证安装包打包及内置 Node.js 二进制打包。
 - **外部真实 LLM 服务商与系统钥匙串安全存储**：阶段 4A 验证基于本地模拟 SSE 服务商完成；真实远程服务商模型响应差异与 OS 原生安全凭据存储（macOS Keychain 等）待补。
 - **阶段 4B / 4C 剩余能力**：助手管理、扩展包与 Skills/Prompts 管理 UI、图片/文档附件与拖拽、Composer `@` 引用与 `/` 命令自动补全、全局快捷键、会话内查找与系统打包发布尚未实现。
