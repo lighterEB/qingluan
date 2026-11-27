@@ -28,47 +28,50 @@ class PermissionsPane extends ConsumerWidget {
               ?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: surfaces.subtle,
+        Material(
+          color: surfaces.subtle,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: surfaces.border),
+            side: BorderSide(color: surfaces.border),
           ),
-          child: RadioGroup<String>(
-            groupValue: policy,
-            onChanged: (next) {
-              if (next != null) {
-                notifier.updateAppSettings(approvalPolicy: next);
-              }
-            },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.approvalPolicyLabel,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 10),
-                RadioListTile<String>(
-                  contentPadding: EdgeInsets.zero,
-                  value: 'high_risk',
-                  title: const Text('仅高风险询问'),
-                  subtitle: Text(
-                    l10n.approvalPolicyHighRisk,
-                    style: TextStyle(color: surfaces.inkSecondary),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: RadioGroup<String>(
+              groupValue: policy,
+              onChanged: (next) {
+                if (next != null) {
+                  notifier.updateAppSettings(approvalPolicy: next);
+                }
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.approvalPolicyLabel,
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                ),
-                RadioListTile<String>(
-                  contentPadding: EdgeInsets.zero,
-                  value: 'always',
-                  title: const Text('每次询问'),
-                  subtitle: Text(
-                    l10n.approvalPolicyAlways,
-                    style: TextStyle(color: surfaces.inkSecondary),
+                  const SizedBox(height: 10),
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    value: 'high_risk',
+                    title: const Text('仅高风险询问'),
+                    subtitle: Text(
+                      l10n.approvalPolicyHighRisk,
+                      style: TextStyle(color: surfaces.inkSecondary),
+                    ),
                   ),
-                ),
-              ],
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    value: 'always',
+                    title: const Text('每次询问'),
+                    subtitle: Text(
+                      l10n.approvalPolicyAlways,
+                      style: TextStyle(color: surfaces.inkSecondary),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -18,80 +18,82 @@ class InspectorPanel extends ConsumerWidget {
     final surfaces = context.surfaces;
     final state = ref.watch(inspectorProvider);
 
-    return Container(
+    return SizedBox(
       width: state.width,
-      color: surfaces.sheet,
-      child: Column(
-        children: [
-          Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: surfaces.border)),
-            ),
-            child: Row(
-              children: [
-                _TabButton(
-                  label: l10n.inspectorChanges,
-                  selected: state.tab == InspectorTab.changes,
-                  onTap: () {
-                    ref
-                        .read(inspectorProvider.notifier)
-                        .setTab(InspectorTab.changes);
-                    ref.read(inspectorProvider.notifier).refreshActiveTab();
-                  },
-                ),
-                _TabButton(
-                  label: l10n.inspectorFiles,
-                  selected: state.tab == InspectorTab.files,
-                  onTap: () {
-                    ref
-                        .read(inspectorProvider.notifier)
-                        .setTab(InspectorTab.files);
-                    ref.read(inspectorProvider.notifier).refreshActiveTab();
-                  },
-                ),
-                _TabButton(
-                  label: l10n.inspectorContext,
-                  selected: state.tab == InspectorTab.context,
-                  onTap: () {
-                    ref
-                        .read(inspectorProvider.notifier)
-                        .setTab(InspectorTab.context);
-                    ref.read(inspectorProvider.notifier).refreshActiveTab();
-                  },
-                ),
-                const Spacer(),
-                IconButton(
-                  iconSize: 18,
-                  tooltip: l10n.close,
-                  icon: const Icon(Icons.close),
-                  onPressed: () => ref
-                      .read(sessionsProvider.notifier)
-                      .setInspectorOpen(false),
-                ),
-              ],
-            ),
-          ),
-          if (state.error != null)
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Text(
-                state.error!,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.error,
-                ),
+      child: Material(
+        color: surfaces.sheet,
+        child: Column(
+          children: [
+            Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: surfaces.border)),
+              ),
+              child: Row(
+                children: [
+                  _TabButton(
+                    label: l10n.inspectorChanges,
+                    selected: state.tab == InspectorTab.changes,
+                    onTap: () {
+                      ref
+                          .read(inspectorProvider.notifier)
+                          .setTab(InspectorTab.changes);
+                      ref.read(inspectorProvider.notifier).refreshActiveTab();
+                    },
+                  ),
+                  _TabButton(
+                    label: l10n.inspectorFiles,
+                    selected: state.tab == InspectorTab.files,
+                    onTap: () {
+                      ref
+                          .read(inspectorProvider.notifier)
+                          .setTab(InspectorTab.files);
+                      ref.read(inspectorProvider.notifier).refreshActiveTab();
+                    },
+                  ),
+                  _TabButton(
+                    label: l10n.inspectorContext,
+                    selected: state.tab == InspectorTab.context,
+                    onTap: () {
+                      ref
+                          .read(inspectorProvider.notifier)
+                          .setTab(InspectorTab.context);
+                      ref.read(inspectorProvider.notifier).refreshActiveTab();
+                    },
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    iconSize: 18,
+                    tooltip: l10n.close,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => ref
+                        .read(sessionsProvider.notifier)
+                        .setInspectorOpen(false),
+                  ),
+                ],
               ),
             ),
-          Expanded(
-            child: switch (state.tab) {
-              InspectorTab.changes => const ChangesTab(),
-              InspectorTab.files => const FilesTab(),
-              InspectorTab.context => const ContextTab(),
-            },
-          ),
-        ],
+            if (state.error != null)
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Text(
+                  state.error!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: switch (state.tab) {
+                InspectorTab.changes => const ChangesTab(),
+                InspectorTab.files => const FilesTab(),
+                InspectorTab.context => const ContextTab(),
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
