@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/runtime/runtime_providers.dart';
+import '../inspector/inspector_provider.dart';
+import '../session/session_provider.dart';
 import 'workspace_models.dart';
 
 final workspacesProvider =
@@ -52,5 +54,26 @@ class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
     if (api == null) throw StateError('运行环境未连接');
     await api.delete('/api/workspaces/$id');
     state = state.where((w) => w.id != id).toList(growable: false);
+  }
+
+  Future<WorkspaceItem> updateTrust(String workspaceId, String decision) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    final data = await api.putJson('/api/workspaces/$workspaceId/trust', {
+      'decision': decision,
+    });
+    final updated = WorkspaceItem.fromJson(
+      data['workspace'] as Map<String, dynamic>,
+    );
+    state = state
+        .map((w) => w.id == workspaceId ? updated : w)
+        .toList(growable: false);
+    final selected = ref.read(sessionsProvider).selectedSession;
+    if (selected != null &&
+        selected.workspaceId == workspaceId &&
+        ref.read(sessionsProvider).inspectorOpen) {
+      unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
+    }
+    return updated;
   }
 }

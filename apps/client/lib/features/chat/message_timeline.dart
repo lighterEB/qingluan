@@ -6,6 +6,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'chat_event_reducer.dart';
 import 'message_bubble.dart';
+import 'timeline_notices.dart';
 import 'tool_call_card.dart';
 
 class MessageTimeline extends ConsumerStatefulWidget {
@@ -97,12 +98,29 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
+    final session = ref.watch(sessionsProvider).selectedSession;
     final messages = widget.chatState.messages;
     final approvals = widget.chatState.pendingApprovals;
-    final itemCount =
-        messages.length +
-        approvals.length +
-        (widget.chatState.retryNotice != null ? 1 : 0);
+    final notices = <Widget>[
+      if (widget.chatState.retryNotice != null)
+        Text(
+          widget.chatState.retryNotice!,
+          style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+        ),
+      if (widget.chatState.compactionNotice != null)
+        CompactionStatusLine(text: widget.chatState.compactionNotice!),
+      if (session != null &&
+          (widget.chatState.contextOverflow ||
+              widget.chatState.compactionError != null))
+        ContextRecoveryCard(
+          session: session,
+          connected: widget.connected,
+          compacting: widget.chatState.compacting,
+          compactionError: widget.chatState.compactionError,
+          contextOverflow: widget.chatState.contextOverflow,
+        ),
+    ];
+    final itemCount = messages.length + approvals.length + notices.length;
 
     return Stack(
       children: [
@@ -132,13 +150,11 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
                 ),
               );
             }
+            final noticeIndex = approvalIndex - approvals.length;
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: Text(
-                  widget.chatState.retryNotice ?? '',
-                  style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
-                ),
+                child: notices[noticeIndex],
               ),
             );
           },

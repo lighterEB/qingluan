@@ -129,6 +129,68 @@ class FilePreviewData {
   }
 }
 
+class SessionContextFileItem {
+  const SessionContextFileItem({
+    required this.path,
+    required this.name,
+    required this.kind,
+    required this.scope,
+    required this.size,
+  });
+
+  final String path;
+  final String name;
+  final String kind;
+  final String scope;
+  final int size;
+
+  factory SessionContextFileItem.fromJson(Map<String, dynamic> json) {
+    final path = json['path'] as String? ?? '';
+    final fallbackName = path.split('/').last;
+    return SessionContextFileItem(
+      path: path,
+      name:
+          json['name'] as String? ??
+          (fallbackName.isEmpty ? path : fallbackName),
+      kind: json['kind'] as String? ?? 'context',
+      scope: json['scope'] as String? ?? 'workspace',
+      size: json['size'] as int? ?? 0,
+    );
+  }
+}
+
+class ContextFilePreviewData {
+  const ContextFilePreviewData({
+    required this.path,
+    required this.name,
+    required this.kind,
+    required this.scope,
+    required this.content,
+    required this.size,
+    required this.truncated,
+  });
+
+  final String path;
+  final String name;
+  final String kind;
+  final String scope;
+  final String content;
+  final int size;
+  final bool truncated;
+
+  factory ContextFilePreviewData.fromJson(Map<String, dynamic> json) {
+    return ContextFilePreviewData(
+      path: json['path'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      kind: json['kind'] as String? ?? 'context',
+      scope: json['scope'] as String? ?? 'workspace',
+      content: json['content'] as String? ?? '',
+      size: json['size'] as int? ?? 0,
+      truncated: json['truncated'] as bool? ?? false,
+    );
+  }
+}
+
 class SessionContextData {
   const SessionContextData({
     required this.sessionId,
@@ -156,7 +218,7 @@ class SessionContextData {
   final int outputTokens;
   final double cost;
   final List<({String name, String description})> availableTools;
-  final List<({String path, int size})> contextFiles;
+  final List<SessionContextFileItem> contextFiles;
 
   factory SessionContextData.fromJson(Map<String, dynamic> json) {
     final usage = json['contextUsage'] as Map<String, dynamic>?;
@@ -171,13 +233,7 @@ class SessionContextData {
         })
         .toList(growable: false);
     final files = (json['contextFiles'] as List<dynamic>? ?? const [])
-        .map((e) {
-          final m = e as Map<String, dynamic>;
-          return (
-            path: m['path'] as String? ?? '',
-            size: m['size'] as int? ?? 0,
-          );
-        })
+        .map((e) => SessionContextFileItem.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
     return SessionContextData(
       sessionId: json['sessionId'] as String? ?? '',

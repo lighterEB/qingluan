@@ -5,12 +5,20 @@ class SessionChatState {
     this.messages = const [],
     this.pendingApprovals = const [],
     this.retryNotice,
+    this.compacting = false,
+    this.compactionNotice,
+    this.compactionError,
+    this.contextOverflow = false,
     this.loading = false,
   });
 
   final List<TimelineMessageItem> messages;
   final List<PendingApprovalItem> pendingApprovals;
   final String? retryNotice;
+  final bool compacting;
+  final String? compactionNotice;
+  final String? compactionError;
+  final bool contextOverflow;
   final bool loading;
 
   SessionChatState copyWith({
@@ -18,15 +26,41 @@ class SessionChatState {
     List<PendingApprovalItem>? pendingApprovals,
     String? retryNotice,
     bool clearRetry = false,
+    bool? compacting,
+    String? compactionNotice,
+    bool clearCompactionNotice = false,
+    String? compactionError,
+    bool clearCompactionError = false,
+    bool? contextOverflow,
     bool? loading,
   }) {
     return SessionChatState(
       messages: messages ?? this.messages,
       pendingApprovals: pendingApprovals ?? this.pendingApprovals,
       retryNotice: clearRetry ? null : (retryNotice ?? this.retryNotice),
+      compacting: compacting ?? this.compacting,
+      compactionNotice: clearCompactionNotice
+          ? null
+          : (compactionNotice ?? this.compactionNotice),
+      compactionError: clearCompactionError
+          ? null
+          : (compactionError ?? this.compactionError),
+      contextOverflow: contextOverflow ?? this.contextOverflow,
       loading: loading ?? this.loading,
     );
   }
+}
+
+bool isContextOverflowErrorMessage(String? message) {
+  if (message == null || message.trim().isEmpty) return false;
+  final lower = message.toLowerCase();
+  return lower.contains('context_length') ||
+      lower.contains('context window') ||
+      lower.contains('maximum context') ||
+      lower.contains('too many tokens') ||
+      lower.contains('token limit') ||
+      lower.contains('prompt is too long') ||
+      lower.contains('上下文超限');
 }
 
 SessionChatState reduceChatSessionEvent(
@@ -59,15 +93,21 @@ SessionChatState reduceChatSessionEvent(
       final completed = TimelineMessageItem.fromJson(
         event['message'] as Map<String, dynamic>,
       );
+      final overflow =
+          current.contextOverflow ||
+          isContextOverflowErrorMessage(completed.errorMessage);
       final idx = current.messages.indexWhere((m) => m.id == completed.id);
       if (idx == -1) {
-        return current.copyWith(messages: [...current.messages, completed]);
+        return current.copyWith(
+          messages: [...current.messages, completed],
+          contextOverflow: overflow,
+        );
       }
       final existing = current.messages[idx];
       final merged = completed.copyWith(toolCalls: existing.toolCalls);
       final next = [...current.messages];
       next[idx] = merged;
-      return current.copyWith(messages: next);
+      return current.copyWith(messages: next, contextOverflow: overflow);
     case 'tool.start':
       return _appendToolCall(current, event);
     case 'tool.update':
@@ -115,9 +155,46 @@ SessionChatState reduceChatSessionEvent(
         return current.copyWith(retryNotice: '请求失败，正在第 $attempt/$max 次重试…');
       }
       return current.copyWith(clearRetry: true);
+    case 'session.compaction':
+      return _reduceCompactionEvent(current, event);
     default:
       return current;
   }
+}
+
+SessionChatState _reduceCompactionEvent(
+  SessionChatState current,
+  Map<String, dynamic> event,
+) {
+  final phase = event['phase'] as String?;
+  if (phase == 'start') {
+    return current.copyWith(
+      compacting: true,
+      compactionNotice: '正在压缩上下文…',
+      clearCompactionError: true,
+    );
+  }
+  if (phase == 'end') {
+    final aborted = event['aborted'] as bool? ?? false;
+    final errorMessage = event['errorMessage'] as String?;
+    if (errorMessage != null && errorMessage.isNotEmpty) {
+      return current.copyWith(
+        compacting: false,
+        clearCompactionNotice: true,
+        compactionError: errorMessage,
+      );
+    }
+    if (aborted) {
+      return current.copyWith(compacting: false, clearCompactionNotice: true);
+    }
+    return current.copyWith(
+      compacting: false,
+      clearCompactionNotice: true,
+      clearCompactionError: true,
+      contextOverflow: false,
+    );
+  }
+  return current;
 }
 
 SessionChatState _appendToolCall(

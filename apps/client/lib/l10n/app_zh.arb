@@ -172,5 +172,40 @@
   "activeTasksLabel": "进行中任务",
   "availableModelsCountLabel": "可用模型数",
   "appVersionLabel": "青鸾版本",
-  "piVersionLabel": "Pi 内核版本"
+  "piVersionLabel": "Pi 内核版本",
+  "showThinkingLabel": "显示思考过程",
+  "showThinkingDesc": "在助手回复前折叠展示模型返回的思考内容",
+  "workspaceTrustBannerText": "工作区「{name}」包含本地技能或扩展。未信任前不会加载这些本地资源，仍会按规范读取 AGENTS.md；信任不等同于跳过工具审批或系统沙箱。",
+  "@workspaceTrustBannerText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trustDenyOnce": "仅本次拒绝",
+  "trustDenyAlways": "始终拒绝",
+  "trustWorkspace": "信任此工作区",
+  "resourcePolicyLabel": "工作区本地资源默认策略",
+  "resourcePolicyAsk": "首次询问（发现工作区本地技能或扩展时提示确认）",
+  "resourcePolicyDeny": "始终拒绝（默认不加载工作区本地技能与扩展）",
+  "workspaceTrustListTitle": "工作区信任状态",
+  "trustStatusTrusted": "已信任",
+  "trustStatusDenied": "已拒绝",
+  "trustStatusSessionDenied": "本次已拒绝",
+  "trustStatusUndecided": "未决定",
+  "trustRevoke": "撤销",
+  "compactContext": "手动压缩上下文",
+  "compactingContextNotice": "正在压缩上下文…",
+  "compactDialogTitle": "压缩会话上下文",
+  "compactInstructionsLabel": "保留重点（可选）",
+  "compactInstructionsHint": "例如：保留架构约定、接口路径和未完成任务",
+  "compactStart": "开始压缩",
+  "contextOverflowRetry": "重试上一轮",
+  "contextFilesNotice": "已按规范加载上下文与系统提示词文件；加载文件不代表授予执行权限。",
+  "contextScopeUser": "用户级",
+  "contextScopeWorkspace": "工作区",
+  "contextKindContext": "上下文",
+  "contextKindSystemReplace": "替换系统提示词",
+  "contextKindSystemAppend": "追加系统提示词"
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/runtime/runtime_providers.dart';
+import '../workspace/workspace_provider.dart';
 import 'settings_models.dart';
 
 final settingsBundleProvider =
@@ -165,6 +166,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     Map<String, dynamic>? defaultModel,
     String? defaultThinkingLevel,
     String? approvalPolicy,
+    String? projectResourcePolicy,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError('运行环境未连接');
@@ -172,7 +174,11 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
       'defaultModel': ?defaultModel,
       'defaultThinkingLevel': ?defaultThinkingLevel,
       'approvalPolicy': ?approvalPolicy,
+      'projectResourcePolicy': ?projectResourcePolicy,
     });
     await refreshAll();
+    if (projectResourcePolicy != null) {
+      await ref.read(workspacesProvider.notifier).refresh();
+    }
   }
 }

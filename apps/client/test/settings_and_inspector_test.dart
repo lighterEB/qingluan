@@ -84,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.widgetWithText(SwitchListTile, '紧凑模式'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(container.read(appearanceProvider).compactMode, isTrue);
@@ -93,7 +93,7 @@ void main() {
       _buildDarkTestApp(container, const PermissionsPane()),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(RadioListTile<String>), findsNWidgets(2));
+    expect(find.byType(RadioListTile<String>), findsNWidgets(4));
     expect(tester.takeException(), isNull);
   });
 

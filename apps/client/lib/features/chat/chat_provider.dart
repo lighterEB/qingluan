@@ -67,13 +67,21 @@ class ChatNotifier extends Notifier<ChatState> {
       final sessionId = event['sessionId'] as String?;
       if (sessionId == null) return;
       final status = SessionRunStatus.fromWire(event['status'] as String?);
+      final errMsg = event['errorMessage'] as String?;
       ref
           .read(sessionsProvider.notifier)
           .applyStatusEvent(
             sessionId: sessionId,
             status: status,
-            errorMessage: event['errorMessage'] as String?,
+            errorMessage: errMsg,
           );
+      if (status == SessionRunStatus.failed &&
+          isContextOverflowErrorMessage(errMsg)) {
+        _putSessionState(
+          sessionId,
+          state.forSession(sessionId).copyWith(contextOverflow: true),
+        );
+      }
       if (!status.isBusy) {
         unawaited(loadSession(sessionId));
         if (ref.read(sessionsProvider).inspectorOpen &&
@@ -108,6 +116,16 @@ class ChatNotifier extends Notifier<ChatState> {
     final updated = reduceChatSessionEvent(current, event);
     if (!identical(updated, current)) {
       _putSessionState(sessionId, updated);
+    }
+    if (type == 'session.compaction' &&
+        event['phase'] == 'end' &&
+        event['aborted'] != true &&
+        (event['errorMessage'] as String?) == null) {
+      unawaited(loadSession(sessionId));
+      if (ref.read(sessionsProvider).inspectorOpen &&
+          ref.read(sessionsProvider).selectedSessionId == sessionId) {
+        unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
+      }
     }
   }
 
@@ -145,11 +163,19 @@ class ChatNotifier extends Notifier<ChatState> {
     final approvals = (data['pendingApprovals'] as List<dynamic>? ?? const [])
         .map((e) => PendingApprovalItem.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
+    final existing = state.forSession(session.id);
     _putSessionState(
       session.id,
       SessionChatState(
         messages: messages,
         pendingApprovals: approvals,
+        compacting: existing.compacting,
+        compactionNotice: existing.compactionNotice,
+        compactionError: existing.compactionError,
+        contextOverflow:
+            existing.contextOverflow ||
+            isContextOverflowErrorMessage(session.errorMessage) ||
+            messages.any((m) => isContextOverflowErrorMessage(m.errorMessage)),
         loading: false,
       ),
     );
@@ -186,12 +212,77 @@ class ChatNotifier extends Notifier<ChatState> {
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError('运行环境未连接');
+    _putSessionState(
+      sessionId,
+      state
+          .forSession(sessionId)
+          .copyWith(clearCompactionError: true, contextOverflow: false),
+    );
     await api.postJson('/api/sessions/$sessionId/messages', {
       'text': text,
       'modelProvider': ?modelProvider,
       'modelId': ?modelId,
       'thinkingLevel': ?thinkingLevel,
     });
+  }
+
+  Future<void> compactSession(String sessionId, {String? instructions}) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    _putSessionState(
+      sessionId,
+      state
+          .forSession(sessionId)
+          .copyWith(
+            compacting: true,
+            compactionNotice: '正在压缩上下文…',
+            clearCompactionError: true,
+          ),
+    );
+    try {
+      await api.postJson('/api/sessions/$sessionId/compact', {
+        if (instructions != null && instructions.trim().isNotEmpty)
+          'instructions': instructions.trim(),
+      }, const Duration(seconds: 60));
+      _putSessionState(
+        sessionId,
+        state
+            .forSession(sessionId)
+            .copyWith(
+              compacting: false,
+              clearCompactionNotice: true,
+              clearCompactionError: true,
+              contextOverflow: false,
+            ),
+      );
+      await loadSession(sessionId);
+      if (ref.read(sessionsProvider).selectedSessionId == sessionId) {
+        await ref.read(inspectorProvider.notifier).loadContext(sessionId);
+      }
+    } catch (error) {
+      _putSessionState(
+        sessionId,
+        state
+            .forSession(sessionId)
+            .copyWith(
+              compacting: false,
+              clearCompactionNotice: true,
+              compactionError: '$error',
+            ),
+      );
+      rethrow;
+    }
+  }
+
+  Future<void> retryLastUserMessage(String sessionId) async {
+    final messages = state.forSession(sessionId).messages;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final msg = messages[i];
+      if (msg.role == 'user' && msg.text.trim().isNotEmpty) {
+        await sendMessage(sessionId, msg.text);
+        return;
+      }
+    }
   }
 
   Future<void> stopSession(String sessionId) async {

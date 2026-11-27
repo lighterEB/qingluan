@@ -10,21 +10,25 @@ class AppearanceSettings {
     this.themeMode = ThemeMode.system,
     this.compactMode = false,
     this.chatFontSize = 14.0,
+    this.showThinking = true,
   });
 
   final ThemeMode themeMode;
   final bool compactMode;
   final double chatFontSize;
+  final bool showThinking;
 
   AppearanceSettings copyWith({
     ThemeMode? themeMode,
     bool? compactMode,
     double? chatFontSize,
+    bool? showThinking,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
       compactMode: compactMode ?? this.compactMode,
       chatFontSize: chatFontSize ?? this.chatFontSize,
+      showThinking: showThinking ?? this.showThinking,
     );
   }
 
@@ -32,6 +36,7 @@ class AppearanceSettings {
     'themeMode': themeMode.name,
     'compactMode': compactMode,
     'chatFontSize': chatFontSize,
+    'showThinking': showThinking,
   };
 
   factory AppearanceSettings.fromJson(Map<String, dynamic> json) {
@@ -47,6 +52,7 @@ class AppearanceSettings {
       themeMode: themeMode,
       compactMode: json['compactMode'] as bool? ?? false,
       chatFontSize: clampedSize,
+      showThinking: json['showThinking'] as bool? ?? true,
     );
   }
 }

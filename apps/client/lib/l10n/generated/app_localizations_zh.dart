@@ -471,4 +471,90 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get piVersionLabel => 'Pi 内核版本';
+
+  @override
+  String get showThinkingLabel => '显示思考过程';
+
+  @override
+  String get showThinkingDesc => '在助手回复前折叠展示模型返回的思考内容';
+
+  @override
+  String workspaceTrustBannerText(String name) {
+    return '工作区「$name」包含本地技能或扩展。未信任前不会加载这些本地资源，仍会按规范读取 AGENTS.md；信任不等同于跳过工具审批或系统沙箱。';
+  }
+
+  @override
+  String get trustDenyOnce => '仅本次拒绝';
+
+  @override
+  String get trustDenyAlways => '始终拒绝';
+
+  @override
+  String get trustWorkspace => '信任此工作区';
+
+  @override
+  String get resourcePolicyLabel => '工作区本地资源默认策略';
+
+  @override
+  String get resourcePolicyAsk => '首次询问（发现工作区本地技能或扩展时提示确认）';
+
+  @override
+  String get resourcePolicyDeny => '始终拒绝（默认不加载工作区本地技能与扩展）';
+
+  @override
+  String get workspaceTrustListTitle => '工作区信任状态';
+
+  @override
+  String get trustStatusTrusted => '已信任';
+
+  @override
+  String get trustStatusDenied => '已拒绝';
+
+  @override
+  String get trustStatusSessionDenied => '本次已拒绝';
+
+  @override
+  String get trustStatusUndecided => '未决定';
+
+  @override
+  String get trustRevoke => '撤销';
+
+  @override
+  String get compactContext => '手动压缩上下文';
+
+  @override
+  String get compactingContextNotice => '正在压缩上下文…';
+
+  @override
+  String get compactDialogTitle => '压缩会话上下文';
+
+  @override
+  String get compactInstructionsLabel => '保留重点（可选）';
+
+  @override
+  String get compactInstructionsHint => '例如：保留架构约定、接口路径和未完成任务';
+
+  @override
+  String get compactStart => '开始压缩';
+
+  @override
+  String get contextOverflowRetry => '重试上一轮';
+
+  @override
+  String get contextFilesNotice => '已按规范加载上下文与系统提示词文件；加载文件不代表授予执行权限。';
+
+  @override
+  String get contextScopeUser => '用户级';
+
+  @override
+  String get contextScopeWorkspace => '工作区';
+
+  @override
+  String get contextKindContext => '上下文';
+
+  @override
+  String get contextKindSystemReplace => '替换系统提示词';
+
+  @override
+  String get contextKindSystemAppend => '追加系统提示词';
 }

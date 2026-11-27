@@ -12,6 +12,7 @@ import '../session/session_provider.dart';
 import '../session/sidebar.dart';
 import '../session/sidebar_dialogs.dart';
 import '../workspace/workspace_provider.dart';
+import '../workspace/workspace_trust_banner.dart';
 import 'chat_provider.dart';
 import 'composer.dart';
 import 'launch_pad.dart';
@@ -42,6 +43,7 @@ class WorkbenchScreen extends ConsumerWidget {
                 children: [
                   _buildTopBar(context, ref, l10n, sessionsState, session),
                   _buildRuntimeBanner(context, ref, l10n, runtimeState),
+                  const WorkspaceTrustBanner(),
                   if (session != null && session.workspaceMissing)
                     _buildMissingWorkspaceBanner(context, ref, l10n, session),
                   Expanded(

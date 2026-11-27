@@ -78,6 +78,22 @@ class AppearancePane extends ConsumerWidget {
         const SizedBox(height: 16),
         _SettingCard(
           surfaces: surfaces,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.showThinkingLabel),
+            subtitle: Text(
+              l10n.showThinkingDesc,
+              style: TextStyle(color: surfaces.inkSecondary),
+            ),
+            value: appearance.showThinking,
+            onChanged: (value) {
+              notifier.update(appearance.copyWith(showThinking: value));
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        _SettingCard(
+          surfaces: surfaces,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

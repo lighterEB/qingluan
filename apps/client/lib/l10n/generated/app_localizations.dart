@@ -1005,6 +1005,174 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'Pi 内核版本'**
   String get piVersionLabel;
+
+  /// No description provided for @showThinkingLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示思考过程'**
+  String get showThinkingLabel;
+
+  /// No description provided for @showThinkingDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'在助手回复前折叠展示模型返回的思考内容'**
+  String get showThinkingDesc;
+
+  /// No description provided for @workspaceTrustBannerText.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区「{name}」包含本地技能或扩展。未信任前不会加载这些本地资源，仍会按规范读取 AGENTS.md；信任不等同于跳过工具审批或系统沙箱。'**
+  String workspaceTrustBannerText(String name);
+
+  /// No description provided for @trustDenyOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅本次拒绝'**
+  String get trustDenyOnce;
+
+  /// No description provided for @trustDenyAlways.
+  ///
+  /// In zh, this message translates to:
+  /// **'始终拒绝'**
+  String get trustDenyAlways;
+
+  /// No description provided for @trustWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'信任此工作区'**
+  String get trustWorkspace;
+
+  /// No description provided for @resourcePolicyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区本地资源默认策略'**
+  String get resourcePolicyLabel;
+
+  /// No description provided for @resourcePolicyAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次询问（发现工作区本地技能或扩展时提示确认）'**
+  String get resourcePolicyAsk;
+
+  /// No description provided for @resourcePolicyDeny.
+  ///
+  /// In zh, this message translates to:
+  /// **'始终拒绝（默认不加载工作区本地技能与扩展）'**
+  String get resourcePolicyDeny;
+
+  /// No description provided for @workspaceTrustListTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区信任状态'**
+  String get workspaceTrustListTitle;
+
+  /// No description provided for @trustStatusTrusted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已信任'**
+  String get trustStatusTrusted;
+
+  /// No description provided for @trustStatusDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已拒绝'**
+  String get trustStatusDenied;
+
+  /// No description provided for @trustStatusSessionDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次已拒绝'**
+  String get trustStatusSessionDenied;
+
+  /// No description provided for @trustStatusUndecided.
+  ///
+  /// In zh, this message translates to:
+  /// **'未决定'**
+  String get trustStatusUndecided;
+
+  /// No description provided for @trustRevoke.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get trustRevoke;
+
+  /// No description provided for @compactContext.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动压缩上下文'**
+  String get compactContext;
+
+  /// No description provided for @compactingContextNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在压缩上下文…'**
+  String get compactingContextNotice;
+
+  /// No description provided for @compactDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'压缩会话上下文'**
+  String get compactDialogTitle;
+
+  /// No description provided for @compactInstructionsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留重点（可选）'**
+  String get compactInstructionsLabel;
+
+  /// No description provided for @compactInstructionsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：保留架构约定、接口路径和未完成任务'**
+  String get compactInstructionsHint;
+
+  /// No description provided for @compactStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始压缩'**
+  String get compactStart;
+
+  /// No description provided for @contextOverflowRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试上一轮'**
+  String get contextOverflowRetry;
+
+  /// No description provided for @contextFilesNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'已按规范加载上下文与系统提示词文件；加载文件不代表授予执行权限。'**
+  String get contextFilesNotice;
+
+  /// No description provided for @contextScopeUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户级'**
+  String get contextScopeUser;
+
+  /// No description provided for @contextScopeWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区'**
+  String get contextScopeWorkspace;
+
+  /// No description provided for @contextKindContext.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文'**
+  String get contextKindContext;
+
+  /// No description provided for @contextKindSystemReplace.
+  ///
+  /// In zh, this message translates to:
+  /// **'替换系统提示词'**
+  String get contextKindSystemReplace;
+
+  /// No description provided for @contextKindSystemAppend.
+  ///
+  /// In zh, this message translates to:
+  /// **'追加系统提示词'**
+  String get contextKindSystemAppend;
 }
 
 class _AppLocalizationsDelegate

@@ -26,6 +26,7 @@ class RuntimeApiClient {
   Future<Map<String, dynamic>> postJson(
     String path, [
     Map<String, dynamic>? body,
+    Duration timeout = const Duration(seconds: 20),
   ]) async {
     final response = await _client
         .post(
@@ -33,7 +34,7 @@ class RuntimeApiClient {
           headers: _headers(hasBody: body != null),
           body: body != null ? jsonEncode(body) : null,
         )
-        .timeout(const Duration(seconds: 20));
+        .timeout(timeout);
     return _decodeMap(response);
   }
 

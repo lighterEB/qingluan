@@ -124,6 +124,7 @@ class RuntimeSettingsData {
     this.defaultModelId,
     this.defaultThinkingLevel = 'medium',
     this.approvalPolicy = 'high_risk',
+    this.projectResourcePolicy = 'ask',
   });
 
   final String defaultModelMode;
@@ -131,6 +132,7 @@ class RuntimeSettingsData {
   final String? defaultModelId;
   final String defaultThinkingLevel;
   final String approvalPolicy;
+  final String projectResourcePolicy;
 
   factory RuntimeSettingsData.fromJson(Map<String, dynamic> json) {
     final dm = json['defaultModel'] as Map<String, dynamic>? ?? const {};
@@ -140,6 +142,7 @@ class RuntimeSettingsData {
       defaultModelId: dm['modelId'] as String?,
       defaultThinkingLevel: json['defaultThinkingLevel'] as String? ?? 'medium',
       approvalPolicy: json['approvalPolicy'] as String? ?? 'high_risk',
+      projectResourcePolicy: json['projectResourcePolicy'] as String? ?? 'ask',
     );
   }
 }

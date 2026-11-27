@@ -16,6 +16,7 @@ class InspectorState {
     this.fileFilter = '',
     this.selectedPreview,
     this.contextData,
+    this.selectedContextFilePreview,
     this.loading = false,
     this.error,
   });
@@ -28,6 +29,7 @@ class InspectorState {
   final String fileFilter;
   final FilePreviewData? selectedPreview;
   final SessionContextData? contextData;
+  final ContextFilePreviewData? selectedContextFilePreview;
   final bool loading;
   final String? error;
 
@@ -44,6 +46,8 @@ class InspectorState {
     bool clearPreview = false,
     SessionContextData? contextData,
     bool clearContext = false,
+    ContextFilePreviewData? selectedContextFilePreview,
+    bool clearContextFilePreview = false,
     bool? loading,
     String? error,
     bool clearError = false,
@@ -59,6 +63,9 @@ class InspectorState {
           ? null
           : (selectedPreview ?? this.selectedPreview),
       contextData: clearContext ? null : (contextData ?? this.contextData),
+      selectedContextFilePreview: clearContextFilePreview
+          ? null
+          : (selectedContextFilePreview ?? this.selectedContextFilePreview),
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
     );
@@ -192,7 +199,7 @@ class InspectorNotifier extends Notifier<InspectorState> {
   Future<void> loadContext(String? sessionId) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null || sessionId == null) {
-      state = state.copyWith(clearContext: true);
+      state = state.copyWith(clearContext: true, clearContextFilePreview: true);
       return;
     }
     state = state.copyWith(loading: true, clearError: true);
@@ -203,9 +210,34 @@ class InspectorNotifier extends Notifier<InspectorState> {
         contextData: SessionContextData.fromJson(
           data['context'] as Map<String, dynamic>,
         ),
+        clearContextFilePreview: true,
       );
     } catch (e) {
       state = state.copyWith(loading: false, error: e.toString());
     }
+  }
+
+  Future<void> loadContextFilePreview(String sessionId, String path) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) return;
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final encoded = Uri.encodeQueryComponent(path);
+      final data = await api.getJson(
+        '/api/sessions/$sessionId/context-file?path=$encoded',
+      );
+      state = state.copyWith(
+        loading: false,
+        selectedContextFilePreview: ContextFilePreviewData.fromJson(
+          data['file'] as Map<String, dynamic>,
+        ),
+      );
+    } catch (e) {
+      state = state.copyWith(loading: false, error: e.toString());
+    }
+  }
+
+  void clearContextFilePreview() {
+    state = state.copyWith(clearContextFilePreview: true);
   }
 }

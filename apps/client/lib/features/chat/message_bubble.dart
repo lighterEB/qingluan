@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
 import 'tool_call_card.dart';
@@ -83,16 +85,18 @@ class _UserMessageBubble extends StatelessWidget {
   }
 }
 
-class _AssistantMessageBlock extends StatefulWidget {
+class _AssistantMessageBlock extends ConsumerStatefulWidget {
   const _AssistantMessageBlock({required this.message});
 
   final TimelineMessageItem message;
 
   @override
-  State<_AssistantMessageBlock> createState() => _AssistantMessageBlockState();
+  ConsumerState<_AssistantMessageBlock> createState() =>
+      _AssistantMessageBlockState();
 }
 
-class _AssistantMessageBlockState extends State<_AssistantMessageBlock> {
+class _AssistantMessageBlockState
+    extends ConsumerState<_AssistantMessageBlock> {
   bool _showThinking = false;
 
   @override
@@ -100,8 +104,14 @@ class _AssistantMessageBlockState extends State<_AssistantMessageBlock> {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
+    final allowThinking = ref.watch(
+      appearanceProvider.select((a) => a.showThinking),
+    );
     final msg = widget.message;
-    final hasThinking = msg.thinking != null && msg.thinking!.trim().isNotEmpty;
+    final hasThinking =
+        allowThinking &&
+        msg.thinking != null &&
+        msg.thinking!.trim().isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
