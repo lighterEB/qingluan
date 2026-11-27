@@ -1,6 +1,6 @@
 # Client 与 Runtime 通信约束与已实装契约
 
-本文记录青鸾桌面 Client 与内置 Runtime 之间已实装并验收的通信契约（阶段 4A 与 4B-1），以及后续演进的安全与同步约束。未实装能力（例如远程访问、助手、扩展管理界面、v1.1 队列与 MCP）不在本文中宣称为已交付。
+本文记录青鸾桌面 Client 与内置 Runtime 之间已实装并验收的通信契约（阶段 4A、4B-1 与 4B-2），以及后续演进的安全与同步约束。未实装能力（例如远程访问、助手、扩展管理界面、v1.1 队列与 MCP）不在本文中宣称为已交付。
 
 ## 进程连接与生命周期握手
 
@@ -24,8 +24,9 @@
   - 校验请求头 `Origin`（及 WS 握手 Origin）：若携带非本机 `http://127.0.0.1:*` / `http://localhost:*` / `http://[::1]:*` 来源则以 `403`（`{ "error": "forbidden_origin", "message": "..." }`）拒绝，防止浏览器跨站访问本机服务。
 - **凭据不回传**：服务商 API Key 仅保存在本机 Runtime 数据目录 `agent/auth.json` 中，`/api/providers` 仅返回 `configured` 与 `authSource` 等非秘密元数据，不在响应或日志中回传完整密钥。
 - **路径与权限边界**：工作区文件列表、预览与 Git 查询经过 `realpath` 越界校验，禁止访问工作区目录之外路径；自由对话不启用 `read`/`write`/`edit`/`bash` 工具。**审批策略及路径校验不等同于操作系统级沙箱**，已授权执行的工作区工具与终端命令仍具有本地 Runtime 进程权限。
+- **消息附件与文件引用边界**：Fastify HTTP 请求体上限设为 `32 MiB`；消息附件校验数量（≤ 6）、单张图片（≤ 10 MiB，仅允许 PNG/JPEG/GIF/WEBP 魔数与 strict base64）、单个文本附件（≤ 256 KiB，仅允许有效 UTF-8 且拒绝二进制控制字节）与合计大小（≤ 20 MiB）；工作区文件引用（`fileRefs` ≤ 8）仅允许工作区会话，经 `realpath` 越界校验并以单文件 64 KiB 流式 UTF-8 截断读取；`/` 动态技能列表严格受项目可信状态约束。
 
-## HTTP REST 契约（阶段 4A 已实现）
+## HTTP REST 契约（已实装）
 
 错误响应统一格式：`{ "error": "<code_snake_case>", "message": "<中文错误描述>" }`。
 
@@ -45,11 +46,11 @@
 
 ### 会话、执行流与审批
 - `GET /api/sessions` → `{ sessions: SessionSummaryDto[] }`
-- `POST /api/sessions/submit`（`{ text, workspaceId?, modelProvider?, modelId?, thinkingLevel? }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行）
+- `POST /api/sessions/submit`（`{ text, workspaceId?, modelProvider?, modelId?, thinkingLevel?, attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；空消息返回 `400 empty_message`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
 - `GET /api/sessions/:id` → `SessionDetailDto`（`{ session, messages, pendingApprovals }`）
 - `PATCH /api/sessions/:id`（`{ title?, archived? }`）→ `{ session }`
 - `DELETE /api/sessions/:id` → `204`（移除索引与 JSONL，不删除工作区目录文件）
-- `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel? }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`）
+- `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验错误码同 `POST /api/sessions/submit`）
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
 - `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason? }`）→ `{ resolved: true }`
 - `POST /api/sessions/:id/fork`（`{ entryId? }`）→ `201 SessionDetailDto`（基于 Pi 原生树分叉生成新独立会话）
@@ -57,16 +58,17 @@
 - `GET /api/sessions/:id/context` → `{ context: SessionContextDto }`（上下文占用、会话累计统计、当前可用工具及已加载上下文/系统提示词文件元数据 `kind` / `scope`）
 - `GET /api/sessions/:id/context-file?path=` → `{ file: ContextFilePreviewDto }`（仅允许读取该会话已加载列表白名单内的文件，256 KiB 截断）
 - `POST /api/sessions/:id/compact`（`{ instructions? }`）→ `200 { compaction: { summary, firstKeptEntryId, tokensBefore } }`（空闲、未归档、工作区存在时触发手动上下文压缩；失败保留原历史并返回 `400 compaction_failed`）
+- `GET /api/commands?workspaceId=&sessionId=` → `{ commands: CommandCatalogItem[] }`（返回内置 `/new`、`/name`、`/compact` 及当前可信作用域下的 Pi `/skill:<name>` 命令与 `available` 状态）
 
 ### 服务商、模型、应用设置与诊断
 - `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
-- `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`
+- `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`）
 - `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "high_risk" | "always"`, `projectResourcePolicy: "ask" | "deny"`）
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`
 
-## WebSocket 实时事件契约（`/ws`）
+## WebSocket 实时事件契约（/ws）
 
 客户端连接 `/ws` 时携带相同 Bearer token；服务端立即推送 `runtime.ready`，随后广播会话及工具实时事件（`apps/runtime/src/transport/events.ts`）：
 
@@ -86,6 +88,8 @@
 | `approval.requested` | `approval (PendingApprovalPayload)` | 高风险或每次审批策略触发 `tool_call` 拦截挂起，等待用户决策 |
 | `approval.resolved` | `sessionId, approvalId, decision` | 审批完成（`allow` / `deny` / `cancelled`） |
 | `context.updated` | `sessionId` | 上下文统计或加载文件更新 |
+
+说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化）。
 
 ### 重连与状态再同步
 
