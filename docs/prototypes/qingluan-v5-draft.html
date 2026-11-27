@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>青鸾 · Qingluan 桌面交互原型 v5.9 候选</title>
+<title>青鸾 · Qingluan 桌面交互原型 v5.9</title>
 <!--
 Icon Attribution & Licenses (I4 Hybrid Icon System):
 1. Qingluan Core Custom Icons (7 icons: ql_new_session, ql_attention, ql_workspace, ql_assistant, ql_extensions, ql_approval, ql_send):
@@ -94,6 +94,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
   --ql-diff-del-ink: #8E1E1B;
   --ql-scrim: rgba(16, 25, 28, 0.32);
 
+  --ql-shadow-sm: 0 2px 6px rgba(15, 25, 28, 0.08);
+  --ql-shadow-md: 0 6px 20px rgba(15, 25, 28, 0.12), 0 1px 4px rgba(15, 25, 28, 0.06);
   --ql-shadow-popover: 0 4px 16px rgba(15, 25, 28, 0.10), 0 1px 3px rgba(15, 25, 28, 0.06);
   --ql-shadow-dialog: 0 12px 32px rgba(15, 25, 28, 0.16), 0 2px 6px rgba(15, 25, 28, 0.08);
   color-scheme: light;
@@ -147,6 +149,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
   --ql-diff-del-ink: #F5A39E;
   --ql-scrim: rgba(0, 0, 0, 0.54);
 
+  --ql-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.34);
+  --ql-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.28);
   --ql-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
   --ql-shadow-dialog: 0 16px 40px rgba(0, 0, 0, 0.56);
   color-scheme: dark;
@@ -176,6 +180,16 @@ html, body {
 body[data-density="compact"] {
   font-size: 13px;
 }
+body[data-density="compact"] .sidebar-scroll { gap: 7px; }
+body[data-density="compact"] .ws-group-head,
+body[data-density="compact"] .ws-group-toggle { height: 24px; }
+body[data-density="compact"] .session-item { min-height: 25px; padding-block: 3px; }
+body[data-density="compact"] .attention-row { padding: 4px 8px; }
+body[data-density="compact"] .conversation-body .timeline-scroll { padding-top: 16px; }
+body[data-density="compact"] .timeline-col { gap: 16px; }
+body[data-density="compact"] .msg-user { padding: 8px 12px; }
+body[data-density="compact"] .msg-assistant { gap: 8px; }
+body[data-density="compact"] .setting-row { padding: 8px 0; }
 
 button, input, textarea, select {
   font: inherit;
@@ -265,6 +279,13 @@ code, pre, .mono {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (max-width: 1260px) {
+  .proto-note { display: none; }
+}
+@media (max-width: 960px) {
+  .proto-bar { height: auto; flex-wrap: wrap; padding: 5px 12px; gap: 6px; }
+  .proto-group { flex-wrap: wrap; }
 }
 .proto-seg {
   display: inline-flex;
@@ -2330,6 +2351,7 @@ body.keyboard-navigation .composer-textarea:focus-visible {
 }
 
 /* Unified settings */
+.sidebar-footer { display:flex; }
 .sidebar-footer .footer-nav-btn { flex:1; justify-content:flex-start; padding-inline:12px; }
 .settings-layout { min-height:0; min-width:0; }
 .settings-layout > .manage-list { width:152px; flex-shrink:0; }
@@ -2610,9 +2632,15 @@ html[data-theme="dark"] .composer-box {
   gap: 10px;
 }
 .att-tag.file-ref-chip {
+  max-width: 280px;
   background: var(--ql-surface-subtle);
   border-color: var(--ql-border-strong);
   color: var(--ql-ink);
+}
+.att-tag.file-ref-chip .att-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ws-trust-banner {
   display: none;
@@ -2778,7 +2806,7 @@ html[data-theme="dark"] .composer-box {
   <!-- 外部原型演示条（仅用于原型切换与验收，非产品本体） -->
   <div class="proto-bar" id="protoBar">
     <div class="proto-group">
-      <span class="proto-tag">青鸾 v5.9 候选原型</span>
+      <span class="proto-tag">青鸾 v5.9 原型</span>
       <span class="proto-note">L2 单侧栏 · L4 空对话入口 · I4 混合图标 · 演示数据（不执行真实命令或模型调用）</span>
     </div>
     <div class="proto-group">
@@ -5119,9 +5147,17 @@ html[data-theme="dark"] .composer-box {
 
   function resourceState(r) {
     if (r.error && r.enabled) return {label:'加载失败',cls:'error'};
+    if (r.workspaceId && !workspaceTrusted(r.workspaceId)) return {label:'工作区未信任',cls:''};
     if (r.enabled !== r.loaded) return {label:'待应用',cls:'pending'};
     if (!r.enabled) return {label:'已停用',cls:''};
     return {label:state.extensions.skills.includes(r) ? '已可用' : '已加载',cls:''};
+  }
+
+  function syncWorkspaceTrustResources(wsId) {
+    const trusted = workspaceTrusted(wsId);
+    allResources().forEach(r => {
+      if (r.workspaceId === wsId) r.loaded = Boolean(trusted && r.enabled && !r.error);
+    });
   }
 
   function resourceBusy(r) {
@@ -5147,7 +5183,7 @@ html[data-theme="dark"] .composer-box {
       b.setAttribute('aria-pressed', String(b.dataset.extTab === state.extTab));
     });
     const ready = state.runtimeStatus === 'ready';
-    const pending = allResources().filter(r => r.enabled !== r.loaded && !(r.error && r.enabled)).length;
+    const pending = allResources().filter(r => (!r.workspaceId || workspaceTrusted(r.workspaceId)) && r.enabled !== r.loaded && !(r.error && r.enabled)).length;
     const errors = allResources().filter(r => r.enabled && r.error).length;
     $('extPendingCount').textContent = [pending ? pending+' 项待应用' : '', errors ? errors+' 项加载失败' : ''].filter(Boolean).join(' · ');
     ['btnScanExtensions','btnImportExtension','btnInstallPackage'].forEach(id => $(id).disabled = !ready);
@@ -5184,14 +5220,15 @@ html[data-theme="dark"] .composer-box {
 
   function renderResourceDetail(r) {
     const ready = state.runtimeStatus === 'ready';
-    const pending = r.enabled !== r.loaded;
+    const untrusted = Boolean(r.workspaceId && !workspaceTrusted(r.workspaceId));
+    const pending = !untrusted && r.enabled !== r.loaded;
     const busy = resourceBusy(r);
     const pkg = state.extensions.packages.find(p => p.id === r.packageId);
     const refs = state.assistants.filter(a => a.skills.includes(r.id));
     $('extensionDetail').innerHTML = `<div class="manage-detail-inner">
       <div class="asst-form-head"><div><h2 class="detail-title mono">${esc(r.name)}</h2><p class="detail-desc">${esc(r.desc)}</p></div>${resourceStatusHtml(r)}</div>
       ${resourceDetails(r)}
-      <div class="setting-row"><div><div class="setting-row-label">启用</div><div class="asst-field-hint">${r.builtin ? '青鸾内置能力，不可停用。' : '修改后需应用变更才会生效。'}</div></div>
+      <div class="setting-row"><div><div class="setting-row-label">启用</div><div class="asst-field-hint">${r.builtin ? '青鸾内置能力，不可停用。' : untrusted ? '所在工作区尚未信任，信任后可按配置加载。' : '修改后需应用变更才会生效。'}</div></div>
         <button type="button" class="ql-switch" role="switch" aria-checked="${r.enabled}" aria-label="启用 ${esc(r.name)}" data-toggle-ext="${r.id}" ${!ready || r.builtin ? 'disabled' : ''}></button>
       </div>
       <div class="kv-grid"><span class="kv-key">当前状态</span><span class="kv-val">${esc(resourceState(r).label)}</span>
@@ -6661,6 +6698,8 @@ html[data-theme="dark"] .composer-box {
         localResources: ['.pi/skills/api-audit/SKILL.md', '.pi/extensions/schema-guard.ts']
       };
       state.workspaces.push(untrustedWs);
+      state.extensions.skills.push({ id:'sk-gateway', name:'api-audit', source:'api-gateway/.pi/skills/api-audit/SKILL.md', workspaceId:'ws-gateway', origin:'discovered', version:null, desc:'核对接口鉴权、入参校验与错误响应。', enabled:true, loaded:false, error:null });
+      state.extensions.extensions.push({ id:'ext-gateway', name:'schema-guard', source:'api-gateway/.pi/extensions/schema-guard.ts', workspaceId:'ws-gateway', origin:'discovered', version:null, desc:'校验路由 Schema 与响应字段契约。', enabled:true, loaded:false, error:null });
       FILE_TREE_DATA['ws-gateway'] = [
         { name: 'src/router.ts', type: 'file', path: 'src/router.ts' },
         { name: 'README.md', type: 'file', path: 'README.md' }
@@ -6875,13 +6914,16 @@ html[data-theme="dark"] .composer-box {
       if (action === 'trust') {
         state.workspaceTrusts[wsId] = { status: 'trusted', updatedAt: '刚刚', resources: [...(ws.localResources || [])] };
         state.sessionDeniedTrustWs.delete(wsId);
+        syncWorkspaceTrustResources(wsId);
         showSnack(`已信任工作区「${ws.name}」，本地技能与扩展可按配置加载`);
       } else if (action === 'deny') {
         state.workspaceTrusts[wsId] = { status: 'denied', updatedAt: '刚刚', resources: [...(ws.localResources || [])] };
         state.sessionDeniedTrustWs.delete(wsId);
+        syncWorkspaceTrustResources(wsId);
         showSnack(`已拒绝「${ws.name}」的本地技能与扩展，可在「权限与安全」中调整`);
       } else if (action === 'once-deny') {
         state.sessionDeniedTrustWs.add(wsId);
+        syncWorkspaceTrustResources(wsId);
         showSnack(`本次暂不加载「${ws.name}」的本地技能与扩展`);
       }
       renderSessionView();
@@ -7509,6 +7551,7 @@ html[data-theme="dark"] .composer-box {
       if(d.revokeTrust&&ready){
         const ws=getWorkspace(d.revokeTrust);
         state.workspaceTrusts[d.revokeTrust]={status:'denied',updatedAt:'刚刚',resources:[...(ws?.localResources||[])]};
+        syncWorkspaceTrustResources(d.revokeTrust);
         renderSettings();
         showSnack(`已撤销工作区「${ws?.name||d.revokeTrust}」的信任`);
         return;
@@ -7517,6 +7560,7 @@ html[data-theme="dark"] .composer-box {
         const ws=getWorkspace(d.grantTrust);
         state.workspaceTrusts[d.grantTrust]={status:'trusted',updatedAt:'刚刚',resources:[...(ws?.localResources||[])]};
         state.sessionDeniedTrustWs.delete(d.grantTrust);
+        syncWorkspaceTrustResources(d.grantTrust);
         renderSettings();
         showSnack(`已信任工作区「${ws?.name||d.grantTrust}」`);
         return;

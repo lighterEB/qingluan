@@ -13,7 +13,7 @@
 - 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
-当前处于核心技术预研收口阶段（功能基线 1.1、桌面交互候选 v5.8.1）。SP-01～SP-09 已通过各自本机隔离验证，SP-10 Flutter 组件与进程基线通过、原生平台验收待补；下一步为定向原型收口与视觉终审。正式 Client 业务界面和 Runtime 尚未实现。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+当前定向原型收口已完成（功能基线 1.1、桌面交互原型 v5.9 已封版），下一步进入正式双端工程。SP-01～SP-09 已通过各自本机隔离验证，SP-10 Flutter 组件与进程基线通过、原生平台验收待补。正式 Client 业务界面和 Runtime 尚未实现。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
 
 ## 品牌资产
 
@@ -33,7 +33,7 @@
 - [Pi SDK 技术预研](docs/spikes/pi-sdk.md)
 
 
-- [桌面交互原型（v5.8.1 候选 HTML 演示）](docs/prototypes/qingluan-v5-draft.html)
+- [桌面交互原型（v5.9 HTML 演示，已封版）](docs/prototypes/qingluan-v5-draft.html)
 - [桌面交互研究与后续细化计划](docs/agent-desktop-ux-research.md)
 
 代码、协议、设计、配置和规范发生变化时，应在同一开发任务中同步所有受影响的文档与实现。每个阶段完成后及时更新开发进度，完成适用验收后提交并推送，核对远端状态。详见[开发与工程规范](docs/development.md)。
