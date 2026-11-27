@@ -28,6 +28,8 @@ export interface TimelineMessage {
   readonly id: string;
   readonly role: 'user' | 'assistant' | 'compaction';
   readonly text: string;
+  readonly displayText?: string;
+  readonly attachments?: TimelineAttachment[];
   readonly thinking?: string;
   readonly timestamp: string;
   readonly modelProvider?: string;
@@ -35,6 +37,14 @@ export interface TimelineMessage {
   readonly stopReason?: string;
   readonly errorMessage?: string;
   readonly toolCalls?: TimelineToolCall[];
+}
+
+export interface TimelineAttachment {
+  readonly name: string;
+  readonly kind: 'image' | 'text';
+  readonly mimeType: string;
+  readonly data?: string;
+  readonly size: number;
 }
 
 export interface PendingApprovalPayload {

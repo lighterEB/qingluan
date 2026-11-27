@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 
 import type { ThinkingLevelSetting } from '../database/settings-store.js';
+import type { IncomingAttachment } from './message-attachments.js';
 import type { QingluanSessionCoordinator } from './session-manager.js';
 
 function registerSessionCrudRoutes(
@@ -8,7 +9,7 @@ function registerSessionCrudRoutes(
   coordinator: QingluanSessionCoordinator,
 ): void {
   app.get('/api/sessions', async () => ({
-    sessions: await coordinator.listSessions(),
+    sessions: await coordinator.queries.listSessions(),
   }));
 
   app.post<{
@@ -18,6 +19,8 @@ function registerSessionCrudRoutes(
       modelProvider?: string | null;
       modelId?: string | null;
       thinkingLevel?: ThinkingLevelSetting | null;
+      attachments?: IncomingAttachment[];
+      fileRefs?: string[];
     };
   }>('/api/sessions/submit', async (request, reply) => {
     const detail = await coordinator.submitNewSession(request.body);
@@ -25,7 +28,7 @@ function registerSessionCrudRoutes(
   });
 
   app.get<{ Params: { id: string } }>('/api/sessions/:id', async (request) =>
-    coordinator.getSessionDetail(request.params.id),
+    coordinator.queries.getSessionDetail(request.params.id),
   );
 
   app.patch<{
@@ -41,7 +44,8 @@ function registerSessionCrudRoutes(
       session = coordinator.setArchived(request.params.id, archived);
     }
     if (!session) {
-      session = (await coordinator.getSessionDetail(request.params.id)).session;
+      session = (await coordinator.queries.getSessionDetail(request.params.id))
+        .session;
     }
     return { session };
   });
@@ -66,6 +70,8 @@ function registerSessionActionRoutes(
       modelProvider?: string | null;
       modelId?: string | null;
       thinkingLevel?: ThinkingLevelSetting | null;
+      attachments?: IncomingAttachment[];
+      fileRefs?: string[];
     };
   }>('/api/sessions/:id/messages', async (request, reply) => {
     await coordinator.sendMessage(request.params.id, request.body);
@@ -119,14 +125,14 @@ function registerSessionActionRoutes(
   app.get<{ Params: { id: string } }>(
     '/api/sessions/:id/context',
     async (request) => ({
-      context: await coordinator.getSessionContext(request.params.id),
+      context: await coordinator.queries.getSessionContext(request.params.id),
     }),
   );
 
   app.get<{ Params: { id: string }; Querystring: { path?: string } }>(
     '/api/sessions/:id/context-file',
     async (request) => ({
-      file: await coordinator.getContextFile(
+      file: await coordinator.queries.getContextFile(
         request.params.id,
         request.query.path ?? '',
       ),

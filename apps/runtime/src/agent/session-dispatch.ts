@@ -14,6 +14,11 @@ import {
   ServiceError,
 } from '../settings/provider-service.js';
 import { summarizeTitle, type ManagedSession } from './session-types.js';
+import {
+  prepareMessageAttachments,
+  type IncomingAttachment,
+  type PreparedMessage,
+} from './message-attachments.js';
 
 export interface SessionDispatchDeps {
   readonly config: RuntimeConfig;
@@ -34,9 +39,29 @@ export interface SessionDispatchDeps {
   readonly ensureManagedSession: (
     record: SessionRecord,
   ) => Promise<ManagedSession>;
+  readonly reservePrompt: (sessionId: string) => () => void;
   readonly getRecordOrThrow: (sessionId: string) => SessionRecord;
   readonly isBusy: (managed: ManagedSession) => boolean;
-  readonly startPrompt: (managed: ManagedSession, text: string) => void;
+  readonly startPrompt: (
+    managed: ManagedSession,
+    message: PreparedMessage,
+  ) => void;
+}
+
+export class SessionPromptReservations {
+  private readonly sessionIds = new Set<string>();
+
+  reserve(sessionId: string): () => void {
+    if (this.sessionIds.has(sessionId)) {
+      throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
+    }
+    this.sessionIds.add(sessionId);
+    return () => this.sessionIds.delete(sessionId);
+  }
+
+  has(sessionId: string): boolean {
+    return this.sessionIds.has(sessionId);
+  }
 }
 
 export async function dispatchNewSession(
@@ -47,12 +72,17 @@ export async function dispatchNewSession(
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
+    attachments?: IncomingAttachment[];
+    fileRefs?: string[];
   },
 ): Promise<string> {
-  const text = input.text.trim();
-  if (!text) throw new ServiceError(400, 'empty_message', '消息内容不能为空');
-
   const { cwd, workspaceId } = await deps.resolveTargetCwd(input.workspaceId);
+  const message = await prepareMessageAttachments({
+    text: input.text,
+    attachments: input.attachments,
+    fileRefs: input.fileRefs,
+    ...(workspaceId ? { workspacePath: cwd } : {}),
+  });
   const model = deps.providerService.resolveEffectiveModel({
     providerId: input.modelProvider,
     modelId: input.modelId,
@@ -63,6 +93,13 @@ export async function dispatchNewSession(
   const clampedThinking = computeThinkingLevels(model).includes(desiredThinking)
     ? desiredThinking
     : 'off';
+  if (message.images.length > 0 && !model.input.includes('image')) {
+    throw new ServiceError(
+      400,
+      'model_no_image_support',
+      '当前模型不支持图片输入',
+    );
+  }
 
   const sessionManager = SessionManager.create(cwd, deps.config.sessionsDir);
   const sessionId = sessionManager.getSessionId();
@@ -83,7 +120,7 @@ export async function dispatchNewSession(
   const now = new Date().toISOString();
   deps.sessionStore.create({
     id: sessionId,
-    title: summarizeTitle(text),
+    title: summarizeTitle(message.titleText),
     workspaceId,
     cwd,
     sessionFile,
@@ -99,7 +136,7 @@ export async function dispatchNewSession(
   if (workspaceId !== null) {
     managed.turnBaseline = await captureGitBaseline(cwd);
   }
-  deps.startPrompt(managed, text);
+  deps.startPrompt(managed, message);
   return sessionId;
 }
 
@@ -111,47 +148,71 @@ export async function dispatchFollowUpMessage(
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
+    attachments?: IncomingAttachment[];
+    fileRefs?: string[];
   },
 ): Promise<void> {
-  const text = input.text.trim();
-  if (!text) throw new ServiceError(400, 'empty_message', '消息内容不能为空');
-
   const record = deps.getRecordOrThrow(sessionId);
   if (record.archived) {
     throw new ServiceError(409, 'session_archived', '已归档会话仅支持只读查看');
   }
-  const managed = await deps.ensureManagedSession(record);
-  if (deps.isBusy(managed)) {
-    throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
+  const releasePreparation = deps.reservePrompt(sessionId);
+  let managed: ManagedSession | undefined;
+  try {
+    managed = await deps.ensureManagedSession(record);
+    if (deps.isBusy(managed) || managed.isPreparingPrompt) {
+      throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
+    }
+    managed.isPreparingPrompt = true;
+    const message = await prepareMessageAttachments({
+      text: input.text,
+      attachments: input.attachments,
+      fileRefs: input.fileRefs,
+      ...(record.workspaceId ? { workspacePath: record.cwd } : {}),
+    });
+    if (deps.isBusy(managed)) {
+      throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
+    }
+    const model = deps.providerService.resolveEffectiveModel({
+      providerId: input.modelProvider ?? record.modelProvider,
+      modelId: input.modelId ?? record.modelId,
+    });
+    if (message.images.length > 0 && !model.input.includes('image')) {
+      throw new ServiceError(
+        400,
+        'model_no_image_support',
+        '当前模型不支持图片输入',
+      );
+    }
+    const current = managed.runtime.session.model;
+    if (
+      !current ||
+      current.provider !== model.provider ||
+      current.id !== model.id
+    ) {
+      await managed.runtime.session.setModel(model);
+    }
+    const desiredThinking =
+      input.thinkingLevel ??
+      (record.thinkingLevel as ThinkingLevelSetting | null) ??
+      deps.settingsStore.getSnapshot().defaultThinkingLevel;
+    managed.runtime.session.setThinkingLevel(desiredThinking as ThinkingLevel);
+    deps.sessionStore.updateModelSelection(
+      sessionId,
+      model.provider,
+      model.id,
+      managed.runtime.session.thinkingLevel,
+      new Date().toISOString(),
+    );
+    if (record.workspaceId !== null) {
+      managed.turnBaseline = await captureGitBaseline(record.cwd);
+    }
+    if (deps.isBusy(managed)) {
+      throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
+    }
+    deps.startPrompt(managed, message);
+  } finally {
+    if (managed) managed.isPreparingPrompt = false;
+    releasePreparation();
   }
-
-  const model = deps.providerService.resolveEffectiveModel({
-    providerId: input.modelProvider ?? record.modelProvider,
-    modelId: input.modelId ?? record.modelId,
-  });
-  const current = managed.runtime.session.model;
-  if (
-    !current ||
-    current.provider !== model.provider ||
-    current.id !== model.id
-  ) {
-    await managed.runtime.session.setModel(model);
-  }
-  const desiredThinking =
-    input.thinkingLevel ??
-    (record.thinkingLevel as ThinkingLevelSetting | null) ??
-    deps.settingsStore.getSnapshot().defaultThinkingLevel;
-  managed.runtime.session.setThinkingLevel(desiredThinking as ThinkingLevel);
-
-  deps.sessionStore.updateModelSelection(
-    sessionId,
-    model.provider,
-    model.id,
-    managed.runtime.session.thinkingLevel,
-    new Date().toISOString(),
-  );
-  if (record.workspaceId !== null) {
-    managed.turnBaseline = await captureGitBaseline(record.cwd);
-  }
-  deps.startPrompt(managed, text);
 }

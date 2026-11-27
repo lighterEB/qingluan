@@ -19,6 +19,7 @@ export interface CustomModelInput {
   readonly id: string;
   readonly name: string;
   readonly reasoning: boolean;
+  readonly supportsImages?: boolean;
   readonly thinkingLevels?: ThinkingLevelSetting[];
   readonly contextWindow: number;
   readonly maxTokens: number;

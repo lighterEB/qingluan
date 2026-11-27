@@ -12,6 +12,7 @@ import type {
   TimelineMessage,
 } from '../transport/events.js';
 import type { ApprovalGate } from './approval-gate.js';
+import type { MessageAttachmentMetadata } from './message-attachments.js';
 
 export interface ManagedSession {
   readonly sessionId: string;
@@ -21,6 +22,8 @@ export interface ManagedSession {
   errorMessage?: string;
   turnBaseline: GitBaseline | null;
   activePrompt?: Promise<void>;
+  isPreparingPrompt?: boolean;
+  pendingMessageMetadata?: MessageAttachmentMetadata;
 }
 
 export interface SessionSummaryDto extends SessionRecord {

@@ -30,6 +30,29 @@ export interface SessionQueryDeps {
   ) => Promise<ManagedSession>;
 }
 
+export class SessionQueryService {
+  constructor(private readonly deps: SessionQueryDeps) {}
+
+  listSessions(): Promise<SessionSummaryDto[]> {
+    return querySessionList(this.deps);
+  }
+
+  getSessionDetail(sessionId: string): Promise<SessionDetailDto> {
+    return querySessionDetail(this.deps, sessionId);
+  }
+
+  getSessionContext(sessionId: string): Promise<SessionContextDto> {
+    return querySessionContext(this.deps, sessionId);
+  }
+
+  getContextFile(
+    sessionId: string,
+    filePath: string,
+  ): Promise<ContextFilePreviewDto> {
+    return queryContextFile(this.deps, sessionId, filePath);
+  }
+}
+
 export async function buildSessionSummary(
   deps: SessionQueryDeps,
   record: SessionRecord,

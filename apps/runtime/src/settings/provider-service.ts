@@ -122,6 +122,7 @@ export class ProviderService {
         enabled,
         available: enabled && auth.configured,
         reasoning: model.reasoning,
+        supportsImages: model.input.includes('image'),
         thinkingLevels: computeThinkingLevels(model),
         contextWindow: model.contextWindow,
         maxTokens: model.maxTokens,
@@ -302,6 +303,7 @@ export class ProviderService {
       id,
       name: modelInput.name.trim() || id,
       reasoning: Boolean(modelInput.reasoning),
+      supportsImages: Boolean(modelInput.supportsImages),
       thinkingLevels: modelInput.thinkingLevels,
       contextWindow:
         Number.isFinite(modelInput.contextWindow) &&

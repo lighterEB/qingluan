@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 
 import { registerSessionRoutes } from './agent/routes.js';
+import { registerCommandCatalogRoutes } from './agent/command-catalog.js';
 import { QingluanSessionCoordinator } from './agent/session-manager.js';
 import { ensureRuntimeDirs, type RuntimeConfig } from './config.js';
 import { openRuntimeDatabase } from './database/db.js';
@@ -52,6 +53,7 @@ export async function buildRuntimeServer(
   );
 
   const app = Fastify({
+    bodyLimit: 32 * 1024 * 1024,
     logger: {
       level: process.env.QINGLUAN_LOG_LEVEL ?? 'info',
       stream: process.stderr,
@@ -88,6 +90,12 @@ export async function buildRuntimeServer(
     getTurnBaseline: (sessionId) => coordinator.getTurnBaseline(sessionId),
   });
   registerSessionRoutes(app, coordinator);
+  registerCommandCatalogRoutes(app, {
+    config,
+    workspaceStore,
+    trustService,
+    getSessionSkills: (sessionId) => coordinator.getSessionSkills(sessionId),
+  });
 
   let closed = false;
   async function close(): Promise<void> {

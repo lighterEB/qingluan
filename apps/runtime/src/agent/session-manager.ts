@@ -29,15 +29,18 @@ import {
 import {
   dispatchFollowUpMessage,
   dispatchNewSession,
+  SessionPromptReservations,
   type SessionDispatchDeps,
 } from './session-dispatch.js';
 import {
-  queryContextFile,
-  querySessionContext,
-  querySessionDetail,
-  querySessionList,
+  SessionQueryService,
   type SessionQueryDeps,
 } from './session-queries.js';
+import { loadSessionSkills } from './session-resources.js';
+import type {
+  IncomingAttachment,
+  PreparedMessage,
+} from './message-attachments.js';
 import { openManagedSessionEntry } from './session-runtime-factory.js';
 import {
   isDirectory,
@@ -59,9 +62,19 @@ export type {
   SessionSummaryDto,
 };
 
+function isSessionRunBusy(status: SessionRunStatus): boolean {
+  return (
+    status === 'running' ||
+    status === 'waiting_approval' ||
+    status === 'stopping'
+  );
+}
+
 export class QingluanSessionCoordinator {
   private readonly managed = new Map<string, ManagedSession>();
+  private readonly promptReservations = new SessionPromptReservations();
   private readonly approvalGate = new ApprovalGate();
+  readonly queries: SessionQueryService;
 
   constructor(
     private readonly config: RuntimeConfig,
@@ -71,35 +84,28 @@ export class QingluanSessionCoordinator {
     private readonly providerService: ProviderService,
     private readonly trustService: WorkspaceTrustService,
     private readonly wsHub: WsHub,
-  ) {}
-
-  isBusyStatus(status: SessionRunStatus): boolean {
-    return (
-      status === 'running' ||
-      status === 'waiting_approval' ||
-      status === 'stopping'
-    );
+  ) {
+    this.queries = new SessionQueryService(this.queryDeps());
   }
 
   getActiveTaskCount(): number {
     let count = 0;
     for (const item of this.managed.values()) {
-      if (this.isBusyStatus(item.status)) count += 1;
+      if (this.isSessionBusy(item.sessionId)) count += 1;
     }
     return count;
   }
 
   isWorkspaceBusy(workspaceId: string): boolean {
-    return this.sessionStore.listByWorkspace(workspaceId).some((record) => {
-      const m = this.managed.get(record.id);
-      return m ? this.isBusyStatus(m.status) : false;
-    });
+    return this.sessionStore
+      .listByWorkspace(workspaceId)
+      .some((record) => this.isSessionBusy(record.id));
   }
 
   isBusyWithProvider(providerId: string): boolean {
     for (const item of this.managed.values()) {
       if (
-        this.isBusyStatus(item.status) &&
+        this.isSessionBusy(item.sessionId) &&
         item.runtime.session.model?.provider === providerId
       ) {
         return true;
@@ -122,23 +128,17 @@ export class QingluanSessionCoordinator {
     }));
   }
 
-  async listSessions(): Promise<SessionSummaryDto[]> {
-    return querySessionList(this.queryDeps());
-  }
-
-  async getSessionDetail(sessionId: string): Promise<SessionDetailDto> {
-    return querySessionDetail(this.queryDeps(), sessionId);
-  }
-
   async submitNewSession(input: {
     text: string;
     workspaceId?: string | null;
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
+    attachments?: IncomingAttachment[];
+    fileRefs?: string[];
   }): Promise<SessionDetailDto> {
     const sessionId = await dispatchNewSession(this.dispatchDeps(), input);
-    return this.getSessionDetail(sessionId);
+    return this.queries.getSessionDetail(sessionId);
   }
 
   async sendMessage(
@@ -148,6 +148,8 @@ export class QingluanSessionCoordinator {
       modelProvider?: string | null;
       modelId?: string | null;
       thinkingLevel?: ThinkingLevelSetting | null;
+      attachments?: IncomingAttachment[];
+      fileRefs?: string[];
     },
   ): Promise<void> {
     return dispatchFollowUpMessage(this.dispatchDeps(), sessionId, input);
@@ -162,8 +164,9 @@ export class QingluanSessionCoordinator {
       resolveTargetCwd: (workspaceId) => this.resolveTargetCwd(workspaceId),
       openManagedEntry: (options) => this.openManagedEntry(options),
       ensureManagedSession: (record) => this.ensureManagedSession(record),
+      reservePrompt: (sessionId) => this.reservePrompt(sessionId),
       getRecordOrThrow: (id) => this.getRecordOrThrow(id),
-      isBusy: (managed) => this.isBusyStatus(managed.status),
+      isBusy: (managed) => isSessionRunBusy(managed.status),
       startPrompt: (managed, text) => this.startPrompt(managed, text),
     };
   }
@@ -171,7 +174,7 @@ export class QingluanSessionCoordinator {
   async stopSession(sessionId: string): Promise<void> {
     this.getRecordOrThrow(sessionId);
     const managed = this.managed.get(sessionId);
-    if (!managed || !this.isBusyStatus(managed.status)) return;
+    if (!managed || !isSessionRunBusy(managed.status)) return;
     this.updateManagedStatus(managed, 'stopping');
     await managed.runtime.session.abort();
     await managed.activePrompt?.catch(() => undefined);
@@ -198,7 +201,11 @@ export class QingluanSessionCoordinator {
     this.sessionStore.updateTitle(record.id, trimmed, new Date().toISOString());
     this.managed.get(sessionId)?.runtime.session.setSessionName(trimmed);
     this.wsHub.broadcast({ type: 'session.updated', sessionId });
-    return this.buildSummarySync(this.getRecordOrThrow(sessionId));
+    return toSessionSummarySync(
+      this.getRecordOrThrow(sessionId),
+      this.managed.get(sessionId),
+      this.approvalGate,
+    );
   }
 
   setArchived(sessionId: string, archived: boolean): SessionSummaryDto {
@@ -210,7 +217,11 @@ export class QingluanSessionCoordinator {
       new Date().toISOString(),
     );
     this.wsHub.broadcast({ type: 'session.updated', sessionId });
-    return this.buildSummarySync(this.getRecordOrThrow(sessionId));
+    return toSessionSummarySync(
+      this.getRecordOrThrow(sessionId),
+      this.managed.get(sessionId),
+      this.approvalGate,
+    );
   }
 
   async deleteSession(sessionId: string): Promise<void> {
@@ -235,7 +246,7 @@ export class QingluanSessionCoordinator {
       wsHub: this.wsHub,
       entryId,
     });
-    return this.getSessionDetail(newId);
+    return this.queries.getSessionDetail(newId);
   }
 
   async continueInWorkspace(
@@ -258,18 +269,7 @@ export class QingluanSessionCoordinator {
       sessionStore: this.sessionStore,
       wsHub: this.wsHub,
     });
-    return this.getSessionDetail(newId);
-  }
-
-  async getSessionContext(sessionId: string): Promise<SessionContextDto> {
-    return querySessionContext(this.queryDeps(), sessionId);
-  }
-
-  async getContextFile(
-    sessionId: string,
-    filePath: string,
-  ): Promise<ContextFilePreviewDto> {
-    return queryContextFile(this.queryDeps(), sessionId, filePath);
+    return this.queries.getSessionDetail(newId);
   }
 
   async compactSession(
@@ -303,6 +303,15 @@ export class QingluanSessionCoordinator {
       this.trustService.isPathTrusted(ws.path),
       this.wsHub,
     );
+  }
+
+  async getSessionSkills(sessionId: string) {
+    return loadSessionSkills({
+      record: this.getRecordOrThrow(sessionId),
+      managed: this.managed.get(sessionId),
+      config: this.config,
+      trustService: this.trustService,
+    });
   }
 
   private queryDeps(): SessionQueryDeps {
@@ -387,13 +396,19 @@ export class QingluanSessionCoordinator {
     });
   }
 
-  private startPrompt(managed: ManagedSession, text: string): void {
+  private startPrompt(managed: ManagedSession, message: PreparedMessage): void {
+    managed.pendingMessageMetadata = message.metadata ?? undefined;
     this.updateManagedStatus(managed, 'running');
     managed.activePrompt = managed.runtime.session
-      .prompt(text)
+      .prompt(message.promptText, {
+        ...(message.images.length > 0 ? { images: message.images } : {}),
+      })
       .catch((error) => {
         const msg = error instanceof Error ? error.message : String(error);
         this.updateManagedStatus(managed, 'failed', msg);
+      })
+      .finally(() => {
+        managed.pendingMessageMetadata = undefined;
       });
   }
 
@@ -429,21 +444,25 @@ export class QingluanSessionCoordinator {
   }
 
   private assertNotBusy(sessionId: string): void {
-    const managed = this.managed.get(sessionId);
-    if (managed && this.isBusyStatus(managed.status)) {
+    if (this.isSessionBusy(sessionId)) {
       throw new ServiceError(409, 'session_busy', '任务执行中，无法执行该操作');
     }
   }
 
-  private buildSummarySync(
-    record: SessionRecord,
-    workspaceMissing = false,
-  ): SessionSummaryDto {
-    return toSessionSummarySync(
-      record,
-      this.managed.get(record.id),
-      this.approvalGate,
-      workspaceMissing,
+  private reservePrompt(sessionId: string): () => void {
+    const managed = this.managed.get(sessionId);
+    if (managed && isSessionRunBusy(managed.status)) {
+      throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
+    }
+    return this.promptReservations.reserve(sessionId);
+  }
+
+  private isSessionBusy(sessionId: string): boolean {
+    if (this.promptReservations.has(sessionId)) return true;
+    const managed = this.managed.get(sessionId);
+    return Boolean(
+      managed &&
+      (managed.isPreparingPrompt || isSessionRunBusy(managed.status)),
     );
   }
 }

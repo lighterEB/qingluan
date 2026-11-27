@@ -20,6 +20,10 @@ import type { ProviderService } from '../settings/provider-service.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
+import {
+  ATTACHMENT_METADATA_TYPE,
+  type MessageAttachmentMetadata,
+} from './message-attachments.js';
 import { attachSessionEventBridge } from './session-events.js';
 import type { ManagedSession } from './session-types.js';
 
@@ -41,19 +45,14 @@ export async function createManagedAgentRuntime(options: {
     sessionManager,
     sessionStartEvent,
   }) => {
-    const settingsManager = options.isWorkspaceSession
-      ? SettingsManager.create(cwd, agentDir)
-      : SettingsManager.inMemory({
-          compaction: { enabled: true },
-          cacheWarming: 'off',
-        });
-    if (options.isWorkspaceSession) {
-      settingsManager.applyOverrides({
-        compaction: { enabled: true },
-        cacheWarming: 'off',
-      });
-      settingsManager.setProjectTrusted(options.isProjectTrusted);
-    }
+    const settingsManager = SettingsManager.create(cwd, agentDir);
+    settingsManager.applyOverrides({
+      compaction: { enabled: true },
+      cacheWarming: 'off',
+    });
+    settingsManager.setProjectTrusted(
+      options.isWorkspaceSession && options.isProjectTrusted,
+    );
     const services = await createAgentSessionServices({
       cwd,
       agentDir,
@@ -71,7 +70,7 @@ export async function createManagedAgentRuntime(options: {
           }
         : {
             noExtensions: true,
-            noSkills: true,
+            noSkills: false,
             noPromptTemplates: true,
             noThemes: true,
             noContextFiles: true,
@@ -187,6 +186,18 @@ export async function openManagedSessionEntry(options: {
       getStatus: () => managed.status,
       setStatus: (status, err) => options.onStatusChange(managed, status, err),
       onSettled: (status, err) => options.onSettled(managed, status, err),
+      getPendingMessageMetadata: () => managed.pendingMessageMetadata,
+      onUserMessagePersisted: (metadata: MessageAttachmentMetadata) => {
+        queueMicrotask(() => {
+          const entry = runtime.session.sessionManager.getLeafEntry();
+          if (entry?.type !== 'message' || entry.message.role !== 'user')
+            return;
+          runtime.session.sessionManager.appendCustomEntry(
+            ATTACHMENT_METADATA_TYPE,
+            { targetEntryId: entry.id, ...metadata },
+          );
+        });
+      },
     },
   );
   options.register(managed);

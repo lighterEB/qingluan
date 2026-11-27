@@ -47,6 +47,7 @@ export interface ModelSummary {
   readonly enabled: boolean;
   readonly available: boolean;
   readonly reasoning: boolean;
+  readonly supportsImages: boolean;
   readonly thinkingLevels: ThinkingLevelSetting[];
   readonly contextWindow: number;
   readonly maxTokens: number;
@@ -122,7 +123,7 @@ export function toProviderConfig(custom: CustomProviderInput): ProviderConfig {
       baseUrl: custom.baseUrl,
       reasoning: m.reasoning,
       thinkingLevelMap: buildThinkingMap(m.reasoning, m.thinkingLevels),
-      input: ['text'],
+      input: m.supportsImages ? ['text', 'image'] : ['text'],
       contextWindow: m.contextWindow,
       maxTokens: m.maxTokens,
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -155,7 +156,7 @@ export async function writeModelsJson(
         name: m.name,
         reasoning: m.reasoning,
         thinkingLevelMap: buildThinkingMap(m.reasoning, m.thinkingLevels),
-        input: ['text'],
+        input: m.supportsImages ? ['text', 'image'] : ['text'],
         contextWindow: m.contextWindow,
         maxTokens: m.maxTokens,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },

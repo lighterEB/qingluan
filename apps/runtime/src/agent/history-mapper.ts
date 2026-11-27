@@ -1,6 +1,12 @@
 import type { SessionEntry } from '@earendil-works/pi-coding-agent';
 
 import type { TimelineMessage, TimelineToolCall } from '../transport/events.js';
+import {
+  ATTACHMENT_METADATA_TYPE,
+  imageAttachmentsFromContent,
+  isAttachmentMetadata,
+  mapMessageAttachments,
+} from './message-attachments.js';
 
 function extractTextParts(content: unknown): string {
   if (typeof content === 'string') return content;
@@ -73,89 +79,147 @@ function extractToolCalls(content: unknown): TimelineToolCall[] {
 export function mapBranchEntriesToTimeline(
   entries: readonly SessionEntry[],
 ): TimelineMessage[] {
-  const messages: TimelineMessage[] = [];
-  const toolCallIndex = new Map<
+  const state: TimelineMappingState = {
+    messages: [],
+    messageIndexByEntryId: new Map(),
+    messageContentByEntryId: new Map(),
+    toolCallIndex: new Map(),
+  };
+  for (const entry of entries) mapEntryToTimeline(entry, state);
+  return state.messages;
+}
+
+interface TimelineMappingState {
+  readonly messages: TimelineMessage[];
+  readonly messageIndexByEntryId: Map<string, number>;
+  readonly messageContentByEntryId: Map<string, unknown>;
+  readonly toolCallIndex: Map<
     string,
     { messageIndex: number; callIndex: number }
-  >();
+  >;
+}
 
-  for (const entry of entries) {
-    if (entry.type === 'compaction') {
-      messages.push({
-        id: entry.id,
-        role: 'compaction',
-        text: entry.summary,
-        timestamp: entry.timestamp,
-      });
-      continue;
-    }
-
-    if (entry.type !== 'message') continue;
-    const msg = entry.message as unknown as Record<string, unknown>;
-    const role = msg.role;
-
-    if (role === 'user') {
-      messages.push({
-        id: entry.id,
-        role: 'user',
-        text: extractTextParts(msg.content),
-        timestamp: entry.timestamp,
-      });
-      continue;
-    }
-
-    if (role === 'assistant') {
-      const toolCalls = extractToolCalls(msg.content);
-      const thinking = extractThinkingParts(msg.content);
-      const msgIndex = messages.length;
-      for (let i = 0; i < toolCalls.length; i++) {
-        toolCallIndex.set(toolCalls[i].id, {
-          messageIndex: msgIndex,
-          callIndex: i,
-        });
-      }
-      messages.push({
-        id: entry.id,
-        role: 'assistant',
-        text: extractTextParts(msg.content),
-        ...(thinking ? { thinking } : {}),
-        timestamp: entry.timestamp,
-        modelProvider:
-          typeof msg.provider === 'string' ? msg.provider : undefined,
-        modelId: typeof msg.model === 'string' ? msg.model : undefined,
-        stopReason:
-          typeof msg.stopReason === 'string' ? msg.stopReason : undefined,
-        errorMessage:
-          typeof msg.errorMessage === 'string' ? msg.errorMessage : undefined,
-        ...(toolCalls.length > 0 ? { toolCalls } : {}),
-      });
-      continue;
-    }
-
-    if (role === 'toolResult') {
-      const toolCallId =
-        typeof msg.toolCallId === 'string' ? msg.toolCallId : null;
-      if (!toolCallId) continue;
-      const loc = toolCallIndex.get(toolCallId);
-      if (!loc) continue;
-      const targetMsg = messages[loc.messageIndex];
-      const existingCalls = targetMsg.toolCalls;
-      if (!existingCalls) continue;
-      const isError = Boolean(msg.isError);
-      const output = extractTextParts(msg.content);
-      const updatedCalls = existingCalls.map((call, idx) =>
-        idx === loc.callIndex
-          ? {
-              ...call,
-              output,
-              isError,
-              status: isError ? ('failed' as const) : ('completed' as const),
-            }
-          : call,
-      );
-      messages[loc.messageIndex] = { ...targetMsg, toolCalls: updatedCalls };
-    }
+function mapEntryToTimeline(
+  entry: SessionEntry,
+  state: TimelineMappingState,
+): void {
+  if (entry.type === 'custom') {
+    mapAttachmentMetadata(entry, state);
+    return;
   }
+  if (entry.type === 'compaction') {
+    state.messages.push({
+      id: entry.id,
+      role: 'compaction',
+      text: entry.summary,
+      timestamp: entry.timestamp,
+    });
+    return;
+  }
+  if (entry.type !== 'message') return;
+  const msg = entry.message as unknown as Record<string, unknown>;
+  if (msg.role === 'user') appendUserMessage(entry, msg, state);
+  if (msg.role === 'assistant') appendAssistantMessage(entry, msg, state);
+  if (msg.role === 'toolResult') applyToolResult(msg, state);
+}
 
-  return messages;
+function mapAttachmentMetadata(
+  entry: Extract<SessionEntry, { type: 'custom' }>,
+  state: TimelineMappingState,
+): void {
+  if (
+    entry.customType !== ATTACHMENT_METADATA_TYPE ||
+    !entry.data ||
+    typeof entry.data !== 'object' ||
+    !('targetEntryId' in entry.data) ||
+    typeof entry.data.targetEntryId !== 'string' ||
+    !isAttachmentMetadata(entry.data)
+  ) {
+    return;
+  }
+  const targetEntryId = entry.data.targetEntryId;
+  const messageIndex = state.messageIndexByEntryId.get(targetEntryId);
+  const message =
+    messageIndex === undefined ? undefined : state.messages[messageIndex];
+  if (messageIndex === undefined || message?.role !== 'user') return;
+  state.messages[messageIndex] = {
+    ...message,
+    displayText: entry.data.displayText,
+    attachments: mapMessageAttachments(
+      entry.data,
+      state.messageContentByEntryId.get(targetEntryId),
+    ),
+  };
+}
+
+function appendUserMessage(
+  entry: Extract<SessionEntry, { type: 'message' }>,
+  msg: Record<string, unknown>,
+  state: TimelineMappingState,
+): void {
+  const attachments = imageAttachmentsFromContent(msg.content);
+  const messageIndex = state.messages.length;
+  state.messages.push({
+    id: entry.id,
+    role: 'user',
+    text: extractTextParts(msg.content),
+    ...(attachments.length > 0 ? { attachments } : {}),
+    timestamp: entry.timestamp,
+  });
+  state.messageIndexByEntryId.set(entry.id, messageIndex);
+  state.messageContentByEntryId.set(entry.id, msg.content);
+}
+
+function appendAssistantMessage(
+  entry: Extract<SessionEntry, { type: 'message' }>,
+  msg: Record<string, unknown>,
+  state: TimelineMappingState,
+): void {
+  const toolCalls = extractToolCalls(msg.content);
+  const thinking = extractThinkingParts(msg.content);
+  const messageIndex = state.messages.length;
+  toolCalls.forEach((toolCall, callIndex) => {
+    state.toolCallIndex.set(toolCall.id, { messageIndex, callIndex });
+  });
+  state.messages.push({
+    id: entry.id,
+    role: 'assistant',
+    text: extractTextParts(msg.content),
+    ...(thinking ? { thinking } : {}),
+    timestamp: entry.timestamp,
+    modelProvider: typeof msg.provider === 'string' ? msg.provider : undefined,
+    modelId: typeof msg.model === 'string' ? msg.model : undefined,
+    stopReason: typeof msg.stopReason === 'string' ? msg.stopReason : undefined,
+    errorMessage:
+      typeof msg.errorMessage === 'string' ? msg.errorMessage : undefined,
+    ...(toolCalls.length > 0 ? { toolCalls } : {}),
+  });
+}
+
+function applyToolResult(
+  msg: Record<string, unknown>,
+  state: TimelineMappingState,
+): void {
+  const toolCallId = typeof msg.toolCallId === 'string' ? msg.toolCallId : null;
+  const loc = toolCallId ? state.toolCallIndex.get(toolCallId) : undefined;
+  if (!loc) return;
+  const targetMessage = state.messages[loc.messageIndex];
+  const existingCalls = targetMessage.toolCalls;
+  if (!existingCalls) return;
+  const isError = Boolean(msg.isError);
+  const output = extractTextParts(msg.content);
+  const updatedCalls = existingCalls.map((call, callIndex) =>
+    callIndex === loc.callIndex
+      ? {
+          ...call,
+          output,
+          isError,
+          status: isError ? ('failed' as const) : ('completed' as const),
+        }
+      : call,
+  );
+  state.messages[loc.messageIndex] = {
+    ...targetMessage,
+    toolCalls: updatedCalls,
+  };
 }

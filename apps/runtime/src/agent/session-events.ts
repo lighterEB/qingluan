@@ -5,6 +5,8 @@ import type {
 
 import type { SessionRunStatus, TimelineMessage } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import type { MessageAttachmentMetadata } from './message-attachments.js';
+import { mapMessageAttachments } from './message-attachments.js';
 
 function extractText(content: unknown): string {
   if (typeof content === 'string') return content;
@@ -47,12 +49,18 @@ export interface SessionEventBridgeCallbacks {
   readonly getStatus: () => SessionRunStatus;
   readonly setStatus: (status: SessionRunStatus, errorMessage?: string) => void;
   readonly onSettled: (status: SessionRunStatus, errorMessage?: string) => void;
+  readonly getPendingMessageMetadata: () =>
+    MessageAttachmentMetadata | undefined;
+  readonly onUserMessagePersisted: (
+    metadata: MessageAttachmentMetadata,
+  ) => void;
 }
 
 interface BridgeState {
   msgSeq: number;
   activeMessageId: string | null;
   activeRole: 'user' | 'assistant' | null;
+  activeMessageMetadata?: MessageAttachmentMetadata;
   lastAssistantStopReason?: string;
   lastAssistantError?: string;
 }
@@ -62,80 +70,154 @@ function handleMessageLifecycleEvent(
   event: AgentSessionEvent,
   wsHub: WsHub,
   state: BridgeState,
+  callbacks: SessionEventBridgeCallbacks,
 ): boolean {
   if (event.type === 'message_start') {
-    const msg = event.message as unknown as Record<string, unknown>;
-    if (msg.role !== 'user' && msg.role !== 'assistant') {
-      state.activeMessageId = null;
-      state.activeRole = null;
-      return true;
-    }
-    state.msgSeq += 1;
-    state.activeRole = msg.role;
-    state.activeMessageId = `stream-${sessionId}-${state.msgSeq}`;
-    const payload: TimelineMessage = {
-      id: state.activeMessageId,
-      role: msg.role,
+    handleMessageStart(sessionId, event, wsHub, state, callbacks);
+    return true;
+  }
+  if (event.type === 'message_update') {
+    handleMessageUpdate(sessionId, event, wsHub, state);
+    return true;
+  }
+  if (event.type !== 'message_end') return false;
+  handleMessageEnd(sessionId, event, wsHub, state, callbacks);
+  return true;
+}
+
+function handleMessageStart(
+  sessionId: string,
+  event: Extract<AgentSessionEvent, { type: 'message_start' }>,
+  wsHub: WsHub,
+  state: BridgeState,
+  callbacks: SessionEventBridgeCallbacks,
+): void {
+  const msg = event.message as unknown as Record<string, unknown>;
+  if (msg.role !== 'user' && msg.role !== 'assistant') {
+    state.activeMessageId = null;
+    state.activeRole = null;
+    return;
+  }
+  state.msgSeq += 1;
+  state.activeRole = msg.role;
+  state.activeMessageId = `stream-${sessionId}-${state.msgSeq}`;
+  state.activeMessageMetadata =
+    msg.role === 'user' ? callbacks.getPendingMessageMetadata() : undefined;
+  const attachments =
+    msg.role === 'user'
+      ? mapMessageAttachments(state.activeMessageMetadata, msg.content)
+      : [];
+  const payload: TimelineMessage = {
+    id: state.activeMessageId,
+    role: msg.role,
+    text: extractText(msg.content),
+    timestamp: new Date().toISOString(),
+    modelProvider: typeof msg.provider === 'string' ? msg.provider : undefined,
+    modelId: typeof msg.model === 'string' ? msg.model : undefined,
+    ...(state.activeMessageMetadata
+      ? { displayText: state.activeMessageMetadata.displayText }
+      : {}),
+    ...(attachments.length > 0 ? { attachments } : {}),
+  };
+  wsHub.broadcast({ type: 'message.start', sessionId, message: payload });
+}
+
+function handleMessageUpdate(
+  sessionId: string,
+  event: Extract<AgentSessionEvent, { type: 'message_update' }>,
+  wsHub: WsHub,
+  state: BridgeState,
+): void {
+  if (!state.activeMessageId || state.activeRole !== 'assistant') return;
+  const sub = event.assistantMessageEvent;
+  if (sub.type !== 'text_delta' && sub.type !== 'thinking_delta') return;
+  wsHub.broadcast({
+    type: 'message.delta',
+    sessionId,
+    messageId: state.activeMessageId,
+    kind: sub.type === 'text_delta' ? 'text' : 'thinking',
+    delta: sub.delta,
+  });
+}
+
+function handleMessageEnd(
+  sessionId: string,
+  event: Extract<AgentSessionEvent, { type: 'message_end' }>,
+  wsHub: WsHub,
+  state: BridgeState,
+  callbacks: SessionEventBridgeCallbacks,
+): void {
+  const msg = event.message as unknown as Record<string, unknown>;
+  if (msg.role !== 'user' && msg.role !== 'assistant') return;
+  const messageId =
+    state.activeMessageId ?? `msg-${sessionId}-${++state.msgSeq}`;
+  const stopReason =
+    typeof msg.stopReason === 'string' ? msg.stopReason : undefined;
+  const errorMessage =
+    typeof msg.errorMessage === 'string' ? msg.errorMessage : undefined;
+  if (msg.role === 'assistant') {
+    state.lastAssistantStopReason = stopReason;
+    state.lastAssistantError = errorMessage;
+  }
+  if (msg.role === 'user' && state.activeMessageMetadata) {
+    callbacks.onUserMessagePersisted(state.activeMessageMetadata);
+  }
+  const thinking = extractThinking(msg.content);
+  const attachments =
+    msg.role === 'user'
+      ? mapMessageAttachments(state.activeMessageMetadata, msg.content)
+      : [];
+  broadcastMessageComplete(
+    sessionId,
+    msg,
+    messageId,
+    thinking,
+    attachments,
+    {
+      stopReason,
+      errorMessage,
+      metadata: state.activeMessageMetadata,
+    },
+    wsHub,
+  );
+  state.activeMessageId = null;
+  state.activeRole = null;
+  state.activeMessageMetadata = undefined;
+}
+
+function broadcastMessageComplete(
+  sessionId: string,
+  msg: Record<string, unknown>,
+  messageId: string,
+  thinking: string,
+  attachments: ReturnType<typeof mapMessageAttachments>,
+  options: {
+    stopReason?: string;
+    errorMessage?: string;
+    metadata?: MessageAttachmentMetadata;
+  },
+  wsHub: WsHub,
+): void {
+  wsHub.broadcast({
+    type: 'message.complete',
+    sessionId,
+    message: {
+      id: messageId,
+      role: msg.role as 'user' | 'assistant',
       text: extractText(msg.content),
+      ...(thinking ? { thinking } : {}),
       timestamp: new Date().toISOString(),
       modelProvider:
         typeof msg.provider === 'string' ? msg.provider : undefined,
       modelId: typeof msg.model === 'string' ? msg.model : undefined,
-    };
-    wsHub.broadcast({ type: 'message.start', sessionId, message: payload });
-    return true;
-  }
-
-  if (event.type === 'message_update') {
-    if (!state.activeMessageId || state.activeRole !== 'assistant') return true;
-    const sub = event.assistantMessageEvent;
-    if (sub.type === 'text_delta' || sub.type === 'thinking_delta') {
-      wsHub.broadcast({
-        type: 'message.delta',
-        sessionId,
-        messageId: state.activeMessageId,
-        kind: sub.type === 'text_delta' ? 'text' : 'thinking',
-        delta: sub.delta,
-      });
-    }
-    return true;
-  }
-
-  if (event.type === 'message_end') {
-    const msg = event.message as unknown as Record<string, unknown>;
-    if (msg.role !== 'user' && msg.role !== 'assistant') return true;
-    const messageId =
-      state.activeMessageId ?? `msg-${sessionId}-${++state.msgSeq}`;
-    const stopReason =
-      typeof msg.stopReason === 'string' ? msg.stopReason : undefined;
-    const errorMessage =
-      typeof msg.errorMessage === 'string' ? msg.errorMessage : undefined;
-    if (msg.role === 'assistant') {
-      state.lastAssistantStopReason = stopReason;
-      state.lastAssistantError = errorMessage;
-    }
-    const thinking = extractThinking(msg.content);
-    wsHub.broadcast({
-      type: 'message.complete',
-      sessionId,
-      message: {
-        id: messageId,
-        role: msg.role,
-        text: extractText(msg.content),
-        ...(thinking ? { thinking } : {}),
-        timestamp: new Date().toISOString(),
-        modelProvider:
-          typeof msg.provider === 'string' ? msg.provider : undefined,
-        modelId: typeof msg.model === 'string' ? msg.model : undefined,
-        stopReason,
-        errorMessage,
-      },
-    });
-    state.activeMessageId = null;
-    state.activeRole = null;
-    return true;
-  }
-  return false;
+      ...(options.metadata
+        ? { displayText: options.metadata.displayText }
+        : {}),
+      ...(attachments.length > 0 ? { attachments } : {}),
+      stopReason: options.stopReason,
+      errorMessage: options.errorMessage,
+    },
+  });
 }
 
 function handleToolAndRetryEvent(
@@ -271,7 +353,9 @@ export function attachSessionEventBridge(
       return;
     }
     if (handleCompactionEvent(sessionId, event, wsHub)) return;
-    if (!handleMessageLifecycleEvent(sessionId, event, wsHub, state)) {
+    if (
+      !handleMessageLifecycleEvent(sessionId, event, wsHub, state, callbacks)
+    ) {
       handleToolAndRetryEvent(sessionId, event, wsHub, state);
     }
   });
