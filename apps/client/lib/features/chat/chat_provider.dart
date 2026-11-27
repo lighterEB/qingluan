@@ -1,0 +1,257 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/runtime/runtime_models.dart';
+import '../../core/runtime/runtime_providers.dart';
+import '../inspector/inspector_provider.dart';
+import '../session/session_models.dart';
+import '../session/session_provider.dart';
+import '../settings/settings_provider.dart';
+import '../workspace/workspace_provider.dart';
+import 'chat_event_reducer.dart';
+import 'chat_models.dart';
+
+class ChatState {
+  const ChatState({this.bySession = const {}});
+
+  final Map<String, SessionChatState> bySession;
+
+  SessionChatState forSession(String? sessionId) {
+    if (sessionId == null) return const SessionChatState();
+    return bySession[sessionId] ?? const SessionChatState();
+  }
+}
+
+final chatProvider = NotifierProvider<ChatNotifier, ChatState>(
+  ChatNotifier.new,
+);
+
+class ChatNotifier extends Notifier<ChatState> {
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
+
+  @override
+  ChatState build() {
+    final controller = ref.read(runtimeControllerProvider.notifier);
+    _wsSub?.cancel();
+    _wsSub = controller.events.listen(_handleWsEvent);
+    ref.onDispose(() {
+      unawaited(_wsSub?.cancel());
+      _wsSub = null;
+    });
+
+    ref.listen<RuntimeConnectionState>(runtimeControllerProvider, (prev, next) {
+      if (next.isConnected && prev?.isConnected != true) {
+        unawaited(_resyncAfterConnect());
+      }
+    });
+
+    return const ChatState();
+  }
+
+  Future<void> _resyncAfterConnect() async {
+    await Future.wait([
+      ref.read(workspacesProvider.notifier).refresh(),
+      ref.read(sessionsProvider.notifier).refresh(),
+      ref.read(settingsBundleProvider.notifier).refreshAll(),
+    ]);
+    final selectedId = ref.read(sessionsProvider).selectedSessionId;
+    if (selectedId != null) {
+      await loadSession(selectedId);
+    }
+  }
+
+  void _handleWsEvent(Map<String, dynamic> event) {
+    final type = event['type'] as String?;
+    if (type == 'session.status') {
+      final sessionId = event['sessionId'] as String?;
+      if (sessionId == null) return;
+      final status = SessionRunStatus.fromWire(event['status'] as String?);
+      ref
+          .read(sessionsProvider.notifier)
+          .applyStatusEvent(
+            sessionId: sessionId,
+            status: status,
+            errorMessage: event['errorMessage'] as String?,
+          );
+      if (!status.isBusy) {
+        unawaited(loadSession(sessionId));
+        if (ref.read(sessionsProvider).inspectorOpen &&
+            ref.read(sessionsProvider).selectedSessionId == sessionId) {
+          unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
+        }
+      }
+      return;
+    }
+
+    if (type == 'session.updated') {
+      unawaited(ref.read(sessionsProvider.notifier).refresh());
+      return;
+    }
+
+    if (type == 'context.updated') {
+      final sessionId = event['sessionId'] as String?;
+      if (sessionId != null &&
+          ref.read(sessionsProvider).inspectorOpen &&
+          ref.read(sessionsProvider).selectedSessionId == sessionId) {
+        unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
+      }
+      return;
+    }
+
+    final sessionId =
+        (event['sessionId'] as String?) ??
+        ((event['approval'] as Map<String, dynamic>?)?['sessionId'] as String?);
+    if (sessionId == null) return;
+
+    final current = state.forSession(sessionId);
+    final updated = reduceChatSessionEvent(current, event);
+    if (!identical(updated, current)) {
+      _putSessionState(sessionId, updated);
+    }
+  }
+
+  void _putSessionState(String sessionId, SessionChatState next) {
+    final map = Map<String, SessionChatState>.from(state.bySession);
+    map[sessionId] = next;
+    state = ChatState(bySession: map);
+  }
+
+  Future<void> loadSession(String sessionId) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) return;
+    _putSessionState(
+      sessionId,
+      state.forSession(sessionId).copyWith(loading: true),
+    );
+    try {
+      final data = await api.getJson('/api/sessions/$sessionId');
+      _applyDetailPayload(data);
+    } catch (_) {
+      _putSessionState(
+        sessionId,
+        state.forSession(sessionId).copyWith(loading: false),
+      );
+    }
+  }
+
+  void _applyDetailPayload(Map<String, dynamic> data) {
+    final session = SessionSummary.fromJson(
+      data['session'] as Map<String, dynamic>,
+    );
+    final messages = (data['messages'] as List<dynamic>? ?? const [])
+        .map((e) => TimelineMessageItem.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+    final approvals = (data['pendingApprovals'] as List<dynamic>? ?? const [])
+        .map((e) => PendingApprovalItem.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+    _putSessionState(
+      session.id,
+      SessionChatState(
+        messages: messages,
+        pendingApprovals: approvals,
+        loading: false,
+      ),
+    );
+  }
+
+  Future<String> submitDraft() async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    final draft = ref.read(sessionsProvider).draft;
+    final data = await api.postJson('/api/sessions/submit', {
+      'text': draft.text,
+      if (draft.workspaceId != null) 'workspaceId': draft.workspaceId,
+      if (draft.modelProvider != null) 'modelProvider': draft.modelProvider,
+      if (draft.modelId != null) 'modelId': draft.modelId,
+      if (draft.thinkingLevel != null) 'thinkingLevel': draft.thinkingLevel,
+    });
+    _applyDetailPayload(data);
+    final session = SessionSummary.fromJson(
+      data['session'] as Map<String, dynamic>,
+    );
+    final sessionsNotifier = ref.read(sessionsProvider.notifier);
+    sessionsNotifier.updateDraftText('');
+    await sessionsNotifier.refresh();
+    sessionsNotifier.selectSession(session.id);
+    return session.id;
+  }
+
+  Future<void> sendMessage(
+    String sessionId,
+    String text, {
+    String? modelProvider,
+    String? modelId,
+    String? thinkingLevel,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    await api.postJson('/api/sessions/$sessionId/messages', {
+      'text': text,
+      'modelProvider': ?modelProvider,
+      'modelId': ?modelId,
+      'thinkingLevel': ?thinkingLevel,
+    });
+  }
+
+  Future<void> stopSession(String sessionId) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) return;
+    ref
+        .read(sessionsProvider.notifier)
+        .applyStatusEvent(
+          sessionId: sessionId,
+          status: SessionRunStatus.stopping,
+        );
+    await api.postJson('/api/sessions/$sessionId/stop');
+  }
+
+  Future<void> resolveApproval(
+    String sessionId,
+    String approvalId,
+    String decision, {
+    String? reason,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    await api.postJson('/api/sessions/$sessionId/approvals/$approvalId', {
+      'decision': decision,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+  }
+
+  Future<String> forkSession(String sessionId) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    final data = await api.postJson('/api/sessions/$sessionId/fork', {});
+    _applyDetailPayload(data);
+    final forked = SessionSummary.fromJson(
+      data['session'] as Map<String, dynamic>,
+    );
+    final notifier = ref.read(sessionsProvider.notifier);
+    await notifier.refresh();
+    notifier.selectSession(forked.id);
+    return forked.id;
+  }
+
+  Future<String> continueInWorkspace(
+    String sessionId,
+    String workspaceId, {
+    bool archiveSource = false,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    final data = await api.postJson(
+      '/api/sessions/$sessionId/continue-in-workspace',
+      {'workspaceId': workspaceId, 'archiveSource': archiveSource},
+    );
+    _applyDetailPayload(data);
+    final created = SessionSummary.fromJson(
+      data['session'] as Map<String, dynamic>,
+    );
+    final notifier = ref.read(sessionsProvider.notifier);
+    await notifier.refresh();
+    notifier.selectSession(created.id);
+    return created.id;
+  }
+}

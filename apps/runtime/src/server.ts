@@ -1,0 +1,97 @@
+import fastifyWebsocket from '@fastify/websocket';
+import Fastify from 'fastify';
+import type { FastifyInstance } from 'fastify';
+
+import { registerSessionRoutes } from './agent/routes.js';
+import { QingluanSessionCoordinator } from './agent/session-manager.js';
+import { ensureRuntimeDirs, type RuntimeConfig } from './config.js';
+import { openRuntimeDatabase } from './database/db.js';
+import { SessionStore } from './database/session-store.js';
+import { SettingsStore } from './database/settings-store.js';
+import { WorkspaceStore } from './database/workspace-store.js';
+import { registerFileRoutes } from './files/routes.js';
+import { registerGitRoutes } from './git/routes.js';
+import {
+  registerCoreMiddleware,
+  registerSystemRoutes,
+} from './server-hooks.js';
+import { ProviderService } from './settings/provider-service.js';
+import { registerSettingsRoutes } from './settings/routes.js';
+import { WsHub } from './transport/ws-hub.js';
+import { registerWorkspaceRoutes } from './workspace/routes.js';
+
+export interface RuntimeServerContext {
+  readonly app: FastifyInstance;
+  readonly coordinator: QingluanSessionCoordinator;
+  readonly providerService: ProviderService;
+  readonly wsHub: WsHub;
+  close(): Promise<void>;
+}
+
+export async function buildRuntimeServer(
+  config: RuntimeConfig,
+  options?: { onShutdownRequest?: () => void },
+): Promise<RuntimeServerContext> {
+  await ensureRuntimeDirs(config);
+  const db = openRuntimeDatabase(config.dbPath);
+  const workspaceStore = new WorkspaceStore(db);
+  const sessionStore = new SessionStore(db);
+  const settingsStore = new SettingsStore(db);
+  const providerService = await ProviderService.create(config, settingsStore);
+  const wsHub = new WsHub();
+  const coordinator = new QingluanSessionCoordinator(
+    config,
+    workspaceStore,
+    sessionStore,
+    settingsStore,
+    providerService,
+    wsHub,
+  );
+
+  const app = Fastify({
+    logger: {
+      level: process.env.QINGLUAN_LOG_LEVEL ?? 'info',
+      stream: process.stderr,
+    },
+  });
+
+  await app.register(fastifyWebsocket);
+  registerCoreMiddleware(app, config.token);
+  registerSystemRoutes(
+    app,
+    config,
+    wsHub,
+    coordinator,
+    options?.onShutdownRequest,
+  );
+
+  registerSettingsRoutes(app, {
+    config,
+    settingsStore,
+    providerService,
+    isBusyWithProvider: (id) => coordinator.isBusyWithProvider(id),
+    getActiveTaskCount: () => coordinator.getActiveTaskCount(),
+  });
+  registerWorkspaceRoutes(app, {
+    workspaceStore,
+    isWorkspaceBusy: (id) => coordinator.isWorkspaceBusy(id),
+  });
+  registerFileRoutes(app, workspaceStore);
+  registerGitRoutes(app, {
+    workspaceStore,
+    getTurnBaseline: (sessionId) => coordinator.getTurnBaseline(sessionId),
+  });
+  registerSessionRoutes(app, coordinator);
+
+  let closed = false;
+  async function close(): Promise<void> {
+    if (closed) return;
+    closed = true;
+    wsHub.closeAll();
+    await coordinator.disposeAll();
+    await app.close();
+    db.close();
+  }
+
+  return { app, coordinator, providerService, wsHub, close };
+}

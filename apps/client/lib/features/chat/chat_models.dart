@@ -1,0 +1,148 @@
+class ToolCallItem {
+  const ToolCallItem({
+    required this.id,
+    required this.name,
+    required this.input,
+    this.output,
+    this.isError = false,
+    this.truncated = false,
+    required this.status,
+  });
+
+  final String id;
+  final String name;
+  final Map<String, dynamic> input;
+  final String? output;
+  final bool isError;
+  final bool truncated;
+  final String status;
+
+  factory ToolCallItem.fromJson(Map<String, dynamic> json) {
+    return ToolCallItem(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      input: (json['input'] as Map<String, dynamic>?) ?? const {},
+      output: json['output'] as String?,
+      isError: json['isError'] as bool? ?? false,
+      truncated: json['truncated'] as bool? ?? false,
+      status: json['status'] as String? ?? 'running',
+    );
+  }
+
+  ToolCallItem copyWith({
+    String? output,
+    bool? isError,
+    bool? truncated,
+    String? status,
+  }) {
+    return ToolCallItem(
+      id: id,
+      name: name,
+      input: input,
+      output: output ?? this.output,
+      isError: isError ?? this.isError,
+      truncated: truncated ?? this.truncated,
+      status: status ?? this.status,
+    );
+  }
+}
+
+class TimelineMessageItem {
+  const TimelineMessageItem({
+    required this.id,
+    required this.role,
+    required this.text,
+    this.thinking,
+    required this.timestamp,
+    this.modelProvider,
+    this.modelId,
+    this.stopReason,
+    this.errorMessage,
+    this.toolCalls = const [],
+  });
+
+  final String id;
+  final String role;
+  final String text;
+  final String? thinking;
+  final String timestamp;
+  final String? modelProvider;
+  final String? modelId;
+  final String? stopReason;
+  final String? errorMessage;
+  final List<ToolCallItem> toolCalls;
+
+  factory TimelineMessageItem.fromJson(Map<String, dynamic> json) {
+    final calls = (json['toolCalls'] as List<dynamic>? ?? const [])
+        .map((e) => ToolCallItem.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+    return TimelineMessageItem(
+      id: json['id'] as String? ?? '',
+      role: json['role'] as String? ?? 'assistant',
+      text: json['text'] as String? ?? '',
+      thinking: json['thinking'] as String?,
+      timestamp: json['timestamp'] as String? ?? '',
+      modelProvider: json['modelProvider'] as String?,
+      modelId: json['modelId'] as String?,
+      stopReason: json['stopReason'] as String?,
+      errorMessage: json['errorMessage'] as String?,
+      toolCalls: calls,
+    );
+  }
+
+  TimelineMessageItem copyWith({
+    String? text,
+    String? thinking,
+    String? stopReason,
+    String? errorMessage,
+    List<ToolCallItem>? toolCalls,
+  }) {
+    return TimelineMessageItem(
+      id: id,
+      role: role,
+      text: text ?? this.text,
+      thinking: thinking ?? this.thinking,
+      timestamp: timestamp,
+      modelProvider: modelProvider,
+      modelId: modelId,
+      stopReason: stopReason ?? this.stopReason,
+      errorMessage: errorMessage ?? this.errorMessage,
+      toolCalls: toolCalls ?? this.toolCalls,
+    );
+  }
+}
+
+class PendingApprovalItem {
+  const PendingApprovalItem({
+    required this.approvalId,
+    required this.sessionId,
+    required this.toolCallId,
+    required this.toolName,
+    required this.input,
+    required this.summary,
+    required this.isHighRisk,
+    required this.createdAt,
+  });
+
+  final String approvalId;
+  final String sessionId;
+  final String toolCallId;
+  final String toolName;
+  final Map<String, dynamic> input;
+  final String summary;
+  final bool isHighRisk;
+  final String createdAt;
+
+  factory PendingApprovalItem.fromJson(Map<String, dynamic> json) {
+    return PendingApprovalItem(
+      approvalId: json['approvalId'] as String,
+      sessionId: json['sessionId'] as String,
+      toolCallId: json['toolCallId'] as String? ?? '',
+      toolName: json['toolName'] as String? ?? '',
+      input: (json['input'] as Map<String, dynamic>?) ?? const {},
+      summary: json['summary'] as String? ?? '',
+      isHighRisk: json['isHighRisk'] as bool? ?? true,
+      createdAt: json['createdAt'] as String? ?? '',
+    );
+  }
+}

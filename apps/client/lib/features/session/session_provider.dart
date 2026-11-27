@@ -1,0 +1,200 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/runtime/runtime_providers.dart';
+import 'session_models.dart';
+
+class SessionsState {
+  const SessionsState({
+    this.sessions = const [],
+    this.selectedSessionId,
+    this.draft = const DraftState(),
+    this.searchQuery = '',
+    this.sidebarCollapsed = false,
+    this.inspectorOpen = false,
+    this.scrollOffsets = const {},
+  });
+
+  final List<SessionSummary> sessions;
+  final String? selectedSessionId;
+  final DraftState draft;
+  final String searchQuery;
+  final bool sidebarCollapsed;
+  final bool inspectorOpen;
+  final Map<String, double> scrollOffsets;
+
+  SessionSummary? get selectedSession {
+    final id = selectedSessionId;
+    if (id == null) return null;
+    for (final s in sessions) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
+  SessionsState copyWith({
+    List<SessionSummary>? sessions,
+    String? selectedSessionId,
+    bool clearSelectedSession = false,
+    DraftState? draft,
+    String? searchQuery,
+    bool? sidebarCollapsed,
+    bool? inspectorOpen,
+    Map<String, double>? scrollOffsets,
+  }) {
+    return SessionsState(
+      sessions: sessions ?? this.sessions,
+      selectedSessionId: clearSelectedSession
+          ? null
+          : (selectedSessionId ?? this.selectedSessionId),
+      draft: draft ?? this.draft,
+      searchQuery: searchQuery ?? this.searchQuery,
+      sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
+      inspectorOpen: inspectorOpen ?? this.inspectorOpen,
+      scrollOffsets: scrollOffsets ?? this.scrollOffsets,
+    );
+  }
+}
+
+final sessionsProvider = NotifierProvider<SessionsNotifier, SessionsState>(
+  SessionsNotifier.new,
+);
+
+class SessionsNotifier extends Notifier<SessionsState> {
+  @override
+  SessionsState build() {
+    final api = ref.watch(runtimeApiProvider);
+    if (api != null) {
+      Future.microtask(refresh);
+    }
+    return const SessionsState();
+  }
+
+  Future<void> refresh() async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) return;
+    final data = await api.getJson('/api/sessions');
+    final raw = data['sessions'] as List<dynamic>? ?? const [];
+    final list = raw
+        .map((e) => SessionSummary.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+    final selected = state.selectedSessionId;
+    final exists = selected != null && list.any((s) => s.id == selected);
+    state = state.copyWith(
+      sessions: list,
+      clearSelectedSession: selected != null && !exists,
+    );
+  }
+
+  void selectSession(String sessionId) {
+    state = state.copyWith(selectedSessionId: sessionId);
+  }
+
+  void startNewDraft({String? workspaceId, bool clearWorkspace = false}) {
+    final nextDraft = clearWorkspace
+        ? state.draft.copyWith(clearWorkspace: true)
+        : (workspaceId != null
+              ? state.draft.copyWith(workspaceId: workspaceId)
+              : state.draft);
+    state = state.copyWith(clearSelectedSession: true, draft: nextDraft);
+  }
+
+  void updateDraftText(String text) {
+    state = state.copyWith(draft: state.draft.copyWith(text: text));
+  }
+
+  void updateDraftWorkspace(String? workspaceId) {
+    state = state.copyWith(
+      draft: workspaceId == null
+          ? state.draft.copyWith(clearWorkspace: true)
+          : state.draft.copyWith(workspaceId: workspaceId),
+    );
+  }
+
+  void updateDraftModel(String? providerId, String? modelId) {
+    state = state.copyWith(
+      draft: (providerId == null || modelId == null)
+          ? state.draft.copyWith(clearModel: true, clearThinking: true)
+          : state.draft.copyWith(modelProvider: providerId, modelId: modelId),
+    );
+  }
+
+  void updateDraftThinking(String? level) {
+    state = state.copyWith(
+      draft: level == null
+          ? state.draft.copyWith(clearThinking: true)
+          : state.draft.copyWith(thinkingLevel: level),
+    );
+  }
+
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query);
+  }
+
+  void toggleSidebar() {
+    state = state.copyWith(sidebarCollapsed: !state.sidebarCollapsed);
+  }
+
+  void setInspectorOpen(bool open) {
+    state = state.copyWith(inspectorOpen: open);
+  }
+
+  void saveScrollOffset(String key, double offset) {
+    final next = Map<String, double>.from(state.scrollOffsets);
+    next[key] = offset;
+    state = state.copyWith(scrollOffsets: next);
+  }
+
+  void applyStatusEvent({
+    required String sessionId,
+    required SessionRunStatus status,
+    String? errorMessage,
+  }) {
+    final next = state.sessions
+        .map(
+          (s) => s.id == sessionId
+              ? s.copyWith(
+                  status: status,
+                  errorMessage: errorMessage,
+                  clearError: errorMessage == null,
+                )
+              : s,
+        )
+        .toList(growable: false);
+    state = state.copyWith(sessions: next);
+  }
+
+  Future<SessionSummary> renameSession(String id, String title) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    final data = await api.patchJson('/api/sessions/$id', {'title': title});
+    final updated = SessionSummary.fromJson(
+      data['session'] as Map<String, dynamic>,
+    );
+    state = state.copyWith(
+      sessions: state.sessions
+          .map((s) => s.id == id ? updated : s)
+          .toList(growable: false),
+    );
+    return updated;
+  }
+
+  Future<void> setArchived(String id, bool archived) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    await api.patchJson('/api/sessions/$id', {'archived': archived});
+    await refresh();
+  }
+
+  Future<void> deleteSession(String id) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    await api.delete('/api/sessions/$id');
+    final wasSelected = state.selectedSessionId == id;
+    state = state.copyWith(
+      sessions: state.sessions.where((s) => s.id != id).toList(growable: false),
+      clearSelectedSession: wasSelected,
+    );
+  }
+}

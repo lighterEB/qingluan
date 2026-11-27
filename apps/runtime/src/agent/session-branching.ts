@@ -1,0 +1,108 @@
+import { SessionManager } from '@earendil-works/pi-coding-agent';
+
+import type { SessionRecord, SessionStore } from '../database/session-store.js';
+import { ServiceError } from '../settings/provider-service.js';
+import type { WsHub } from '../transport/ws-hub.js';
+
+export function findForkableAssistantEntryId(
+  branch: ReturnType<SessionManager['getBranch']>,
+): string | undefined {
+  const match = [...branch].reverse().find((entry) => {
+    if (entry.type !== 'message') return false;
+    const msg = entry.message as unknown as Record<string, unknown>;
+    return msg.role === 'assistant' && msg.stopReason !== 'aborted';
+  });
+  return match?.id;
+}
+
+export function createForkedSessionRecord(options: {
+  source: SessionRecord;
+  sessionsDir: string;
+  sessionStore: SessionStore;
+  wsHub: WsHub;
+  entryId?: string;
+}): string {
+  const reader = SessionManager.open(
+    options.source.sessionFile,
+    options.sessionsDir,
+  );
+  const targetId =
+    options.entryId ?? findForkableAssistantEntryId(reader.getBranch());
+  if (!targetId) {
+    throw new ServiceError(
+      400,
+      'nothing_to_fork',
+      '当前会话尚无可分叉的助手回复',
+    );
+  }
+  if (!reader.getEntry(targetId)) {
+    throw new ServiceError(404, 'entry_not_found', '指定的历史节点不存在');
+  }
+  const branchedPath = reader.createBranchedSession(targetId);
+  if (!branchedPath) {
+    throw new ServiceError(500, 'fork_failed', '创建分叉会话失败');
+  }
+  const newId = reader.getSessionId();
+  const now = new Date().toISOString();
+  options.sessionStore.create({
+    id: newId,
+    title: `${options.source.title}（分支）`,
+    workspaceId: options.source.workspaceId,
+    cwd: options.source.cwd,
+    sessionFile: branchedPath,
+    archived: false,
+    modelProvider: options.source.modelProvider,
+    modelId: options.source.modelId,
+    thinkingLevel: options.source.thinkingLevel,
+    parentSessionId: options.source.id,
+    createdAt: now,
+    updatedAt: now,
+  });
+  options.wsHub.broadcast({ type: 'session.updated', sessionId: newId });
+  return newId;
+}
+
+export function createContinuedWorkspaceSession(options: {
+  source: SessionRecord;
+  targetWorkspaceId: string;
+  targetCwd: string;
+  sessionsDir: string;
+  archiveSource: boolean;
+  sessionStore: SessionStore;
+  wsHub: WsHub;
+}): string {
+  const forked = SessionManager.forkFrom(
+    options.source.sessionFile,
+    options.targetCwd,
+    options.sessionsDir,
+  );
+  const forkedFile = forked.getSessionFile();
+  if (!forkedFile) {
+    throw new ServiceError(500, 'continue_failed', '无法创建延续会话文件');
+  }
+  const now = new Date().toISOString();
+  const newId = forked.getSessionId();
+  options.sessionStore.create({
+    id: newId,
+    title: options.source.title,
+    workspaceId: options.targetWorkspaceId,
+    cwd: options.targetCwd,
+    sessionFile: forkedFile,
+    archived: false,
+    modelProvider: options.source.modelProvider,
+    modelId: options.source.modelId,
+    thinkingLevel: options.source.thinkingLevel,
+    parentSessionId: options.source.id,
+    createdAt: now,
+    updatedAt: now,
+  });
+  if (options.archiveSource) {
+    options.sessionStore.updateArchived(options.source.id, true, now);
+    options.wsHub.broadcast({
+      type: 'session.updated',
+      sessionId: options.source.id,
+    });
+  }
+  options.wsHub.broadcast({ type: 'session.updated', sessionId: newId });
+  return newId;
+}

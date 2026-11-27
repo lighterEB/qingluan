@@ -1,0 +1,149 @@
+enum SessionRunStatus {
+  idle,
+  running,
+  waitingApproval,
+  stopping,
+  stopped,
+  completed,
+  failed;
+
+  static SessionRunStatus fromWire(String? raw) {
+    return switch (raw) {
+      'running' => SessionRunStatus.running,
+      'waiting_approval' => SessionRunStatus.waitingApproval,
+      'stopping' => SessionRunStatus.stopping,
+      'stopped' => SessionRunStatus.stopped,
+      'completed' => SessionRunStatus.completed,
+      'failed' => SessionRunStatus.failed,
+      _ => SessionRunStatus.idle,
+    };
+  }
+
+  bool get isBusy =>
+      this == SessionRunStatus.running ||
+      this == SessionRunStatus.waitingApproval ||
+      this == SessionRunStatus.stopping;
+}
+
+class SessionSummary {
+  const SessionSummary({
+    required this.id,
+    required this.title,
+    required this.workspaceId,
+    required this.cwd,
+    required this.archived,
+    required this.modelProvider,
+    required this.modelId,
+    required this.thinkingLevel,
+    required this.parentSessionId,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.status,
+    required this.errorMessage,
+    required this.workspaceMissing,
+    required this.pendingApprovalsCount,
+  });
+
+  final String id;
+  final String title;
+  final String? workspaceId;
+  final String cwd;
+  final bool archived;
+  final String? modelProvider;
+  final String? modelId;
+  final String? thinkingLevel;
+  final String? parentSessionId;
+  final String createdAt;
+  final String updatedAt;
+  final SessionRunStatus status;
+  final String? errorMessage;
+  final bool workspaceMissing;
+  final int pendingApprovalsCount;
+
+  bool get isFreeChat => workspaceId == null;
+
+  factory SessionSummary.fromJson(Map<String, dynamic> json) {
+    return SessionSummary(
+      id: json['id'] as String,
+      title: json['title'] as String? ?? '新对话',
+      workspaceId: json['workspaceId'] as String?,
+      cwd: json['cwd'] as String? ?? '',
+      archived: json['archived'] as bool? ?? false,
+      modelProvider: json['modelProvider'] as String?,
+      modelId: json['modelId'] as String?,
+      thinkingLevel: json['thinkingLevel'] as String?,
+      parentSessionId: json['parentSessionId'] as String?,
+      createdAt: json['createdAt'] as String? ?? '',
+      updatedAt: json['updatedAt'] as String? ?? '',
+      status: SessionRunStatus.fromWire(json['status'] as String?),
+      errorMessage: json['errorMessage'] as String?,
+      workspaceMissing: json['workspaceMissing'] as bool? ?? false,
+      pendingApprovalsCount: json['pendingApprovalsCount'] as int? ?? 0,
+    );
+  }
+
+  SessionSummary copyWith({
+    String? title,
+    bool? archived,
+    SessionRunStatus? status,
+    String? errorMessage,
+    bool clearError = false,
+    int? pendingApprovalsCount,
+  }) {
+    return SessionSummary(
+      id: id,
+      title: title ?? this.title,
+      workspaceId: workspaceId,
+      cwd: cwd,
+      archived: archived ?? this.archived,
+      modelProvider: modelProvider,
+      modelId: modelId,
+      thinkingLevel: thinkingLevel,
+      parentSessionId: parentSessionId,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      status: status ?? this.status,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      workspaceMissing: workspaceMissing,
+      pendingApprovalsCount:
+          pendingApprovalsCount ?? this.pendingApprovalsCount,
+    );
+  }
+}
+
+class DraftState {
+  const DraftState({
+    this.text = '',
+    this.workspaceId,
+    this.modelProvider,
+    this.modelId,
+    this.thinkingLevel,
+  });
+
+  final String text;
+  final String? workspaceId;
+  final String? modelProvider;
+  final String? modelId;
+  final String? thinkingLevel;
+
+  DraftState copyWith({
+    String? text,
+    String? workspaceId,
+    bool clearWorkspace = false,
+    String? modelProvider,
+    String? modelId,
+    bool clearModel = false,
+    String? thinkingLevel,
+    bool clearThinking = false,
+  }) {
+    return DraftState(
+      text: text ?? this.text,
+      workspaceId: clearWorkspace ? null : (workspaceId ?? this.workspaceId),
+      modelProvider: clearModel ? null : (modelProvider ?? this.modelProvider),
+      modelId: clearModel ? null : (modelId ?? this.modelId),
+      thinkingLevel: clearThinking
+          ? null
+          : (thinkingLevel ?? this.thinkingLevel),
+    );
+  }
+}

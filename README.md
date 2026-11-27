@@ -13,7 +13,7 @@
 - 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
-当前定向原型收口已完成（功能基线 1.1、桌面交互原型 v5.9 已封版），下一步进入正式双端工程。SP-01～SP-09 已通过各自本机隔离验证，SP-10 Flutter 组件与进程基线通过、原生平台验收待补。正式 Client 业务界面和 Runtime 尚未实现。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+目前**阶段 4A（核心可运行闭环）**已完成：内置 Node.js 26 Runtime（`apps/runtime`）与 Flutter 原生桌面客户端（`apps/client`）已打通进程管理、Bearer + Origin 本地鉴权、自由对话与工作区会话流式对话、工具审批拦截、文件/Git/上下文检视及服务商与外观设置工作台，Runtime 集成测试（7/7 + SP-01～SP-09 26/26）及 Client Widget / 真实双进程 E2E 测试均已通过；macOS `.app` 打包（待完整 Xcode 环境）、Windows/Linux 打包及阶段 4B 扩展功能待继续推进。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
 
 ## 品牌资产
 

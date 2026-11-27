@@ -1,52 +1,93 @@
-# Client 与 Runtime 通信约束
+# Client 与 Runtime 通信约束与 4A 实装契约
 
-当前仅确定协议设计原则；尚未开发业务 API，不提前固定所有路由、事件名称和字段。具体契约随真实功能实现及验证后补充到本文。
+本文记录青鸾桌面 Client 与内置 Runtime 之间已实装并验收的通信契约（阶段 4A），以及后续演进的安全与同步约束。未实装能力（例如远程访问、助手、扩展管理、v1.1 队列与 MCP）不在本文中宣称为已交付。
 
-## 进程连接与运行模式
+## 进程连接与生命周期握手
 
-- 桌面 Client 与 Runtime 为同一青鸾应用内的独立进程。Client 自动启动内置 Node.js Runtime；Pi SDK 直接集成在 Runtime 进程内部，不连接外部 Pi 服务或调用独立 Pi CLI。
-- 默认本地连接使用 loopback HTTP / WebSocket。监听地址、端口和本地连接凭据由应用内部确定并交接，用户不需要手动配置。连接前确认 Runtime 实际就绪；启动失败、意外退出或连接中断应反映真实状态。
-- 首版仅提供桌面本地模式，不实现远程监听、设备配对或移动端连接。Runtime 仅监听 loopback。
-- 后续如实现远程访问，须显式启用及授权，通过 HTTPS / WSS 复用同一套 HTTP + WebSocket 业务协议，不维护两套业务 API 或另建 IPC 框架；首版不提前实现相关协议。
+- 桌面 Client 自动拉起内置 Node.js 26 Runtime 子进程（`apps/runtime/dist/main.js`），不要求用户单独安装 Node.js 或手动启动服务。
+- 启动时 Client 通过环境变量传递随机生成的一次性凭据与配置：
+  - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
+  - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
+  - `QINGLUAN_DATA_DIR` / `QINGLUAN_LOG_LEVEL`：运行数据目录与日志级别（默认输出至 stderr）。
+- Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
+  ```json
+  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.6.1"}
+  ```
+- Client 收到 `ready` 后立即通过 `GET /api/health` 与 WebSocket `/ws` 建立连接。
+- 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后升级 `SIGTERM`/`SIGKILL`）；非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
 
-## 通信模型
+## 安全与鉴权边界
 
-- HTTP 用于请求响应式查询和操作；WebSocket 用于流式 Agent 事件、状态更新和实时交互。
-- Runtime 为 Pi 执行状态与会话索引的事实来源，Client 不根据网络断开推断 Agent 已停止。
-- [SP-03](spikes/pi-sdk.md#sp-03-会话持久化并发与运行时切换)确认 Pi 原生历史首次用户消息即持久化，释放后可恢复相同 ID、名称、cwd、活动叶子与消息；两个独立 SDK 运行时可并发且停止互不影响。界面选中会话与 SDK 原生会话替换分离：切换侧栏或设置不调用会停止并释放旧会话的 newSession/switchSession。运行状态及事件按会话归属，后台运行继续由 Runtime 持有；重建后重新绑定订阅。业务索引一致性、异常恢复与实际 API 待实现验证。
+- **Loopback 绑定**：Runtime HTTP 与 WebSocket 服务严格监听 `127.0.0.1`，首版不暴露外部网卡或远程端口。
+- **HTTP 与 WS 鉴权**（`apps/runtime/src/transport/auth.ts`）：
+  - 所有 `/api/*` HTTP 请求与 `/ws` 握手均校验 `Authorization: Bearer <token>`；缺失或无效返回 `401`（`{ "error": "unauthorized", "message": "..." }`）。
+  - 校验请求头 `Origin`（及 WS 握手 Origin）：若携带非本机 `http://127.0.0.1:*` / `http://localhost:*` / `http://[::1]:*` 来源则以 `403`（`{ "error": "forbidden_origin", "message": "..." }`）拒绝，防止浏览器跨站访问本机服务。
+- **凭据不回传**：服务商 API Key 仅保存在本机 Runtime 数据目录 `agent/auth.json` 中，`/api/providers` 仅返回 `configured` 与 `authSource` 等非秘密元数据，不在响应或日志中回传完整密钥。
+- **路径与权限边界**：工作区文件列表、预览与 Git 查询经过 `realpath` 越界校验，禁止访问工作区目录之外路径；自由对话不启用 `read`/`write`/`edit`/`bash` 工具。**审批策略及路径校验不等同于操作系统级沙箱**，已授权执行的工作区工具与终端命令仍具有本地 Runtime 进程权限。
 
-- v5.2～v5.9 候选会话规则：未提交草稿不重复创建正式会话；首次提交接受后才登记正式会话。自由对话显式「在工作区中继续」时，必须由 Runtime 确认历史延续和目标工作目录绑定成功后建立目标会话；执行中、待审批、停止中或断连不得触发延续，失败保持原自由对话与草稿不变。
-- v5.3 候选会话管理：归档属性与执行状态分离，恢复不重建历史；独立分叉使用原生会话历史能力且不得改变原历史或工作目录文件；删除仅作用于指定会话及相应业务索引，不连带删除分叉或工作区。客户端以 Runtime 成功回执更新状态；忙碌或断连时不提交会话管理操作。具体方法、失败行为及持久化一致性待实际实现验证。
-- [SP-04](spikes/pi-sdk.md#sp-04-会话分支与工作目录)确认原生 at Fork 包含指定回复，Clone 为活动叶子 at Fork；跨 cwd forkFrom 默认创建新 ID 和目标 cwd 的 JSONL，原文件保留，复制完整持久化树；临时 cwdOverride 不改变原 header，不能当持久迁移。后续「在工作区中继续」或缺失目录「选择新目录继续」的结果应反映实际新旧会话身份和目录，不能仅返回 UI 归属；v5.9 封版确定：原对话可选同时归档，草稿与附件带入延续会话，不暴露临时 cwdOverride；实际索引事务契约待正式实现。缺失目录拒绝恢复时不假装已经重新绑定，需用户明确选择。
+## HTTP REST 契约（阶段 4A 已实现）
 
-- v5.4 候选助手配置：Runtime 持有已保存助手配置；接受消息时根据会话覆盖、助手默认和应用默认解析本轮有效配置及已授权可用资源。后续编辑或切换不改变已接受的执行及历史，审批继续使用本轮配置。助手保存和删除以 Runtime 确认结果为准，删除时检查相关运行任务及会话引用；用户确认后续轮次改用默认助手，保留历史与会话覆盖。具体 Pi 集成和持久化契约待实际验证。
-- v5.5 候选扩展管理：Runtime 为资源发现、来源、作用范围、安装/导入、配置启停与加载结果的事实来源。启用配置和实际可用/加载状态分别报告；相关任务忙碌时不应用加载或卸载变更，断连不提交变更。资源移除经用户确认并由 Runtime 协调相关助手引用，保留原文件（取消本地导入）、会话历史和已接受轮次的配置。失败保持实际状态及原因，不由客户端清除错误或模拟成功。稳定资源标识、操作契约与 Pi 加载/重启恢复规则待真实实现验证。
-- v5.6 候选配置管理：Runtime 返回服务商配置保存结果、凭据存在或认证状态、连接检查结果及模型可选/不可用原因，不将其中一个状态冒充另一个，不回传完整凭据。模型由服务商与模型 ID 识别，接受消息时应用会话、助手及应用默认；明确指定模型不可用则拒绝提交并保留草稿。修改连接配置或删除相关资源须检查任务占用，保留已接受轮次及历史。归档清理须确认范围，以 Runtime 删除成功为准；诊断摘要不含凭据、消息或本地路径。实际接口与认证机制待 SDK 和平台验证。
-- [SP-05](spikes/sp-05-tools.md)验证 tool_call 异步拦截、拒绝回流与实际 Shell 停止。审批等待必须响应 ctx.signal；停止不自动回滚已完成副作用。授权以实际工具调用参数为准，扩展可修改 input，需验证钩子顺序。项目可信只控制受保护资源加载，不等于工具许可或 OS 沙箱；具体 API 待实现。
-- [SP-06](spikes/sp-06-models.md)确认 SDK 认证来源、非秘密凭据元数据及动态思考档位；Client 不接收完整密钥，区分配置/认证检查与真实推理探测。默认 auth.json 不等于系统安全存储，实际存储契约待验收。
-- [SP-07](spikes/sp-07-context.md)验证 SDK 用量与压缩；上下文占用区别于会话累计 Token，压缩后未知值不得填充为零或推算成功；保留原始历史，按实际 compaction 事件与错误反馈，首版复用 SDK 默认策略。
-- [SP-08](spikes/sp-08-resources.md)验证原生包配置与资源筛选、技能命令及重载；本地来源卸载不删除源文件，重载后实际注册命令变化且会话 ID 不变。保存与加载结果区分，运行/压缩中不可直接重载；远程包和安全边界待验证。
-- [SP-09](spikes/sp-09-queues-mcp.md)确认 v1.1 原生队列的不同交付时机及文本取回，MCP 需显式装载、调用经过 tool_call；首版不增加队列或 MCP 管理接口，后续按实际协议与授权验证。
-- [SP-10](spikes/sp-10-flutter.md)验证 Dart 拉起真实 Node 子进程、读取就绪端口、连接 loopback HTTP、正常退出及启动失败；正式 Runtime 的就绪信息、鉴权、WS、异常重启及退出协议须双端实现后验收。测试中的 stdin quit 仅为 fixture，不预定生产退出接口。
-- 请求校验、身份认证与业务授权在 Runtime 外部入口完成；内部可信类型不重复校验。
-- 事件模型仅包含当前客户端实际需要的字段；合理区分消息增量、完整状态与工具执行结果。不得提前设计分布式事件总线、消息队列或通用事件溯源系统。
-- [SP-01](spikes/pi-sdk.md#sp-01-基础接入)验证 Pi 正常会话的文本增量与最终消息；SDK 文档以 message_end 为完整消息依据，agent_end 可能早于重试或队列完成，agent_settled 才表示不再自动继续。历史中 system 消息与普通对话气泡区分，不直接把 SDK 事件对象作为客户端协议。
-- [SP-02](spikes/pi-sdk.md#sp-02-执行生命周期停止与重试)验证活跃流、HTTP 失败和会话层重试。对于已接受的正常文本执行，agent_end.willRetry=true 仍为运行中；prompt resolve 不等于成功。以 agent_settled、最终助手 stopReason、错误信息及实际运行状态归纳结果；settled.aborted=true 表达取消，即使最后助手消息为 error。停止调用 abort()，等待原执行结束及空闲，保留原会话；不通过 dispose() 代替停止。沿用 SDK 重试。工具/审批取消、提交前拒绝及其他终止原因待专项验证后补充真实契约。
-- 重连后以 Runtime 当前状态和可恢复历史为准，避免重复启动任务或虚假完成；按已实现功能补充最小必要的标识及重连契约。
-- 停止任务、连接关闭、Runtime 进程退出和任务完成具有不同语义，必须明确真实执行结果。不把关闭窗口等同于停止任务。
-- 不直接透传不需要的内部对象、凭据及敏感数据。错误应能识别具体操作和失败原因；不吞掉未知异常。
+错误响应统一格式：`{ "error": "<code_snake_case>", "message": "<中文错误描述>" }`。
 
-## 安全边界
+### 系统与生命周期
+- `GET /api/health` → `{ status: "ok", version, piVersion, pid }`
+- `POST /api/runtime/shutdown` → `202 { shuttingDown: true }` 并触发服务与数据库优雅关闭
 
-首版 Runtime 仅监听 loopback，使用连接凭据。进程属于同一应用并不意味着本地 API 可以取消认证；其他本地进程仍可能访问监听端口。WebSocket 握手和需要权限的消息同样校验。对浏览器等存在跨站风险的接入校验适用的 Origin。外部路径访问与授权工作区、工具审批及敏感操作必须落实必要限制；路径校验不等于操作系统沙箱，Shell 仍可能拥有 Runtime 进程权限，不得作出虚假隔离承诺。后续远程访问必须显式启用，使用 HTTPS / WSS、身份验证及资源授权。
+### 工作区、文件与 Git 检视
+- `GET /api/workspaces` → `{ workspaces: WorkspaceItem[] }`（附带 `exists` 目录实际存在性）
+- `POST /api/workspaces`（`{ path, name? }`）→ `201 { workspace }`
+- `DELETE /api/workspaces/:id` → `204`（该工作区存在忙碌会话时返回 `409 workspace_busy`）
+- `GET /api/workspaces/:id/files?q=` → `{ entries: WorkspaceFileEntry[], truncated: boolean }`
+- `GET /api/workspaces/:id/file-content?path=` → `{ preview: FilePreviewResult }`（文本截断上限 256 KiB，识别二进制文件）
+- `GET /api/workspaces/:id/git/status?sessionId=` → `{ status: GitStatusResult }`（区分 `turnChanges` 本轮变更与 `workspaceChanges` 已有变更，非仓库返回 `isRepo: false`）
+- `GET /api/workspaces/:id/git/diff?path=&staged=` → `{ diff: GitDiffResult }`
 
-凭据由 Runtime 持有，日志和错误响应不泄露密钥。默认不给远程网络匿名暴露执行接口。协议的扩展依据真实需求，不为了理论边缘场景增加额外握手、版本协商或恢复机制。
+### 会话、执行流与审批
+- `GET /api/sessions` → `{ sessions: SessionSummaryDto[] }`
+- `POST /api/sessions/submit`（`{ text, workspaceId?, modelProvider?, modelId?, thinkingLevel? }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行）
+- `GET /api/sessions/:id` → `SessionDetailDto`（`{ session, messages, pendingApprovals }`）
+- `PATCH /api/sessions/:id`（`{ title?, archived? }`）→ `{ session }`
+- `DELETE /api/sessions/:id` → `204`（移除索引与 JSONL，不删除工作区目录文件）
+- `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel? }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`）
+- `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
+- `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason? }`）→ `{ resolved: true }`
+- `POST /api/sessions/:id/fork`（`{ entryId? }`）→ `201 SessionDetailDto`（基于 Pi 原生树分叉生成新独立会话）
+- `POST /api/sessions/:id/continue-in-workspace`（`{ workspaceId, archiveSource? }`）→ `201 SessionDetailDto`（通过 `forkFrom` 绑定目标工作目录并可选归档原自由对话）
+- `GET /api/sessions/:id/context` → `{ context: SessionContextDto }`（上下文占用、会话累计统计、当前可用工具及已加载上下文文件）
 
-## 契约同步
+### 服务商、模型、应用设置与诊断
+- `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`
+- `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`
+- `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
+- `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`
+- `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "high_risk" | "always"`）
+- `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`
 
-API、请求与响应结构、事件字段、状态、错误、权限、取消和重连语义发生变化时，必须在同一开发任务中同步更新 Client 和 Runtime 对应实现、本文、必要测试及受影响的文案或示例。新增或调整实际契约时记录必要的字段、类型、行为和错误语义，不只修改一侧。桌面端 Client 与 Runtime 统一发布，远程多设备之间的兼容策略按实际需要确定；不提前设计复杂版本协商机制。未实现的契约明确为设计，不将文档视为已运行验证的证据。
+## WebSocket 实时事件契约（`/ws`）
 
-## 参考资料
+客户端连接 `/ws` 时携带相同 Bearer token；服务端立即推送 `runtime.ready`，随后广播会话及工具实时事件（`apps/runtime/src/transport/events.ts`）：
 
-- [Fastify Validation and Serialization](https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/)
-- [OWASP WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html)
+| 事件 `type` | 关键字段 | 语义 |
+| --- | --- | --- |
+| `runtime.ready` | `version, piVersion, activeSessions` | 握手建连及断线重连后下发各活跃会话真实运行状态 |
+| `session.status` | `sessionId, status, errorMessage?` | 会话状态切换（`idle` / `running` / `waiting_approval` / `stopping` / `stopped` / `completed` / `failed`） |
+| `session.updated` | `sessionId` | 会话元数据变更（重命名、归档、分叉、删除、延续）通知刷新列表 |
+| `session.retry` | `sessionId, phase, attempt, maxAttempts?, success?, errorMessage?` | SDK 自动重试开始/结束进度提示 |
+| `message.start` | `sessionId, message` | 新消息开始进入时间线 |
+| `message.delta` | `sessionId, messageId, kind ("text" \| "thinking"), delta` | 助手文本或思考过程流式增量 |
+| `message.complete` | `sessionId, message` | 消息生成结束并落定完整内容及 stopReason |
+| `tool.start` | `sessionId, messageId, toolCall` | 工具调用卡片启动 |
+| `tool.update` | `sessionId, toolCallId, output` | 工具输出流式增量 |
+| `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（含成功、失败或拒绝状态） |
+| `approval.requested` | `approval (PendingApprovalPayload)` | 高风险或每次审批策略触发 `tool_call` 拦截挂起，等待用户决策 |
+| `approval.resolved` | `sessionId, approvalId, decision` | 审批完成（`allow` / `deny` / `cancelled`） |
+| `context.updated` | `sessionId` | 上下文统计或加载文件更新 |
+
+### 重连与状态再同步
+
+- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅与「重新连接」「重启运行环境」入口。
+- 每次重连成功后，Client 重新拉取 `/api/workspaces`、`/api/sessions`、`/api/providers`、`/api/models`、`/api/settings`、`/api/diagnostics` 与当前选中会话详情，以 Runtime 真实状态为准，不丢失本地未发送草稿，也不重复启动已运行任务。
+
+## 契约同步约束
+
+API、请求与响应结构、事件字段、状态、错误、权限、取消和重连语义发生变化时，必须在同一开发任务中同步更新 Client 和 Runtime 对应实现、本文及受影响的测试。未实现的后续阶段能力保持明确边界，不提前宣称交付。

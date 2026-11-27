@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { test } from 'node:test';
+
+import { createTestRuntime } from './helpers.js';
+
+const timeout = { timeout: 20_000 };
+
+void test(
+  'auth hook rejects missing/wrong tokens and foreign origins',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+
+    const unauth = await fetch(`${rt.baseUrl}/api/health`);
+    assert.equal(unauth.status, 401);
+
+    const wrong = await fetch(`${rt.baseUrl}/api/health`, {
+      headers: { authorization: 'Bearer wrong-token' },
+    });
+    assert.equal(wrong.status, 401);
+
+    const foreignOrigin = await fetch(`${rt.baseUrl}/api/health`, {
+      headers: {
+        authorization: `Bearer ${rt.token}`,
+        origin: 'https://evil.example.com',
+      },
+    });
+    assert.equal(foreignOrigin.status, 403);
+
+    const ok = await rt.api<{ status: string; piVersion: string }>(
+      '/api/health',
+    );
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.status, 'ok');
+    assert.equal(ok.body.piVersion, '1.6.1');
+  },
+);
+
+void test(
+  'runtime child process prints ready JSON and exits cleanly on shutdown',
+  timeout,
+  async (t) => {
+    const dataDir = await mkdtemp(join(tmpdir(), 'qingluan-proc-'));
+    const token = 'proc-secret-token-abcdef';
+    const entry = join(process.cwd(), 'dist', 'main.js');
+    const child = spawn(process.execPath, [entry], {
+      env: {
+        ...process.env,
+        QINGLUAN_RUNTIME_TOKEN: token,
+        QINGLUAN_DATA_DIR: dataDir,
+        QINGLUAN_PORT: '0',
+        QINGLUAN_LOG_LEVEL: 'error',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    t.after(async () => {
+      child.kill('SIGTERM');
+      await rm(dataDir, { recursive: true, force: true });
+    });
+
+    const rl = createInterface({ input: child.stdout });
+    const readyLine = await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('No ready line')),
+        10_000,
+      );
+      rl.once('line', (line) => {
+        clearTimeout(timer);
+        resolve(line);
+      });
+    });
+    rl.close();
+
+    const ready = JSON.parse(readyLine) as {
+      type: string;
+      host: string;
+      port: number;
+      piVersion: string;
+    };
+    assert.equal(ready.type, 'ready');
+    assert.equal(ready.host, '127.0.0.1');
+    assert.ok(ready.port > 0);
+
+    const diagRes = await fetch(
+      `http://127.0.0.1:${ready.port}/api/diagnostics`,
+      {
+        headers: { authorization: `Bearer ${token}` },
+      },
+    );
+    assert.equal(diagRes.status, 200);
+    const diag = (await diagRes.json()) as {
+      diagnostics: { connected: boolean; runMode: string };
+    };
+    assert.equal(diag.diagnostics.connected, true);
+    assert.equal(diag.diagnostics.runMode, 'local');
+
+    const stopRes = await fetch(
+      `http://127.0.0.1:${ready.port}/api/runtime/shutdown`,
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+      },
+    );
+    assert.equal(stopRes.status, 202);
+
+    const exitCode = await new Promise<number | null>((resolve) => {
+      child.once('exit', (code) => resolve(code));
+    });
+    assert.equal(exitCode, 0);
+  },
+);

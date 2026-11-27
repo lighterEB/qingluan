@@ -1,0 +1,171 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../session/session_provider.dart';
+import 'chat_event_reducer.dart';
+import 'message_bubble.dart';
+import 'tool_call_card.dart';
+
+class MessageTimeline extends ConsumerStatefulWidget {
+  const MessageTimeline({
+    super.key,
+    required this.sessionId,
+    required this.chatState,
+    required this.connected,
+  });
+
+  final String sessionId;
+  final SessionChatState chatState;
+  final bool connected;
+
+  @override
+  ConsumerState<MessageTimeline> createState() => _MessageTimelineState();
+}
+
+class _MessageTimelineState extends ConsumerState<MessageTimeline> {
+  final _scrollController = ScrollController();
+  bool _followBottom = true;
+  bool _showBackToBottom = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
+  }
+
+  @override
+  void didUpdateWidget(covariant MessageTimeline oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sessionId != widget.sessionId) {
+      _followBottom = true;
+      _showBackToBottom = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
+    } else if (_followBottom &&
+        (oldWidget.chatState.messages.length !=
+                widget.chatState.messages.length ||
+            oldWidget.chatState.messages.lastOrNull?.text !=
+                widget.chatState.messages.lastOrNull?.text ||
+            oldWidget.chatState.pendingApprovals.length !=
+                widget.chatState.pendingApprovals.length)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _restoreOffset() {
+    if (!_scrollController.hasClients) return;
+    final saved = ref.read(sessionsProvider).scrollOffsets[widget.sessionId];
+    if (saved != null && saved <= _scrollController.position.maxScrollExtent) {
+      _scrollController.jumpTo(saved);
+    } else {
+      _scrollToBottom();
+    }
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    final distanceFromBottom = pos.maxScrollExtent - pos.pixels;
+    final atBottom = distanceFromBottom <= 36;
+    ref
+        .read(sessionsProvider.notifier)
+        .saveScrollOffset(widget.sessionId, pos.pixels);
+    if (_followBottom != atBottom ||
+        _showBackToBottom != (!atBottom && pos.maxScrollExtent > 120)) {
+      setState(() {
+        _followBottom = atBottom;
+        _showBackToBottom = !atBottom && pos.maxScrollExtent > 120;
+      });
+    }
+  }
+
+  void _scrollToBottom() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    final messages = widget.chatState.messages;
+    final approvals = widget.chatState.pendingApprovals;
+    final itemCount =
+        messages.length +
+        approvals.length +
+        (widget.chatState.retryNotice != null ? 1 : 0);
+
+    return Stack(
+      children: [
+        ListView.separated(
+          controller: _scrollController,
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 152),
+          itemCount: itemCount,
+          separatorBuilder: (_, _) => const SizedBox(height: 18),
+          itemBuilder: (context, index) {
+            if (index < messages.length) {
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: MessageBubble(message: messages[index]),
+                ),
+              );
+            }
+            final approvalIndex = index - messages.length;
+            if (approvalIndex < approvals.length) {
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: ApprovalRequestCard(
+                    approval: approvals[approvalIndex],
+                    enabled: widget.connected,
+                  ),
+                ),
+              );
+            }
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Text(
+                  widget.chatState.retryNotice ?? '',
+                  style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+                ),
+              ),
+            );
+          },
+        ),
+        if (_showBackToBottom)
+          Positioned(
+            bottom: 132,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              ignoring: false,
+              child: Center(
+                child: FilledButton.tonalIcon(
+                  onPressed: () {
+                    setState(() {
+                      _followBottom = true;
+                      _showBackToBottom = false;
+                    });
+                    _scrollToBottom();
+                  },
+                  icon: const Icon(Icons.arrow_downward, size: 15),
+                  label: Text(l10n.scrollToBottom),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

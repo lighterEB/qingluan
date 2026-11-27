@@ -1,0 +1,199 @@
+import type { FastifyInstance } from 'fastify';
+
+import type { RuntimeConfig } from '../config.js';
+import type {
+  ApprovalPolicy,
+  CustomModelInput,
+  DefaultModelSetting,
+  SettingsStore,
+  ThinkingLevelSetting,
+} from '../database/settings-store.js';
+import { ProviderService, ServiceError } from './provider-service.js';
+
+export interface SettingsRouteDeps {
+  readonly config: RuntimeConfig;
+  readonly settingsStore: SettingsStore;
+  readonly providerService: ProviderService;
+  readonly isBusyWithProvider: (providerId: string) => boolean;
+  readonly getActiveTaskCount: () => number;
+}
+
+function registerProviderRoutes(
+  app: FastifyInstance,
+  deps: SettingsRouteDeps,
+): void {
+  app.get('/api/providers', async () => ({
+    providers: deps.providerService.listProviders(),
+  }));
+
+  app.post<{
+    Body: {
+      id: string;
+      name: string;
+      api: string;
+      baseUrl: string;
+      apiKey?: string;
+      models?: CustomModelInput[];
+    };
+  }>('/api/providers', async (request, reply) => {
+    const provider = await deps.providerService.addCustomProvider(request.body);
+    return reply.code(201).send({ provider });
+  });
+
+  app.patch<{
+    Params: { id: string };
+    Body: { name?: string; api?: string; baseUrl?: string; enabled?: boolean };
+  }>('/api/providers/:id', async (request) => ({
+    provider: await deps.providerService.updateProvider(
+      request.params.id,
+      request.body,
+    ),
+  }));
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/providers/:id',
+    async (request, reply) => {
+      await deps.providerService.deleteCustomProvider(
+        request.params.id,
+        deps.isBusyWithProvider,
+      );
+      return reply.code(204).send();
+    },
+  );
+
+  app.put<{ Params: { id: string }; Body: { apiKey: string } }>(
+    '/api/providers/:id/api-key',
+    async (request) => ({
+      provider: await deps.providerService.setApiKey(
+        request.params.id,
+        request.body.apiKey,
+      ),
+    }),
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/providers/:id/api-key',
+    async (request) => ({
+      provider: await deps.providerService.removeApiKey(request.params.id),
+    }),
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/providers/:id/check',
+    async (request) => ({
+      result: await deps.providerService.checkConnection(request.params.id),
+    }),
+  );
+}
+
+function registerModelRoutes(
+  app: FastifyInstance,
+  deps: SettingsRouteDeps,
+): void {
+  app.get('/api/models', async () => ({
+    models: deps.providerService.listModels(),
+  }));
+
+  app.post<{ Params: { id: string }; Body: CustomModelInput }>(
+    '/api/providers/:id/models',
+    async (request, reply) => {
+      const model = await deps.providerService.addCustomModel(
+        request.params.id,
+        request.body,
+      );
+      return reply.code(201).send({ model });
+    },
+  );
+
+  app.patch<{
+    Params: { providerId: string; modelId: string };
+    Body: { enabled: boolean };
+  }>('/api/models/:providerId/:modelId', async (request) => ({
+    model: deps.providerService.setModelEnabled(
+      request.params.providerId,
+      request.params.modelId,
+      request.body.enabled,
+    ),
+  }));
+
+  app.delete<{ Params: { providerId: string; modelId: string } }>(
+    '/api/models/:providerId/:modelId',
+    async (request, reply) => {
+      await deps.providerService.deleteCustomModel(
+        request.params.providerId,
+        request.params.modelId,
+      );
+      return reply.code(204).send();
+    },
+  );
+}
+
+function registerAppSettingsRoutes(
+  app: FastifyInstance,
+  deps: SettingsRouteDeps,
+): void {
+  app.get('/api/settings', async () => ({
+    settings: deps.settingsStore.getSnapshot(),
+  }));
+
+  app.patch<{
+    Body: {
+      defaultModel?: DefaultModelSetting;
+      defaultThinkingLevel?: ThinkingLevelSetting;
+      approvalPolicy?: ApprovalPolicy;
+    };
+  }>('/api/settings', async (request) => {
+    const body = request.body;
+    if (body.defaultModel !== undefined) {
+      if (
+        body.defaultModel.mode === 'fixed' &&
+        !deps.providerService.modelRuntime.getModel(
+          body.defaultModel.providerId,
+          body.defaultModel.modelId,
+        )
+      ) {
+        throw new ServiceError(400, 'model_not_found', '指定的默认模型不存在');
+      }
+      deps.settingsStore.setJson('default_model', body.defaultModel);
+    }
+    if (body.defaultThinkingLevel !== undefined) {
+      deps.settingsStore.setJson('default_thinking', body.defaultThinkingLevel);
+    }
+    if (body.approvalPolicy !== undefined) {
+      if (
+        body.approvalPolicy !== 'high_risk' &&
+        body.approvalPolicy !== 'always'
+      ) {
+        throw new ServiceError(400, 'invalid_policy', '无效的审批策略');
+      }
+      deps.settingsStore.setJson('approval_policy', body.approvalPolicy);
+    }
+    return { settings: deps.settingsStore.getSnapshot() };
+  });
+
+  app.get('/api/diagnostics', async () => {
+    const availableModels = deps.providerService
+      .listModels()
+      .filter((m) => m.available).length;
+    return {
+      diagnostics: {
+        connected: true,
+        runMode: 'local',
+        activeTasks: deps.getActiveTaskCount(),
+        availableModels,
+        appVersion: deps.config.appVersion,
+        piVersion: deps.config.piVersion,
+        pid: process.pid,
+      },
+    };
+  });
+}
+
+export function registerSettingsRoutes(
+  app: FastifyInstance,
+  deps: SettingsRouteDeps,
+): void {
+  registerProviderRoutes(app, deps);
+  registerModelRoutes(app, deps);
+  registerAppSettingsRoutes(app, deps);
+}

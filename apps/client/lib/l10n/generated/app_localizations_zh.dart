@@ -1,0 +1,474 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appName => '青鸾';
+
+  @override
+  String get newChat => '新建对话';
+
+  @override
+  String get freeChat => '自由对话';
+
+  @override
+  String get workspaces => '工作区';
+
+  @override
+  String get addWorkspace => '添加工作区';
+
+  @override
+  String get removeWorkspace => '移除工作区';
+
+  @override
+  String removeWorkspaceConfirm(String name) {
+    return '确定移除工作区「$name」？';
+  }
+
+  @override
+  String get removeWorkspaceDesc => '仅从列表移除，不删除磁盘文件。';
+
+  @override
+  String get workspaceName => '工作区名称';
+
+  @override
+  String get workspacePath => '目录路径';
+
+  @override
+  String get searchChats => '搜索对话';
+
+  @override
+  String get pendingSection => '待处理';
+
+  @override
+  String get archivedSection => '已归档';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get backToChat => '返回对话';
+
+  @override
+  String get collapseSidebar => '收起侧栏';
+
+  @override
+  String get expandSidebar => '展开侧栏';
+
+  @override
+  String get toggleInspector => '切换检视器';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get confirm => '确定';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get delete => '删除';
+
+  @override
+  String get add => '添加';
+
+  @override
+  String get rename => '重命名';
+
+  @override
+  String get archive => '归档';
+
+  @override
+  String get restore => '恢复';
+
+  @override
+  String get restoreChat => '恢复对话';
+
+  @override
+  String get forkFromLastReply => '从最后回复分叉';
+
+  @override
+  String get continueInWorkspace => '在工作区中继续';
+
+  @override
+  String get continueInNewDir => '选择新目录继续';
+
+  @override
+  String get archiveSourceChat => '同时归档原自由对话';
+
+  @override
+  String get deleteChatTitle => '删除会话？';
+
+  @override
+  String get deleteChatDesc => '删除后无法恢复，不删除工作区文件。';
+
+  @override
+  String get archivedReadOnlyNotice => '此对话已归档';
+
+  @override
+  String get missingWorkspaceNotice => '原工作区目录已不存在，仅支持只读查看历史。';
+
+  @override
+  String get runtimeDisconnectedBanner => '本地连接中断，当前无法发送消息或提交审批，草稿已保留。';
+
+  @override
+  String get runtimeStartingBanner => '正在启动本地运行环境…';
+
+  @override
+  String runtimeErrorBanner(String message) {
+    return '运行环境异常：$message';
+  }
+
+  @override
+  String get reconnect => '重新连接';
+
+  @override
+  String get restartRuntime => '重启运行环境';
+
+  @override
+  String get launchSubtitle => '选择工作区或直接开始自由对话';
+
+  @override
+  String get composerPlaceholder => '输入问题或任务，Enter 发送，Shift+Enter 换行';
+
+  @override
+  String get send => '发送';
+
+  @override
+  String get stopExecution => '停止执行';
+
+  @override
+  String get stopping => '停止中';
+
+  @override
+  String get noModelNotice => '暂无可用模型，草稿已保留，配置模型服务商后可发送。';
+
+  @override
+  String get configureProviders => '配置模型服务商';
+
+  @override
+  String get selectWorkspace => '选择工作区';
+
+  @override
+  String get selectModel => '选择模型';
+
+  @override
+  String get thinkingLevel => '思考深度';
+
+  @override
+  String get thinkingOff => '关闭思考';
+
+  @override
+  String get thinkingMinimal => '极简思考';
+
+  @override
+  String get thinkingLow => '轻度思考';
+
+  @override
+  String get thinkingMedium => '中度思考';
+
+  @override
+  String get thinkingHigh => '深度思考';
+
+  @override
+  String get thinkingXHigh => '极致思考';
+
+  @override
+  String get thinkingContentLabel => '思考过程';
+
+  @override
+  String get scrollToBottom => '回到底部';
+
+  @override
+  String get copy => '复制';
+
+  @override
+  String get copied => '已复制';
+
+  @override
+  String get statusIdle => '空闲';
+
+  @override
+  String get statusRunning => '执行中';
+
+  @override
+  String get statusWaitingApproval => '等待审批';
+
+  @override
+  String get statusStopping => '停止中';
+
+  @override
+  String get statusStopped => '已停止';
+
+  @override
+  String get statusCompleted => '已完成';
+
+  @override
+  String get statusFailed => '执行失败';
+
+  @override
+  String get approvalRequiredTitle => '需要工具执行审批';
+
+  @override
+  String get approvalAllow => '允许';
+
+  @override
+  String get approvalDeny => '拒绝';
+
+  @override
+  String get approvalStopTask => '停止任务';
+
+  @override
+  String get approvalDenyHint => '拒绝原因（可选）';
+
+  @override
+  String get inspectorChanges => '变更';
+
+  @override
+  String get inspectorFiles => '文件';
+
+  @override
+  String get inspectorContext => '上下文';
+
+  @override
+  String get turnChangesGroup => '本轮变更';
+
+  @override
+  String get workspaceChangesGroup => '工作区已有变更';
+
+  @override
+  String get noGitRepo => '当前工作区不是 Git 仓库';
+
+  @override
+  String get noGitChanges => '暂无 Git 变更';
+
+  @override
+  String get noWorkspaceForInspector => '自由对话未绑定工作区';
+
+  @override
+  String get filterFiles => '筛选文件';
+
+  @override
+  String get noMatchingFiles => '没有匹配的文件';
+
+  @override
+  String get binaryFileNotice => '二进制文件，不支持文本预览。';
+
+  @override
+  String get fileTruncatedNotice => '文件较大，仅展示前 256 KiB 内容。';
+
+  @override
+  String get contextUsageTitle => '上下文占用';
+
+  @override
+  String get contextUsageUnknown => '未知（等待下一轮响应）';
+
+  @override
+  String get sessionStatsTitle => '会话用量统计';
+
+  @override
+  String get availableToolsTitle => '本会话可用工具';
+
+  @override
+  String get noToolsInFreeChat => '自由对话不开放本地文件与命令工具。';
+
+  @override
+  String get contextFilesTitle => '已加载上下文文件';
+
+  @override
+  String get noContextFiles => '未发现上下文文件';
+
+  @override
+  String get settingsSearchPlaceholder => '搜索设置';
+
+  @override
+  String get settingsEmptySearch => '没有匹配的设置分类';
+
+  @override
+  String get settingsGroupApp => '应用';
+
+  @override
+  String get settingsGroupAgent => 'Agent';
+
+  @override
+  String get settingsGroupSystem => '系统';
+
+  @override
+  String get settingsAppearance => '外观';
+
+  @override
+  String get settingsProviders => '模型服务商';
+
+  @override
+  String get settingsModels => '模型';
+
+  @override
+  String get settingsPermissions => '权限与安全';
+
+  @override
+  String get settingsDiagnostics => '状态与诊断';
+
+  @override
+  String get themeModeLabel => '主题';
+
+  @override
+  String get themeSystem => '跟随系统';
+
+  @override
+  String get themeLight => '浅色';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get compactModeLabel => '紧凑模式';
+
+  @override
+  String get compactModeDesc => '减小列表与内容间距，同屏显示更多内容';
+
+  @override
+  String get fontSizeLabel => '对话字号';
+
+  @override
+  String get fontSizeSmall => '较小 (13)';
+
+  @override
+  String get fontSizeMedium => '标准 (14)';
+
+  @override
+  String get fontSizeLarge => '较大 (15)';
+
+  @override
+  String get addCustomProvider => '添加兼容服务商';
+
+  @override
+  String get providerIdLabel => '服务商标识';
+
+  @override
+  String get providerNameLabel => '显示名称';
+
+  @override
+  String get providerApiTypeLabel => 'API 类型';
+
+  @override
+  String get providerBaseUrlLabel => '服务地址';
+
+  @override
+  String get apiKeyLabel => 'API Key';
+
+  @override
+  String apiKeyConfigured(String source) {
+    return '已配置凭据（$source）';
+  }
+
+  @override
+  String get apiKeyNotConfigured => '未配置凭据';
+
+  @override
+  String get apiKeyHint => '凭据仅保存在本机运行环境中，不会回显完整密钥或写入日志。';
+
+  @override
+  String get saveApiKey => '保存密钥';
+
+  @override
+  String get removeApiKey => '移除密钥';
+
+  @override
+  String get checkConnection => '检查连接';
+
+  @override
+  String get deleteProvider => '删除服务商';
+
+  @override
+  String get unsavedChangesTitle => '放弃未保存的修改？';
+
+  @override
+  String get unsavedChangesDesc => '当前服务商配置尚未保存，切换将丢失修改。';
+
+  @override
+  String get discard => '放弃';
+
+  @override
+  String get defaultModelLabel => '默认模型';
+
+  @override
+  String get defaultModelAuto => '自动选择可用模型';
+
+  @override
+  String get defaultThinkingLabel => '默认思考深度';
+
+  @override
+  String get addCustomModel => '添加自定义模型';
+
+  @override
+  String get modelIdLabel => '模型 ID';
+
+  @override
+  String get modelNameLabel => '模型名称';
+
+  @override
+  String get contextWindowLabel => '上下文上限';
+
+  @override
+  String get maxTokensLabel => '最大输出 Token';
+
+  @override
+  String get supportsReasoningLabel => '支持思考深度';
+
+  @override
+  String get approvalPolicyLabel => '工具执行审批策略';
+
+  @override
+  String get approvalPolicyHighRisk => '仅高风险询问（写入、编辑、命令需审批，只读自动放行）';
+
+  @override
+  String get approvalPolicyAlways => '每次询问（所有工具调用均需审批）';
+
+  @override
+  String get securityBoundaryNote =>
+      '自由对话不开放本地写入与命令权限；工作区审批拦截由本地运行环境执行，工具及终端命令仍拥有本地进程权限，不等同于操作系统沙箱。';
+
+  @override
+  String get connStatusLabel => '连接状态';
+
+  @override
+  String get connConnected => '已连接';
+
+  @override
+  String get connConnecting => '连接中';
+
+  @override
+  String get connReconnecting => '重连中';
+
+  @override
+  String get connDisconnected => '连接断开';
+
+  @override
+  String get runModeLabel => '运行模式';
+
+  @override
+  String get runModeLocal => '桌面本地运行';
+
+  @override
+  String get activeTasksLabel => '进行中任务';
+
+  @override
+  String get availableModelsCountLabel => '可用模型数';
+
+  @override
+  String get appVersionLabel => '青鸾版本';
+
+  @override
+  String get piVersionLabel => 'Pi 内核版本';
+}

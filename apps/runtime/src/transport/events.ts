@@ -1,0 +1,127 @@
+export type SessionRunStatus =
+  | 'idle'
+  | 'running'
+  | 'waiting_approval'
+  | 'stopping'
+  | 'stopped'
+  | 'completed'
+  | 'failed';
+
+export interface SessionStatusSummary {
+  readonly sessionId: string;
+  readonly status: SessionRunStatus;
+  readonly errorMessage?: string;
+}
+
+export interface TimelineToolCall {
+  readonly id: string;
+  readonly name: string;
+  readonly input: Record<string, unknown>;
+  readonly output?: string;
+  readonly isError?: boolean;
+  readonly truncated?: boolean;
+  readonly status:
+    'pending_approval' | 'running' | 'completed' | 'denied' | 'failed';
+}
+
+export interface TimelineMessage {
+  readonly id: string;
+  readonly role: 'user' | 'assistant' | 'compaction';
+  readonly text: string;
+  readonly thinking?: string;
+  readonly timestamp: string;
+  readonly modelProvider?: string;
+  readonly modelId?: string;
+  readonly stopReason?: string;
+  readonly errorMessage?: string;
+  readonly toolCalls?: TimelineToolCall[];
+}
+
+export interface PendingApprovalPayload {
+  readonly approvalId: string;
+  readonly sessionId: string;
+  readonly toolCallId: string;
+  readonly toolName: string;
+  readonly input: Record<string, unknown>;
+  readonly summary: string;
+  readonly isHighRisk: boolean;
+  readonly createdAt: string;
+}
+
+export type RuntimeWsEvent =
+  | {
+      readonly type: 'runtime.ready';
+      readonly version: string;
+      readonly piVersion: string;
+      readonly activeSessions: SessionStatusSummary[];
+    }
+  | {
+      readonly type: 'session.status';
+      readonly sessionId: string;
+      readonly status: SessionRunStatus;
+      readonly errorMessage?: string;
+    }
+  | {
+      readonly type: 'session.updated';
+      readonly sessionId: string;
+    }
+  | {
+      readonly type: 'session.retry';
+      readonly sessionId: string;
+      readonly phase: 'start' | 'end';
+      readonly attempt: number;
+      readonly maxAttempts?: number;
+      readonly success?: boolean;
+      readonly errorMessage?: string;
+    }
+  | {
+      readonly type: 'message.start';
+      readonly sessionId: string;
+      readonly message: TimelineMessage;
+    }
+  | {
+      readonly type: 'message.delta';
+      readonly sessionId: string;
+      readonly messageId: string;
+      readonly kind: 'text' | 'thinking';
+      readonly delta: string;
+    }
+  | {
+      readonly type: 'message.complete';
+      readonly sessionId: string;
+      readonly message: TimelineMessage;
+    }
+  | {
+      readonly type: 'tool.start';
+      readonly sessionId: string;
+      readonly messageId: string;
+      readonly toolCall: TimelineToolCall;
+    }
+  | {
+      readonly type: 'tool.update';
+      readonly sessionId: string;
+      readonly toolCallId: string;
+      readonly output: string;
+    }
+  | {
+      readonly type: 'tool.end';
+      readonly sessionId: string;
+      readonly toolCallId: string;
+      readonly output: string;
+      readonly isError: boolean;
+      readonly truncated: boolean;
+    }
+  | {
+      readonly type: 'approval.requested';
+      readonly approval: PendingApprovalPayload;
+    }
+  | {
+      readonly type: 'approval.resolved';
+      readonly sessionId: string;
+      readonly approvalId: string;
+      readonly decision: 'allow' | 'deny' | 'cancelled';
+    }
+  | {
+      readonly type: 'context.updated';
+      readonly sessionId: string;
+    };

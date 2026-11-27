@@ -1,0 +1,197 @@
+class GitChangedFileItem {
+  const GitChangedFileItem({
+    required this.path,
+    required this.indexStatus,
+    required this.workTreeStatus,
+    required this.untracked,
+    required this.staged,
+  });
+
+  final String path;
+  final String indexStatus;
+  final String workTreeStatus;
+  final bool untracked;
+  final bool staged;
+
+  String get badge =>
+      untracked ? 'U' : (workTreeStatus != ' ' ? workTreeStatus : indexStatus);
+
+  factory GitChangedFileItem.fromJson(Map<String, dynamic> json) {
+    return GitChangedFileItem(
+      path: json['path'] as String,
+      indexStatus: json['indexStatus'] as String? ?? ' ',
+      workTreeStatus: json['workTreeStatus'] as String? ?? ' ',
+      untracked: json['untracked'] as bool? ?? false,
+      staged: json['staged'] as bool? ?? false,
+    );
+  }
+}
+
+class GitStatusData {
+  const GitStatusData({
+    required this.isGitRepo,
+    this.branch,
+    this.turnChanges = const [],
+    this.workspaceChanges = const [],
+  });
+
+  final bool isGitRepo;
+  final String? branch;
+  final List<GitChangedFileItem> turnChanges;
+  final List<GitChangedFileItem> workspaceChanges;
+
+  factory GitStatusData.fromJson(Map<String, dynamic> json) {
+    return GitStatusData(
+      isGitRepo: json['isGitRepo'] as bool? ?? false,
+      branch: json['branch'] as String?,
+      turnChanges: (json['turnChanges'] as List<dynamic>? ?? const [])
+          .map((e) => GitChangedFileItem.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+      workspaceChanges: (json['workspaceChanges'] as List<dynamic>? ?? const [])
+          .map((e) => GitChangedFileItem.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+    );
+  }
+}
+
+class GitDiffData {
+  const GitDiffData({
+    required this.path,
+    required this.diff,
+    required this.additions,
+    required this.deletions,
+    required this.truncated,
+  });
+
+  final String path;
+  final String diff;
+  final int additions;
+  final int deletions;
+  final bool truncated;
+
+  factory GitDiffData.fromJson(Map<String, dynamic> json) {
+    return GitDiffData(
+      path: json['path'] as String? ?? '',
+      diff: json['diff'] as String? ?? '',
+      additions: json['additions'] as int? ?? 0,
+      deletions: json['deletions'] as int? ?? 0,
+      truncated: json['truncated'] as bool? ?? false,
+    );
+  }
+}
+
+class WorkspaceFileItem {
+  const WorkspaceFileItem({
+    required this.path,
+    required this.name,
+    required this.isDirectory,
+    this.size,
+  });
+
+  final String path;
+  final String name;
+  final bool isDirectory;
+  final int? size;
+
+  factory WorkspaceFileItem.fromJson(Map<String, dynamic> json) {
+    return WorkspaceFileItem(
+      path: json['path'] as String,
+      name: json['name'] as String,
+      isDirectory: json['isDirectory'] as bool? ?? false,
+      size: json['size'] as int?,
+    );
+  }
+}
+
+class FilePreviewData {
+  const FilePreviewData({
+    required this.path,
+    required this.size,
+    required this.isBinary,
+    required this.truncated,
+    this.content,
+  });
+
+  final String path;
+  final int size;
+  final bool isBinary;
+  final bool truncated;
+  final String? content;
+
+  factory FilePreviewData.fromJson(Map<String, dynamic> json) {
+    return FilePreviewData(
+      path: json['path'] as String? ?? '',
+      size: json['size'] as int? ?? 0,
+      isBinary: json['isBinary'] as bool? ?? false,
+      truncated: json['truncated'] as bool? ?? false,
+      content: json['content'] as String?,
+    );
+  }
+}
+
+class SessionContextData {
+  const SessionContextData({
+    required this.sessionId,
+    this.tokens,
+    this.contextWindow,
+    this.percent,
+    required this.userMessages,
+    required this.assistantMessages,
+    required this.totalTokens,
+    required this.inputTokens,
+    required this.outputTokens,
+    required this.cost,
+    this.availableTools = const [],
+    this.contextFiles = const [],
+  });
+
+  final String sessionId;
+  final int? tokens;
+  final int? contextWindow;
+  final double? percent;
+  final int userMessages;
+  final int assistantMessages;
+  final int totalTokens;
+  final int inputTokens;
+  final int outputTokens;
+  final double cost;
+  final List<({String name, String description})> availableTools;
+  final List<({String path, int size})> contextFiles;
+
+  factory SessionContextData.fromJson(Map<String, dynamic> json) {
+    final usage = json['contextUsage'] as Map<String, dynamic>?;
+    final stats = json['stats'] as Map<String, dynamic>? ?? const {};
+    final tools = (json['availableTools'] as List<dynamic>? ?? const [])
+        .map((e) {
+          final m = e as Map<String, dynamic>;
+          return (
+            name: m['name'] as String? ?? '',
+            description: m['description'] as String? ?? '',
+          );
+        })
+        .toList(growable: false);
+    final files = (json['contextFiles'] as List<dynamic>? ?? const [])
+        .map((e) {
+          final m = e as Map<String, dynamic>;
+          return (
+            path: m['path'] as String? ?? '',
+            size: m['size'] as int? ?? 0,
+          );
+        })
+        .toList(growable: false);
+    return SessionContextData(
+      sessionId: json['sessionId'] as String? ?? '',
+      tokens: usage?['tokens'] as int?,
+      contextWindow: usage?['contextWindow'] as int?,
+      percent: (usage?['percent'] as num?)?.toDouble(),
+      userMessages: stats['userMessages'] as int? ?? 0,
+      assistantMessages: stats['assistantMessages'] as int? ?? 0,
+      totalTokens: stats['totalTokens'] as int? ?? 0,
+      inputTokens: stats['inputTokens'] as int? ?? 0,
+      outputTokens: stats['outputTokens'] as int? ?? 0,
+      cost: (stats['cost'] as num?)?.toDouble() ?? 0.0,
+      availableTools: tools,
+      contextFiles: files,
+    );
+  }
+}

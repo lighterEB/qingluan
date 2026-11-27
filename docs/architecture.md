@@ -10,25 +10,25 @@ v1.0.0 首版目标平台：macOS、Windows、Linux。桌面端是可独立安�
 
 v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首次初始化并完成兼容验证后通过版本文件和锁文件锁定；安全补丁经过验证后可更新。
 
-| 层级 | 选型 |
+| 层级 | 选型与当前锁定基线 |
 | --- | --- |
-| 客户端 | Flutter 3.50 Stable / Dart 3.14 |
-| UI | Material Design 3、官方 material_ui 包 |
-| 状态 | Riverpod |
-| 路由 | go_router |
-| 通信 | http、web_socket_channel |
+| 客户端 | Flutter 3.50.1 Stable / Dart 3.14.0 |
+| UI | Material Design 3、官方 `material_ui` 包（^1.1.0，锁文件 1.11.1） |
+| 状态 | `flutter_riverpod`（^3.5.0） |
+| 路由 | `go_router`（^18.1.4） |
+| 通信 | `http`（^1.6.0）、`web_socket_channel`（^3.0.3） |
 | 国际化基础设施 | Flutter gen-l10n / ARB（默认简体中文，不提前扩充语言） |
-| 客户端检查与测试 | flutter_lints、flutter_test、integration_test |
-| Runtime | Node.js 26 LTS（初始基线 26.13.1）、TypeScript Stable、ESM |
-| HTTP 与 WS | Fastify 5、@fastify/websocket |
+| 客户端检查与测试 | `flutter_lints`、`flutter_test`、`integration_test` |
+| Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
+| HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
-| Agent | @earendil-works/pi-coding-agent 官方 SDK |
-| 数据库 | SQLite、node:sqlite、参数化原生 SQL |
+| Agent | `@earendil-works/pi-coding-agent` 1.6.1 官方 SDK |
+| 数据库 | SQLite、`node:sqlite`（`DatabaseSync`）、参数化原生 SQL |
 | 日志 | Fastify / Pino |
-| Runtime 检查与测试 | ESLint、Prettier、node:test、node:assert/strict |
+| Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 为初始 LTS 基线，已在 mise 配置中锁定；macOS Flutter 初始工程及 material_ui 依赖和锁文件已入库。[SP-01～SP-09](spikes/pi-sdk.md)已在 Linux x64 的 Node.js 26.13.1 运行锁定的 Pi SDK 1.6.1，26 个本机测试通过；真实供应商及完整正式依赖兼容性仍待验收。[SP-10](spikes/sp-10-flutter.md)验证 Flutter 3.50.1 / Dart 3.14.0、material_ui 1.11.1、中文代理、M3 组件与真实 Node 子进程，Flutter 全量 4 个测试通过；gen-l10n 生成成功但旧代理有弃用提示，WSL 缺原生构建工具链。node:sqlite、Fastify、三平台原生窗口及打包仍待验证。技术栈表为目标选型，不是完整的已安装或已验证版本清单。实际进度见[开发进度](progress.md)。
+Node.js 26.13.1 已在 mise 配置中锁定；阶段 4A 已完成核心可运行闭环的正式代码与测试验证：[SP-01～SP-09](spikes/pi-sdk.md)（26/26）、Runtime 核心集成测试（7/7）、`apps/client` Widget 测试与真实 Dart-to-Node 双进程 E2E 测试均已通过（详见[开发进度](progress.md)）。其中 `apps/runtime` 因 `typescript-eslint@8.74.0` 对 TypeScript 版本约束（`<6.1.0`）当前锁定 `typescript@6.0.3`。macOS `.app` 打包构建（受当前环境缺少完整 Xcode 限制）以及 Windows、Linux 三平台原生窗口与安装包打包仍待补充验证。实际进度见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 
@@ -116,44 +116,39 @@ qingluan/
   LICENSE
 ```
 
-### Client：按功能组织（Feature-first）
+### Client：按功能组织（Feature-first，阶段 4A 已落地模块）
 
 ```text
 lib/
   main.dart
-  app/                  # 应用入口、路由、主题
-  core/                 # 网络、存储、平台能力
+  app/                  # app.dart、router.dart、theme.dart
+  core/
+    runtime/            # runtime_process.dart、runtime_api_client.dart、runtime_ws_client.dart、runtime_providers.dart
+    storage/            # appearance_storage.dart（本地外观偏好存储）
   features/
-    chat/
-    agent/
-    workspace/
-    session/
-    assistant/
-    extensions/
-    settings/
-  shared/widgets/       # 确有跨功能复用的组件
+    chat/               # workbench_screen.dart、launch_pad.dart、composer.dart、message_timeline.dart、message_bubble.dart、tool_call_card.dart、chat_event_reducer.dart、chat_provider.dart
+    workspace/          # workspace_models.dart、workspace_provider.dart、add_workspace_dialog.dart
+    session/            # sidebar.dart、sidebar_sections.dart、sidebar_session_tile.dart、sidebar_dialogs.dart、session_models.dart、session_provider.dart
+    inspector/          # inspector_panel.dart、changes_tab.dart、files_tab.dart、context_tab.dart、inspector_models.dart、inspector_provider.dart
+    settings/           # settings_screen.dart、appearance_pane.dart、providers_pane.dart、provider_detail_panel.dart、models_pane.dart、permissions_pane.dart、diagnostics_pane.dart
+  l10n/                 # app_zh.arb 与 gen-l10n 生成产物
 ```
 
-复杂功能可拆为页面、状态、控制器、数据访问、数据模型和 widgets；UI 与数据访问分离，状态单向流动。简单页面可直接使用 Riverpod provider 或局部状态，不强制 Repository、Controller、Domain、Use Case 等层。build() 不执行网络或文件副作用。
-
-### Runtime：按业务模块组织
+### Runtime：按业务模块组织（阶段 4A 已落地模块）
 
 ```text
 src/
-  main.ts
-  server.ts
-  config.ts
-  agent/                # Pi SDK 集成、会话、事件及相关路由
-  chat/
-  workspace/
-  session/
-  assistant/
-  extensions/
-  settings/
-  files/
-  git/
-  database/             # 连接、迁移
-  transport/            # WebSocket、协议
+  main.ts               # 子进程入口，stdout 输出 ready 握手与优雅退出
+  server.ts             # Fastify + WS 装配与数据库初始化
+  server-hooks.ts       # 错误映射、鉴权钩子与系统路由
+  config.ts             # 环境变量、数据目录与默认路径解析
+  agent/                # Pi SDK 集成、会话协调、事件流映射、分叉迁移与审批拦截
+  workspace/            # 工作区绑定、目录验证与路由
+  files/                # 工作区文件列表、路径越界防护与文本预览
+  git/                  # 本轮变更基准对比、工作区已有变更与 diff
+  settings/             # 内置/兼容服务商配置、API Key 管理、连接探针、模型启用与设置
+  database/             # node:sqlite 连接、迁移与 workspace/session/settings 存储
+  transport/            # Bearer/Origin 鉴权、事件类型定义与 WebSocket 广播中心
 ```
 
 Pi SDK 调用集中于 agent 模块，按真实职责拆分；不要创建多套 Provider/Runtime/Factory/Adapter 抽象。路由可以直接调用简单查询函数，Service、Repository、DTO、Mapper 仅在有独立职责时设置。内部调用不人为套用 HTTP、事件总线或 RPC。

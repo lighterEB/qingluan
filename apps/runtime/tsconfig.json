@@ -8,8 +8,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "verbatimModuleSyntax": true,
-    "rootDir": ".",
+    "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["spikes/**/*.ts"]
+  "include": ["src/**/*.ts"]
 }

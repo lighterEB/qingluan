@@ -1,0 +1,299 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme.dart';
+import '../../core/runtime/runtime_providers.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../chat/chat_provider.dart';
+import '../workspace/add_workspace_dialog.dart';
+import '../workspace/workspace_models.dart';
+import '../workspace/workspace_provider.dart';
+import 'session_models.dart';
+import 'session_provider.dart';
+import 'sidebar_sections.dart';
+import 'sidebar_session_tile.dart';
+
+class WorkbenchSidebar extends ConsumerStatefulWidget {
+  const WorkbenchSidebar({super.key});
+
+  @override
+  ConsumerState<WorkbenchSidebar> createState() => _WorkbenchSidebarState();
+}
+
+class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
+  final _searchController = TextEditingController();
+  bool _archivedExpanded = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _selectSession(SessionSummary s) {
+    ref.read(sessionsProvider.notifier).selectSession(s.id);
+    ref.read(chatProvider.notifier).loadSession(s.id);
+  }
+
+  Future<void> _confirmRemoveWorkspace(WorkspaceItem ws) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.removeWorkspaceConfirm(ws.name)),
+        content: Text(l10n.removeWorkspaceDesc),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      try {
+        await ref.read(workspacesProvider.notifier).removeWorkspace(ws.id);
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(e.toString())));
+        }
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    final connected = ref.watch(runtimeControllerProvider).isConnected;
+    final sessionsState = ref.watch(sessionsProvider);
+    final workspaces = ref.watch(workspacesProvider);
+    final query = sessionsState.searchQuery.trim().toLowerCase();
+
+    final visible = sessionsState.sessions
+        .where((s) => query.isEmpty || s.title.toLowerCase().contains(query))
+        .toList(growable: false);
+    final pending = visible
+        .where(
+          (s) =>
+              !s.archived &&
+              (s.status == SessionRunStatus.waitingApproval ||
+                  s.status == SessionRunStatus.failed),
+        )
+        .toList(growable: false);
+    final active = visible.where((s) => !s.archived).toList(growable: false);
+    final archived = visible.where((s) => s.archived).toList(growable: false);
+    final freeChats = active.where((s) => s.isFreeChat).toList(growable: false);
+
+    return Container(
+      width: 252,
+      decoration: BoxDecoration(
+        color: surfaces.chrome,
+        border: Border(right: BorderSide(color: surfaces.border)),
+      ),
+      child: Column(
+        children: [
+          _buildHeader(context, l10n, surfaces),
+          _buildTopControls(context, l10n, surfaces),
+          Expanded(
+            child: _buildSessionList(
+              l10n,
+              sessionsState,
+              workspaces,
+              connected,
+              pending,
+              active,
+              freeChats,
+              archived,
+            ),
+          ),
+          SidebarFooter(showErrorDot: !connected),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSessionList(
+    AppLocalizations l10n,
+    SessionsState sessionsState,
+    List<WorkspaceItem> workspaces,
+    bool connected,
+    List<SessionSummary> pending,
+    List<SessionSummary> active,
+    List<SessionSummary> freeChats,
+    List<SessionSummary> archived,
+  ) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      children: [
+        if (pending.isNotEmpty) ...[
+          SidebarSectionHeader(
+            title: '${l10n.pendingSection} (${pending.length})',
+          ),
+          for (final s in pending)
+            SidebarSessionTile(
+              session: s,
+              selected: sessionsState.selectedSessionId == s.id,
+              connected: connected,
+              workspaces: workspaces,
+              onSelect: () => _selectSession(s),
+            ),
+          const SizedBox(height: 8),
+        ],
+        SidebarSectionHeader(
+          title: l10n.workspaces,
+          trailing: IconButton(
+            iconSize: 16,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+            tooltip: l10n.addWorkspace,
+            icon: const Icon(Icons.add),
+            onPressed: connected
+                ? () => showAddWorkspaceDialog(context, ref)
+                : null,
+          ),
+        ),
+        for (final ws in workspaces)
+          SidebarWorkspaceGroup(
+            workspace: ws,
+            items: active.where((s) => s.workspaceId == ws.id).toList(),
+            selectedSessionId: sessionsState.selectedSessionId,
+            connected: connected,
+            allWorkspaces: workspaces,
+            onNewDraft: () => ref
+                .read(sessionsProvider.notifier)
+                .startNewDraft(workspaceId: ws.id),
+            onRemoveWorkspace: () => _confirmRemoveWorkspace(ws),
+            onSelectSession: _selectSession,
+          ),
+        const SizedBox(height: 8),
+        SidebarSectionHeader(
+          title: l10n.freeChat,
+          trailing: IconButton(
+            iconSize: 16,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+            tooltip: l10n.newChat,
+            icon: const Icon(Icons.add),
+            onPressed: () => ref
+                .read(sessionsProvider.notifier)
+                .startNewDraft(clearWorkspace: true),
+          ),
+        ),
+        for (final s in freeChats)
+          SidebarSessionTile(
+            session: s,
+            selected: sessionsState.selectedSessionId == s.id,
+            connected: connected,
+            workspaces: workspaces,
+            onSelect: () => _selectSession(s),
+          ),
+        if (archived.isNotEmpty)
+          SidebarArchivedSection(
+            archived: archived,
+            expanded: _archivedExpanded,
+            selectedSessionId: sessionsState.selectedSessionId,
+            connected: connected,
+            workspaces: workspaces,
+            onToggle: () =>
+                setState(() => _archivedExpanded = !_archivedExpanded),
+            onSelectSession: _selectSession,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    AppLocalizations l10n,
+    QingluanSurfaceColors surfaces,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
+      child: Row(
+        children: [
+          Image.asset(
+            isDark ? 'assets/brand/logo-white.png' : 'assets/brand/logo.png',
+            width: 22,
+            height: 22,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            l10n.appName,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: surfaces.ink,
+            ),
+          ),
+          const Spacer(),
+          IconButton(
+            iconSize: 18,
+            tooltip: l10n.collapseSidebar,
+            icon: Icon(Icons.chevron_left, color: surfaces.inkSecondary),
+            onPressed: () =>
+                ref.read(sessionsProvider.notifier).toggleSidebar(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopControls(
+    BuildContext context,
+    AppLocalizations l10n,
+    QingluanSurfaceColors surfaces,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () =>
+                ref.read(sessionsProvider.notifier).startNewDraft(),
+            icon: const Icon(Icons.add_comment_outlined, size: 16),
+            label: Text(l10n.newChat),
+            style: OutlinedButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              minimumSize: const Size.fromHeight(34),
+              side: BorderSide(color: surfaces.borderStrong),
+              backgroundColor: surfaces.sheet,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _searchController,
+            onChanged: (v) =>
+                ref.read(sessionsProvider.notifier).setSearchQuery(v),
+            decoration: InputDecoration(
+              hintText: l10n.searchChats,
+              prefixIcon: const Icon(Icons.search, size: 16),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 8,
+              ),
+              filled: true,
+              fillColor: surfaces.sheet,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(6),
+                borderSide: BorderSide(color: surfaces.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(6),
+                borderSide: BorderSide(color: surfaces.border),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

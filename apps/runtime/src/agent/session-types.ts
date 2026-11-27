@@ -1,0 +1,109 @@
+import { stat } from 'node:fs/promises';
+
+import type { AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
+
+import type { SessionRecord } from '../database/session-store.js';
+import type { WorkspaceStore } from '../database/workspace-store.js';
+import type { GitBaseline } from '../git/git-service.js';
+import { ServiceError } from '../settings/provider-service.js';
+import type {
+  PendingApprovalPayload,
+  SessionRunStatus,
+  TimelineMessage,
+} from '../transport/events.js';
+import type { ApprovalGate } from './approval-gate.js';
+
+export interface ManagedSession {
+  readonly sessionId: string;
+  readonly runtime: AgentSessionRuntime;
+  unsubscribe: () => void;
+  status: SessionRunStatus;
+  errorMessage?: string;
+  turnBaseline: GitBaseline | null;
+  activePrompt?: Promise<void>;
+}
+
+export interface SessionSummaryDto extends SessionRecord {
+  readonly status: SessionRunStatus;
+  readonly errorMessage: string | null;
+  readonly workspaceMissing: boolean;
+  readonly pendingApprovalsCount: number;
+}
+
+export interface SessionDetailDto {
+  readonly session: SessionSummaryDto;
+  readonly messages: TimelineMessage[];
+  readonly pendingApprovals: PendingApprovalPayload[];
+}
+
+export interface SessionContextDto {
+  readonly sessionId: string;
+  readonly contextUsage: {
+    readonly tokens: number | null;
+    readonly contextWindow: number;
+    readonly percent: number | null;
+  } | null;
+  readonly stats: {
+    readonly userMessages: number;
+    readonly assistantMessages: number;
+    readonly totalMessages: number;
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly cacheReadTokens: number;
+    readonly cacheWriteTokens: number;
+    readonly totalTokens: number;
+    readonly cost: number;
+  };
+  readonly availableTools: Array<{
+    readonly name: string;
+    readonly description: string;
+  }>;
+  readonly contextFiles: Array<{
+    readonly path: string;
+    readonly size: number;
+  }>;
+}
+
+export async function isDirectory(dirPath: string): Promise<boolean> {
+  try {
+    return (await stat(dirPath)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+export function summarizeTitle(promptText: string): string {
+  const firstLine = promptText.trim().split('\n')[0]?.trim() ?? '';
+  if (!firstLine) return '新对话';
+  return firstLine.length > 36 ? `${firstLine.slice(0, 36)}…` : firstLine;
+}
+
+export async function resolveWorkspaceCwd(
+  freeChatDir: string,
+  workspaceStore: WorkspaceStore,
+  workspaceId?: string | null,
+): Promise<{ cwd: string; workspaceId: string | null }> {
+  if (!workspaceId) return { cwd: freeChatDir, workspaceId: null };
+  const ws = workspaceStore.getById(workspaceId);
+  if (!ws)
+    throw new ServiceError(404, 'workspace_not_found', '指定工作区不存在');
+  if (!(await isDirectory(ws.path))) {
+    throw new ServiceError(400, 'workspace_missing', '工作区目录已不存在');
+  }
+  return { cwd: ws.path, workspaceId: ws.id };
+}
+
+export function toSessionSummarySync(
+  record: SessionRecord,
+  managed: ManagedSession | undefined,
+  approvalGate: ApprovalGate,
+  workspaceMissing = false,
+): SessionSummaryDto {
+  return {
+    ...record,
+    status: managed?.status ?? 'idle',
+    errorMessage: managed?.errorMessage ?? null,
+    workspaceMissing,
+    pendingApprovalsCount: approvalGate.listForSession(record.id).length,
+  };
+}

@@ -1,0 +1,1040 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
+
+  /// No description provided for @appName.
+  ///
+  /// In zh, this message translates to:
+  /// **'青鸾'**
+  String get appName;
+
+  /// No description provided for @newChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建对话'**
+  String get newChat;
+
+  /// No description provided for @freeChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由对话'**
+  String get freeChat;
+
+  /// No description provided for @workspaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区'**
+  String get workspaces;
+
+  /// No description provided for @addWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加工作区'**
+  String get addWorkspace;
+
+  /// No description provided for @removeWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除工作区'**
+  String get removeWorkspace;
+
+  /// No description provided for @removeWorkspaceConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定移除工作区「{name}」？'**
+  String removeWorkspaceConfirm(String name);
+
+  /// No description provided for @removeWorkspaceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅从列表移除，不删除磁盘文件。'**
+  String get removeWorkspaceDesc;
+
+  /// No description provided for @workspaceName.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区名称'**
+  String get workspaceName;
+
+  /// No description provided for @workspacePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录路径'**
+  String get workspacePath;
+
+  /// No description provided for @searchChats.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索对话'**
+  String get searchChats;
+
+  /// No description provided for @pendingSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'待处理'**
+  String get pendingSection;
+
+  /// No description provided for @archivedSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'已归档'**
+  String get archivedSection;
+
+  /// No description provided for @settings.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置'**
+  String get settings;
+
+  /// No description provided for @backToChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回对话'**
+  String get backToChat;
+
+  /// No description provided for @collapseSidebar.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起侧栏'**
+  String get collapseSidebar;
+
+  /// No description provided for @expandSidebar.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开侧栏'**
+  String get expandSidebar;
+
+  /// No description provided for @toggleInspector.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换检视器'**
+  String get toggleInspector;
+
+  /// No description provided for @close.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get close;
+
+  /// No description provided for @cancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get cancel;
+
+  /// No description provided for @confirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定'**
+  String get confirm;
+
+  /// No description provided for @save.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get save;
+
+  /// No description provided for @delete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get delete;
+
+  /// No description provided for @add.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加'**
+  String get add;
+
+  /// No description provided for @rename.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
+  String get rename;
+
+  /// No description provided for @archive.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档'**
+  String get archive;
+
+  /// No description provided for @restore.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get restore;
+
+  /// No description provided for @restoreChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复对话'**
+  String get restoreChat;
+
+  /// No description provided for @forkFromLastReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'从最后回复分叉'**
+  String get forkFromLastReply;
+
+  /// No description provided for @continueInWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'在工作区中继续'**
+  String get continueInWorkspace;
+
+  /// No description provided for @continueInNewDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择新目录继续'**
+  String get continueInNewDir;
+
+  /// No description provided for @archiveSourceChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时归档原自由对话'**
+  String get archiveSourceChat;
+
+  /// No description provided for @deleteChatTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除会话？'**
+  String get deleteChatTitle;
+
+  /// No description provided for @deleteChatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后无法恢复，不删除工作区文件。'**
+  String get deleteChatDesc;
+
+  /// No description provided for @archivedReadOnlyNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'此对话已归档'**
+  String get archivedReadOnlyNotice;
+
+  /// No description provided for @missingWorkspaceNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'原工作区目录已不存在，仅支持只读查看历史。'**
+  String get missingWorkspaceNotice;
+
+  /// No description provided for @runtimeDisconnectedBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地连接中断，当前无法发送消息或提交审批，草稿已保留。'**
+  String get runtimeDisconnectedBanner;
+
+  /// No description provided for @runtimeStartingBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在启动本地运行环境…'**
+  String get runtimeStartingBanner;
+
+  /// No description provided for @runtimeErrorBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行环境异常：{message}'**
+  String runtimeErrorBanner(String message);
+
+  /// No description provided for @reconnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新连接'**
+  String get reconnect;
+
+  /// No description provided for @restartRuntime.
+  ///
+  /// In zh, this message translates to:
+  /// **'重启运行环境'**
+  String get restartRuntime;
+
+  /// No description provided for @launchSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择工作区或直接开始自由对话'**
+  String get launchSubtitle;
+
+  /// No description provided for @composerPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入问题或任务，Enter 发送，Shift+Enter 换行'**
+  String get composerPlaceholder;
+
+  /// No description provided for @send.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送'**
+  String get send;
+
+  /// No description provided for @stopExecution.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止执行'**
+  String get stopExecution;
+
+  /// No description provided for @stopping.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止中'**
+  String get stopping;
+
+  /// No description provided for @noModelNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用模型，草稿已保留，配置模型服务商后可发送。'**
+  String get noModelNotice;
+
+  /// No description provided for @configureProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置模型服务商'**
+  String get configureProviders;
+
+  /// No description provided for @selectWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择工作区'**
+  String get selectWorkspace;
+
+  /// No description provided for @selectModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择模型'**
+  String get selectModel;
+
+  /// No description provided for @thinkingLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考深度'**
+  String get thinkingLevel;
+
+  /// No description provided for @thinkingOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭思考'**
+  String get thinkingOff;
+
+  /// No description provided for @thinkingMinimal.
+  ///
+  /// In zh, this message translates to:
+  /// **'极简思考'**
+  String get thinkingMinimal;
+
+  /// No description provided for @thinkingLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'轻度思考'**
+  String get thinkingLow;
+
+  /// No description provided for @thinkingMedium.
+  ///
+  /// In zh, this message translates to:
+  /// **'中度思考'**
+  String get thinkingMedium;
+
+  /// No description provided for @thinkingHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'深度思考'**
+  String get thinkingHigh;
+
+  /// No description provided for @thinkingXHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'极致思考'**
+  String get thinkingXHigh;
+
+  /// No description provided for @thinkingContentLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考过程'**
+  String get thinkingContentLabel;
+
+  /// No description provided for @scrollToBottom.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到底部'**
+  String get scrollToBottom;
+
+  /// No description provided for @copy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制'**
+  String get copy;
+
+  /// No description provided for @copied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制'**
+  String get copied;
+
+  /// No description provided for @statusIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'空闲'**
+  String get statusIdle;
+
+  /// No description provided for @statusRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行中'**
+  String get statusRunning;
+
+  /// No description provided for @statusWaitingApproval.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待审批'**
+  String get statusWaitingApproval;
+
+  /// No description provided for @statusStopping.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止中'**
+  String get statusStopping;
+
+  /// No description provided for @statusStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停止'**
+  String get statusStopped;
+
+  /// No description provided for @statusCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get statusCompleted;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行失败'**
+  String get statusFailed;
+
+  /// No description provided for @approvalRequiredTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要工具执行审批'**
+  String get approvalRequiredTitle;
+
+  /// No description provided for @approvalAllow.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许'**
+  String get approvalAllow;
+
+  /// No description provided for @approvalDeny.
+  ///
+  /// In zh, this message translates to:
+  /// **'拒绝'**
+  String get approvalDeny;
+
+  /// No description provided for @approvalStopTask.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止任务'**
+  String get approvalStopTask;
+
+  /// No description provided for @approvalDenyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'拒绝原因（可选）'**
+  String get approvalDenyHint;
+
+  /// No description provided for @inspectorChanges.
+  ///
+  /// In zh, this message translates to:
+  /// **'变更'**
+  String get inspectorChanges;
+
+  /// No description provided for @inspectorFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件'**
+  String get inspectorFiles;
+
+  /// No description provided for @inspectorContext.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文'**
+  String get inspectorContext;
+
+  /// No description provided for @turnChangesGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'本轮变更'**
+  String get turnChangesGroup;
+
+  /// No description provided for @workspaceChangesGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区已有变更'**
+  String get workspaceChangesGroup;
+
+  /// No description provided for @noGitRepo.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前工作区不是 Git 仓库'**
+  String get noGitRepo;
+
+  /// No description provided for @noGitChanges.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无 Git 变更'**
+  String get noGitChanges;
+
+  /// No description provided for @noWorkspaceForInspector.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由对话未绑定工作区'**
+  String get noWorkspaceForInspector;
+
+  /// No description provided for @filterFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选文件'**
+  String get filterFiles;
+
+  /// No description provided for @noMatchingFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的文件'**
+  String get noMatchingFiles;
+
+  /// No description provided for @binaryFileNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'二进制文件，不支持文本预览。'**
+  String get binaryFileNotice;
+
+  /// No description provided for @fileTruncatedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件较大，仅展示前 256 KiB 内容。'**
+  String get fileTruncatedNotice;
+
+  /// No description provided for @contextUsageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文占用'**
+  String get contextUsageTitle;
+
+  /// No description provided for @contextUsageUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知（等待下一轮响应）'**
+  String get contextUsageUnknown;
+
+  /// No description provided for @sessionStatsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话用量统计'**
+  String get sessionStatsTitle;
+
+  /// No description provided for @availableToolsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本会话可用工具'**
+  String get availableToolsTitle;
+
+  /// No description provided for @noToolsInFreeChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由对话不开放本地文件与命令工具。'**
+  String get noToolsInFreeChat;
+
+  /// No description provided for @contextFilesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载上下文文件'**
+  String get contextFilesTitle;
+
+  /// No description provided for @noContextFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'未发现上下文文件'**
+  String get noContextFiles;
+
+  /// No description provided for @settingsSearchPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索设置'**
+  String get settingsSearchPlaceholder;
+
+  /// No description provided for @settingsEmptySearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的设置分类'**
+  String get settingsEmptySearch;
+
+  /// No description provided for @settingsGroupApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get settingsGroupApp;
+
+  /// No description provided for @settingsGroupAgent.
+  ///
+  /// In zh, this message translates to:
+  /// **'Agent'**
+  String get settingsGroupAgent;
+
+  /// No description provided for @settingsGroupSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统'**
+  String get settingsGroupSystem;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In zh, this message translates to:
+  /// **'外观'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型服务商'**
+  String get settingsProviders;
+
+  /// No description provided for @settingsModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型'**
+  String get settingsModels;
+
+  /// No description provided for @settingsPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'权限与安全'**
+  String get settingsPermissions;
+
+  /// No description provided for @settingsDiagnostics.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态与诊断'**
+  String get settingsDiagnostics;
+
+  /// No description provided for @themeModeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题'**
+  String get themeModeLabel;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In zh, this message translates to:
+  /// **'浅色'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In zh, this message translates to:
+  /// **'深色'**
+  String get themeDark;
+
+  /// No description provided for @compactModeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'紧凑模式'**
+  String get compactModeLabel;
+
+  /// No description provided for @compactModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'减小列表与内容间距，同屏显示更多内容'**
+  String get compactModeDesc;
+
+  /// No description provided for @fontSizeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话字号'**
+  String get fontSizeLabel;
+
+  /// No description provided for @fontSizeSmall.
+  ///
+  /// In zh, this message translates to:
+  /// **'较小 (13)'**
+  String get fontSizeSmall;
+
+  /// No description provided for @fontSizeMedium.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准 (14)'**
+  String get fontSizeMedium;
+
+  /// No description provided for @fontSizeLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'较大 (15)'**
+  String get fontSizeLarge;
+
+  /// No description provided for @addCustomProvider.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加兼容服务商'**
+  String get addCustomProvider;
+
+  /// No description provided for @providerIdLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务商标识'**
+  String get providerIdLabel;
+
+  /// No description provided for @providerNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示名称'**
+  String get providerNameLabel;
+
+  /// No description provided for @providerApiTypeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'API 类型'**
+  String get providerApiTypeLabel;
+
+  /// No description provided for @providerBaseUrlLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务地址'**
+  String get providerBaseUrlLabel;
+
+  /// No description provided for @apiKeyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'API Key'**
+  String get apiKeyLabel;
+
+  /// No description provided for @apiKeyConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置凭据（{source}）'**
+  String apiKeyConfigured(String source);
+
+  /// No description provided for @apiKeyNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置凭据'**
+  String get apiKeyNotConfigured;
+
+  /// No description provided for @apiKeyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'凭据仅保存在本机运行环境中，不会回显完整密钥或写入日志。'**
+  String get apiKeyHint;
+
+  /// No description provided for @saveApiKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存密钥'**
+  String get saveApiKey;
+
+  /// No description provided for @removeApiKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除密钥'**
+  String get removeApiKey;
+
+  /// No description provided for @checkConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查连接'**
+  String get checkConnection;
+
+  /// No description provided for @deleteProvider.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除服务商'**
+  String get deleteProvider;
+
+  /// No description provided for @unsavedChangesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃未保存的修改？'**
+  String get unsavedChangesTitle;
+
+  /// No description provided for @unsavedChangesDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前服务商配置尚未保存，切换将丢失修改。'**
+  String get unsavedChangesDesc;
+
+  /// No description provided for @discard.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃'**
+  String get discard;
+
+  /// No description provided for @defaultModelLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认模型'**
+  String get defaultModelLabel;
+
+  /// No description provided for @defaultModelAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动选择可用模型'**
+  String get defaultModelAuto;
+
+  /// No description provided for @defaultThinkingLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认思考深度'**
+  String get defaultThinkingLabel;
+
+  /// No description provided for @addCustomModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加自定义模型'**
+  String get addCustomModel;
+
+  /// No description provided for @modelIdLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型 ID'**
+  String get modelIdLabel;
+
+  /// No description provided for @modelNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型名称'**
+  String get modelNameLabel;
+
+  /// No description provided for @contextWindowLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文上限'**
+  String get contextWindowLabel;
+
+  /// No description provided for @maxTokensLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'最大输出 Token'**
+  String get maxTokensLabel;
+
+  /// No description provided for @supportsReasoningLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持思考深度'**
+  String get supportsReasoningLabel;
+
+  /// No description provided for @approvalPolicyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具执行审批策略'**
+  String get approvalPolicyLabel;
+
+  /// No description provided for @approvalPolicyHighRisk.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅高风险询问（写入、编辑、命令需审批，只读自动放行）'**
+  String get approvalPolicyHighRisk;
+
+  /// No description provided for @approvalPolicyAlways.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次询问（所有工具调用均需审批）'**
+  String get approvalPolicyAlways;
+
+  /// No description provided for @securityBoundaryNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由对话不开放本地写入与命令权限；工作区审批拦截由本地运行环境执行，工具及终端命令仍拥有本地进程权限，不等同于操作系统沙箱。'**
+  String get securityBoundaryNote;
+
+  /// No description provided for @connStatusLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接状态'**
+  String get connStatusLabel;
+
+  /// No description provided for @connConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连接'**
+  String get connConnected;
+
+  /// No description provided for @connConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接中'**
+  String get connConnecting;
+
+  /// No description provided for @connReconnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'重连中'**
+  String get connReconnecting;
+
+  /// No description provided for @connDisconnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接断开'**
+  String get connDisconnected;
+
+  /// No description provided for @runModeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行模式'**
+  String get runModeLabel;
+
+  /// No description provided for @runModeLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面本地运行'**
+  String get runModeLocal;
+
+  /// No description provided for @activeTasksLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中任务'**
+  String get activeTasksLabel;
+
+  /// No description provided for @availableModelsCountLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用模型数'**
+  String get availableModelsCountLabel;
+
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'青鸾版本'**
+  String get appVersionLabel;
+
+  /// No description provided for @piVersionLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'Pi 内核版本'**
+  String get piVersionLabel;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

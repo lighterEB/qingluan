@@ -1,0 +1,275 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme.dart';
+import '../../l10n/generated/app_localizations.dart';
+import 'chat_models.dart';
+import 'chat_provider.dart';
+
+class ToolCallAccordion extends StatefulWidget {
+  const ToolCallAccordion({super.key, required this.call});
+
+  final ToolCallItem call;
+
+  @override
+  State<ToolCallAccordion> createState() => _ToolCallAccordionState();
+}
+
+class _ToolCallAccordionState extends State<ToolCallAccordion> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final call = widget.call;
+    final statusColor = switch (call.status) {
+      'failed' || 'denied' => scheme.error,
+      'completed' => surfaces.success,
+      _ => scheme.primary,
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      decoration: BoxDecoration(
+        color: surfaces.subtle,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: surfaces.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              child: Row(
+                children: [
+                  Icon(
+                    _expanded ? Icons.expand_more : Icons.chevron_right,
+                    size: 16,
+                    color: surfaces.inkMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    call.name,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: surfaces.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      call.input['path']?.toString() ??
+                          call.input['command']?.toString() ??
+                          '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: surfaces.inkMuted,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: statusColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded)
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SelectableText(
+                    const JsonEncoder.withIndent('  ').convert(call.input),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontFamily: 'monospace',
+                      color: surfaces.inkSecondary,
+                    ),
+                  ),
+                  if (call.output != null && call.output!.isNotEmpty) ...[
+                    const Divider(height: 12),
+                    SelectableText(
+                      call.output!,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontFamily: 'monospace',
+                        color: call.isError ? scheme.error : surfaces.ink,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ApprovalRequestCard extends ConsumerStatefulWidget {
+  const ApprovalRequestCard({
+    super.key,
+    required this.approval,
+    required this.enabled,
+  });
+
+  final PendingApprovalItem approval;
+  final bool enabled;
+
+  @override
+  ConsumerState<ApprovalRequestCard> createState() =>
+      _ApprovalRequestCardState();
+}
+
+class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
+  final _reasonController = TextEditingController();
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _decide(String decision) async {
+    setState(() => _submitting = true);
+    try {
+      await ref
+          .read(chatProvider.notifier)
+          .resolveApproval(
+            widget.approval.sessionId,
+            widget.approval.approvalId,
+            decision,
+            reason: _reasonController.text,
+          );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _stopTask() async {
+    setState(() => _submitting = true);
+    try {
+      await ref
+          .read(chatProvider.notifier)
+          .stopSession(widget.approval.sessionId);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final surfaces = context.surfaces;
+    final item = widget.approval;
+    final canAct = widget.enabled && !_submitting;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.verified_user_outlined,
+                size: 17,
+                color: scheme.onTertiaryContainer,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${l10n.approvalRequiredTitle} · ${item.summary}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onTertiaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: surfaces.sheet,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: surfaces.border),
+            ),
+            child: SelectableText(
+              '${item.toolName}: ${const JsonEncoder.withIndent('  ').convert(item.input)}',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontFamily: 'monospace',
+                color: surfaces.ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _reasonController,
+                  enabled: canAct,
+                  decoration: InputDecoration(
+                    hintText: l10n.approvalDenyHint,
+                    isDense: true,
+                    filled: true,
+                    fillColor: surfaces.sheet,
+                    border: const OutlineInputBorder(),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: canAct ? _stopTask : null,
+                child: Text(l10n.approvalStopTask),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: canAct ? () => _decide('deny') : null,
+                child: Text(l10n.approvalDeny),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: canAct ? () => _decide('allow') : null,
+                child: Text(l10n.approvalAllow),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -17,6 +17,8 @@ Thumbs.db
 # Node.js / Runtime
 node_modules/
 apps/runtime/dist/
+apps/runtime/dist-test/
+apps/runtime/dist-spikes/
 *.tsbuildinfo
 npm-debug.log*
 
