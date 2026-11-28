@@ -5,6 +5,7 @@
 ## 进程连接与生命周期握手
 
 - 桌面 Client 自动拉起内置 Node.js 26 Runtime 子进程（`apps/runtime/dist/main.js`），不要求用户单独安装 Node.js 或手动启动服务。
+- macOS Release 构建通过 `scripts/bundle-macos-runtime.sh` 将内置 Node.js 26 与精简生产版 Runtime 打包至 `.app/Contents/Resources/node/node` 与 `.app/Contents/Resources/runtime/dist/main.js`，Client 优先从包内加载（开发态回退仓库路径），并自动补齐 GUI 进程精简 `PATH`。
 - 启动时 Client 通过环境变量传递随机生成的一次性凭据与配置：
   - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
@@ -23,7 +24,7 @@
   - 所有 `/api/*` HTTP 请求与 `/ws` 握手均校验 `Authorization: Bearer <token>`；缺失或无效返回 `401`（`{ "error": "unauthorized", "message": "..." }`）。
   - 校验请求头 `Origin`（及 WS 握手 Origin）：若携带非本机 `http://127.0.0.1:*` / `http://localhost:*` / `http://[::1]:*` 来源则以 `403`（`{ "error": "forbidden_origin", "message": "..." }`）拒绝，防止浏览器跨站访问本机服务。
 - **凭据不回传**：服务商 API Key 仅保存在本机 Runtime 数据目录 `agent/auth.json` 中，`/api/providers` 仅返回 `configured` 与 `authSource` 等非秘密元数据，不在响应或日志中回传完整密钥。
-- **路径与权限边界**：工作区文件列表、预览与 Git 查询经过 `realpath` 越界校验，禁止访问工作区目录之外路径；自由对话不启用 `read`/`write`/`edit`/`bash` 工具。**审批策略及路径校验不等同于操作系统级沙箱**，已授权执行的工作区工具与终端命令仍具有本地 Runtime 进程权限。
+- **路径与权限边界**：工作区文件列表、预览与 Git 查询经过 `realpath` 越界校验，禁止访问工作区目录之外路径；自由对话与工作区会话统一受会话级工具权限策略约束（默认 `always` 每次询问，可在 `always` / `high_risk` / `disabled` 三档间切换；自由对话仍保持不加载项目上下文与项目扩展，工作目录隔离在独立 `free-chat` 目录；`disabled` 时彻底关闭工具并注入无工具纯文本提示词）。**审批策略及路径校验不等同于操作系统级沙箱**，已授权执行的工作区与自由对话工具及终端命令仍具有本地 Runtime 进程权限。
 - **消息附件与文件引用边界**：Fastify HTTP 请求体上限设为 `32 MiB`；消息附件校验数量（≤ 6）、单张图片（≤ 10 MiB，仅允许 PNG/JPEG/GIF/WEBP 魔数与 strict base64）、单个文本附件（≤ 256 KiB，仅允许有效 UTF-8 且拒绝二进制控制字节）与合计大小（≤ 20 MiB）；工作区文件引用（`fileRefs` ≤ 8）仅允许工作区会话，经 `realpath` 越界校验并以单文件 64 KiB 流式 UTF-8 截断读取；`/` 动态技能列表严格受项目可信状态约束。
 
 ## HTTP REST 契约（已实装）
@@ -46,11 +47,11 @@
 
 ### 会话、执行流与审批
 - `GET /api/sessions` → `{ sessions: SessionSummaryDto[] }`
-- `POST /api/sessions/submit`（`{ text, workspaceId?, modelProvider?, modelId?, thinkingLevel?, attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；空消息返回 `400 empty_message`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
+- `POST /api/sessions/submit`（`{ text, workspaceId?, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "disabled", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；空消息返回 `400 empty_message`，无效权限策略返回 `400 invalid_policy`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
 - `GET /api/sessions/:id` → `SessionDetailDto`（`{ session, messages, pendingApprovals }`）
-- `PATCH /api/sessions/:id`（`{ title?, archived? }`）→ `{ session }`
+- `PATCH /api/sessions/:id`（`{ title?, archived?, approvalPolicy?: "always" | "high_risk" | "disabled" }`）→ `{ session }`（非法策略返回 `400 invalid_policy`，忙碌返回 `409 session_busy`；空闲跨 `disabled` 切换自动释放并按新工具集重建会话且推送 `session.updated` 与 `context.updated`）
 - `DELETE /api/sessions/:id` → `204`（移除索引与 JSONL，不删除工作区目录文件）
-- `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验错误码同 `POST /api/sessions/submit`）
+- `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "disabled", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验错误码同 `POST /api/sessions/submit`）
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
 - `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason? }`）→ `{ resolved: true }`
 - `POST /api/sessions/:id/fork`（`{ entryId? }`）→ `201 SessionDetailDto`（基于 Pi 原生树分叉生成新独立会话）
@@ -65,7 +66,7 @@
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
 - `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`）
-- `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "high_risk" | "always"`, `projectResourcePolicy: "ask" | "deny"`）
+- `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk" | "disabled"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`）
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`
 
 ## WebSocket 实时事件契约（/ws）
@@ -85,11 +86,11 @@
 | `tool.start` | `sessionId, messageId, toolCall` | 工具调用卡片启动 |
 | `tool.update` | `sessionId, toolCallId, output` | 工具输出流式增量 |
 | `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（含成功、失败或拒绝状态） |
-| `approval.requested` | `approval (PendingApprovalPayload)` | 高风险或每次审批策略触发 `tool_call` 拦截挂起，等待用户决策 |
+| `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问或高风险审批策略触发 `tool_call` 拦截挂起，等待用户决策 |
 | `approval.resolved` | `sessionId, approvalId, decision` | 审批完成（`allow` / `deny` / `cancelled`） |
 | `context.updated` | `sessionId` | 上下文统计或加载文件更新 |
 
-说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化）。
+说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化）。`tool.start` 携带对应 assistant 的 `messageId`，`message.complete` 为 assistant 附带已提取的 `toolCalls`，且同一会话内历史快照与实时流式消息 ID 保持一致。
 
 ### 重连与状态再同步
 
