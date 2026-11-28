@@ -70,7 +70,7 @@ class SidebarSessionTile extends ConsumerWidget {
                     minWidth: 22,
                     minHeight: 22,
                   ),
-                  tooltip: '更多操作',
+                  tooltip: l10n.moreActions,
                   icon: Icon(Icons.more_horiz, color: surfaces.inkMuted),
                   onPressed: () {
                     if (controller.isOpen) {

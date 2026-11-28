@@ -57,7 +57,7 @@ class ContextRecoveryCard extends ConsumerWidget {
         !session.status.isBusy;
     final message = compactionError != null && compactionError!.isNotEmpty
         ? compactionError!
-        : '上下文长度超出限制，可压缩早期对话或新建对话继续。';
+        : l10n.contextOverflowNotice;
 
     return Container(
       padding: const EdgeInsets.all(12),

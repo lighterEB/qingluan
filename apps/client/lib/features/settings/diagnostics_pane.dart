@@ -71,7 +71,7 @@ class DiagnosticsPane extends ConsumerWidget {
               ),
               if (endpoint != null)
                 _InfoRow(
-                  label: '本地服务端口',
+                  label: l10n.localServicePortLabel,
                   value: '${endpoint.host}:${endpoint.port}',
                 ),
             ],

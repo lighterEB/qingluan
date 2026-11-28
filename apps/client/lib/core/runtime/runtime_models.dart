@@ -1,5 +1,8 @@
 enum RuntimeConnectionPhase { starting, connected, reconnecting, error }
 
+/// 运行环境未连接时的统一错误说明。
+const String runtimeNotConnectedMessage = '运行环境未连接';
+
 class RuntimeEndpoint {
   const RuntimeEndpoint({
     required this.host,

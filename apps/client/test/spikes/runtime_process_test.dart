@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qingluan/core/app_version.dart';
 import 'package:qingluan/core/runtime/runtime_process_paths.dart';
 
 const _serverSource = r'''
@@ -26,6 +27,16 @@ server.listen(0, '127.0.0.1', () => {
 
 void main() {
   final node = Platform.environment['QINGLUAN_SPIKE_NODE'];
+
+  test('应用版本与 pubspec.yaml 保持一致', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final match = RegExp(
+      r'^version:\s*(\d+\.\d+\.\d+)',
+      multiLine: true,
+    ).firstMatch(pubspec);
+    expect(match, isNotNull, reason: 'pubspec.yaml 缺少 version 字段');
+    expect(appVersion, match!.group(1));
+  });
 
   test('macOS Resources paths take precedence over adjacent files', () {
     const contents = '/Applications/青鸾.app/Contents';

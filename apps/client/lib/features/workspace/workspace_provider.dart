@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../inspector/inspector_provider.dart';
 import '../session/session_provider.dart';
@@ -37,7 +38,7 @@ class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
     String? name,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     final data = await api.postJson('/api/workspaces', {
       'path': path,
       if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
@@ -51,14 +52,14 @@ class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
 
   Future<void> removeWorkspace(String id) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.delete('/api/workspaces/$id');
     state = state.where((w) => w.id != id).toList(growable: false);
   }
 
   Future<WorkspaceItem> updateTrust(String workspaceId, String decision) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     final data = await api.putJson('/api/workspaces/$workspaceId/trust', {
       'decision': decision,
     });

@@ -28,7 +28,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 已在 mise 配置中锁定；阶段 4A 已完成核心可运行闭环的正式代码与测试验证：[SP-01～SP-09](spikes/pi-sdk.md)（26/26）、Runtime 核心集成测试（7/7）、`apps/client` Widget 测试与真实 Dart-to-Node 双进程 E2E 测试均已通过（详见[开发进度](progress.md)）。其中 `apps/runtime` 因 `typescript-eslint@8.74.0` 对 TypeScript 版本约束（`<6.1.0`）当前锁定 `typescript@6.0.3`。macOS `.app` 打包构建（受当前环境缺少完整 Xcode 限制）以及 Windows、Linux 三平台原生窗口与安装包打包仍待补充验证。实际进度见[开发进度](progress.md)。
+Node.js 26.13.1 已在 mise 配置中锁定；阶段 4B-2 已完成核心可运行闭环及 `@` 引用、`/` 命令、真实附件、工具权限、上下文压缩等功能：[SP-01～SP-09](spikes/pi-sdk.md)（26/26）、Runtime 集成测试（18/18）、`flutter analyze` 无问题，默认 `flutter test` 24 项通过（另 3 项需设置 Node 路径环境变量）。macOS Release 已内置 Node.js 与生产 Runtime，并通过签名校验与脱仓启动验证。其中 `apps/runtime` 因 `typescript-eslint@8.74.0` 对 TypeScript 版本约束（`<6.1.0`）当前锁定 `typescript@6.0.3`。Windows、Linux 原生窗口与安装包打包、实窗口 GUI 巡检和真实模型服务商仍待验收。实际进度见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 
@@ -116,25 +116,26 @@ qingluan/
   LICENSE
 ```
 
-### Client：按功能组织（Feature-first，阶段 4A 已落地模块）
+### Client：按功能组织（Feature-first）
 
 ```text
 lib/
   main.dart
-  app/                  # app.dart、router.dart、theme.dart
+  app/                  # 应用装配、路由与主题
   core/
-    runtime/            # runtime_process.dart、runtime_api_client.dart、runtime_ws_client.dart、runtime_providers.dart
-    storage/            # appearance_storage.dart（本地外观偏好存储）
+    app_version.dart    # 与 pubspec 同步的版本号，启动时传给 Runtime
+    runtime/            # 进程启动与包内资源定位、HTTP/WS 客户端、连接状态与事件路由
+    storage/            # 本地外观偏好存储
   features/
-    chat/               # workbench_screen.dart、launch_pad.dart、composer.dart、message_timeline.dart、message_bubble.dart、tool_call_card.dart、chat_event_reducer.dart、chat_provider.dart
-    workspace/          # workspace_models.dart、workspace_provider.dart、add_workspace_dialog.dart
-    session/            # sidebar.dart、sidebar_sections.dart、sidebar_session_tile.dart、sidebar_dialogs.dart、session_models.dart、session_provider.dart
-    inspector/          # inspector_panel.dart、changes_tab.dart、files_tab.dart、context_tab.dart、inspector_models.dart、inspector_provider.dart
-    settings/           # settings_screen.dart、appearance_pane.dart、providers_pane.dart、provider_detail_panel.dart、models_pane.dart、permissions_pane.dart、diagnostics_pane.dart
+    chat/               # 工作台、启动页、输入区与附件/@/命令补全、消息时间线与气泡、工具调用卡、事件归约与命令操作
+    workspace/          # 工作区管理、添加对话框与可信确认横幅
+    session/            # 侧栏、会话草稿与操作、会话状态
+    inspector/          # 文件/Git 变更/上下文检视与上下文文件预览
+    settings/           # 外观、服务商与模型、权限与工作区信任、诊断
   l10n/                 # app_zh.arb 与 gen-l10n 生成产物
 ```
 
-### Runtime：按业务模块组织（阶段 4A 已落地模块）
+### Runtime：按业务模块组织
 
 ```text
 src/
@@ -142,11 +143,11 @@ src/
   server.ts             # Fastify + WS 装配与数据库初始化
   server-hooks.ts       # 错误映射、鉴权钩子与系统路由
   config.ts             # 环境变量、数据目录与默认路径解析
-  agent/                # Pi SDK 集成、会话协调、事件流映射、分叉迁移与审批拦截
-  workspace/            # 工作区绑定、目录验证与路由
+  agent/                # Pi SDK 集成：会话生命周期、事件流、审批闸门、命令目录、附件与历史映射、分叉与上下文
+  workspace/            # 工作区绑定、目录验证、可信策略与路由
   files/                # 工作区文件列表、路径越界防护与文本预览
   git/                  # 本轮变更基准对比、工作区已有变更与 diff
-  settings/             # 内置/兼容服务商配置、API Key 管理、连接探针、模型启用与设置
+  settings/             # 内置/兼容服务商配置、API Key 管理、连接探针、模型启用、审批策略与设置
   database/             # node:sqlite 连接、迁移与 workspace/session/settings 存储
   transport/            # Bearer/Origin 鉴权、事件类型定义与 WebSocket 广播中心
 ```

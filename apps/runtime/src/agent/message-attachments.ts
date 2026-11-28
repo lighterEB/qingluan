@@ -2,14 +2,19 @@ import { open, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { TextDecoder } from 'node:util';
 
-import type { PromptOptions } from '@earendil-works/pi-coding-agent';
-
 import { resolveSafeWorkspacePath } from '../files/file-service.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { TimelineAttachment } from '../transport/events.js';
+import type {
+  MessageAttachmentMetadata,
+  PromptImage,
+} from './message-attachment-history.js';
+
+export type { MessageAttachmentMetadata } from './message-attachment-history.js';
 
 export const ATTACHMENT_METADATA_TYPE = 'qingluan:message-attachments';
 
+// 与 docs/protocol.md「消息附件与文件引用边界」保持一致，此处为权威校验。
 const MAX_ATTACHMENTS = 6;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_TEXT_ATTACHMENT_BYTES = 256 * 1024;
@@ -25,13 +30,6 @@ export interface IncomingAttachment {
   readonly textContent?: string;
   readonly size: number;
 }
-
-export interface MessageAttachmentMetadata {
-  readonly displayText: string;
-  readonly attachments: TimelineAttachment[];
-}
-
-export type PromptImage = NonNullable<PromptOptions['images']>[number];
 
 export interface PreparedMessage {
   readonly promptText: string;
@@ -332,72 +330,4 @@ export async function prepareMessageAttachments(input: {
     metadata,
     titleText,
   };
-}
-
-export function isAttachmentMetadata(
-  value: unknown,
-): value is MessageAttachmentMetadata {
-  if (!value || typeof value !== 'object') return false;
-  const metadata = value as Partial<MessageAttachmentMetadata>;
-  return (
-    typeof metadata.displayText === 'string' &&
-    Array.isArray(metadata.attachments) &&
-    metadata.attachments.every(
-      (attachment) =>
-        attachment &&
-        typeof attachment.name === 'string' &&
-        (attachment.kind === 'image' || attachment.kind === 'text') &&
-        typeof attachment.mimeType === 'string' &&
-        typeof attachment.size === 'number',
-    )
-  );
-}
-
-export function imageAttachmentsFromContent(
-  content: unknown,
-): TimelineAttachment[] {
-  const images = Array.isArray(content)
-    ? content.filter((block): block is PromptImage =>
-        Boolean(
-          block &&
-          typeof block === 'object' &&
-          'type' in block &&
-          block.type === 'image' &&
-          'data' in block &&
-          typeof block.data === 'string' &&
-          'mimeType' in block &&
-          typeof block.mimeType === 'string',
-        ),
-      )
-    : [];
-  return images.map((image, index) => ({
-    name: `image-${index + 1}`,
-    kind: 'image',
-    mimeType: image.mimeType,
-    data: image.data,
-    size: Buffer.byteLength(image.data, 'base64'),
-  }));
-}
-
-export function mapMessageAttachments(
-  metadata: MessageAttachmentMetadata | undefined,
-  content: unknown,
-): TimelineAttachment[] {
-  const images = imageAttachmentsFromContent(content);
-  if (!metadata) return images;
-  let imageIndex = 0;
-  const attachments = metadata.attachments.map((attachment) => {
-    if (attachment.kind !== 'image') return attachment;
-    const image = images[imageIndex];
-    imageIndex += 1;
-    return image
-      ? {
-          ...attachment,
-          mimeType: image.mimeType,
-          data: image.data,
-          size: image.size,
-        }
-      : attachment;
-  });
-  return [...attachments, ...images.slice(imageIndex)];
 }

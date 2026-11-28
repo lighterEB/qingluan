@@ -176,7 +176,7 @@ Future<bool> showDeleteProviderDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: Text('${l10n.deleteProvider}「${provider.name}」？'),
-      content: const Text('将同时移除该服务商下的自定义模型与已保存凭据。'),
+      content: Text(l10n.deleteProviderDesc),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),

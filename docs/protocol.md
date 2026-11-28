@@ -25,7 +25,7 @@
   - 校验请求头 `Origin`（及 WS 握手 Origin）：若携带非本机 `http://127.0.0.1:*` / `http://localhost:*` / `http://[::1]:*` 来源则以 `403`（`{ "error": "forbidden_origin", "message": "..." }`）拒绝，防止浏览器跨站访问本机服务。
 - **凭据不回传**：服务商 API Key 仅保存在本机 Runtime 数据目录 `agent/auth.json` 中，`/api/providers` 仅返回 `configured` 与 `authSource` 等非秘密元数据，不在响应或日志中回传完整密钥。
 - **路径与权限边界**：工作区文件列表、预览与 Git 查询经过 `realpath` 越界校验，禁止访问工作区目录之外路径；自由对话与工作区会话统一受会话级工具权限策略约束（默认 `always` 每次询问，可在 `always` / `high_risk` / `disabled` 三档间切换；自由对话仍保持不加载项目上下文与项目扩展，工作目录隔离在独立 `free-chat` 目录；`disabled` 时彻底关闭工具并注入无工具纯文本提示词）。**审批策略及路径校验不等同于操作系统级沙箱**，已授权执行的工作区与自由对话工具及终端命令仍具有本地 Runtime 进程权限。
-- **消息附件与文件引用边界**：Fastify HTTP 请求体上限设为 `32 MiB`；消息附件校验数量（≤ 6）、单张图片（≤ 10 MiB，仅允许 PNG/JPEG/GIF/WEBP 魔数与 strict base64）、单个文本附件（≤ 256 KiB，仅允许有效 UTF-8 且拒绝二进制控制字节）与合计大小（≤ 20 MiB）；工作区文件引用（`fileRefs` ≤ 8）仅允许工作区会话，经 `realpath` 越界校验并以单文件 64 KiB 流式 UTF-8 截断读取；`/` 动态技能列表严格受项目可信状态约束。
+- **消息附件与文件引用边界**：Fastify HTTP 请求体上限设为 `32 MiB`；消息附件校验数量（≤ 6）、单张图片（≤ 10 MiB，仅允许 PNG/JPEG/GIF/WEBP 魔数与 strict base64）、单个文本附件（≤ 256 KiB，仅允许有效 UTF-8 且拒绝二进制控制字节）与合计大小（≤ 20 MiB）；工作区文件引用（`fileRefs` ≤ 8）仅允许工作区会话，经 `realpath` 越界校验并以单文件 64 KiB 流式 UTF-8 截断读取；`/` 动态技能列表严格受项目可信状态约束。上述限制以本文件为唯一语义来源：Client 用于提前提示，Runtime 在信任边界执行权威校验，两端常量须与此保持一致。
 
 ## HTTP REST 契约（已实装）
 

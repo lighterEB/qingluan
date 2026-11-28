@@ -323,6 +323,7 @@ class _CompactionNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -332,7 +333,7 @@ class _CompactionNotice extends StatelessWidget {
         border: Border.all(color: surfaces.border),
       ),
       child: Text(
-        '已压缩上下文：${message.text}',
+        l10n.compactedContextNotice(message.text),
         style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
       ),
     );

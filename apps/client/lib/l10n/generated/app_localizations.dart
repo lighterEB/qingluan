@@ -1365,6 +1365,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'追加系统提示词'**
   String get contextKindSystemAppend;
+
+  /// No description provided for @contextOverflowNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文长度超出限制，可压缩早期对话或新建对话继续。'**
+  String get contextOverflowNotice;
+
+  /// No description provided for @sessionStatsSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息：{userMessages} 轮提问 / {assistantMessages} 条回复\n累计 Token：{totalTokens}（输入 {inputTokens}，输出 {outputTokens}）'**
+  String sessionStatsSummary(
+    int userMessages,
+    int assistantMessages,
+    int totalTokens,
+    int inputTokens,
+    int outputTokens,
+  );
+
+  /// No description provided for @compactedContextNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'已压缩上下文：{text}'**
+  String compactedContextNotice(String text);
+
+  /// No description provided for @localServicePortLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地服务端口'**
+  String get localServicePortLabel;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get moreActions;
+
+  /// No description provided for @noProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无模型服务商'**
+  String get noProviders;
+
+  /// No description provided for @allProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部服务商'**
+  String get allProviders;
+
+  /// No description provided for @deleteProviderDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'将同时移除该服务商下的自定义模型与已保存凭据。'**
+  String get deleteProviderDesc;
+
+  /// No description provided for @resourcePolicyAskShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次询问'**
+  String get resourcePolicyAskShort;
+
+  /// No description provided for @loadContext.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载上下文'**
+  String get loadContext;
+
+  /// No description provided for @refreshGitStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新 Git 状态'**
+  String get refreshGitStatus;
 }
 
 class _AppLocalizationsDelegate

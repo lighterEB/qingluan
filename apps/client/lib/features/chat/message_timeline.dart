@@ -56,8 +56,6 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
             oldWidget.chatState.pendingApprovals.length !=
                 widget.chatState.pendingApprovals.length ||
             oldWidget.chatState.retryNotice != widget.chatState.retryNotice ||
-            oldWidget.chatState.compactionNotice !=
-                widget.chatState.compactionNotice ||
             oldWidget.chatState.compactionError !=
                 widget.chatState.compactionError ||
             oldWidget.chatState.contextOverflow !=
@@ -139,8 +137,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           widget.chatState.retryNotice!,
           style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
         ),
-      if (widget.chatState.compactionNotice != null)
-        CompactionStatusLine(text: widget.chatState.compactionNotice!),
+      if (widget.chatState.compacting)
+        CompactionStatusLine(text: l10n.compactingContextNotice),
       if (session != null &&
           (widget.chatState.contextOverflow ||
               widget.chatState.compactionError != null))

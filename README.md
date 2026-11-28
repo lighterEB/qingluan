@@ -13,7 +13,7 @@
 - 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
-目前**阶段 4A（核心可运行闭环）**已完成：内置 Node.js 26 Runtime（`apps/runtime`）与 Flutter 原生桌面客户端（`apps/client`）已打通进程管理、Bearer + Origin 本地鉴权、自由对话与工作区会话流式对话、工具审批拦截、文件/Git/上下文检视及服务商与外观设置工作台，Runtime 集成测试（7/7 + SP-01～SP-09 26/26）及 Client Widget / 真实双进程 E2E 测试均已通过；macOS `.app` 打包（待完整 Xcode 环境）、Windows/Linux 打包及阶段 4B 扩展功能待继续推进。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+目前**阶段 4B-2** 已完成并验收：内置 Node.js 26 Runtime（`apps/runtime`）与 Flutter 原生桌面客户端（`apps/client`）已打通进程管理、Bearer + Origin 本地鉴权、流式对话与工具审批、`@` 文件引用与 `/` 动态命令、真实附件输入、上下文压缩、文件/Git/上下文检视及服务商与外观设置；macOS Release 已内置 Node.js 与生产 Runtime，并通过签名校验和脱仓启动验证。Runtime 集成测试 18/18、预研测试 26/26 通过；客户端默认测试 24 项通过、3 项需设置 Node 路径环境变量后执行。当前只有 macOS 工程可运行，Windows/Linux 平台工程、真实模型服务商验收与实窗口 GUI 巡检留待阶段 4C。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
 
 ## 品牌资产
 

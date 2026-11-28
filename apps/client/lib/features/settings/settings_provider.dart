@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../workspace/workspace_provider.dart';
 import 'settings_models.dart';
@@ -59,7 +60,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     String? apiKey,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.postJson('/api/providers', {
       'id': id,
       'name': name,
@@ -78,7 +79,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     bool? enabled,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.patchJson('/api/providers/$providerId', {
       'name': ?name,
       'api': ?apiType,
@@ -90,28 +91,28 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
 
   Future<void> deleteProvider(String providerId) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.delete('/api/providers/$providerId');
     await refreshAll();
   }
 
   Future<void> setApiKey(String providerId, String apiKey) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.putJson('/api/providers/$providerId/api-key', {'apiKey': apiKey});
     await refreshAll();
   }
 
   Future<void> removeApiKey(String providerId) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.delete('/api/providers/$providerId/api-key');
     await refreshAll();
   }
 
   Future<ProviderCheckInfo> checkConnection(String providerId) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     final res = await api.postJson('/api/providers/$providerId/check');
     await refreshAll();
     return ProviderCheckInfo.fromJson(res['result'] as Map<String, dynamic>);
@@ -128,7 +129,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     required int maxTokens,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.postJson('/api/providers/$providerId/models', {
       'id': id,
       'name': name,
@@ -147,7 +148,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     bool enabled,
   ) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.patchJson(
       '/api/models/${Uri.encodeComponent(providerId)}/${Uri.encodeComponent(modelId)}',
       {'enabled': enabled},
@@ -157,7 +158,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
 
   Future<void> deleteCustomModel(String providerId, String modelId) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.delete(
       '/api/models/${Uri.encodeComponent(providerId)}/${Uri.encodeComponent(modelId)}',
     );
@@ -171,7 +172,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     String? projectResourcePolicy,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.patchJson('/api/settings', {
       'defaultModel': ?defaultModel,
       'defaultThinkingLevel': ?defaultThinkingLevel,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../inspector/inspector_provider.dart';
 import '../chat/attachment_models.dart';
@@ -308,7 +309,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
 
   Future<SessionSummary> renameSession(String id, String title) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     final data = await api.patchJson('/api/sessions/$id', {'title': title});
     final updated = SessionSummary.fromJson(
       data['session'] as Map<String, dynamic>,
@@ -323,7 +324,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
 
   Future<void> setArchived(String id, bool archived) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.patchJson('/api/sessions/$id', {'archived': archived});
     await refresh();
   }
@@ -333,7 +334,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
     String approvalPolicy,
   ) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.patchJson('/api/sessions/$sessionId', {
       'approvalPolicy': approvalPolicy,
     });
@@ -347,7 +348,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
 
   Future<void> deleteSession(String id) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.delete('/api/sessions/$id');
     _latestStatusEvents.remove(id);
     _sessionStatusRevisions.remove(id);

@@ -176,7 +176,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
         _buildProviderList(l10n, surfaces, providers),
         Expanded(
           child: selected == null
-              ? const Center(child: Text('暂无模型服务商'))
+              ? Center(child: Text(l10n.noProviders))
               : ProviderDetailPanel(
                   provider: selected,
                   nameController: _nameController,

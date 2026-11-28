@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 
+/// 与 docs/protocol.md「消息附件与文件引用边界」保持一致，仅用于提前提示。
 const attachmentCountLimit = 6;
 const imageAttachmentBytesLimit = 10 * 1024 * 1024;
 const textAttachmentBytesLimit = 256 * 1024;

@@ -197,7 +197,6 @@ class ChatNotifier extends Notifier<ChatState> {
         pendingApprovals: resolvedApprovals,
         retryNotice: busy ? existing.retryNotice : null,
         compacting: existing.compacting,
-        compactionNotice: existing.compactionNotice,
         compactionError: existing.compactionError,
         contextOverflow:
             existing.contextOverflow ||
@@ -215,7 +214,7 @@ class ChatNotifier extends Notifier<ChatState> {
     List<String>? fileRefs,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     final sessionsState = ref.read(sessionsProvider);
     final draft = sessionsState.draft;
     final submissionAttachments = attachments ?? draft.attachments;
@@ -254,7 +253,7 @@ class ChatNotifier extends Notifier<ChatState> {
     List<String>? fileRefs,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.postJson('/api/sessions/$sessionId/messages', {
       'text': text,
       'modelProvider': ?modelProvider,
@@ -275,16 +274,12 @@ class ChatNotifier extends Notifier<ChatState> {
 
   Future<void> compactSession(String sessionId, {String? instructions}) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     _putSessionState(
       sessionId,
       state
           .forSession(sessionId)
-          .copyWith(
-            compacting: true,
-            compactionNotice: '正在压缩上下文…',
-            clearCompactionError: true,
-          ),
+          .copyWith(compacting: true, clearCompactionError: true),
     );
     try {
       await api.postJson('/api/sessions/$sessionId/compact', {
@@ -297,7 +292,6 @@ class ChatNotifier extends Notifier<ChatState> {
             .forSession(sessionId)
             .copyWith(
               compacting: false,
-              clearCompactionNotice: true,
               clearCompactionError: true,
               contextOverflow: false,
             ),
@@ -311,11 +305,7 @@ class ChatNotifier extends Notifier<ChatState> {
         sessionId,
         state
             .forSession(sessionId)
-            .copyWith(
-              compacting: false,
-              clearCompactionNotice: true,
-              compactionError: '$error',
-            ),
+            .copyWith(compacting: false, compactionError: '$error'),
       );
       rethrow;
     }
@@ -373,7 +363,7 @@ class ChatNotifier extends Notifier<ChatState> {
     String? reason,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.postJson('/api/sessions/$sessionId/approvals/$approvalId', {
       'decision': decision,
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
@@ -382,7 +372,7 @@ class ChatNotifier extends Notifier<ChatState> {
 
   Future<String> forkSession(String sessionId) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     final data = await api.postJson('/api/sessions/$sessionId/fork', {});
     _applyDetailPayload(data);
     final forked = SessionSummary.fromJson(
@@ -400,7 +390,7 @@ class ChatNotifier extends Notifier<ChatState> {
     bool archiveSource = false,
   }) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError('运行环境未连接');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
     final data = await api.postJson(
       '/api/sessions/$sessionId/continue-in-workspace',
       {'workspaceId': workspaceId, 'archiveSource': archiveSource},

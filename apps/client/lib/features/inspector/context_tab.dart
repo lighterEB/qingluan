@@ -36,7 +36,7 @@ class ContextTab extends ConsumerWidget {
         child: FilledButton.tonal(
           onPressed: () =>
               ref.read(inspectorProvider.notifier).loadContext(session.id),
-          child: const Text('加载上下文'),
+          child: Text(l10n.loadContext),
         ),
       );
     }
@@ -84,8 +84,13 @@ class ContextTab extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          '消息：${data.userMessages} 轮提问 / ${data.assistantMessages} 条回复\n'
-          '累计 Token：${data.totalTokens}（输入 ${data.inputTokens}，输出 ${data.outputTokens}）',
+          l10n.sessionStatsSummary(
+            data.userMessages,
+            data.assistantMessages,
+            data.totalTokens,
+            data.inputTokens,
+            data.outputTokens,
+          ),
           style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
         ),
         const SizedBox(height: 16),

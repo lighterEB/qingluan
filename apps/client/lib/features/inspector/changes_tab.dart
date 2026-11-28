@@ -39,7 +39,7 @@ class ChangesTab extends ConsumerWidget {
                 workspaceId,
                 sessionId: sessionsState.selectedSessionId,
               ),
-          child: const Text('刷新 Git 状态'),
+          child: Text(l10n.refreshGitStatus),
         ),
       );
     }

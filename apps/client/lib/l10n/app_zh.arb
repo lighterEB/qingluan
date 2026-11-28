@@ -244,5 +244,30 @@
   "contextScopeWorkspace": "工作区",
   "contextKindContext": "上下文",
   "contextKindSystemReplace": "替换系统提示词",
-  "contextKindSystemAppend": "追加系统提示词"
+  "contextKindSystemAppend": "追加系统提示词",
+  "contextOverflowNotice": "上下文长度超出限制，可压缩早期对话或新建对话继续。",
+  "sessionStatsSummary": "消息：{userMessages} 轮提问 / {assistantMessages} 条回复\n累计 Token：{totalTokens}（输入 {inputTokens}，输出 {outputTokens}）",
+  "@sessionStatsSummary": {
+    "placeholders": {
+      "userMessages": { "type": "int" },
+      "assistantMessages": { "type": "int" },
+      "totalTokens": { "type": "int" },
+      "inputTokens": { "type": "int" },
+      "outputTokens": { "type": "int" }
+    }
+  },
+  "compactedContextNotice": "已压缩上下文：{text}",
+  "@compactedContextNotice": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "localServicePortLabel": "本地服务端口",
+  "moreActions": "更多操作",
+  "noProviders": "暂无模型服务商",
+  "allProviders": "全部服务商",
+  "deleteProviderDesc": "将同时移除该服务商下的自定义模型与已保存凭据。",
+  "resourcePolicyAskShort": "首次询问",
+  "loadContext": "加载上下文",
+  "refreshGitStatus": "刷新 Git 状态"
 }

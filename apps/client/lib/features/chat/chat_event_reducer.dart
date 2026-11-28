@@ -6,7 +6,6 @@ class SessionChatState {
     this.pendingApprovals = const [],
     this.retryNotice,
     this.compacting = false,
-    this.compactionNotice,
     this.compactionError,
     this.contextOverflow = false,
     this.loading = false,
@@ -16,7 +15,6 @@ class SessionChatState {
   final List<PendingApprovalItem> pendingApprovals;
   final String? retryNotice;
   final bool compacting;
-  final String? compactionNotice;
   final String? compactionError;
   final bool contextOverflow;
   final bool loading;
@@ -27,8 +25,6 @@ class SessionChatState {
     String? retryNotice,
     bool clearRetry = false,
     bool? compacting,
-    String? compactionNotice,
-    bool clearCompactionNotice = false,
     String? compactionError,
     bool clearCompactionError = false,
     bool? contextOverflow,
@@ -39,9 +35,6 @@ class SessionChatState {
       pendingApprovals: pendingApprovals ?? this.pendingApprovals,
       retryNotice: clearRetry ? null : (retryNotice ?? this.retryNotice),
       compacting: compacting ?? this.compacting,
-      compactionNotice: clearCompactionNotice
-          ? null
-          : (compactionNotice ?? this.compactionNotice),
       compactionError: clearCompactionError
           ? null
           : (compactionError ?? this.compactionError),
@@ -180,28 +173,19 @@ SessionChatState _reduceCompactionEvent(
 ) {
   final phase = event['phase'] as String?;
   if (phase == 'start') {
-    return current.copyWith(
-      compacting: true,
-      compactionNotice: '正在压缩上下文…',
-      clearCompactionError: true,
-    );
+    return current.copyWith(compacting: true, clearCompactionError: true);
   }
   if (phase == 'end') {
     final aborted = event['aborted'] as bool? ?? false;
     final errorMessage = event['errorMessage'] as String?;
     if (errorMessage != null && errorMessage.isNotEmpty) {
-      return current.copyWith(
-        compacting: false,
-        clearCompactionNotice: true,
-        compactionError: errorMessage,
-      );
+      return current.copyWith(compacting: false, compactionError: errorMessage);
     }
     if (aborted) {
-      return current.copyWith(compacting: false, clearCompactionNotice: true);
+      return current.copyWith(compacting: false);
     }
     return current.copyWith(
       compacting: false,
-      clearCompactionNotice: true,
       clearCompactionError: true,
       contextOverflow: false,
     );

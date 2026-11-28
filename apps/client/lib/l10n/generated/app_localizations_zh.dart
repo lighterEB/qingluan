@@ -655,4 +655,47 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contextKindSystemAppend => '追加系统提示词';
+
+  @override
+  String get contextOverflowNotice => '上下文长度超出限制，可压缩早期对话或新建对话继续。';
+
+  @override
+  String sessionStatsSummary(
+    int userMessages,
+    int assistantMessages,
+    int totalTokens,
+    int inputTokens,
+    int outputTokens,
+  ) {
+    return '消息：$userMessages 轮提问 / $assistantMessages 条回复\n累计 Token：$totalTokens（输入 $inputTokens，输出 $outputTokens）';
+  }
+
+  @override
+  String compactedContextNotice(String text) {
+    return '已压缩上下文：$text';
+  }
+
+  @override
+  String get localServicePortLabel => '本地服务端口';
+
+  @override
+  String get moreActions => '更多操作';
+
+  @override
+  String get noProviders => '暂无模型服务商';
+
+  @override
+  String get allProviders => '全部服务商';
+
+  @override
+  String get deleteProviderDesc => '将同时移除该服务商下的自定义模型与已保存凭据。';
+
+  @override
+  String get resourcePolicyAskShort => '首次询问';
+
+  @override
+  String get loadContext => '加载上下文';
+
+  @override
+  String get refreshGitStatus => '刷新 Git 状态';
 }

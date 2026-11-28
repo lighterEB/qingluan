@@ -87,7 +87,7 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
           effectiveDefaultValue,
         ),
         const SizedBox(height: 16),
-        _buildFilterBar(bundle.providers),
+        _buildFilterBar(l10n, bundle.providers),
         const SizedBox(height: 12),
         if (filteredModels.isEmpty)
           Padding(
@@ -182,13 +182,13 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
     );
   }
 
-  Widget _buildFilterBar(List<ProviderItem> providers) {
+  Widget _buildFilterBar(AppLocalizations l10n, List<ProviderItem> providers) {
     return Wrap(
       spacing: 8,
       runSpacing: 6,
       children: [
         ChoiceChip(
-          label: const Text('全部服务商'),
+          label: Text(l10n.allProviders),
           selected: _providerFilter == null,
           onSelected: (_) => setState(() => _providerFilter = null),
         ),

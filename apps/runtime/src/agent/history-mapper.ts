@@ -1,12 +1,12 @@
 import type { SessionEntry } from '@earendil-works/pi-coding-agent';
 
 import type { TimelineMessage, TimelineToolCall } from '../transport/events.js';
+import { ATTACHMENT_METADATA_TYPE } from './message-attachments.js';
 import {
-  ATTACHMENT_METADATA_TYPE,
   imageAttachmentsFromContent,
   isAttachmentMetadata,
   mapMessageAttachments,
-} from './message-attachments.js';
+} from './message-attachment-history.js';
 
 function extractTextParts(content: unknown): string {
   if (typeof content === 'string') return content;

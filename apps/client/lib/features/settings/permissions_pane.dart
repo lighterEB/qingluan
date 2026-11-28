@@ -186,7 +186,7 @@ class _ResourcePolicyCard extends StatelessWidget {
               RadioListTile<String>(
                 contentPadding: EdgeInsets.zero,
                 value: 'ask',
-                title: const Text('首次询问'),
+                title: Text(l10n.resourcePolicyAskShort),
                 subtitle: Text(
                   l10n.resourcePolicyAsk,
                   style: TextStyle(color: surfaces.inkSecondary),
@@ -195,7 +195,7 @@ class _ResourcePolicyCard extends StatelessWidget {
               RadioListTile<String>(
                 contentPadding: EdgeInsets.zero,
                 value: 'deny',
-                title: const Text('始终拒绝'),
+                title: Text(l10n.trustDenyAlways),
                 subtitle: Text(
                   l10n.resourcePolicyDeny,
                   style: TextStyle(color: surfaces.inkSecondary),

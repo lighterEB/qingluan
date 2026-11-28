@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../app_version.dart';
 import 'runtime_models.dart';
 import 'runtime_process_paths.dart';
 
@@ -52,6 +53,7 @@ class RuntimeProcessManager {
       'QINGLUAN_RUNTIME_TOKEN': token,
       'QINGLUAN_PORT': '0',
       'QINGLUAN_LOG_LEVEL': 'warn',
+      'QINGLUAN_APP_VERSION': appVersion,
     };
     var workingDirectory = File(entryPath).parent.parent.path;
     if (dataDirOverride case final dataDir?) {
