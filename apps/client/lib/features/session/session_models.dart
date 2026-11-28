@@ -44,6 +44,7 @@ class SessionSummary {
     required this.errorMessage,
     required this.workspaceMissing,
     required this.pendingApprovalsCount,
+    this.approvalPolicy,
   });
 
   final String id;
@@ -61,6 +62,7 @@ class SessionSummary {
   final String? errorMessage;
   final bool workspaceMissing;
   final int pendingApprovalsCount;
+  final String? approvalPolicy;
 
   bool get isFreeChat => workspaceId == null;
 
@@ -81,6 +83,7 @@ class SessionSummary {
       errorMessage: json['errorMessage'] as String?,
       workspaceMissing: json['workspaceMissing'] as bool? ?? false,
       pendingApprovalsCount: json['pendingApprovalsCount'] as int? ?? 0,
+      approvalPolicy: json['approvalPolicy'] as String?,
     );
   }
 
@@ -109,6 +112,7 @@ class SessionSummary {
       workspaceMissing: workspaceMissing,
       pendingApprovalsCount:
           pendingApprovalsCount ?? this.pendingApprovalsCount,
+      approvalPolicy: approvalPolicy,
     );
   }
 }
@@ -120,6 +124,7 @@ class DraftState {
     String? modelProvider,
     String? modelId,
     String? thinkingLevel,
+    String? approvalPolicy,
     Iterable<ComposerAttachment> attachments = const [],
     Iterable<String> fileRefs = const [],
   }) {
@@ -129,6 +134,7 @@ class DraftState {
       modelProvider: modelProvider,
       modelId: modelId,
       thinkingLevel: thinkingLevel,
+      approvalPolicy: approvalPolicy,
       attachments: List.unmodifiable(attachments),
       fileRefs: List.unmodifiable(fileRefs),
     );
@@ -140,6 +146,7 @@ class DraftState {
     this.modelProvider,
     this.modelId,
     this.thinkingLevel,
+    this.approvalPolicy,
     this.attachments = const [],
     this.fileRefs = const [],
   });
@@ -151,6 +158,7 @@ class DraftState {
   final String? modelProvider;
   final String? modelId;
   final String? thinkingLevel;
+  final String? approvalPolicy;
   final List<ComposerAttachment> attachments;
   final List<String> fileRefs;
 
@@ -163,6 +171,8 @@ class DraftState {
     bool clearModel = false,
     String? thinkingLevel,
     bool clearThinking = false,
+    String? approvalPolicy,
+    bool clearApprovalPolicy = false,
     Iterable<ComposerAttachment>? attachments,
     Iterable<String>? fileRefs,
   }) {
@@ -174,6 +184,9 @@ class DraftState {
       thinkingLevel: clearThinking
           ? null
           : (thinkingLevel ?? this.thinkingLevel),
+      approvalPolicy: clearApprovalPolicy
+          ? null
+          : (approvalPolicy ?? this.approvalPolicy),
       attachments: attachments ?? this.attachments,
       fileRefs: fileRefs ?? this.fileRefs,
     );

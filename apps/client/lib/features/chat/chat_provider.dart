@@ -10,6 +10,7 @@ import '../session/session_provider.dart';
 import '../settings/settings_provider.dart';
 import '../workspace/workspace_provider.dart';
 import 'attachment_models.dart';
+import 'chat_detail_merge.dart';
 import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 
@@ -30,6 +31,7 @@ final chatProvider = NotifierProvider<ChatNotifier, ChatState>(
 
 class ChatNotifier extends Notifier<ChatState> {
   StreamSubscription<Map<String, dynamic>>? _wsSub;
+  final _resolvedApprovalIds = <String, Set<String>>{};
 
   @override
   ChatState build() {
@@ -113,6 +115,15 @@ class ChatNotifier extends Notifier<ChatState> {
         ((event['approval'] as Map<String, dynamic>?)?['sessionId'] as String?);
     if (sessionId == null) return;
 
+    if (type == 'approval.resolved') {
+      final approvalId = event['approvalId'] as String?;
+      if (approvalId != null) {
+        _resolvedApprovalIds
+            .putIfAbsent(sessionId, () => <String>{})
+            .add(approvalId);
+      }
+    }
+
     final current = state.forSession(sessionId);
     final updated = reduceChatSessionEvent(current, event);
     if (!identical(updated, current)) {
@@ -163,20 +174,37 @@ class ChatNotifier extends Notifier<ChatState> {
         .toList(growable: false);
     final approvals = (data['pendingApprovals'] as List<dynamic>? ?? const [])
         .map((e) => PendingApprovalItem.fromJson(e as Map<String, dynamic>))
+        .where(
+          (approval) =>
+              !(_resolvedApprovalIds[session.id]?.contains(
+                    approval.approvalId,
+                  ) ??
+                  false),
+        )
         .toList(growable: false);
     final existing = state.forSession(session.id);
+    final busy = session.status.isBusy;
+    final resolvedMessages = busy
+        ? mergeBusyTimelineMessages(messages, existing.messages)
+        : messages;
+    final resolvedApprovals = busy
+        ? mergePendingApprovals(approvals, existing.pendingApprovals)
+        : approvals;
     _putSessionState(
       session.id,
       SessionChatState(
-        messages: messages,
-        pendingApprovals: approvals,
+        messages: resolvedMessages,
+        pendingApprovals: resolvedApprovals,
+        retryNotice: busy ? existing.retryNotice : null,
         compacting: existing.compacting,
         compactionNotice: existing.compactionNotice,
         compactionError: existing.compactionError,
         contextOverflow:
             existing.contextOverflow ||
             isContextOverflowErrorMessage(session.errorMessage) ||
-            messages.any((m) => isContextOverflowErrorMessage(m.errorMessage)),
+            resolvedMessages.any(
+              (m) => isContextOverflowErrorMessage(m.errorMessage),
+            ),
         loading: false,
       ),
     );
@@ -203,6 +231,7 @@ class ChatNotifier extends Notifier<ChatState> {
       if (draft.modelProvider != null) 'modelProvider': draft.modelProvider,
       if (draft.modelId != null) 'modelId': draft.modelId,
       if (draft.thinkingLevel != null) 'thinkingLevel': draft.thinkingLevel,
+      if (draft.approvalPolicy != null) 'approvalPolicy': draft.approvalPolicy,
     });
     _applyDetailPayload(data);
     final session = SessionSummary.fromJson(
@@ -220,6 +249,7 @@ class ChatNotifier extends Notifier<ChatState> {
     String? modelProvider,
     String? modelId,
     String? thinkingLevel,
+    String? approvalPolicy,
     List<ComposerAttachment>? attachments,
     List<String>? fileRefs,
   }) async {
@@ -230,6 +260,7 @@ class ChatNotifier extends Notifier<ChatState> {
       'modelProvider': ?modelProvider,
       'modelId': ?modelId,
       'thinkingLevel': ?thinkingLevel,
+      'approvalPolicy': ?approvalPolicy,
       if (attachments != null && attachments.isNotEmpty)
         'attachments': attachments.map((item) => item.toJson()).toList(),
       if (fileRefs != null && fileRefs.isNotEmpty) 'fileRefs': fileRefs,

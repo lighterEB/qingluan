@@ -92,6 +92,76 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
   }
 }
 
+class ComposerPermissionTrigger extends StatelessWidget {
+  const ComposerPermissionTrigger({
+    super.key,
+    required this.selected,
+    required this.enabled,
+    required this.onSelected,
+  });
+
+  final String selected;
+  final bool enabled;
+  final ValueChanged<String> onSelected;
+
+  static const _policies = ['always', 'high_risk', 'disabled'];
+
+  String _label(AppLocalizations l10n, String policy) => switch (policy) {
+    'high_risk' => l10n.approvalPolicyHighRiskShort,
+    'disabled' => l10n.approvalPolicyDisabledShort,
+    _ => l10n.approvalPolicyAlwaysShort,
+  };
+
+  IconData _icon(String policy) => switch (policy) {
+    'high_risk' => Icons.shield_outlined,
+    'disabled' => Icons.block_outlined,
+    _ => Icons.verified_user_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Tooltip(
+      message: l10n.permissionSelectTooltip,
+      child: MenuAnchor(
+        builder: (context, controller, child) => TextButton.icon(
+          onPressed: enabled
+              ? () => controller.isOpen ? controller.close() : controller.open()
+              : null,
+          icon: Icon(_icon(selected), size: 14),
+          label: Text(
+            _label(l10n, selected),
+            style: const TextStyle(fontSize: 12),
+          ),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          ),
+        ),
+        menuChildren: [
+          for (final policy in _policies)
+            MenuItemButton(
+              onPressed: enabled ? () => onSelected(policy) : null,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_icon(policy), size: 18),
+                  const SizedBox(width: 10),
+                  Text(_label(l10n, policy)),
+                  const SizedBox(width: 16),
+                  if (selected == policy)
+                    const Icon(Icons.check, size: 18)
+                  else
+                    const SizedBox(width: 18),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class ComposerModelTrigger extends StatelessWidget {
   const ComposerModelTrigger({
     super.key,

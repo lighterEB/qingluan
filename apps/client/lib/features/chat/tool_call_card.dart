@@ -30,94 +30,112 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
       'completed' => surfaces.success,
       _ => scheme.primary,
     };
+    final l10n = AppLocalizations.of(context)!;
+    final statusLabel = switch (call.status) {
+      'failed' => l10n.toolStatusFailed,
+      'denied' => l10n.toolStatusDenied,
+      'completed' => l10n.toolStatusCompleted,
+      _ => l10n.toolStatusRunning,
+    };
 
-    return Container(
-      margin: const EdgeInsets.only(top: 6),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Material(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: surfaces.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              child: Row(
-                children: [
-                  Icon(
-                    _expanded ? Icons.expand_more : Icons.chevron_right,
-                    size: 16,
-                    color: surfaces.inkMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    call.name,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: surfaces.ink,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: surfaces.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _expanded ? Icons.expand_more : Icons.chevron_right,
+                      size: 16,
+                      color: surfaces.inkMuted,
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      call.input['path']?.toString() ??
-                          call.input['command']?.toString() ??
-                          '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 6),
+                    Text(
+                      call.name,
                       style: TextStyle(
-                        fontSize: 12,
-                        color: surfaces.inkMuted,
-                        fontFamily: 'monospace',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: surfaces.ink,
                       ),
                     ),
-                  ),
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      shape: BoxShape.circle,
+                    const SizedBox(width: 8),
+                    Text(
+                      statusLabel,
+                      style: TextStyle(fontSize: 11, color: statusColor),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_expanded)
-            Container(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SelectableText(
-                    const JsonEncoder.withIndent('  ').convert(call.input),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontFamily: 'monospace',
-                      color: surfaces.inkSecondary,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        call.input['path']?.toString() ??
+                            call.input['command']?.toString() ??
+                            '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: surfaces.inkMuted,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
                     ),
-                  ),
-                  if (call.output != null && call.output!.isNotEmpty) ...[
-                    const Divider(height: 12),
-                    SelectableText(
-                      call.output!,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontFamily: 'monospace',
-                        color: call.isError ? scheme.error : surfaces.ink,
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
-        ],
+            if (_expanded)
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SelectableText(
+                      const JsonEncoder.withIndent('  ').convert(call.input),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontFamily: 'monospace',
+                        color: surfaces.inkSecondary,
+                      ),
+                    ),
+                    if (call.output != null && call.output!.isNotEmpty) ...[
+                      const Divider(height: 12),
+                      SelectableText(
+                        call.output!,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontFamily: 'monospace',
+                          color: call.isError ? scheme.error : surfaces.ink,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -159,6 +177,11 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
             decision,
             reason: _reasonController.text,
           );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -170,6 +193,11 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
       await ref
           .read(chatProvider.notifier)
           .stopSession(widget.approval.sessionId);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

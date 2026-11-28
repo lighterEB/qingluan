@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import 'runtime_models.dart';
+import 'runtime_process_paths.dart';
 
 class RuntimeProcessManager {
   RuntimeProcessManager({
@@ -43,19 +44,29 @@ class RuntimeProcessManager {
     final nodePath = await _resolveNodeExecutable();
     final entryPath = _resolveRuntimeEntry();
     final env = <String, String>{
+      ...buildRuntimeEnvironment(
+        Platform.environment,
+        nodeExecutable: nodePath,
+        isMacOS: Platform.isMacOS,
+      ),
       'QINGLUAN_RUNTIME_TOKEN': token,
       'QINGLUAN_PORT': '0',
       'QINGLUAN_LOG_LEVEL': 'warn',
     };
-    if (dataDirOverride != null) {
-      env['QINGLUAN_DATA_DIR'] = dataDirOverride!;
+    var workingDirectory = File(entryPath).parent.parent.path;
+    if (dataDirOverride case final dataDir?) {
+      final directory = Directory(dataDir).absolute;
+      await directory.create(recursive: true);
+      workingDirectory = directory.path;
+      env['QINGLUAN_DATA_DIR'] = directory.path;
     }
 
     final process = await Process.start(
       nodePath,
       [entryPath],
       environment: env,
-      workingDirectory: File(entryPath).parent.parent.path,
+      includeParentEnvironment: false,
+      workingDirectory: workingDirectory,
     );
     _process = process;
 
@@ -172,19 +183,21 @@ class RuntimeProcessManager {
     final envNode =
         nodeExecutableOverride ?? Platform.environment['QINGLUAN_NODE_PATH'];
     if (envNode != null && envNode.trim().isNotEmpty) {
-      return envNode.trim();
+      final executable = envNode.trim();
+      return executable.contains('/') || executable.contains('\\')
+          ? File(executable).absolute.path
+          : executable;
     }
+    final bundled = _bundledPaths;
+    for (final path in bundled.nodeExecutables) {
+      if (await File(path).exists()) return path;
+    }
+
     final home = Platform.environment['HOME'];
-    if (home != null) {
-      final miseNode = File(
-        '$home/.local/share/mise/installs/node/26.13.1/bin/node',
-      );
-      if (await miseNode.exists()) return miseNode.path;
+    if (!Platform.isWindows && home != null) {
+      final miseNode = await findMiseNodeExecutable(home);
+      if (miseNode != null) return miseNode;
     }
-    final exeDir = File(Platform.resolvedExecutable).parent;
-    final bundledName = Platform.isWindows ? 'node.exe' : 'node';
-    final bundled = File('${exeDir.path}${Platform.pathSeparator}$bundledName');
-    if (await bundled.exists()) return bundled.path;
     return 'node';
   }
 
@@ -194,15 +207,27 @@ class RuntimeProcessManager {
     if (envEntry != null && envEntry.trim().isNotEmpty) {
       return File(envEntry.trim()).absolute.path;
     }
-    final candidates = [
-      '${Directory.current.path}/apps/runtime/dist/main.js',
-      '${Directory.current.path}/../runtime/dist/main.js',
-      '${File(Platform.resolvedExecutable).parent.path}/runtime/dist/main.js',
-    ];
-    for (final path in candidates) {
-      final file = File(path);
-      if (file.existsSync()) return file.absolute.path;
+    final bundled = _bundledPaths;
+    for (final path in bundled.runtimeEntries) {
+      if (File(path).existsSync()) return path;
     }
-    throw StateError('未找到内置 Runtime 入口 (apps/runtime/dist/main.js)');
+    for (final directory in [
+      Directory.current,
+      File(Platform.resolvedExecutable).parent,
+    ]) {
+      final entry = findDevelopmentRuntimeEntry(directory);
+      if (entry != null) return entry;
+    }
+    throw StateError(
+      '未找到运行时入口。已检查 ${bundled.runtimeEntries.join('、')}，'
+      '以及上级目录中的 apps/runtime/dist/main.js。',
+    );
   }
+
+  ({List<String> nodeExecutables, List<String> runtimeEntries})
+  get _bundledPaths => resolveBundledPathsForExecutable(
+    Platform.resolvedExecutable,
+    isMacOS: Platform.isMacOS,
+    isWindows: Platform.isWindows,
+  );
 }

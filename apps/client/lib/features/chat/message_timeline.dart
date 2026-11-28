@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'chat_event_reducer.dart';
+import 'chat_models.dart';
 import 'message_bubble.dart';
 import 'timeline_notices.dart';
 import 'tool_call_card.dart';
@@ -40,6 +41,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   @override
   void didUpdateWidget(covariant MessageTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldLast = oldWidget.chatState.messages.lastOrNull;
+    final newLast = widget.chatState.messages.lastOrNull;
     if (oldWidget.sessionId != widget.sessionId) {
       _followBottom = true;
       _showBackToBottom = false;
@@ -49,10 +52,39 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
                 widget.chatState.messages.length ||
             oldWidget.chatState.messages.lastOrNull?.text !=
                 widget.chatState.messages.lastOrNull?.text ||
+            _toolCallsChanged(oldLast?.toolCalls, newLast?.toolCalls) ||
             oldWidget.chatState.pendingApprovals.length !=
-                widget.chatState.pendingApprovals.length)) {
+                widget.chatState.pendingApprovals.length ||
+            oldWidget.chatState.retryNotice != widget.chatState.retryNotice ||
+            oldWidget.chatState.compactionNotice !=
+                widget.chatState.compactionNotice ||
+            oldWidget.chatState.compactionError !=
+                widget.chatState.compactionError ||
+            oldWidget.chatState.contextOverflow !=
+                widget.chatState.contextOverflow ||
+            oldWidget.chatState.compacting != widget.chatState.compacting)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
     }
+  }
+
+  bool _toolCallsChanged(
+    List<ToolCallItem>? previous,
+    List<ToolCallItem>? next,
+  ) {
+    if (previous == null || next == null) return previous != next;
+    if (previous.length != next.length) return true;
+    for (var index = 0; index < previous.length; index++) {
+      final oldCall = previous[index];
+      final newCall = next[index];
+      if (oldCall.id != newCall.id ||
+          oldCall.status != newCall.status ||
+          oldCall.output != newCall.output ||
+          oldCall.isError != newCall.isError ||
+          oldCall.truncated != newCall.truncated) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @override

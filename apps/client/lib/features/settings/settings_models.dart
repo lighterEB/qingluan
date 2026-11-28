@@ -126,7 +126,7 @@ class RuntimeSettingsData {
     this.defaultModelProvider,
     this.defaultModelId,
     this.defaultThinkingLevel = 'medium',
-    this.approvalPolicy = 'high_risk',
+    this.approvalPolicy = 'always',
     this.projectResourcePolicy = 'ask',
   });
 
@@ -144,7 +144,7 @@ class RuntimeSettingsData {
       defaultModelProvider: dm['providerId'] as String?,
       defaultModelId: dm['modelId'] as String?,
       defaultThinkingLevel: json['defaultThinkingLevel'] as String? ?? 'medium',
-      approvalPolicy: json['approvalPolicy'] as String? ?? 'high_risk',
+      approvalPolicy: json['approvalPolicy'] as String? ?? 'always',
       projectResourcePolicy: json['projectResourcePolicy'] as String? ?? 'ask',
     );
   }

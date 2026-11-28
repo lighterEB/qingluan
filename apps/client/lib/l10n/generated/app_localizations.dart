@@ -670,6 +670,30 @@ abstract class AppLocalizations {
   /// **'拒绝原因（可选）'**
   String get approvalDenyHint;
 
+  /// No description provided for @toolStatusRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行中'**
+  String get toolStatusRunning;
+
+  /// No description provided for @toolStatusCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get toolStatusCompleted;
+
+  /// No description provided for @toolStatusFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行失败'**
+  String get toolStatusFailed;
+
+  /// No description provided for @toolStatusDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已拒绝'**
+  String get toolStatusDenied;
+
   /// No description provided for @inspectorChanges.
   ///
   /// In zh, this message translates to:
@@ -766,11 +790,11 @@ abstract class AppLocalizations {
   /// **'本会话可用工具'**
   String get availableToolsTitle;
 
-  /// No description provided for @noToolsInFreeChat.
+  /// No description provided for @noToolsEnabled.
   ///
   /// In zh, this message translates to:
-  /// **'自由对话不开放本地文件与命令工具。'**
-  String get noToolsInFreeChat;
+  /// **'当前会话未启用本地文件与命令工具。'**
+  String get noToolsEnabled;
 
   /// No description provided for @contextFilesTitle.
   ///
@@ -1072,10 +1096,40 @@ abstract class AppLocalizations {
   /// **'每次询问（所有工具调用均需审批）'**
   String get approvalPolicyAlways;
 
+  /// No description provided for @approvalPolicyDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用工具（不开放本地文件与命令工具）'**
+  String get approvalPolicyDisabled;
+
+  /// No description provided for @approvalPolicyAlwaysShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次询问'**
+  String get approvalPolicyAlwaysShort;
+
+  /// No description provided for @approvalPolicyHighRiskShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅高风险询问'**
+  String get approvalPolicyHighRiskShort;
+
+  /// No description provided for @approvalPolicyDisabledShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'禁用工具'**
+  String get approvalPolicyDisabledShort;
+
+  /// No description provided for @permissionSelectTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择工具权限'**
+  String get permissionSelectTooltip;
+
   /// No description provided for @securityBoundaryNote.
   ///
   /// In zh, this message translates to:
-  /// **'自由对话不开放本地写入与命令权限；工作区审批拦截由本地运行环境执行，工具及终端命令仍拥有本地进程权限，不等同于操作系统沙箱。'**
+  /// **'默认每次询问，可按会话在输入框底部切换工具权限。工具获准后仍拥有本地进程权限，不等同于操作系统沙箱。'**
   String get securityBoundaryNote;
 
   /// No description provided for @connStatusLabel.

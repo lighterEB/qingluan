@@ -291,6 +291,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       );
     }
     final input = _input;
+    final approvalPolicy = session == null
+        ? input.approvalPolicy ?? bundle.settings.approvalPolicy
+        : session.approvalPolicy ?? bundle.settings.approvalPolicy;
     final model = resolveComposerModel(
       input,
       bundle.availableModels,
@@ -340,12 +343,17 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             actions: ComposerActions(
               session: session,
               enabled: _canEdit,
+              permissionEnabled:
+                  _canEdit &&
+                  !(session?.status.isBusy ?? false) &&
+                  (session == null || connected),
               draft: draft,
               workspaces: workspaces,
               availableModels: bundle.availableModels,
               activeModel: model,
               thinkingLevel:
                   input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
+              approvalPolicy: approvalPolicy,
               onModel: (model) {
                 if (session == null) {
                   sessions.updateDraftModel(model.providerId, model.modelId);
@@ -363,6 +371,21 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   sessions.updateDraftThinking(level);
                 } else {
                   _changeInput((input) => input.copyWith(thinkingLevel: level));
+                }
+              },
+              onApprovalPolicy: (policy) {
+                if (policy == approvalPolicy) return;
+                if (session == null) {
+                  sessions.updateDraftApprovalPolicy(policy);
+                } else {
+                  unawaited(
+                    _runInputAction(
+                      () => sessions.updateSessionApprovalPolicy(
+                        session.id,
+                        policy,
+                      ),
+                    ),
+                  );
                 }
               },
               onPick: onPick,

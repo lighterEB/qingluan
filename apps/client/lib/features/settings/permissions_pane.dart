@@ -114,8 +114,17 @@ class _ApprovalPolicyCard extends StatelessWidget {
               const SizedBox(height: 10),
               RadioListTile<String>(
                 contentPadding: EdgeInsets.zero,
+                value: 'always',
+                title: Text(l10n.approvalPolicyAlwaysShort),
+                subtitle: Text(
+                  l10n.approvalPolicyAlways,
+                  style: TextStyle(color: surfaces.inkSecondary),
+                ),
+              ),
+              RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
                 value: 'high_risk',
-                title: const Text('仅高风险询问'),
+                title: Text(l10n.approvalPolicyHighRiskShort),
                 subtitle: Text(
                   l10n.approvalPolicyHighRisk,
                   style: TextStyle(color: surfaces.inkSecondary),
@@ -123,10 +132,10 @@ class _ApprovalPolicyCard extends StatelessWidget {
               ),
               RadioListTile<String>(
                 contentPadding: EdgeInsets.zero,
-                value: 'always',
-                title: const Text('每次询问'),
+                value: 'disabled',
+                title: Text(l10n.approvalPolicyDisabledShort),
                 subtitle: Text(
-                  l10n.approvalPolicyAlways,
+                  l10n.approvalPolicyDisabled,
                   style: TextStyle(color: surfaces.inkSecondary),
                 ),
               ),

@@ -13,13 +13,16 @@ class ComposerActions extends StatelessWidget {
     super.key,
     required this.session,
     required this.enabled,
+    required this.permissionEnabled,
     required this.draft,
+    required this.approvalPolicy,
     required this.workspaces,
     required this.availableModels,
     required this.activeModel,
     required this.thinkingLevel,
     required this.onModel,
     required this.onThinking,
+    required this.onApprovalPolicy,
     required this.onPick,
     required this.onStop,
     required this.onSubmit,
@@ -27,13 +30,16 @@ class ComposerActions extends StatelessWidget {
 
   final SessionSummary? session;
   final bool enabled;
+  final bool permissionEnabled;
   final DraftState draft;
+  final String approvalPolicy;
   final List<WorkspaceItem> workspaces;
   final List<ModelItem> availableModels;
   final ModelItem? activeModel;
   final String thinkingLevel;
   final ValueChanged<ModelItem> onModel;
   final ValueChanged<String> onThinking;
+  final ValueChanged<String> onApprovalPolicy;
   final VoidCallback? onPick;
   final VoidCallback? onStop;
   final VoidCallback? onSubmit;
@@ -61,6 +67,11 @@ class ComposerActions extends StatelessWidget {
                 enabled: enabled,
                 draft: draft,
                 workspaces: workspaces,
+              ),
+              ComposerPermissionTrigger(
+                selected: approvalPolicy,
+                enabled: permissionEnabled,
+                onSelected: onApprovalPolicy,
               ),
               ComposerModelTrigger(
                 available: enabled ? availableModels : const [],

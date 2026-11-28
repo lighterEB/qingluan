@@ -93,7 +93,8 @@ void main() {
       _buildDarkTestApp(container, const PermissionsPane()),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(RadioListTile<String>), findsNWidgets(4));
+    expect(find.byType(RadioListTile<String>), findsNWidgets(5));
+    expect(find.widgetWithText(RadioListTile<String>, '禁用工具'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

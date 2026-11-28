@@ -20,6 +20,11 @@ class _FakeRuntimeState {
   int stopCount = 0;
   int approvalCount = 0;
   String? lastApprovalDecision;
+  String approvalPolicy = 'always';
+  int sessionPolicyPatchCount = 0;
+  String? lastSessionPolicy;
+  Map<String, dynamic>? lastSubmitBody;
+  Map<String, dynamic>? lastMessageBody;
   bool hasModels = true;
   final List<Map<String, dynamic>> sessions = [];
   final Map<String, List<Map<String, dynamic>>> messagesBySession = {};
@@ -36,6 +41,9 @@ class _FakeRuntimeState {
   MockClient buildClient() {
     return MockClient((request) async {
       final path = request.url.path;
+      if (request.method == 'PATCH') {
+        return _handlePatch(path, request.body);
+      }
       if (request.method == 'POST') return _handlePost(path, request.body);
       return _handleGet(path);
     });
@@ -54,7 +62,7 @@ class _FakeRuntimeState {
         'settings': {
           'defaultModel': {'mode': 'auto'},
           'defaultThinkingLevel': 'medium',
-          'approvalPolicy': 'high_risk',
+          'approvalPolicy': approvalPolicy,
         },
       });
     }
@@ -120,6 +128,7 @@ class _FakeRuntimeState {
     if (path == '/api/sessions/submit') {
       submitCount += 1;
       final body = jsonDecode(rawBody) as Map<String, dynamic>;
+      lastSubmitBody = body;
       final session = {
         'id': 'sess-$submitCount',
         'title': (body['text'] as String).trim(),
@@ -129,6 +138,7 @@ class _FakeRuntimeState {
         'modelProvider': 'openai',
         'modelId': 'gpt-4o-mini',
         'thinkingLevel': 'medium',
+        'approvalPolicy': body['approvalPolicy'] ?? approvalPolicy,
         'workspaceMissing': false,
         'createdAt': '2026-01-01T00:00:00Z',
         'updatedAt': '2026-01-01T00:00:00Z',
@@ -152,6 +162,7 @@ class _FakeRuntimeState {
         .firstMatch(path);
     if (msgMatch != null) {
       messageCount += 1;
+      lastMessageBody = jsonDecode(rawBody) as Map<String, dynamic>;
       return _jsonResponse({'accepted': true, 'sessionId': msgMatch.group(1)});
     }
     if (RegExp(r'^/api/sessions/([^/]+)/stop$').hasMatch(path)) {
@@ -163,6 +174,31 @@ class _FakeRuntimeState {
       final body = jsonDecode(rawBody) as Map<String, dynamic>;
       lastApprovalDecision = body['decision'] as String?;
       return _jsonResponse({'resolved': true});
+    }
+    return _jsonResponse({});
+  }
+
+  http.Response _handlePatch(String path, String rawBody) {
+    final body = jsonDecode(rawBody) as Map<String, dynamic>;
+    final match = RegExp(r'^/api/sessions/([^/]+)$').firstMatch(path);
+    if (match != null && body['approvalPolicy'] is String) {
+      sessionPolicyPatchCount += 1;
+      lastSessionPolicy = body['approvalPolicy'] as String;
+      final session = sessions.firstWhere(
+        (item) => item['id'] == match.group(1),
+      );
+      session['approvalPolicy'] = lastSessionPolicy;
+      return _jsonResponse({'session': session});
+    }
+    if (path == '/api/settings') {
+      approvalPolicy = body['approvalPolicy'] as String? ?? approvalPolicy;
+      return _jsonResponse({
+        'settings': {
+          'defaultModel': {'mode': 'auto'},
+          'defaultThinkingLevel': 'medium',
+          'approvalPolicy': approvalPolicy,
+        },
+      });
     }
     return _jsonResponse({});
   }
@@ -271,6 +307,49 @@ void main() {
     _testKeyboardAndComposing,
   );
   testWidgets('检视器默认收起并可展开切换，审批卡片支持允许决策', _testInspectorAndApproval);
+  testWidgets('权限菜单在自由对话与工作区草稿同步策略', _testComposerPermissions);
+}
+
+Future<void> _testComposerPermissions(WidgetTester tester) async {
+  final fake = _FakeRuntimeState();
+  final container = await _pumpWorkbench(tester, fake);
+
+  expect(find.byTooltip('选择工具权限'), findsOneWidget);
+  expect(find.text('每次询问'), findsOneWidget);
+  await _selectComposerPolicy(tester, '仅高风险询问');
+  expect(find.text('仅高风险询问'), findsOneWidget);
+
+  await tester.enterText(find.byType(TextField).last, '需要读取文件');
+  await tester.pump();
+  await tester.tap(find.byTooltip('发送'));
+  await tester.pumpAndSettle();
+  expect(fake.lastSubmitBody?['approvalPolicy'], 'high_risk');
+  expect(fake.sessions.single['approvalPolicy'], 'high_risk');
+
+  await _selectComposerPolicy(tester, '禁用工具');
+  expect(fake.sessionPolicyPatchCount, 1);
+  expect(fake.lastSessionPolicy, 'disabled');
+  expect(
+    container.read(sessionsProvider).selectedSession?.approvalPolicy,
+    'disabled',
+  );
+  await _selectComposerPolicy(tester, '每次询问');
+  expect(fake.sessionPolicyPatchCount, 2);
+  expect(fake.lastSessionPolicy, 'always');
+
+  final sessions = container.read(sessionsProvider.notifier);
+  sessions.updateDraftApprovalPolicy(null);
+  sessions.startNewDraft(workspaceId: 'ws-1');
+  await tester.pumpAndSettle();
+  expect(find.byTooltip('选择工具权限'), findsOneWidget);
+  expect(find.text('每次询问'), findsOneWidget);
+}
+
+Future<void> _selectComposerPolicy(WidgetTester tester, String label) async {
+  await tester.tap(find.byTooltip('选择工具权限'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _testViewportMatrix(WidgetTester tester) async {

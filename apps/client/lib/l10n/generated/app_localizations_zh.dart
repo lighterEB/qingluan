@@ -304,6 +304,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get approvalDenyHint => '拒绝原因（可选）';
 
   @override
+  String get toolStatusRunning => '运行中';
+
+  @override
+  String get toolStatusCompleted => '已完成';
+
+  @override
+  String get toolStatusFailed => '执行失败';
+
+  @override
+  String get toolStatusDenied => '已拒绝';
+
+  @override
   String get inspectorChanges => '变更';
 
   @override
@@ -352,7 +364,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get availableToolsTitle => '本会话可用工具';
 
   @override
-  String get noToolsInFreeChat => '自由对话不开放本地文件与命令工具。';
+  String get noToolsEnabled => '当前会话未启用本地文件与命令工具。';
 
   @override
   String get contextFilesTitle => '已加载上下文文件';
@@ -507,8 +519,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get approvalPolicyAlways => '每次询问（所有工具调用均需审批）';
 
   @override
+  String get approvalPolicyDisabled => '禁用工具（不开放本地文件与命令工具）';
+
+  @override
+  String get approvalPolicyAlwaysShort => '每次询问';
+
+  @override
+  String get approvalPolicyHighRiskShort => '仅高风险询问';
+
+  @override
+  String get approvalPolicyDisabledShort => '禁用工具';
+
+  @override
+  String get permissionSelectTooltip => '选择工具权限';
+
+  @override
   String get securityBoundaryNote =>
-      '自由对话不开放本地写入与命令权限；工作区审批拦截由本地运行环境执行，工具及终端命令仍拥有本地进程权限，不等同于操作系统沙箱。';
+      '默认每次询问，可按会话在输入框底部切换工具权限。工具获准后仍拥有本地进程权限，不等同于操作系统沙箱。';
 
   @override
   String get connStatusLabel => '连接状态';

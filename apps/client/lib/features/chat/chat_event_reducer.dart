@@ -73,6 +73,9 @@ SessionChatState reduceChatSessionEvent(
       final msg = TimelineMessageItem.fromJson(
         event['message'] as Map<String, dynamic>,
       );
+      if (current.messages.any((existing) => existing.id == msg.id)) {
+        return current;
+      }
       return current.copyWith(messages: [...current.messages, msg]);
     case 'message.delta':
       final msgId = event['messageId'] as String?;
@@ -81,7 +84,11 @@ SessionChatState reduceChatSessionEvent(
       if (msgId == null || delta.isEmpty) return current;
       final next = current.messages
           .map((m) {
-            if (m.id != msgId) return m;
+            if (m.id != msgId ||
+                m.stopReason != null ||
+                m.errorMessage != null) {
+              return m;
+            }
             if (kind == 'thinking') {
               return m.copyWith(thinking: '${m.thinking ?? ''}$delta');
             }
@@ -104,7 +111,12 @@ SessionChatState reduceChatSessionEvent(
         );
       }
       final existing = current.messages[idx];
-      final merged = completed.copyWith(toolCalls: existing.toolCalls);
+      final merged = completed.copyWith(
+        toolCalls: _mergeCompletedToolCalls(
+          existing.toolCalls,
+          completed.toolCalls,
+        ),
+      );
       final next = [...current.messages];
       next[idx] = merged;
       return current.copyWith(messages: next, contextOverflow: overflow);
@@ -210,10 +222,48 @@ SessionChatState _appendToolCall(
   }
   if (targetIndex == -1) return current;
   final target = messages[targetIndex];
-  messages[targetIndex] = target.copyWith(
-    toolCalls: [...target.toolCalls, call],
-  );
+  final callIndex = target.toolCalls.indexWhere((item) => item.id == call.id);
+  final calls = [...target.toolCalls];
+  if (callIndex == -1) {
+    calls.add(call);
+  } else {
+    calls[callIndex] = _mergeToolCall(calls[callIndex], call);
+  }
+  messages[targetIndex] = target.copyWith(toolCalls: calls);
   return current.copyWith(messages: messages);
+}
+
+List<ToolCallItem> _mergeCompletedToolCalls(
+  List<ToolCallItem> existing,
+  List<ToolCallItem> completed,
+) {
+  final calls = [...existing];
+  for (final incoming in completed) {
+    final index = calls.indexWhere((item) => item.id == incoming.id);
+    if (index == -1) {
+      calls.add(incoming);
+    } else {
+      final current = calls[index];
+      calls[index] = current.output != null || current.status != 'running'
+          ? current
+          : incoming;
+    }
+  }
+  return calls;
+}
+
+ToolCallItem _mergeToolCall(ToolCallItem existing, ToolCallItem incoming) {
+  final hasResolvedState =
+      existing.output != null || existing.status != 'running';
+  return ToolCallItem(
+    id: existing.id,
+    name: existing.name.isNotEmpty ? existing.name : incoming.name,
+    input: existing.input.isNotEmpty ? existing.input : incoming.input,
+    output: existing.output ?? incoming.output,
+    isError: hasResolvedState ? existing.isError : incoming.isError,
+    truncated: hasResolvedState ? existing.truncated : incoming.truncated,
+    status: existing.status == 'running' ? incoming.status : existing.status,
+  );
 }
 
 SessionChatState _updateToolCall(
@@ -226,7 +276,10 @@ SessionChatState _updateToolCall(
       .map((m) {
         if (!m.toolCalls.any((c) => c.id == toolCallId)) return m;
         final nextCalls = m.toolCalls
-            .map((c) => c.id == toolCallId ? update(c) : c)
+            .map(
+              (c) =>
+                  c.id == toolCallId && c.status == 'running' ? update(c) : c,
+            )
             .toList(growable: false);
         return m.copyWith(toolCalls: nextCalls);
       })

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qingluan/core/runtime/runtime_process_paths.dart';
 
 const _serverSource = r'''
 const http = require('node:http');
@@ -25,6 +26,71 @@ server.listen(0, '127.0.0.1', () => {
 
 void main() {
   final node = Platform.environment['QINGLUAN_SPIKE_NODE'];
+
+  test('macOS Resources paths take precedence over adjacent files', () {
+    const contents = '/Applications/青鸾.app/Contents';
+    final paths = resolveBundledPathsForExecutable(
+      '$contents/MacOS/qingluan',
+      isMacOS: true,
+    );
+
+    expect(paths.nodeExecutables, [
+      '$contents/Resources/node/node',
+      '$contents/MacOS/node',
+    ]);
+    expect(paths.runtimeEntries, [
+      '$contents/Resources/runtime/dist/main.js',
+      '$contents/MacOS/runtime/dist/main.js',
+    ]);
+  });
+
+  test('macOS runtime PATH retains order and appends missing locations', () {
+    const nodeDir = '/Applications/青鸾.app/Contents/Resources/node';
+    final environment = buildRuntimeEnvironment(
+      {
+        'PATH': '/workspace/bin:/usr/bin:/workspace/bin::/opt/homebrew/bin',
+        'HOME': '/Users/example',
+        'LANG': 'zh_CN.UTF-8',
+      },
+      nodeExecutable: '$nodeDir/node',
+      isMacOS: true,
+    );
+
+    expect(environment['PATH']?.split(':'), [
+      '/workspace/bin',
+      '/usr/bin',
+      '/opt/homebrew/bin',
+      nodeDir,
+      '/opt/homebrew/sbin',
+      '/usr/local/bin',
+      '/Users/example/.local/bin',
+      '/bin',
+      '/usr/sbin',
+      '/sbin',
+    ]);
+    expect(environment['LANG'], 'zh_CN.UTF-8');
+  });
+
+  test(
+    'development paths support version ordering and nested directories',
+    () async {
+      final root = await Directory.systemTemp.createTemp('qingluan-paths-');
+      addTearDown(() => root.delete(recursive: true));
+      final entry = File('${root.path}/apps/runtime/dist/main.js');
+      await entry.create(recursive: true);
+      final cwd = await Directory('${root.path}/apps/client/build/Debug')
+          .create(recursive: true);
+      expect(findDevelopmentRuntimeEntry(cwd), entry.path);
+
+      final installs = '${root.path}/.local/share/mise/installs/node';
+      await File('$installs/26.7.0/bin/node').create(recursive: true);
+      final newest = File('$installs/26.13.1/bin/node');
+      await newest.create(recursive: true);
+      await File('$installs/26.14.0/bin/npm').create(recursive: true);
+      await File('$installs/27.0.0/bin/node').create(recursive: true);
+      expect(await findMiseNodeExecutable(root.path), newest.path);
+    },
+  );
 
   test(
     'SP-10: Dart starts a Node child, reads readiness, connects and stops',

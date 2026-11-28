@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/runtime/runtime_providers.dart';
+import '../inspector/inspector_provider.dart';
 import '../chat/attachment_models.dart';
 import 'session_models.dart';
 
@@ -63,6 +64,9 @@ final sessionsProvider = NotifierProvider<SessionsNotifier, SessionsState>(
 );
 
 class SessionsNotifier extends Notifier<SessionsState> {
+  final _latestStatusEvents = <String, _SessionStatusSnapshot>{};
+  final _sessionStatusRevisions = <String, int>{};
+
   @override
   SessionsState build() {
     ref.listen(runtimeApiProvider, (previous, next) {
@@ -77,10 +81,23 @@ class SessionsNotifier extends Notifier<SessionsState> {
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final revisionsAtStart = Map<String, int>.from(_sessionStatusRevisions);
     final data = await api.getJson('/api/sessions');
     final raw = data['sessions'] as List<dynamic>? ?? const [];
     final list = raw
         .map((e) => SessionSummary.fromJson(e as Map<String, dynamic>))
+        .map((session) {
+          final revision = _sessionStatusRevisions[session.id] ?? 0;
+          if (revision == (revisionsAtStart[session.id] ?? 0)) return session;
+          final latest = _latestStatusEvents[session.id];
+          return latest == null
+              ? session
+              : session.copyWith(
+                  status: latest.status,
+                  errorMessage: latest.errorMessage,
+                  clearError: latest.errorMessage == null,
+                );
+        })
         .toList(growable: false);
     final selected = state.selectedSessionId;
     final exists = selected != null && list.any((s) => s.id == selected);
@@ -195,8 +212,16 @@ class SessionsNotifier extends Notifier<SessionsState> {
     final hasNewDraftChanges =
         !identical(currentDraft, submittedDraft) ||
         state.selectedSessionId != submittedSelectedSessionId;
+    final latest = _latestStatusEvents[session.id];
+    final accepted = latest != null
+        ? session.copyWith(
+            status: latest.status,
+            errorMessage: latest.errorMessage,
+            clearError: latest.errorMessage == null,
+          )
+        : session;
     final sessions = [
-      session,
+      accepted,
       ...state.sessions.where((item) => item.id != session.id),
     ];
     if (hasNewDraftChanges) {
@@ -230,6 +255,14 @@ class SessionsNotifier extends Notifier<SessionsState> {
     );
   }
 
+  void updateDraftApprovalPolicy(String? approvalPolicy) {
+    state = state.copyWith(
+      draft: approvalPolicy == null
+          ? state.draft.copyWith(clearApprovalPolicy: true)
+          : state.draft.copyWith(approvalPolicy: approvalPolicy),
+    );
+  }
+
   void setSearchQuery(String query) {
     state = state.copyWith(searchQuery: query);
   }
@@ -253,6 +286,12 @@ class SessionsNotifier extends Notifier<SessionsState> {
     required SessionRunStatus status,
     String? errorMessage,
   }) {
+    _latestStatusEvents[sessionId] = _SessionStatusSnapshot(
+      status: status,
+      errorMessage: errorMessage,
+    );
+    _sessionStatusRevisions[sessionId] =
+        (_sessionStatusRevisions[sessionId] ?? 0) + 1;
     final next = state.sessions
         .map(
           (s) => s.id == sessionId
@@ -289,14 +328,40 @@ class SessionsNotifier extends Notifier<SessionsState> {
     await refresh();
   }
 
+  Future<void> updateSessionApprovalPolicy(
+    String sessionId,
+    String approvalPolicy,
+  ) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError('运行环境未连接');
+    await api.patchJson('/api/sessions/$sessionId', {
+      'approvalPolicy': approvalPolicy,
+    });
+    await refresh();
+    final sessionsState = state;
+    if (sessionsState.inspectorOpen &&
+        sessionsState.selectedSessionId == sessionId) {
+      await ref.read(inspectorProvider.notifier).loadContext(sessionId);
+    }
+  }
+
   Future<void> deleteSession(String id) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError('运行环境未连接');
     await api.delete('/api/sessions/$id');
+    _latestStatusEvents.remove(id);
+    _sessionStatusRevisions.remove(id);
     final wasSelected = state.selectedSessionId == id;
     state = state.copyWith(
       sessions: state.sessions.where((s) => s.id != id).toList(growable: false),
       clearSelectedSession: wasSelected,
     );
   }
+}
+
+class _SessionStatusSnapshot {
+  const _SessionStatusSnapshot({required this.status, this.errorMessage});
+
+  final SessionRunStatus status;
+  final String? errorMessage;
 }

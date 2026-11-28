@@ -100,7 +100,7 @@ class ContextTab extends ConsumerWidget {
         const SizedBox(height: 6),
         if (data.availableTools.isEmpty)
           Text(
-            l10n.noToolsInFreeChat,
+            l10n.noToolsEnabled,
             style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
           )
         else

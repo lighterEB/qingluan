@@ -190,7 +190,7 @@ class _Phase4b1FakeApi {
   Map<String, dynamic> _settingsJson() => {
     'defaultModel': {'mode': 'auto'},
     'defaultThinkingLevel': 'medium',
-    'approvalPolicy': 'high_risk',
+    'approvalPolicy': 'always',
     'projectResourcePolicy': resourcePolicy,
   };
 
@@ -354,6 +354,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('AGENTS.md'), findsOneWidget);
     expect(find.text('APPEND_SYSTEM.md'), findsOneWidget);
+    expect(find.text('当前会话未启用本地文件与命令工具。'), findsOneWidget);
     expect(find.textContaining('工作区 · 上下文'), findsOneWidget);
     expect(find.textContaining('工作区 · 追加系统提示词'), findsOneWidget);
     expect(tester.takeException(), isNull);
