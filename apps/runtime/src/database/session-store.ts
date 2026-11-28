@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
+import type { ApprovalPolicy } from './settings-store.js';
+
 export interface SessionRecord {
   readonly id: string;
   readonly title: string;
@@ -10,6 +12,7 @@ export interface SessionRecord {
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: string | null;
+  readonly approvalPolicy: ApprovalPolicy | null;
   readonly parentSessionId: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -25,6 +28,7 @@ interface SessionRow {
   model_provider: string | null;
   model_id: string | null;
   thinking_level: string | null;
+  approval_policy: ApprovalPolicy | null;
   parent_session_id: string | null;
   created_at: string;
   updated_at: string;
@@ -41,6 +45,7 @@ function mapSessionRow(row: SessionRow): SessionRecord {
     modelProvider: row.model_provider,
     modelId: row.model_id,
     thinkingLevel: row.thinking_level,
+    approvalPolicy: row.approval_policy,
     parentSessionId: row.parent_session_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -80,8 +85,8 @@ export class SessionStore {
       INSERT INTO sessions (
         id, title, workspace_id, cwd, session_file, archived,
         model_provider, model_id, thinking_level, parent_session_id,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        approval_policy, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     stmt.run(
       record.id,
@@ -94,10 +99,24 @@ export class SessionStore {
       record.modelId,
       record.thinkingLevel,
       record.parentSessionId,
+      record.approvalPolicy,
       record.createdAt,
       record.updatedAt,
     );
     return record;
+  }
+
+  updateApprovalPolicy(
+    id: string,
+    approvalPolicy: ApprovalPolicy | null,
+    updatedAt: string,
+  ): boolean {
+    const result = this.db
+      .prepare(
+        'UPDATE sessions SET approval_policy = ?, updated_at = ? WHERE id = ?',
+      )
+      .run(approvalPolicy, updatedAt, id);
+    return Number(result.changes) > 0;
   }
 
   updateTitle(id: string, title: string, updatedAt: string): boolean {

@@ -69,7 +69,7 @@ function extractToolCalls(content: unknown): TimelineToolCall[] {
         id,
         name,
         input: args,
-        status: 'completed',
+        status: 'running',
       });
     }
   }
@@ -78,12 +78,14 @@ function extractToolCalls(content: unknown): TimelineToolCall[] {
 
 export function mapBranchEntriesToTimeline(
   entries: readonly SessionEntry[],
+  idForEntry?: (entryId: string) => string | undefined,
 ): TimelineMessage[] {
   const state: TimelineMappingState = {
     messages: [],
     messageIndexByEntryId: new Map(),
     messageContentByEntryId: new Map(),
     toolCallIndex: new Map(),
+    idForEntry,
   };
   for (const entry of entries) mapEntryToTimeline(entry, state);
   return state.messages;
@@ -97,6 +99,7 @@ interface TimelineMappingState {
     string,
     { messageIndex: number; callIndex: number }
   >;
+  readonly idForEntry?: (entryId: string) => string | undefined;
 }
 
 function mapEntryToTimeline(
@@ -160,7 +163,7 @@ function appendUserMessage(
   const attachments = imageAttachmentsFromContent(msg.content);
   const messageIndex = state.messages.length;
   state.messages.push({
-    id: entry.id,
+    id: state.idForEntry?.(entry.id) ?? entry.id,
     role: 'user',
     text: extractTextParts(msg.content),
     ...(attachments.length > 0 ? { attachments } : {}),
@@ -182,7 +185,7 @@ function appendAssistantMessage(
     state.toolCallIndex.set(toolCall.id, { messageIndex, callIndex });
   });
   state.messages.push({
-    id: entry.id,
+    id: state.idForEntry?.(entry.id) ?? entry.id,
     role: 'assistant',
     text: extractTextParts(msg.content),
     ...(thinking ? { thinking } : {}),

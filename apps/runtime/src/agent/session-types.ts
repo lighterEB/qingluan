@@ -19,6 +19,7 @@ export interface ManagedSession {
   readonly runtime: AgentSessionRuntime;
   unsubscribe: () => void;
   status: SessionRunStatus;
+  toolsEnabled: boolean;
   errorMessage?: string;
   turnBaseline: GitBaseline | null;
   activePrompt?: Promise<void>;

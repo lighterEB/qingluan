@@ -1,16 +1,16 @@
 import { rm } from 'node:fs/promises';
 
-import { SessionManager } from '@earendil-works/pi-coding-agent';
-
 import type { RuntimeConfig } from '../config.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
+  ApprovalPolicy,
   SettingsStore,
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import type { GitBaseline } from '../git/git-service.js';
 import { ProviderService, ServiceError } from '../settings/provider-service.js';
+import { parseApprovalPolicy } from '../settings/approval-policy.js';
 import type {
   SessionRunStatus,
   SessionStatusSummary,
@@ -41,9 +41,8 @@ import type {
   IncomingAttachment,
   PreparedMessage,
 } from './message-attachments.js';
-import { openManagedSessionEntry } from './session-runtime-factory.js';
+import { SessionRuntimeRegistry } from './session-runtime-registry.js';
 import {
-  isDirectory,
   resolveWorkspaceCwd,
   toSessionSummarySync,
   type CompactionResultDto,
@@ -74,6 +73,7 @@ export class QingluanSessionCoordinator {
   private readonly managed = new Map<string, ManagedSession>();
   private readonly promptReservations = new SessionPromptReservations();
   private readonly approvalGate = new ApprovalGate();
+  private readonly runtimeRegistry: SessionRuntimeRegistry;
   readonly queries: SessionQueryService;
 
   constructor(
@@ -85,6 +85,22 @@ export class QingluanSessionCoordinator {
     private readonly trustService: WorkspaceTrustService,
     private readonly wsHub: WsHub,
   ) {
+    this.runtimeRegistry = new SessionRuntimeRegistry({
+      config,
+      sessionStore,
+      settingsStore,
+      providerService,
+      trustService,
+      approvalGate: this.approvalGate,
+      wsHub,
+      managed: this.managed,
+      onStatusChange: (managed, status, errorMessage) =>
+        this.updateManagedStatus(managed, status, errorMessage),
+      onSettled: (managed, status, errorMessage) => {
+        this.sessionStore.touch(managed.sessionId, new Date().toISOString());
+        this.updateManagedStatus(managed, status, errorMessage);
+      },
+    });
     this.queries = new SessionQueryService(this.queryDeps());
   }
 
@@ -134,6 +150,7 @@ export class QingluanSessionCoordinator {
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
+    approvalPolicy?: ApprovalPolicy | null;
     attachments?: IncomingAttachment[];
     fileRefs?: string[];
   }): Promise<SessionDetailDto> {
@@ -148,6 +165,7 @@ export class QingluanSessionCoordinator {
       modelProvider?: string | null;
       modelId?: string | null;
       thinkingLevel?: ThinkingLevelSetting | null;
+      approvalPolicy?: ApprovalPolicy | null;
       attachments?: IncomingAttachment[];
       fileRefs?: string[];
     },
@@ -162,8 +180,8 @@ export class QingluanSessionCoordinator {
       settingsStore: this.settingsStore,
       providerService: this.providerService,
       resolveTargetCwd: (workspaceId) => this.resolveTargetCwd(workspaceId),
-      openManagedEntry: (options) => this.openManagedEntry(options),
-      ensureManagedSession: (record) => this.ensureManagedSession(record),
+      openManagedEntry: (options) => this.runtimeRegistry.open(options),
+      ensureManagedSession: (record) => this.runtimeRegistry.ensure(record),
       reservePrompt: (sessionId) => this.reservePrompt(sessionId),
       getRecordOrThrow: (id) => this.getRecordOrThrow(id),
       isBusy: (managed) => isSessionRunBusy(managed.status),
@@ -224,12 +242,43 @@ export class QingluanSessionCoordinator {
     );
   }
 
+  async updateSessionApprovalPolicy(
+    sessionId: string,
+    approvalPolicy: ApprovalPolicy,
+  ): Promise<SessionSummaryDto> {
+    const policy = parseApprovalPolicy(approvalPolicy);
+    this.getRecordOrThrow(sessionId);
+    this.assertNotBusy(sessionId);
+    const release = this.promptReservations.reserve(sessionId);
+    try {
+      this.sessionStore.updateApprovalPolicy(
+        sessionId,
+        policy,
+        new Date().toISOString(),
+      );
+      const managed = this.managed.get(sessionId);
+      if (managed && managed.toolsEnabled !== (policy !== 'disabled')) {
+        await this.runtimeRegistry.dispose(sessionId);
+      }
+      this.wsHub.broadcast({ type: 'session.updated', sessionId });
+      this.wsHub.broadcast({ type: 'context.updated', sessionId });
+      return toSessionSummarySync(
+        this.getRecordOrThrow(sessionId),
+        this.managed.get(sessionId),
+        this.approvalGate,
+      );
+    } finally {
+      release();
+    }
+  }
+
   async deleteSession(sessionId: string): Promise<void> {
     const record = this.getRecordOrThrow(sessionId);
     this.assertNotBusy(sessionId);
-    await this.disposeManaged(sessionId);
+    await this.runtimeRegistry.dispose(sessionId);
     await rm(record.sessionFile, { force: true });
     this.sessionStore.delete(sessionId);
+    this.runtimeRegistry.forgetSession(sessionId);
     this.wsHub.broadcast({ type: 'session.updated', sessionId });
   }
 
@@ -244,7 +293,9 @@ export class QingluanSessionCoordinator {
       sessionsDir: this.config.sessionsDir,
       sessionStore: this.sessionStore,
       wsHub: this.wsHub,
-      entryId,
+      entryId: entryId
+        ? this.runtimeRegistry.persistedEntryIdForMessage(sessionId, entryId)
+        : undefined,
     });
     return this.queries.getSessionDetail(newId);
   }
@@ -285,12 +336,17 @@ export class QingluanSessionCoordinator {
       );
     }
     this.assertNotBusy(sessionId);
-    const managed = await this.ensureManagedSession(record);
-    const result = await compactManagedSession(managed, instructions);
-    this.sessionStore.touch(sessionId, new Date().toISOString());
-    this.wsHub.broadcast({ type: 'context.updated', sessionId });
-    this.wsHub.broadcast({ type: 'session.updated', sessionId });
-    return result;
+    const release = this.reservePrompt(sessionId);
+    try {
+      const managed = await this.runtimeRegistry.ensure(record);
+      const result = await compactManagedSession(managed, instructions);
+      this.sessionStore.touch(sessionId, new Date().toISOString());
+      this.wsHub.broadcast({ type: 'context.updated', sessionId });
+      this.wsHub.broadcast({ type: 'session.updated', sessionId });
+      return result;
+    } finally {
+      release();
+    }
   }
 
   async reloadWorkspaceTrust(workspaceId: string): Promise<void> {
@@ -321,14 +377,17 @@ export class QingluanSessionCoordinator {
       managed: this.managed,
       approvalGate: this.approvalGate,
       getRecordOrThrow: (id) => this.getRecordOrThrow(id),
-      ensureManagedSession: (record) => this.ensureManagedSession(record),
+      ensureManagedSession: (record) => this.runtimeRegistry.ensure(record),
+      toolsEnabledFor: (record) => this.runtimeRegistry.toolsEnabledFor(record),
+      messageIdForEntry: (sessionId, entryId) =>
+        this.runtimeRegistry.messageIdForEntry(sessionId, entryId),
     };
   }
 
   async disposeAll(): Promise<void> {
     this.approvalGate.cancelAll();
     await Promise.allSettled(
-      [...this.managed.keys()].map((id) => this.disposeManaged(id)),
+      [...this.managed.keys()].map((id) => this.runtimeRegistry.dispose(id)),
     );
   }
 
@@ -340,60 +399,6 @@ export class QingluanSessionCoordinator {
       this.workspaceStore,
       workspaceId,
     );
-  }
-
-  private async ensureManagedSession(
-    record: SessionRecord,
-  ): Promise<ManagedSession> {
-    const existing = this.managed.get(record.id);
-    if (existing) return existing;
-    if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
-      throw new ServiceError(
-        409,
-        'workspace_missing',
-        '原工作区目录已不存在，请选择新目录继续',
-      );
-    }
-    const sessionManager = SessionManager.open(
-      record.sessionFile,
-      this.config.sessionsDir,
-    );
-    return this.openManagedEntry({
-      cwd: record.cwd,
-      sessionManager,
-      isWorkspaceSession: record.workspaceId !== null,
-      modelProvider: record.modelProvider,
-      modelId: record.modelId,
-      thinkingLevel: record.thinkingLevel as ThinkingLevelSetting | null,
-    });
-  }
-
-  private openManagedEntry(options: {
-    cwd: string;
-    sessionManager: SessionManager;
-    isWorkspaceSession: boolean;
-    modelProvider: string | null;
-    modelId: string | null;
-    thinkingLevel: ThinkingLevelSetting | null;
-  }): Promise<ManagedSession> {
-    return openManagedSessionEntry({
-      ...options,
-      isProjectTrusted:
-        options.isWorkspaceSession &&
-        this.trustService.isPathTrusted(options.cwd),
-      agentDir: this.config.agentDir,
-      providerService: this.providerService,
-      approvalGate: this.approvalGate,
-      getPolicy: () => this.settingsStore.getSnapshot().approvalPolicy,
-      wsHub: this.wsHub,
-      onStatusChange: (managed, status, err) =>
-        this.updateManagedStatus(managed, status, err),
-      onSettled: (managed, status, err) => {
-        this.sessionStore.touch(managed.sessionId, new Date().toISOString());
-        this.updateManagedStatus(managed, status, err);
-      },
-      register: (managed) => this.managed.set(managed.sessionId, managed),
-    });
   }
 
   private startPrompt(managed: ManagedSession, message: PreparedMessage): void {
@@ -425,15 +430,6 @@ export class QingluanSessionCoordinator {
       status,
       ...(errorMessage ? { errorMessage } : {}),
     });
-  }
-
-  private async disposeManaged(sessionId: string): Promise<void> {
-    const managed = this.managed.get(sessionId);
-    if (!managed) return;
-    this.approvalGate.cancelForSession(sessionId);
-    managed.unsubscribe();
-    this.managed.delete(sessionId);
-    await managed.runtime.dispose();
   }
 
   private getRecordOrThrow(sessionId: string): SessionRecord {

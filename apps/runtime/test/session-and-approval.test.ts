@@ -63,7 +63,11 @@ void test(
     );
 
     const submit = await rt.api<{
-      session: { id: string; workspaceId: string | null };
+      session: {
+        id: string;
+        workspaceId: string | null;
+        approvalPolicy: string;
+      };
     }>('/api/sessions/submit', {
       method: 'POST',
       body: JSON.stringify({
@@ -83,10 +87,13 @@ void test(
         e.status === 'completed',
     );
 
-    const ctxRes = await rt.api<{ context: { availableTools: unknown[] } }>(
-      `/api/sessions/${freeId}/context`,
+    const ctxRes = await rt.api<{
+      context: { availableTools: Array<{ name: string }> };
+    }>(`/api/sessions/${freeId}/context`);
+    assert.deepEqual(
+      ctxRes.body.context.availableTools.map((tool) => tool.name).sort(),
+      ['bash', 'edit', 'read', 'write'],
     );
-    assert.equal(ctxRes.body.context.availableTools.length, 0);
 
     const wsCreate = await rt.api<{ workspace: { id: string } }>(
       '/api/workspaces',

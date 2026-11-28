@@ -43,4 +43,9 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: 'add_session_approval_policy',
+    upSql: 'ALTER TABLE sessions ADD COLUMN approval_policy TEXT;',
+  },
 ];

@@ -28,6 +28,11 @@ export interface SessionQueryDeps {
   readonly ensureManagedSession: (
     record: SessionRecord,
   ) => Promise<ManagedSession>;
+  readonly toolsEnabledFor: (record: SessionRecord) => boolean;
+  readonly messageIdForEntry: (
+    sessionId: string,
+    entryId: string,
+  ) => string | undefined;
 }
 
 export class SessionQueryService {
@@ -88,6 +93,7 @@ export async function querySessionDetail(
       session: summary,
       messages: mapBranchEntriesToTimeline(
         managed.runtime.session.sessionManager.getBranch(),
+        (entryId) => deps.messageIdForEntry(sessionId, entryId),
       ),
       pendingApprovals: deps.approvalGate.listForSession(sessionId),
     };
@@ -95,7 +101,9 @@ export async function querySessionDetail(
   const reader = SessionManager.open(record.sessionFile);
   return {
     session: summary,
-    messages: mapBranchEntriesToTimeline(reader.getBranch()),
+    messages: mapBranchEntriesToTimeline(reader.getBranch(), (entryId) =>
+      deps.messageIdForEntry(sessionId, entryId),
+    ),
     pendingApprovals: [],
   };
 }
@@ -105,14 +113,16 @@ export async function querySessionContext(
   sessionId: string,
 ): Promise<SessionContextDto> {
   const record = deps.getRecordOrThrow(sessionId);
-  const existing = deps.managed.get(record.id);
-  if (existing) return buildManagedSessionContext(existing, deps.agentDir);
   if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
     return buildReadonlySessionContext(record);
   }
   try {
     const managed = await deps.ensureManagedSession(record);
-    return buildManagedSessionContext(managed, deps.agentDir);
+    return buildManagedSessionContext(
+      managed,
+      deps.agentDir,
+      deps.toolsEnabledFor(record),
+    );
   } catch {
     return buildReadonlySessionContext(record);
   }

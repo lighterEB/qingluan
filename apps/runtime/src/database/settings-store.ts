@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-export type ApprovalPolicy = 'high_risk' | 'always';
+export type ApprovalPolicy = 'always' | 'high_risk' | 'disabled';
 
 export type ProjectResourcePolicy = 'ask' | 'deny';
 
@@ -45,7 +45,7 @@ export interface AppSettingsSnapshot {
 const DEFAULT_SETTINGS: AppSettingsSnapshot = {
   defaultModel: { mode: 'auto' },
   defaultThinkingLevel: 'medium',
-  approvalPolicy: 'high_risk',
+  approvalPolicy: 'always',
   projectResourcePolicy: 'ask',
   disabledProviders: [],
   disabledModels: [],

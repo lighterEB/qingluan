@@ -20,11 +20,11 @@ import type { ProviderService } from '../settings/provider-service.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
+import { ATTACHMENT_METADATA_TYPE } from './message-attachments.js';
 import {
-  ATTACHMENT_METADATA_TYPE,
-  type MessageAttachmentMetadata,
-} from './message-attachments.js';
-import { attachSessionEventBridge } from './session-events.js';
+  attachSessionEventBridge,
+  type SessionEventBridgeCallbacks,
+} from './session-events.js';
 import type { ManagedSession } from './session-types.js';
 
 export async function createManagedAgentRuntime(options: {
@@ -32,6 +32,7 @@ export async function createManagedAgentRuntime(options: {
   agentDir: string;
   sessionManager: SessionManager;
   isWorkspaceSession: boolean;
+  toolsEnabled: boolean;
   isProjectTrusted: boolean;
   modelProvider: string | null;
   modelId: string | null;
@@ -58,23 +59,21 @@ export async function createManagedAgentRuntime(options: {
       agentDir,
       modelRuntime: options.providerService.modelRuntime,
       settingsManager,
-      resourceLoaderOptions: options.isWorkspaceSession
-        ? {
-            noExtensions: false,
-            noSkills: false,
-            noPromptTemplates: true,
-            noThemes: true,
-            noContextFiles: false,
-            disabledBuiltinExtensions: ['mcp', 'codemode', 'tool-search'],
-            extensionFactories: [options.approvalExtension],
-          }
-        : {
-            noExtensions: true,
-            noSkills: false,
-            noPromptTemplates: true,
-            noThemes: true,
-            noContextFiles: true,
-          },
+      resourceLoaderOptions: {
+        noExtensions: !options.isWorkspaceSession,
+        noSkills: false,
+        noPromptTemplates: true,
+        noThemes: true,
+        noContextFiles: !options.isWorkspaceSession,
+        disabledBuiltinExtensions: ['mcp', 'codemode', 'tool-search'],
+        extensionFactories: [options.approvalExtension],
+        ...(options.toolsEnabled
+          ? {}
+          : {
+              systemPrompt:
+                '当前会话处于纯文本对话模式，已禁用本地文件读写、终端命令与联网工具。请直接依据对话内容和附件回答。严禁输出或伪造 <tool_call>、DSML 等工具调用格式标签。如果任务需要读取文件或执行命令，请提示用户在输入框底部切换工具权限或绑定工作区。',
+            }),
+      },
     });
     const model =
       options.modelProvider && options.modelId
@@ -91,7 +90,7 @@ export async function createManagedAgentRuntime(options: {
       ...(options.thinkingLevel
         ? { thinkingLevel: options.thinkingLevel as ThinkingLevel }
         : {}),
-      ...(options.isWorkspaceSession
+      ...(options.toolsEnabled
         ? { tools: ['read', 'write', 'edit', 'bash'] }
         : { noTools: 'all' }),
     });
@@ -105,11 +104,12 @@ export async function createManagedAgentRuntime(options: {
   });
 }
 
-export async function openManagedSessionEntry(options: {
+interface OpenManagedSessionEntryOptions {
   cwd: string;
   agentDir: string;
   sessionManager: SessionManager;
   isWorkspaceSession: boolean;
+  toolsEnabled: boolean;
   isProjectTrusted: boolean;
   modelProvider: string | null;
   modelId: string | null;
@@ -128,8 +128,38 @@ export async function openManagedSessionEntry(options: {
     status: SessionRunStatus,
     errorMessage?: string,
   ) => void;
+  onMessagePersisted: (message: object, streamId: string) => void;
+  initialMessageSeq: number;
   register: (managed: ManagedSession) => void;
-}): Promise<ManagedSession> {
+}
+
+function createSessionEventBridgeCallbacks(
+  options: OpenManagedSessionEntryOptions,
+  managed: ManagedSession,
+  runtime: AgentSessionRuntime,
+): SessionEventBridgeCallbacks {
+  return {
+    getStatus: () => managed.status,
+    setStatus: (status, err) => options.onStatusChange(managed, status, err),
+    onSettled: (status, err) => options.onSettled(managed, status, err),
+    getPendingMessageMetadata: () => managed.pendingMessageMetadata,
+    onMessagePersisted: options.onMessagePersisted,
+    onUserMessagePersisted: (metadata) => {
+      queueMicrotask(() => {
+        const entry = runtime.session.sessionManager.getLeafEntry();
+        if (entry?.type !== 'message' || entry.message.role !== 'user') return;
+        runtime.session.sessionManager.appendCustomEntry(
+          ATTACHMENT_METADATA_TYPE,
+          { targetEntryId: entry.id, ...metadata },
+        );
+      });
+    },
+  };
+}
+
+export async function openManagedSessionEntry(
+  options: OpenManagedSessionEntryOptions,
+): Promise<ManagedSession> {
   const sessionId = options.sessionManager.getSessionId();
   let ref: ManagedSession | null = null;
   const approvalExtension = options.approvalGate.createExtension({
@@ -162,6 +192,7 @@ export async function openManagedSessionEntry(options: {
     agentDir: options.agentDir,
     sessionManager: options.sessionManager,
     isWorkspaceSession: options.isWorkspaceSession,
+    toolsEnabled: options.toolsEnabled,
     isProjectTrusted: options.isProjectTrusted,
     modelProvider: options.modelProvider,
     modelId: options.modelId,
@@ -175,6 +206,7 @@ export async function openManagedSessionEntry(options: {
     runtime,
     unsubscribe: () => undefined,
     status: 'idle',
+    toolsEnabled: options.toolsEnabled,
     turnBaseline: null,
   };
   ref = managed;
@@ -182,23 +214,8 @@ export async function openManagedSessionEntry(options: {
     sessionId,
     runtime.session,
     options.wsHub,
-    {
-      getStatus: () => managed.status,
-      setStatus: (status, err) => options.onStatusChange(managed, status, err),
-      onSettled: (status, err) => options.onSettled(managed, status, err),
-      getPendingMessageMetadata: () => managed.pendingMessageMetadata,
-      onUserMessagePersisted: (metadata: MessageAttachmentMetadata) => {
-        queueMicrotask(() => {
-          const entry = runtime.session.sessionManager.getLeafEntry();
-          if (entry?.type !== 'message' || entry.message.role !== 'user')
-            return;
-          runtime.session.sessionManager.appendCustomEntry(
-            ATTACHMENT_METADATA_TYPE,
-            { targetEntryId: entry.id, ...metadata },
-          );
-        });
-      },
-    },
+    createSessionEventBridgeCallbacks(options, managed, runtime),
+    options.initialMessageSeq,
   );
   options.register(managed);
   return managed;

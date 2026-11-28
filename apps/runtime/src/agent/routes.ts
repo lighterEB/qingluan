@@ -1,8 +1,20 @@
 import type { FastifyInstance } from 'fastify';
 
-import type { ThinkingLevelSetting } from '../database/settings-store.js';
+import type {
+  ApprovalPolicy,
+  ThinkingLevelSetting,
+} from '../database/settings-store.js';
 import type { IncomingAttachment } from './message-attachments.js';
 import type { QingluanSessionCoordinator } from './session-manager.js';
+import { parseApprovalPolicy } from '../settings/approval-policy.js';
+
+function parseOptionalApprovalPolicy(
+  value: unknown,
+): ApprovalPolicy | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return parseApprovalPolicy(value);
+}
 
 function registerSessionCrudRoutes(
   app: FastifyInstance,
@@ -19,11 +31,15 @@ function registerSessionCrudRoutes(
       modelProvider?: string | null;
       modelId?: string | null;
       thinkingLevel?: ThinkingLevelSetting | null;
+      approvalPolicy?: ApprovalPolicy | null;
       attachments?: IncomingAttachment[];
       fileRefs?: string[];
     };
   }>('/api/sessions/submit', async (request, reply) => {
-    const detail = await coordinator.submitNewSession(request.body);
+    const detail = await coordinator.submitNewSession({
+      ...request.body,
+      approvalPolicy: parseOptionalApprovalPolicy(request.body.approvalPolicy),
+    });
     return reply.code(201).send(detail);
   });
 
@@ -33,15 +49,29 @@ function registerSessionCrudRoutes(
 
   app.patch<{
     Params: { id: string };
-    Body: { title?: string; archived?: boolean };
+    Body: {
+      title?: string;
+      archived?: boolean;
+      approvalPolicy?: ApprovalPolicy;
+    };
   }>('/api/sessions/:id', async (request) => {
     const { title, archived } = request.body;
+    const approvalPolicy =
+      request.body.approvalPolicy === undefined
+        ? undefined
+        : parseApprovalPolicy(request.body.approvalPolicy);
     let session = undefined;
     if (title !== undefined) {
       session = coordinator.renameSession(request.params.id, title);
     }
     if (archived !== undefined) {
       session = coordinator.setArchived(request.params.id, archived);
+    }
+    if (approvalPolicy !== undefined) {
+      session = await coordinator.updateSessionApprovalPolicy(
+        request.params.id,
+        approvalPolicy,
+      );
     }
     if (!session) {
       session = (await coordinator.queries.getSessionDetail(request.params.id))
@@ -70,11 +100,15 @@ function registerSessionActionRoutes(
       modelProvider?: string | null;
       modelId?: string | null;
       thinkingLevel?: ThinkingLevelSetting | null;
+      approvalPolicy?: ApprovalPolicy | null;
       attachments?: IncomingAttachment[];
       fileRefs?: string[];
     };
   }>('/api/sessions/:id/messages', async (request, reply) => {
-    await coordinator.sendMessage(request.params.id, request.body);
+    await coordinator.sendMessage(request.params.id, {
+      ...request.body,
+      approvalPolicy: parseOptionalApprovalPolicy(request.body.approvalPolicy),
+    });
     return reply.code(202).send({ accepted: true });
   });
 

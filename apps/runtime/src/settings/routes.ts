@@ -10,6 +10,7 @@ import type {
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
 import { ProviderService, ServiceError } from './provider-service.js';
+import { parseApprovalPolicy } from './approval-policy.js';
 
 export interface SettingsRouteDeps {
   readonly config: RuntimeConfig;
@@ -146,6 +147,10 @@ function registerAppSettingsRoutes(
     };
   }>('/api/settings', async (request) => {
     const body = request.body;
+    const approvalPolicy =
+      body.approvalPolicy === undefined
+        ? undefined
+        : parseApprovalPolicy(body.approvalPolicy);
     if (body.defaultModel !== undefined) {
       if (
         body.defaultModel.mode === 'fixed' &&
@@ -161,14 +166,8 @@ function registerAppSettingsRoutes(
     if (body.defaultThinkingLevel !== undefined) {
       deps.settingsStore.setJson('default_thinking', body.defaultThinkingLevel);
     }
-    if (body.approvalPolicy !== undefined) {
-      if (
-        body.approvalPolicy !== 'high_risk' &&
-        body.approvalPolicy !== 'always'
-      ) {
-        throw new ServiceError(400, 'invalid_policy', '无效的审批策略');
-      }
-      deps.settingsStore.setJson('approval_policy', body.approvalPolicy);
+    if (approvalPolicy !== undefined) {
+      deps.settingsStore.setJson('approval_policy', approvalPolicy);
     }
     if (body.projectResourcePolicy !== undefined) {
       if (

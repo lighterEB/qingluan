@@ -4,6 +4,7 @@ import { SessionManager } from '@earendil-works/pi-coding-agent';
 import type { RuntimeConfig } from '../config.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
+  ApprovalPolicy,
   SettingsStore,
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
@@ -13,6 +14,7 @@ import {
   ProviderService,
   ServiceError,
 } from '../settings/provider-service.js';
+import { parseApprovalPolicy } from '../settings/approval-policy.js';
 import { summarizeTitle, type ManagedSession } from './session-types.js';
 import {
   prepareMessageAttachments,
@@ -32,6 +34,7 @@ export interface SessionDispatchDeps {
     cwd: string;
     sessionManager: SessionManager;
     isWorkspaceSession: boolean;
+    toolsEnabled: boolean;
     modelProvider: string | null;
     modelId: string | null;
     thinkingLevel: ThinkingLevelSetting | null;
@@ -72,10 +75,14 @@ export async function dispatchNewSession(
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
+    approvalPolicy?: ApprovalPolicy | null;
     attachments?: IncomingAttachment[];
     fileRefs?: string[];
   },
 ): Promise<string> {
+  const approvalPolicy = parseApprovalPolicy(
+    input.approvalPolicy ?? deps.settingsStore.getSnapshot().approvalPolicy,
+  );
   const { cwd, workspaceId } = await deps.resolveTargetCwd(input.workspaceId);
   const message = await prepareMessageAttachments({
     text: input.text,
@@ -112,6 +119,7 @@ export async function dispatchNewSession(
     cwd,
     sessionManager,
     isWorkspaceSession: workspaceId !== null,
+    toolsEnabled: approvalPolicy !== 'disabled',
     modelProvider: model.provider,
     modelId: model.id,
     thinkingLevel: clampedThinking,
@@ -128,6 +136,7 @@ export async function dispatchNewSession(
     modelProvider: model.provider,
     modelId: model.id,
     thinkingLevel: clampedThinking,
+    approvalPolicy,
     parentSessionId: null,
     createdAt: now,
     updatedAt: now,
@@ -140,6 +149,24 @@ export async function dispatchNewSession(
   return sessionId;
 }
 
+function applyApprovalPolicyOverride(
+  deps: SessionDispatchDeps,
+  sessionId: string,
+  record: SessionRecord,
+  policyValue: ApprovalPolicy | null | undefined,
+): SessionRecord {
+  if (policyValue === undefined) return record;
+  const approvalPolicy =
+    policyValue === null ? null : parseApprovalPolicy(policyValue);
+  if (approvalPolicy === record.approvalPolicy) return record;
+  deps.sessionStore.updateApprovalPolicy(
+    sessionId,
+    approvalPolicy,
+    new Date().toISOString(),
+  );
+  return deps.getRecordOrThrow(sessionId);
+}
+
 export async function dispatchFollowUpMessage(
   deps: SessionDispatchDeps,
   sessionId: string,
@@ -148,17 +175,24 @@ export async function dispatchFollowUpMessage(
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
+    approvalPolicy?: ApprovalPolicy | null;
     attachments?: IncomingAttachment[];
     fileRefs?: string[];
   },
 ): Promise<void> {
-  const record = deps.getRecordOrThrow(sessionId);
+  let record = deps.getRecordOrThrow(sessionId);
   if (record.archived) {
     throw new ServiceError(409, 'session_archived', '已归档会话仅支持只读查看');
   }
   const releasePreparation = deps.reservePrompt(sessionId);
   let managed: ManagedSession | undefined;
   try {
+    record = applyApprovalPolicyOverride(
+      deps,
+      sessionId,
+      record,
+      input.approvalPolicy,
+    );
     managed = await deps.ensureManagedSession(record);
     if (deps.isBusy(managed) || managed.isPreparingPrompt) {
       throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
@@ -210,6 +244,16 @@ export async function dispatchFollowUpMessage(
     if (deps.isBusy(managed)) {
       throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
     }
+    managed.isPreparingPrompt = false;
+    managed = await deps.ensureManagedSession(deps.getRecordOrThrow(sessionId));
+    const currentPolicy = parseApprovalPolicy(
+      deps.getRecordOrThrow(sessionId).approvalPolicy ??
+        deps.settingsStore.getSnapshot().approvalPolicy,
+    );
+    if (managed.toolsEnabled !== (currentPolicy !== 'disabled')) {
+      throw new ServiceError(409, 'session_busy', '会话权限正在更新，请重试');
+    }
+    managed.isPreparingPrompt = true;
     deps.startPrompt(managed, message);
   } finally {
     if (managed) managed.isPreparingPrompt = false;

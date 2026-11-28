@@ -3,7 +3,11 @@ import type {
   AgentSessionEvent,
 } from '@earendil-works/pi-coding-agent';
 
-import type { SessionRunStatus, TimelineMessage } from '../transport/events.js';
+import type {
+  SessionRunStatus,
+  TimelineMessage,
+  TimelineToolCall,
+} from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { MessageAttachmentMetadata } from './message-attachments.js';
 import { mapMessageAttachments } from './message-attachments.js';
@@ -51,6 +55,7 @@ export interface SessionEventBridgeCallbacks {
   readonly onSettled: (status: SessionRunStatus, errorMessage?: string) => void;
   readonly getPendingMessageMetadata: () =>
     MessageAttachmentMetadata | undefined;
+  readonly onMessagePersisted: (message: object, streamId: string) => void;
   readonly onUserMessagePersisted: (
     metadata: MessageAttachmentMetadata,
   ) => void;
@@ -59,6 +64,7 @@ export interface SessionEventBridgeCallbacks {
 interface BridgeState {
   msgSeq: number;
   activeMessageId: string | null;
+  lastAssistantMessageId: string | null;
   activeRole: 'user' | 'assistant' | null;
   activeMessageMetadata?: MessageAttachmentMetadata;
   lastAssistantStopReason?: string;
@@ -101,6 +107,10 @@ function handleMessageStart(
   state.msgSeq += 1;
   state.activeRole = msg.role;
   state.activeMessageId = `stream-${sessionId}-${state.msgSeq}`;
+  if (msg.role === 'user') state.lastAssistantMessageId = null;
+  if (msg.role === 'assistant') {
+    state.lastAssistantMessageId = state.activeMessageId;
+  }
   state.activeMessageMetadata =
     msg.role === 'user' ? callbacks.getPendingMessageMetadata() : undefined;
   const attachments =
@@ -159,6 +169,7 @@ function handleMessageEnd(
     state.lastAssistantStopReason = stopReason;
     state.lastAssistantError = errorMessage;
   }
+  callbacks.onMessagePersisted(event.message, messageId);
   if (msg.role === 'user' && state.activeMessageMetadata) {
     callbacks.onUserMessagePersisted(state.activeMessageMetadata);
   }
@@ -198,6 +209,8 @@ function broadcastMessageComplete(
   },
   wsHub: WsHub,
 ): void {
+  const toolCalls =
+    msg.role === 'assistant' ? extractToolCalls(msg.content) : [];
   wsHub.broadcast({
     type: 'message.complete',
     sessionId,
@@ -214,9 +227,35 @@ function broadcastMessageComplete(
         ? { displayText: options.metadata.displayText }
         : {}),
       ...(attachments.length > 0 ? { attachments } : {}),
+      ...(toolCalls.length > 0 ? { toolCalls } : {}),
       stopReason: options.stopReason,
       errorMessage: options.errorMessage,
     },
+  });
+}
+
+function extractToolCalls(content: unknown): TimelineToolCall[] {
+  if (!Array.isArray(content)) return [];
+  return content.flatMap((block): TimelineToolCall[] => {
+    if (
+      !block ||
+      typeof block !== 'object' ||
+      !('type' in block) ||
+      block.type !== 'toolCall' ||
+      !('id' in block) ||
+      !('name' in block) ||
+      typeof block.id !== 'string' ||
+      typeof block.name !== 'string'
+    ) {
+      return [];
+    }
+    const input =
+      'arguments' in block &&
+      block.arguments &&
+      typeof block.arguments === 'object'
+        ? (block.arguments as Record<string, unknown>)
+        : {};
+    return [{ id: block.id, name: block.name, input, status: 'running' }];
   });
 }
 
@@ -230,7 +269,7 @@ function handleToolAndRetryEvent(
     wsHub.broadcast({
       type: 'tool.start',
       sessionId,
-      messageId: state.activeMessageId ?? '',
+      messageId: state.activeMessageId ?? state.lastAssistantMessageId ?? '',
       toolCall: {
         id: event.toolCallId,
         name: event.toolName,
@@ -322,15 +361,18 @@ export function attachSessionEventBridge(
   session: AgentSession,
   wsHub: WsHub,
   callbacks: SessionEventBridgeCallbacks,
+  initialMessageSeq = 0,
 ): () => void {
   const state: BridgeState = {
-    msgSeq: 0,
+    msgSeq: initialMessageSeq,
     activeMessageId: null,
+    lastAssistantMessageId: null,
     activeRole: null,
   };
 
   return session.subscribe((event: AgentSessionEvent) => {
     if (event.type === 'agent_start') {
+      state.lastAssistantMessageId = null;
       state.lastAssistantStopReason = undefined;
       state.lastAssistantError = undefined;
       if (callbacks.getStatus() !== 'stopping') {
@@ -339,6 +381,7 @@ export function attachSessionEventBridge(
       return;
     }
     if (event.type === 'agent_settled') {
+      state.lastAssistantMessageId = null;
       let finalStatus: SessionRunStatus = 'completed';
       let finalError: string | undefined;
       if (event.aborted) {

@@ -51,6 +51,9 @@ export class ApprovalGate {
     return (pi) => {
       pi.on('tool_call', async (event, ctx) => {
         const policy = options.getPolicy();
+        if (policy === 'disabled') {
+          return { block: true, reason: '当前会话已禁用工具调用' };
+        }
         const isHighRisk = HIGH_RISK_TOOLS.has(event.toolName);
         if (policy === 'high_risk' && !isHighRisk) {
           return undefined;
@@ -96,6 +99,13 @@ export class ApprovalGate {
           this.pending.set(approvalId, {
             payload,
             resolve: (res) => {
+              if (options.getPolicy() === 'disabled') {
+                finish(
+                  { block: true, reason: '当前会话已禁用工具调用' },
+                  'deny',
+                );
+                return;
+              }
               finish(res, res?.block ? 'deny' : 'allow');
             },
           });
