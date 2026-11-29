@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'add_model_dialog.dart';
@@ -51,11 +53,9 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
         : '__auto__';
 
     final availableKeys = bundle.availableModels.map((m) => m.key).toSet();
-    final effectiveDefaultValue =
-        defaultModelValue == '__auto__' ||
-            availableKeys.contains(defaultModelValue)
-        ? defaultModelValue
-        : '__auto__';
+    final defaultModelUnavailable =
+        defaultModelValue != '__auto__' &&
+        !availableKeys.contains(defaultModelValue);
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -73,7 +73,7 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
               FilledButton.tonalIcon(
                 onPressed: () =>
                     showAddCustomModelDialog(context, ref, bundle.providers),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text(l10n.addCustomModel),
               ),
           ],
@@ -84,7 +84,8 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
           surfaces,
           bundle,
           notifier,
-          effectiveDefaultValue,
+          defaultModelValue,
+          defaultModelUnavailable,
         ),
         const SizedBox(height: 16),
         _buildFilterBar(l10n, bundle.providers),
@@ -112,25 +113,42 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
     QingluanSurfaceColors surfaces,
     SettingsBundle bundle,
     SettingsBundleNotifier notifier,
-    String effectiveDefaultValue,
+    String defaultModelValue,
+    bool defaultModelUnavailable,
   ) {
+    final unavailableModel = defaultModelUnavailable
+        ? bundle.models
+              .where((model) => model.key == defaultModelValue)
+              .firstOrNull
+        : null;
+    final unavailableLabel = unavailableModel == null
+        ? '${bundle.settings.defaultModelProvider} · ${bundle.settings.defaultModelId}'
+        : '${unavailableModel.name} (${unavailableModel.providerId})';
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         border: Border.all(color: surfaces.border),
       ),
       child: Column(
         children: [
           DropdownButtonFormField<String>(
-            initialValue: effectiveDefaultValue,
+            initialValue: defaultModelValue,
             decoration: InputDecoration(labelText: l10n.defaultModelLabel),
             items: [
               DropdownMenuItem<String>(
                 value: '__auto__',
                 child: Text(l10n.defaultModelAuto),
               ),
+              if (defaultModelUnavailable)
+                DropdownMenuItem<String>(
+                  value: defaultModelValue,
+                  enabled: false,
+                  child: Text(
+                    '$unavailableLabel · ${l10n.unavailableModelSuffix}',
+                  ),
+                ),
               ...bundle.availableModels.map(
                 (m) => DropdownMenuItem<String>(
                   value: m.key,
@@ -154,6 +172,16 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
               }
             },
           ),
+          if (defaultModelUnavailable) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.modelUnavailableNotice,
+                style: TextStyle(color: surfaces.inkSecondary),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue:
@@ -213,7 +241,7 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(QingluanRadius.lg),
         border: Border.all(color: surfaces.border),
       ),
       child: Row(
@@ -236,7 +264,7 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
           ),
           if (model.isCustom)
             IconButton(
-              icon: const Icon(Icons.delete_outline, size: 18),
+              icon: const Icon(LucideIcons.trash2, size: 18),
               onPressed: () =>
                   notifier.deleteCustomModel(model.providerId, model.modelId),
             ),

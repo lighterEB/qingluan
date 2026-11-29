@@ -210,6 +210,7 @@ class ChatNotifier extends Notifier<ChatState> {
   }
 
   Future<String> submitDraft({
+    String? thinkingLevel,
     List<ComposerAttachment>? attachments,
     List<String>? fileRefs,
   }) async {
@@ -219,6 +220,7 @@ class ChatNotifier extends Notifier<ChatState> {
     final draft = sessionsState.draft;
     final submissionAttachments = attachments ?? draft.attachments;
     final submissionFileRefs = fileRefs ?? draft.fileRefs;
+    final submissionThinkingLevel = thinkingLevel ?? draft.thinkingLevel;
     final data = await api.postJson('/api/sessions/submit', {
       'text': draft.text,
       if (submissionAttachments.isNotEmpty)
@@ -229,7 +231,7 @@ class ChatNotifier extends Notifier<ChatState> {
       if (draft.workspaceId != null) 'workspaceId': draft.workspaceId,
       if (draft.modelProvider != null) 'modelProvider': draft.modelProvider,
       if (draft.modelId != null) 'modelId': draft.modelId,
-      if (draft.thinkingLevel != null) 'thinkingLevel': draft.thinkingLevel,
+      'thinkingLevel': ?submissionThinkingLevel,
       if (draft.approvalPolicy != null) 'approvalPolicy': draft.approvalPolicy,
     });
     _applyDetailPayload(data);

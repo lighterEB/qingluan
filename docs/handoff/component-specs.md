@@ -1,0 +1,73 @@
+# 组件精确规格（交付草案）
+
+适用：P1 核心体验还原的三处组件。数值取自 v5.9 原型，工程按此实现即可对齐交互基线。
+单位：逻辑像素。圆角/阴影/间距引用 `docs/handoff/design_tokens.dart` 的具名令牌。
+
+## 1. 悬浮输入区（ComposerSurface）
+
+对应实现：`apps/client/lib/features/chat/composer_actions.dart` 的 `ComposerSurface`。
+
+| 属性 | 规格 |
+| --- | --- |
+| 容器圆角 | `QingluanRadius.input`（22px） |
+| 边框 | 双层：外层 `borderStrong` 1px，内层 `borderSubtle` 1px（内边距 1px 形成双线） |
+| 抬升 | 浅色用 `QingluanElevation.md`，深色用 `mdDark` |
+| 内边距 | left 14 / top 10 / right 10 / bottom 8 |
+| 背景 | `surfaces.sheet`，中性 |
+| 聚焦行为 | 指针聚焦**不改变**边框色与背景；仅保留键盘 Tab 焦点提示 |
+| 宽度 | `ConstrainedBox(maxWidth: 760)` 居中（与对话区同宽） |
+| 最小高度 | 单行 40px，随输入增高至 150px 上限后内部滚动 |
+| 发送/停止 | 单一 32px 图标按钮，固定右下；允许提交=发送图标，执行中/待审批=停止图标，停止中禁用 |
+
+工具栏（附件、工作区、权限、模型、思考、技能）为无边框幽灵按钮：
+- 图标 16px，点击区域 ≥ 26×26，色 `surfaces.inkMuted`
+- 悬停叠加 `surfaces.surfaceHover`，按压 `surfaces.surfacePressed`
+- 间距 `QingluanSpacing.sm`（8px），Wrap spacing 6 / run 4
+
+验收要点：鼠标移入输入框外框不变色；输入多行到上限后内部滚动；执行中按钮变停止且状态真实。
+
+## 2. 状态语义（StatusChip / 横幅 / 审批卡）
+
+现有状态芯片使用中性底色，以图标和文字表示状态。下表记录语义容器参考，供横幅与审批卡对照。
+
+| 状态 | 语义角色 | 文字色 | 图标 | 容器 |
+| --- | --- | --- | --- | --- |
+| 运行中 / 停止中 | primary | onPrimaryContainer | 核心/通用 | primaryContainer |
+| 等待审批 | tertiary | onTertiaryContainer | `icon-tool-approval.svg` | tertiaryContainer |
+| 已完成 | success | `onSuccessContainer`（新增令牌） | circle-check | successContainer |
+| 执行失败 / 连接异常 | error | onErrorContainer | triangle-alert | errorContainer |
+| 空闲 / 已停止 | 中性 | `surfaces.inkMuted` | chat-bubble | `surfaces.subtle` |
+
+统一约束：
+- 状态芯片圆角 `QingluanRadius.xs`（4px），padding 7/2，字号 11（label-small），带 1px border
+- 状态**不只靠颜色表达**：每档配图形或文字，满足色觉无障碍
+- 横幅（连接异常、工作区缺失、可信确认）语义容器色 + 图标 + 明确操作按钮，通栏铺满主舞台宽度
+- 项目可信横幅必须写明"信任不等于跳过工具审批或系统沙箱"
+
+验收要点：深浅主题下每档状态文字与背景对比度 ≥ 4.5:1；关闭颜色后仍能区分状态。
+
+## 3. 启动发射台（LaunchPad）
+
+对应实现：`launch_pad.dart` 沿用 v5.9 的紧凑品牌头、输入区和三条快捷提示。
+
+| 区域 | 规格 |
+| --- | --- |
+| 整体 | 居中滚动容器，内容最大宽度 680px |
+| Logo | 28×28，与标题同一行，按主题选 `logo.png` 或 `logo-white.png` |
+| 产品名 | 19px、字重 600，色 `surfaces.ink` |
+| 副标题 | 12.5px，色 `surfaces.inkMuted`，文案用 ARB |
+| 间距 | Logo 与标题间隔 10px，副标题与输入区间隔 18px |
+| 输入区工具栏 | 复用 `ChatComposer` 的工作区、权限、模型与思考选项；助手随阶段 4B-3 交付 |
+| 快捷提示 | 三条，点击填入草稿 |
+
+验收要点：新建对话后输入区工具栏可见工作区、模型选择；选择模型前发送禁用且草稿保留；不出现"请先安装/连接服务"类误导文案。
+
+---
+
+## 落地顺序建议（P1 内部）
+
+1. 状态语义（改动集中、收益明确）
+2. 输入区双层边框 + 悬浮层
+3. 发射台布局与交互核对
+
+每完成一项，在 `design-system.md` 第 8.1 节把对应差距标记已消除并注明版本日期。

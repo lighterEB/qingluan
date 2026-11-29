@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
@@ -43,7 +45,7 @@ class DiagnosticsPane extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: surfaces.subtle,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(QingluanRadius.xl),
             border: Border.all(color: surfaces.border),
           ),
           child: Column(
@@ -85,13 +87,13 @@ class DiagnosticsPane extends ConsumerWidget {
             FilledButton.tonalIcon(
               onPressed: () =>
                   ref.read(runtimeControllerProvider.notifier).reconnect(),
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const Icon(LucideIcons.refreshCw, size: 18),
               label: Text(l10n.reconnect),
             ),
             OutlinedButton.icon(
               onPressed: () =>
                   ref.read(runtimeControllerProvider.notifier).restartRuntime(),
-              icon: const Icon(Icons.restart_alt, size: 18),
+              icon: const Icon(LucideIcons.rotateCcw, size: 18),
               label: Text(l10n.restartRuntime),
             ),
           ],

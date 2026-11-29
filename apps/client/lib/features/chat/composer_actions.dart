@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/icons.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../settings/settings_models.dart';
@@ -19,6 +23,7 @@ class ComposerActions extends StatelessWidget {
     required this.workspaces,
     required this.availableModels,
     required this.activeModel,
+    required this.unavailableModelLabel,
     required this.thinkingLevel,
     required this.onModel,
     required this.onThinking,
@@ -36,6 +41,7 @@ class ComposerActions extends StatelessWidget {
   final List<WorkspaceItem> workspaces;
   final List<ModelItem> availableModels;
   final ModelItem? activeModel;
+  final String? unavailableModelLabel;
   final String thinkingLevel;
   final ValueChanged<ModelItem> onModel;
   final ValueChanged<String> onThinking;
@@ -76,6 +82,7 @@ class ComposerActions extends StatelessWidget {
               ComposerModelTrigger(
                 available: enabled ? availableModels : const [],
                 active: activeModel,
+                unavailableLabel: unavailableModelLabel,
                 onSelected: onModel,
               ),
               if (activeModel != null &&
@@ -100,10 +107,13 @@ class ComposerActions extends StatelessWidget {
             backgroundColor: isBusy ? scheme.error : scheme.primary,
             foregroundColor: isBusy ? scheme.onError : scheme.onPrimary,
           ),
-          icon: Icon(
-            isBusy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
-            size: 18,
-          ),
+          icon: isBusy
+              ? const Icon(LucideIcons.circleStop, size: 18)
+              : QingluanIcon(
+                  QingluanIcons.send,
+                  size: 18,
+                  color: scheme.onPrimary,
+                ),
         ),
       ],
     );
@@ -121,6 +131,7 @@ class ComposerSurface extends StatelessWidget {
     required this.onRemoveAttachment,
     required this.activeModel,
     required this.showNoModel,
+    required this.showUnavailableModel,
     required this.actions,
   });
 
@@ -132,62 +143,99 @@ class ComposerSurface extends StatelessWidget {
   final ValueChanged<String> onRemoveAttachment;
   final ModelItem? activeModel;
   final bool showNoModel;
+  final bool showUnavailableModel;
   final Widget actions;
 
   @override
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
+    final shadows = Theme.of(context).brightness == Brightness.dark
+        ? QingluanElevation.mdDark
+        : QingluanElevation.md;
     return Container(
       decoration: BoxDecoration(
         color: surfaces.sheet,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(QingluanRadius.input),
         border: Border.all(color: surfaces.borderStrong),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: shadows,
       ),
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ComposerAttachments(
-            fileRefs: input.fileRefs,
-            attachments: input.attachments,
-            onRemoveReference: editable ? onRemoveReference : null,
-            onRemoveAttachment: editable ? onRemoveAttachment : null,
-            imagesUnsupported:
-                activeModel?.supportsImages == false &&
-                input.attachments.any(
-                  (attachment) => attachment.kind == 'image',
-                ),
-          ),
-          TextField(
-            controller: controller,
-            focusNode: focusNode,
-            minLines: 1,
-            maxLines: 7,
-            readOnly: !editable,
-            decoration: InputDecoration(
-              hintText: AppLocalizations.of(context)!.composerPlaceholder,
-              border: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.all(1),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(QingluanRadius.input - 1),
+          border: Border.all(color: surfaces.borderSubtle),
+        ),
+        padding: const EdgeInsets.fromLTRB(13, 9, 9, 7),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ComposerAttachments(
+              fileRefs: input.fileRefs,
+              attachments: input.attachments,
+              onRemoveReference: editable ? onRemoveReference : null,
+              onRemoveAttachment: editable ? onRemoveAttachment : null,
+              imagesUnsupported:
+                  activeModel?.supportsImages == false &&
+                  input.attachments.any(
+                    (attachment) => attachment.kind == 'image',
+                  ),
             ),
-          ),
-          if (showNoModel) const ComposerNoModelNotice(),
-          const SizedBox(height: 4),
-          actions,
-        ],
+            TextField(
+              controller: controller,
+              focusNode: focusNode,
+              minLines: 1,
+              maxLines: 7,
+              readOnly: !editable,
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)!.composerPlaceholder,
+                border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+              ),
+            ),
+            if (showNoModel) const ComposerNoModelNotice(),
+            if (showUnavailableModel)
+              const ComposerNoModelNotice(unavailableSelection: true),
+            const SizedBox(height: 4),
+            actions,
+          ],
+        ),
       ),
     );
   }
+}
+
+String? unavailableComposerModelLabel(
+  DraftState input,
+  List<ModelItem> models,
+  List<ModelItem> available,
+  RuntimeSettingsData settings,
+) {
+  final hasExplicitSelection =
+      input.modelProvider != null && input.modelId != null;
+  final providerId = hasExplicitSelection
+      ? input.modelProvider
+      : settings.defaultModelMode == 'fixed'
+      ? settings.defaultModelProvider
+      : null;
+  final modelId = hasExplicitSelection
+      ? input.modelId
+      : settings.defaultModelMode == 'fixed'
+      ? settings.defaultModelId
+      : null;
+  if (providerId == null || modelId == null) return null;
+  if (available.any(
+    (model) => model.providerId == providerId && model.modelId == modelId,
+  )) {
+    return null;
+  }
+  final model = models
+      .where((item) => item.providerId == providerId && item.modelId == modelId)
+      .firstOrNull;
+  return '${model?.name ?? modelId} ($providerId)';
 }
 
 ModelItem? resolveComposerModel(

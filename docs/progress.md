@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期：2026-11-28。当前阶段：**阶段 4B-2（`@` 文件引用、`/` 动态命令与真实附件输入）及工具权限/独立打包修复已完成并验收通过**（工作区 `@` 文件引用补全、`/` 动态命令菜单与 Pi 技能展开、图片/UTF-8 文本多选/拖放/剪贴板粘贴、非视觉模型发图拦截与历史附件持久化、输入框三档工具权限与事件竞态修复、macOS Release 内置运行时独立打包已落地并通过双端与脱仓测试）。阶段 4B-2 后完成一轮工程清理：版本传递、文案资源统一、文档同步与两个运行时纯函数模块拆分；下一阶段为 **阶段 4B-3**（助手管理与配置继承、技能/扩展/扩展包管理与 `/reload`）。
+更新日期：2026-11-29。当前阶段：**阶段 4B-2（`@` 文件引用、`/` 动态命令与真实附件输入）及工具权限/独立打包修复已完成并验收通过**（工作区 `@` 文件引用补全、`/` 动态命令菜单与 Pi 技能展开、图片/UTF-8 文本多选/拖放/剪贴板粘贴、非视觉模型发图拦截与历史附件持久化、输入框三档工具权限与事件竞态修复、macOS Release 内置运行时独立打包已落地并通过双端与脱仓测试）。阶段 4B-2 后完成一轮工程清理：版本传递、文案资源统一、文档同步与两个运行时纯函数模块拆分；下一阶段为 **阶段 4B-3**（助手管理与配置继承、技能/扩展/扩展包管理与 `/reload`）。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
@@ -17,6 +17,9 @@
 | **阶段 4B-1（执行与上下文补全）** | **项目可信门控（`P05-03/04`）**：Runtime 接入 Pi `ProjectTrustStore` 与 `projectResourcePolicy`（`ask`/`deny`）、`PUT /api/workspaces/:id/trust` 与空闲会话重载；Client 主工作区可信确认横幅与权限页工作区信任管理。<br>**上下文压缩与超限恢复（`P03-03/04/06`）**：`POST /api/sessions/:id/compact`、WS `session.compaction` 事件桥接、时间线单行压缩状态与超限/失败恢复卡片、检视器手动压缩与可选保留重点。<br>**上下文文件预览与思考显隐（`P03-07/08`、`P01-09`）**：`GET /api/sessions/:id/context-file` 白名单预览、`AGENTS.md`/`SYSTEM.md`/`APPEND_SYSTEM.md` 来源与作用分类展示、外观页「显示思考过程」开关。 | 已完成 |
 | **阶段 4B-2（`@` 文件引用、`/` 命令菜单与附件输入 + 工具权限与独立打包修复）** | **Runtime**：Fastify `32 MiB` 请求体上限、`ModelSummary.supportsImages` 与自定义模型图片能力、`prepareMessageAttachments` 与 `qingluan:message-attachments` 历史持久化、`GET /api/commands`（内置命令 + 按可信状态动态枚举 Pi `/skill:<name>`）；三档工具权限（`always`/`high_risk`/`disabled`，默认 `always` 每次询问且自由对话与工作区通用）、禁用工具时切为无诱导中文纯文本提示词、统一实时事件与历史消息 ID 及 `tool.start` 归属。<br>**Client & macOS 打包**：集成 `file_selector`/`desktop_drop`/`pasteboard`，实现 `@` 工作区文件补全、`/` 命令菜单与多选/拖放/剪贴板附件、非视觉模型发图拦截与提交失败草稿保留；新增输入框权限菜单、修复首轮提交竞态覆盖与工具卡片状态展示；新增 `scripts/bundle-macos-runtime.sh` + Xcode Build Phase 自动嵌入 Node.js 26 与精简生产 Runtime 并签名，优先从包内加载并补齐 GUI `PATH`。 | **代码与自动化验证通过**（见下方实测与未验证项说明） |
 | **工程清理** | Client 启动时传入真实应用版本，诊断页不再显示默认值；用户可见中文统一走 ARB，移除冗余的压缩提示状态；根 README、客户端 README、架构文档、协议文档同步实际进度；`message-attachments.ts` 的历史附件映射、`session-events.ts` 的内容提取拆为独立纯函数模块，并明确协议文档为附件限制的语义来源。 | 已完成，双端格式、静态检查、构建与测试通过 |
+| **设计规范系统（DS 1.0）** | 新增 `docs/design-system.md` 与 `docs/prototypes/qingluan-design-system.html`，建立设计原则、三层令牌、图标体系、组件与布局规范、差距分析与调整方向；`docs/handoff/` 提供 P0/P1/P2 工程交付资产（Dart 令牌、7 个 I4 SVG、映射表、组件规格、QA 清单）。 | 文档与资产已交付 |
+| **视觉规范首轮落地（P0/P1 部分）** | 建立 `app/tokens.dart`（间距/圆角/阴影/动效/字体栈具名常量）；`theme.dart` 补全 L2 表面令牌至 23 项并接入字体栈与排版阶梯；引入 `flutter_svg ^2.5.1`，新增 `app/icons.dart` 语义入口并注册 7 个 I4 SVG 资产，替换发送、新建会话、工作区、工具审批等高频图标；输入区改双层细边框 + `QingluanElevation.md`；状态芯片补图标与状态色，`design-system.md` 差距状态同步更新。 | 格式、静态检查与 25 项测试通过；当时受 SPM 环境限制，后续构建复验见下 |
+| **视觉规范第二轮落地（可见改造）** | 引入 `lucide_icons_flutter ^4.0.5`（MIT、IconData）全量替换 78 处通用图标，零残留 Material Icons；37 处散落圆角收敛到 `QingluanRadius`；5 处 InkWell 接入 hover/pressed 令牌；发射台按 v5.9 重做（品牌头 + 3 条快捷提示，点击填入草稿并同步输入框，新增 ARB 文案与 widget 测试）；消息区底部 96px 渐变淡出层由 `timelineAwayFromBottomProvider` 驱动，接入 `QingluanMotion`。`QingluanSurfaceColors` 拆出 `surface_colors.dart`（theme.dart 291→98 行）。`design-system.md`、`architecture.md`、`icon-mapping.md` 同步。 | 格式、静态检查与 26 项测试通过（含新增发射台交互测试）；后续构建复验见下 |
 
 ## 阶段 4A / 4B-1 / 4B-2 验证结果与明确未验证项
 
@@ -38,7 +41,8 @@
 - **macOS Release 实窗口 GUI 巡检与公证分发**：macOS Release 独立打包、签名校验与脱仓运行时启动已验证，待补 Finder 双击实窗口 GUI 视觉巡检及公证分发验证。
 - **Windows 与 Linux 桌面构建与打包**：尚未在 Windows/Linux 桌面环境中验证安装包打包及内置 Node.js 二进制打包。
 - **外部真实 LLM 服务商与系统钥匙串安全存储**：当前验证基于本地模拟 SSE 服务商完成；真实远程服务商模型响应差异与 OS 原生安全凭据存储（macOS Keychain 等）待补。
-- **阶段 4B 剩余子阶段（4B-3～4B-4）与阶段 4C 能力**：助手管理与配置继承、扩展与扩展包管理及 `/reload`、全局命令面板与快捷键录制、数据管理（归档清理）、脱敏诊断复制、会话内查找、最小窗口 `1024×768` 约束及三平台打包发布尚未实现。其中 `1024×768` 已在 macOS `MainFlutterWindow.swift` 设置，其余平台待建立工程后补齐。
+- **阶段 4B 剩余子阶段（4B-3～4B-4）与阶段 4C 能力**：助手管理与配置继承、扩展与扩展包管理及 `/reload`、全局命令面板与快捷键录制、数据管理（归档清理）、脱敏诊断复制、会话内查找、Windows/Linux 最小窗口约束及三平台分发验收仍待完成。macOS 已设置 `1024×768` 最小窗口。
+- **视觉性能与无障碍验收**：局部模糊待性能实测，菜单与弹层阴影、屏幕阅读器、系统缩放和三平台视觉巡检仍需专项验收。
 
 ### 已确认的后续决策
 
@@ -50,12 +54,21 @@
 
 清理后重新实测：Runtime `format:check`、`lint`、`typecheck`、`build` 通过，`npm test` 18/18、`npm run test:spikes` 26/26；Client `dart format` 无变更、`flutter analyze` 无问题，默认 `flutter test` **25 通过 + 3 跳过**（新增应用版本与 pubspec 一致性测试；跳过的仍是双进程 E2E 与两项 SP-10 进程测试，需环境变量）。未重新运行 `flutter build macos --release`、实窗口 GUI 巡检、Windows/Linux 构建、真实服务商请求或性能测量。
 
+### 设计与实现核查修正（2026-11-29）
+
+- Git 列表限制在所选工作区，未跟踪文件预览校验真实路径并限制读取大小。变更按本轮开始前的快照分组，分组只表示检测时间。
+- Runtime 接入请求体校验，保留业务错误码。服务商有活动任务时，客户端和 Runtime 都锁定配置与凭据修改。
+- 窄窗优先给输入区留空间，可主动打开检视器并在宽窗恢复原有宽度。固定模型不可用时保留选择并提示切换，思考档位显示与提交一致。
+- 支持引用消息到草稿、显示工具输出截断、展开文件目录并复制相对路径。同步深浅主题语义色、输入区阴影、等宽字体及标题字号规则。已拆分超过行数上限的工作台测试。
+- Runtime 格式、Lint、类型检查、构建与集成测试通过（26/26），Pi 预研测试 26/26。客户端格式、静态检查及测试通过（39/39，包含真实 Dart ↔ Node 双进程用例）。
+- macOS Debug 和 Release 均通过构建。Debug 实窗口在深浅主题下核查 1024×768 布局及打开检视器的操作，输入区与操作按钮完整可见。Release 主程序与包内 Node 均包含 arm64、x86_64 两种架构，最低系统版本为 13.5。签名校验通过，Apple Silicon 原生与 Rosetta 下均脱离源码目录启动包内 Runtime。物理 Intel Mac 与公证分发待验收。
+
 ## 待完成与下一阶段
 
 | 阶段 | 工作与验收重点 |
 | --- | --- |
 | **阶段 4B-3（下一阶段）** | 助手管理与配置继承、技能/扩展/扩展包发现与安装卸载、启停待应用与 `/reload` 资源重载。涉及 `session-manager.ts`、`chat_provider.dart` 等临界文件时，先按实际新增职责拆到独立模块再扩展，避免继续堆入同一文件。 |
-| **阶段 4B-4** | 全局命令面板、快捷键录制与冲突检测、数据管理（归档清理）、脱敏诊断摘要复制、会话内查找与 `1024×768` 最小窗口配置。 |
+| **阶段 4B-4** | 全局命令面板、快捷键录制与冲突检测、数据管理（归档清理）、脱敏诊断摘要复制、会话内查找。 |
 | **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、OS 安全凭据存储、真实服务商端到端验收及无障碍/性能验收。 |
 
 ## 维护方式

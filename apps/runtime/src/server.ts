@@ -54,6 +54,7 @@ export async function buildRuntimeServer(
 
   const app = Fastify({
     bodyLimit: 32 * 1024 * 1024,
+    ajv: { customOptions: { coerceTypes: false } },
     logger: {
       level: process.env.QINGLUAN_LOG_LEVEL ?? 'info',
       stream: process.stderr,

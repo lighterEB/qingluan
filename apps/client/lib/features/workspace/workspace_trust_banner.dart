@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'workspace_models.dart';
@@ -55,8 +56,8 @@ class _WorkspaceTrustBannerState extends ConsumerState<WorkspaceTrustBanner> {
       color: scheme.secondaryContainer,
       child: Row(
         children: [
-          Icon(
-            Icons.verified_user_outlined,
+          QingluanIcon(
+            QingluanIcons.workspace,
             size: 18,
             color: scheme.onSecondaryContainer,
           ),

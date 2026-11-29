@@ -14,11 +14,12 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | --- | --- |
 | 客户端 | Flutter 3.50.1 Stable / Dart 3.14.0 |
 | UI | Material Design 3、官方 `material_ui` 包（^1.1.0，锁文件 1.11.1） |
+| 图标 | I4 混合体系：官方 `flutter_svg`（^2.5.1）渲染 7 个核心 SVG；`lucide_icons_flutter`（^4.0.5，MIT，IconData）承载全部通用图标，锁文件已同步 |
 | 状态 | `flutter_riverpod`（^3.5.0） |
 | 路由 | `go_router`（^18.1.4） |
 | 通信 | `http`（^1.6.0）、`web_socket_channel`（^3.0.3） |
 | 国际化基础设施 | Flutter gen-l10n / ARB（默认简体中文，不提前扩充语言） |
-| 客户端检查与测试 | `flutter_lints`、`flutter_test`、`integration_test` |
+| 客户端检查与测试 | `flutter_lints`、`flutter_test`（含真实 Dart ↔ Node 双进程用例） |
 | Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
 | HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
@@ -28,7 +29,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 已在 mise 配置中锁定；阶段 4B-2 已完成核心可运行闭环及 `@` 引用、`/` 命令、真实附件、工具权限、上下文压缩等功能：[SP-01～SP-09](spikes/pi-sdk.md)（26/26）、Runtime 集成测试（18/18）、`flutter analyze` 无问题，默认 `flutter test` 24 项通过（另 3 项需设置 Node 路径环境变量）。macOS Release 已内置 Node.js 与生产 Runtime，并通过签名校验与脱仓启动验证。其中 `apps/runtime` 因 `typescript-eslint@8.74.0` 对 TypeScript 版本约束（`<6.1.0`）当前锁定 `typescript@6.0.3`。Windows、Linux 原生窗口与安装包打包、实窗口 GUI 巡检和真实模型服务商仍待验收。实际进度见[开发进度](progress.md)。
+Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。各阶段的验证范围和待验收项见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 
@@ -146,7 +147,7 @@ src/
   agent/                # Pi SDK 集成：会话生命周期、事件流、审批闸门、命令目录、附件与历史映射、分叉与上下文
   workspace/            # 工作区绑定、目录验证、可信策略与路由
   files/                # 工作区文件列表、路径越界防护与文本预览
-  git/                  # 本轮变更基准对比、工作区已有变更与 diff
+  git/                  # 以本轮开始前的快照分组，提供工作区 Git 差异预览
   settings/             # 内置/兼容服务商配置、API Key 管理、连接探针、模型启用、审批策略与设置
   database/             # node:sqlite 连接、迁移与 workspace/session/settings 存储
   transport/            # Bearer/Origin 鉴权、事件类型定义与 WebSocket 广播中心

@@ -1,8 +1,12 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
@@ -43,7 +47,7 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
       child: Material(
         color: surfaces.subtle,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(QingluanRadius.md),
           side: BorderSide(color: surfaces.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -51,7 +55,10 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(QingluanRadius.md),
+              hoverColor: surfaces.hover,
+              splashColor: surfaces.pressed,
+              highlightColor: surfaces.pressed,
               onTap: () => setState(() => _expanded = !_expanded),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -61,7 +68,9 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                 child: Row(
                   children: [
                     Icon(
-                      _expanded ? Icons.expand_more : Icons.chevron_right,
+                      _expanded
+                          ? LucideIcons.chevronDown
+                          : LucideIcons.chevronRight,
                       size: 16,
                       color: surfaces.inkMuted,
                     ),
@@ -90,7 +99,8 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                         style: TextStyle(
                           fontSize: 12,
                           color: surfaces.inkMuted,
-                          fontFamily: 'monospace',
+                          fontFamily: QingluanFonts.mono,
+                          fontFamilyFallback: QingluanFonts.monoFallback,
                         ),
                       ),
                     ),
@@ -116,7 +126,8 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                       const JsonEncoder.withIndent('  ').convert(call.input),
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontFamily: 'monospace',
+                        fontFamily: QingluanFonts.mono,
+                        fontFamilyFallback: QingluanFonts.monoFallback,
                         color: surfaces.inkSecondary,
                       ),
                     ),
@@ -126,10 +137,22 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                         call.output!,
                         style: TextStyle(
                           fontSize: 11.5,
-                          fontFamily: 'monospace',
+                          fontFamily: QingluanFonts.mono,
+                          fontFamilyFallback: QingluanFonts.monoFallback,
                           color: call.isError ? scheme.error : surfaces.ink,
                         ),
                       ),
+                      if (call.truncated)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            l10n.toolOutputTruncated,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: surfaces.inkMuted,
+                            ),
+                          ),
+                        ),
                     ],
                   ],
                 ),
@@ -216,7 +239,7 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(QingluanRadius.lg),
         border: Border.all(color: scheme.tertiary.withValues(alpha: 0.4)),
       ),
       child: Column(
@@ -224,10 +247,11 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.verified_user_outlined,
+              QingluanIcon(
+                QingluanIcons.toolApproval,
                 size: 17,
                 color: scheme.onTertiaryContainer,
+                semanticsLabel: l10n.approvalRequiredTitle,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -247,7 +271,7 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: surfaces.sheet,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(QingluanRadius.sm),
               border: Border.all(color: surfaces.border),
             ),
             child: SelectableText(

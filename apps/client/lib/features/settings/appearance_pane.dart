@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -144,7 +145,7 @@ class _SettingCard extends StatelessWidget {
     return Material(
       color: surfaces.subtle,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         side: BorderSide(color: surfaces.border),
       ),
       clipBehavior: Clip.antiAlias,

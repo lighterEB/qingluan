@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -13,6 +16,7 @@ import '../session/sidebar.dart';
 import '../session/sidebar_dialogs.dart';
 import '../workspace/workspace_provider.dart';
 import '../workspace/workspace_trust_banner.dart';
+import 'timeline_scroll_state.dart';
 import 'chat_provider.dart';
 import 'composer.dart';
 import 'launch_pad.dart';
@@ -20,6 +24,11 @@ import 'message_timeline.dart';
 
 class WorkbenchScreen extends ConsumerWidget {
   const WorkbenchScreen({super.key});
+
+  static const _sidebarWidth = 252.0;
+  static const _inspectorResizeHandleWidth = 4.0;
+  static const _minimumStageWidth = 500.0;
+  static const _minimumInspectorWidth = 300.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,71 +38,209 @@ class WorkbenchScreen extends ConsumerWidget {
     final sessionsState = ref.watch(sessionsProvider);
     final chatState = ref.watch(chatProvider);
     final inspectorState = ref.watch(inspectorProvider);
+    final awayFromBottom = ref.watch(timelineAwayFromBottomProvider);
     final session = sessionsState.selectedSession;
 
     return Scaffold(
       backgroundColor: surfaces.chrome,
-      body: Row(
-        children: [
-          if (!sessionsState.sidebarCollapsed) const WorkbenchSidebar(),
-          Expanded(
-            child: Container(
-              color: surfaces.sheet,
-              child: Column(
-                children: [
-                  _buildTopBar(context, ref, l10n, sessionsState, session),
-                  _buildRuntimeBanner(context, ref, l10n, runtimeState),
-                  const WorkspaceTrustBanner(),
-                  if (session != null && session.workspaceMissing)
-                    _buildMissingWorkspaceBanner(context, ref, l10n, session),
-                  Expanded(
-                    child: session == null
-                        ? const LaunchPad()
-                        : Stack(
-                            children: [
-                              Positioned.fill(
-                                child: MessageTimeline(
-                                  sessionId: session.id,
-                                  chatState: chatState.forSession(session.id),
-                                  connected: runtimeState.isConnected,
-                                ),
-                              ),
-                              Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    20,
-                                    0,
-                                    20,
-                                    16,
-                                  ),
-                                  child: ChatComposer(selectedSession: session),
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ],
+      body: LayoutBuilder(
+        builder: (context, constraints) => _buildWorkbenchColumns(
+          context,
+          ref,
+          constraints.maxWidth,
+          l10n,
+          runtimeState,
+          sessionsState,
+          chatState,
+          inspectorState,
+          awayFromBottom,
+          session,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWorkbenchColumns(
+    BuildContext context,
+    WidgetRef ref,
+    double availableWidth,
+    AppLocalizations l10n,
+    RuntimeConnectionState runtimeState,
+    SessionsState sessionsState,
+    ChatState chatState,
+    InspectorState inspectorState,
+    bool awayFromBottom,
+    SessionSummary? session,
+  ) {
+    final surfaces = context.surfaces;
+    final sidebarWidth = sessionsState.sidebarCollapsed ? 0.0 : _sidebarWidth;
+    final maxInspectorWidth =
+        availableWidth -
+        sidebarWidth -
+        _inspectorResizeHandleWidth -
+        _minimumStageWidth;
+    final showInspector =
+        sessionsState.inspectorOpen &&
+        maxInspectorWidth >= _minimumInspectorWidth;
+    final renderedInspectorWidth = inspectorState.width < maxInspectorWidth
+        ? inspectorState.width
+        : maxInspectorWidth;
+    final canOpenInspector =
+        maxInspectorWidth + sidebarWidth >= _minimumInspectorWidth;
+
+    void toggleInspector() {
+      final sessions = ref.read(sessionsProvider.notifier);
+      if (!showInspector && maxInspectorWidth < _minimumInspectorWidth) {
+        sessions.toggleSidebar();
+      }
+      sessions.setInspectorOpen(!showInspector);
+      if (!showInspector) {
+        ref.read(inspectorProvider.notifier).refreshActiveTab();
+      }
+    }
+
+    return Row(
+      children: [
+        if (!sessionsState.sidebarCollapsed) const WorkbenchSidebar(),
+        Expanded(
+          child: _buildMainStage(
+            context,
+            ref,
+            l10n,
+            runtimeState,
+            sessionsState,
+            chatState,
+            awayFromBottom,
+            session,
+            showInspector: showInspector,
+            onToggleInspector: canOpenInspector ? toggleInspector : null,
+          ),
+        ),
+        if (showInspector) ...[
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragUpdate: (details) {
+              ref
+                  .read(inspectorProvider.notifier)
+                  .setWidth(renderedInspectorWidth - details.delta.dx);
+            },
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeColumn,
+              child: Container(
+                width: _inspectorResizeHandleWidth,
+                color: surfaces.border,
               ),
             ),
           ),
-          if (sessionsState.inspectorOpen) ...[
-            GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragUpdate: (details) {
-                ref
-                    .read(inspectorProvider.notifier)
-                    .setWidth(inspectorState.width - details.delta.dx);
-              },
-              child: MouseRegion(
-                cursor: SystemMouseCursors.resizeColumn,
-                child: Container(width: 4, color: surfaces.border),
-              ),
-            ),
-            const InspectorPanel(),
-          ],
+          SizedBox(
+            width: renderedInspectorWidth,
+            child: const InspectorPanel(),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildMainStage(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    RuntimeConnectionState runtimeState,
+    SessionsState sessionsState,
+    ChatState chatState,
+    bool awayFromBottom,
+    SessionSummary? session, {
+    required bool showInspector,
+    required VoidCallback? onToggleInspector,
+  }) {
+    return Container(
+      color: context.surfaces.sheet,
+      child: Column(
+        children: [
+          _buildTopBar(
+            context,
+            ref,
+            l10n,
+            sessionsState,
+            session,
+            showInspector: showInspector,
+            onToggleInspector: onToggleInspector,
+          ),
+          _buildRuntimeBanner(context, ref, l10n, runtimeState),
+          const WorkspaceTrustBanner(),
+          if (session != null && session.workspaceMissing)
+            _buildMissingWorkspaceBanner(context, ref, l10n, session),
+          Expanded(
+            child: session == null
+                ? const LaunchPad()
+                : _buildConversationStage(
+                    context,
+                    session,
+                    chatState,
+                    runtimeState.isConnected,
+                    awayFromBottom,
+                  ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildConversationStage(
+    BuildContext context,
+    SessionSummary session,
+    ChatState chatState,
+    bool connected,
+    bool awayFromBottom,
+  ) {
+    final surfaces = context.surfaces;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: MessageTimeline(
+            sessionId: session.id,
+            chatState: chatState.forSession(session.id),
+            connected: connected,
+          ),
+        ),
+        // 输入区：渐变层必须紧贴 composer 上沿，否则会被 composer 遮挡。
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 离开底部时，在输入区上方渐隐消息内容。
+                IgnorePointer(
+                  child: AnimatedOpacity(
+                    key: const Key('timeline_fade_gradient'),
+                    opacity: awayFromBottom ? 1 : 0,
+                    duration: QingluanMotion.standard,
+                    curve: QingluanMotion.easing,
+                    child: Container(
+                      height: 96,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            surfaces.sheet.withValues(alpha: 0),
+                            surfaces.sheet.withValues(alpha: 0.64),
+                            surfaces.sheet,
+                          ],
+                          stops: const [0, 0.28, 0.74],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                ChatComposer(selectedSession: session),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -102,8 +249,10 @@ class WorkbenchScreen extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
     SessionsState sessionsState,
-    SessionSummary? session,
-  ) {
+    SessionSummary? session, {
+    required bool showInspector,
+    required VoidCallback? onToggleInspector,
+  }) {
     final surfaces = context.surfaces;
     return Container(
       height: 44,
@@ -118,7 +267,7 @@ class WorkbenchScreen extends ConsumerWidget {
             IconButton(
               iconSize: 18,
               tooltip: l10n.expandSidebar,
-              icon: const Icon(Icons.menu_open),
+              icon: const Icon(LucideIcons.panelLeftOpen),
               onPressed: () =>
                   ref.read(sessionsProvider.notifier).toggleSidebar(),
             ),
@@ -147,15 +296,9 @@ class WorkbenchScreen extends ConsumerWidget {
           IconButton(
             iconSize: 18,
             tooltip: l10n.toggleInspector,
-            isSelected: sessionsState.inspectorOpen,
-            icon: const Icon(Icons.view_sidebar_outlined),
-            onPressed: () {
-              final next = !sessionsState.inspectorOpen;
-              ref.read(sessionsProvider.notifier).setInspectorOpen(next);
-              if (next) {
-                ref.read(inspectorProvider.notifier).refreshActiveTab();
-              }
-            },
+            isSelected: showInspector,
+            icon: const Icon(LucideIcons.panelRight),
+            onPressed: onToggleInspector,
           ),
         ],
       ),
@@ -186,7 +329,7 @@ class WorkbenchScreen extends ConsumerWidget {
       child: Row(
         children: [
           Icon(
-            Icons.warning_amber_rounded,
+            LucideIcons.triangleAlert,
             size: 16,
             color: scheme.onErrorContainer,
           ),
@@ -221,7 +364,7 @@ class WorkbenchScreen extends ConsumerWidget {
       child: Row(
         children: [
           Icon(
-            Icons.folder_off_outlined,
+            LucideIcons.folderX,
             size: 16,
             color: scheme.onTertiaryContainer,
           ),
@@ -267,26 +410,58 @@ class _StatusChip extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
-    final (label, color) = switch (status) {
-      SessionRunStatus.running => (l10n.statusRunning, scheme.primary),
+    final (label, color, icon) = switch (status) {
+      SessionRunStatus.running => (
+        l10n.statusRunning,
+        scheme.primary,
+        LucideIcons.play,
+      ),
       SessionRunStatus.waitingApproval => (
         l10n.statusWaitingApproval,
         scheme.tertiary,
+        LucideIcons.bellRing,
       ),
-      SessionRunStatus.stopping => (l10n.statusStopping, scheme.primary),
-      SessionRunStatus.stopped => (l10n.statusStopped, surfaces.inkMuted),
-      SessionRunStatus.completed => (l10n.statusCompleted, surfaces.success),
-      SessionRunStatus.failed => (l10n.statusFailed, scheme.error),
-      SessionRunStatus.idle => (l10n.statusIdle, surfaces.inkMuted),
+      SessionRunStatus.stopping => (
+        l10n.statusStopping,
+        scheme.primary,
+        LucideIcons.circleStop,
+      ),
+      SessionRunStatus.stopped => (
+        l10n.statusStopped,
+        surfaces.inkMuted,
+        LucideIcons.circleStop,
+      ),
+      SessionRunStatus.completed => (
+        l10n.statusCompleted,
+        surfaces.success,
+        LucideIcons.circleCheck,
+      ),
+      SessionRunStatus.failed => (
+        l10n.statusFailed,
+        scheme.error,
+        LucideIcons.circleAlert,
+      ),
+      SessionRunStatus.idle => (
+        l10n.statusIdle,
+        surfaces.inkMuted,
+        LucideIcons.messageSquare,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(QingluanRadius.xs),
         border: Border.all(color: surfaces.border),
       ),
-      child: Text(label, style: TextStyle(fontSize: 11, color: color)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 11, color: color)),
+        ],
+      ),
     );
   }
 }

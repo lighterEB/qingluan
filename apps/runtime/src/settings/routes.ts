@@ -11,6 +11,14 @@ import type {
 } from '../database/settings-store.js';
 import { ProviderService, ServiceError } from './provider-service.js';
 import { parseApprovalPolicy } from './approval-policy.js';
+import {
+  addCustomModelBodySchema,
+  createProviderBodySchema,
+  setModelEnabledBodySchema,
+  setProviderApiKeyBodySchema,
+  updateAppSettingsBodySchema,
+  updateProviderBodySchema,
+} from './request-schemas.js';
 
 export interface SettingsRouteDeps {
   readonly config: RuntimeConfig;
@@ -18,6 +26,19 @@ export interface SettingsRouteDeps {
   readonly providerService: ProviderService;
   readonly isBusyWithProvider: (providerId: string) => boolean;
   readonly getActiveTaskCount: () => number;
+}
+
+function assertProviderNotBusy(
+  providerId: string,
+  deps: SettingsRouteDeps,
+): void {
+  if (deps.isBusyWithProvider(providerId)) {
+    throw new ServiceError(
+      409,
+      'provider_busy',
+      '该服务商有任务正在运行，暂不可更改配置',
+    );
+  }
 }
 
 function registerProviderRoutes(
@@ -37,20 +58,33 @@ function registerProviderRoutes(
       apiKey?: string;
       models?: CustomModelInput[];
     };
-  }>('/api/providers', async (request, reply) => {
-    const provider = await deps.providerService.addCustomProvider(request.body);
-    return reply.code(201).send({ provider });
-  });
+  }>(
+    '/api/providers',
+    { schema: { body: createProviderBodySchema } },
+    async (request, reply) => {
+      const provider = await deps.providerService.addCustomProvider(
+        request.body,
+      );
+      return reply.code(201).send({ provider });
+    },
+  );
 
   app.patch<{
     Params: { id: string };
     Body: { name?: string; api?: string; baseUrl?: string; enabled?: boolean };
-  }>('/api/providers/:id', async (request) => ({
-    provider: await deps.providerService.updateProvider(
-      request.params.id,
-      request.body,
-    ),
-  }));
+  }>(
+    '/api/providers/:id',
+    { schema: { body: updateProviderBodySchema } },
+    async (request) => {
+      assertProviderNotBusy(request.params.id, deps);
+      return {
+        provider: await deps.providerService.updateProvider(
+          request.params.id,
+          request.body,
+        ),
+      };
+    },
+  );
 
   app.delete<{ Params: { id: string } }>(
     '/api/providers/:id',
@@ -65,19 +99,26 @@ function registerProviderRoutes(
 
   app.put<{ Params: { id: string }; Body: { apiKey: string } }>(
     '/api/providers/:id/api-key',
-    async (request) => ({
-      provider: await deps.providerService.setApiKey(
-        request.params.id,
-        request.body.apiKey,
-      ),
-    }),
+    { schema: { body: setProviderApiKeyBodySchema } },
+    async (request) => {
+      assertProviderNotBusy(request.params.id, deps);
+      return {
+        provider: await deps.providerService.setApiKey(
+          request.params.id,
+          request.body.apiKey,
+        ),
+      };
+    },
   );
 
   app.delete<{ Params: { id: string } }>(
     '/api/providers/:id/api-key',
-    async (request) => ({
-      provider: await deps.providerService.removeApiKey(request.params.id),
-    }),
+    async (request) => {
+      assertProviderNotBusy(request.params.id, deps);
+      return {
+        provider: await deps.providerService.removeApiKey(request.params.id),
+      };
+    },
   );
 
   app.post<{ Params: { id: string } }>(
@@ -98,6 +139,7 @@ function registerModelRoutes(
 
   app.post<{ Params: { id: string }; Body: CustomModelInput }>(
     '/api/providers/:id/models',
+    { schema: { body: addCustomModelBodySchema } },
     async (request, reply) => {
       const model = await deps.providerService.addCustomModel(
         request.params.id,
@@ -110,13 +152,17 @@ function registerModelRoutes(
   app.patch<{
     Params: { providerId: string; modelId: string };
     Body: { enabled: boolean };
-  }>('/api/models/:providerId/:modelId', async (request) => ({
-    model: deps.providerService.setModelEnabled(
-      request.params.providerId,
-      request.params.modelId,
-      request.body.enabled,
-    ),
-  }));
+  }>(
+    '/api/models/:providerId/:modelId',
+    { schema: { body: setModelEnabledBodySchema } },
+    async (request) => ({
+      model: deps.providerService.setModelEnabled(
+        request.params.providerId,
+        request.params.modelId,
+        request.body.enabled,
+      ),
+    }),
+  );
 
   app.delete<{ Params: { providerId: string; modelId: string } }>(
     '/api/models/:providerId/:modelId',
@@ -142,47 +188,58 @@ function registerAppSettingsRoutes(
     Body: {
       defaultModel?: DefaultModelSetting;
       defaultThinkingLevel?: ThinkingLevelSetting;
-      approvalPolicy?: ApprovalPolicy;
-      projectResourcePolicy?: ProjectResourcePolicy;
+      approvalPolicy?: ApprovalPolicy | null;
+      projectResourcePolicy?: ProjectResourcePolicy | null;
     };
-  }>('/api/settings', async (request) => {
-    const body = request.body;
-    const approvalPolicy =
-      body.approvalPolicy === undefined
-        ? undefined
-        : parseApprovalPolicy(body.approvalPolicy);
-    if (body.defaultModel !== undefined) {
-      if (
-        body.defaultModel.mode === 'fixed' &&
-        !deps.providerService.modelRuntime.getModel(
-          body.defaultModel.providerId,
-          body.defaultModel.modelId,
-        )
-      ) {
-        throw new ServiceError(400, 'model_not_found', '指定的默认模型不存在');
+  }>(
+    '/api/settings',
+    { schema: { body: updateAppSettingsBodySchema } },
+    async (request) => {
+      const body = request.body;
+      const approvalPolicy =
+        body.approvalPolicy === undefined
+          ? undefined
+          : parseApprovalPolicy(body.approvalPolicy);
+      if (body.defaultModel !== undefined) {
+        if (
+          body.defaultModel.mode === 'fixed' &&
+          !deps.providerService.modelRuntime.getModel(
+            body.defaultModel.providerId,
+            body.defaultModel.modelId,
+          )
+        ) {
+          throw new ServiceError(
+            400,
+            'model_not_found',
+            '指定的默认模型不存在',
+          );
+        }
+        deps.settingsStore.setJson('default_model', body.defaultModel);
       }
-      deps.settingsStore.setJson('default_model', body.defaultModel);
-    }
-    if (body.defaultThinkingLevel !== undefined) {
-      deps.settingsStore.setJson('default_thinking', body.defaultThinkingLevel);
-    }
-    if (approvalPolicy !== undefined) {
-      deps.settingsStore.setJson('approval_policy', approvalPolicy);
-    }
-    if (body.projectResourcePolicy !== undefined) {
-      if (
-        body.projectResourcePolicy !== 'ask' &&
-        body.projectResourcePolicy !== 'deny'
-      ) {
-        throw new ServiceError(400, 'invalid_policy', '无效的工作区资源策略');
+      if (body.defaultThinkingLevel !== undefined) {
+        deps.settingsStore.setJson(
+          'default_thinking',
+          body.defaultThinkingLevel,
+        );
       }
-      deps.settingsStore.setJson(
-        'project_resource_policy',
-        body.projectResourcePolicy,
-      );
-    }
-    return { settings: deps.settingsStore.getSnapshot() };
-  });
+      if (approvalPolicy !== undefined) {
+        deps.settingsStore.setJson('approval_policy', approvalPolicy);
+      }
+      if (body.projectResourcePolicy !== undefined) {
+        if (
+          body.projectResourcePolicy !== 'ask' &&
+          body.projectResourcePolicy !== 'deny'
+        ) {
+          throw new ServiceError(400, 'invalid_policy', '无效的工作区资源策略');
+        }
+        deps.settingsStore.setJson(
+          'project_resource_policy',
+          body.projectResourcePolicy,
+        );
+      }
+      return { settings: deps.settingsStore.getSnapshot() };
+    },
+  );
 
   app.get('/api/diagnostics', async () => {
     const availableModels = deps.providerService

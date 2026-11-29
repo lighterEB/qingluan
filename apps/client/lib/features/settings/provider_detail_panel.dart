@@ -1,5 +1,7 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
@@ -22,6 +24,7 @@ class ProviderDetailPanel extends StatelessWidget {
     required this.selectedApi,
     required this.dirty,
     required this.busy,
+    required this.providerInUse,
     required this.feedback,
     required this.feedbackIsError,
     required this.onToggleEnabled,
@@ -42,6 +45,7 @@ class ProviderDetailPanel extends StatelessWidget {
   final String selectedApi;
   final bool dirty;
   final bool busy;
+  final bool providerInUse;
   final String? feedback;
   final bool feedbackIsError;
   final ValueChanged<bool> onToggleEnabled;
@@ -53,6 +57,8 @@ class ProviderDetailPanel extends StatelessWidget {
   final VoidCallback onRemoveApiKey;
   final VoidCallback onCheckConnection;
   final VoidCallback onDeleteProvider;
+
+  bool get settingsLocked => busy || providerInUse;
 
   @override
   Widget build(BuildContext context) {
@@ -87,11 +93,18 @@ class ProviderDetailPanel extends StatelessWidget {
             ),
             Switch(
               value: provider.enabled,
-              onChanged: busy ? null : onToggleEnabled,
+              onChanged: settingsLocked ? null : onToggleEnabled,
             ),
           ],
         ),
         const SizedBox(height: 20),
+        if (providerInUse) ...[
+          Text(
+            l10n.providerBusyNotice,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+        ],
         if (provider.isCustom) ...[
           _buildCustomEditCard(l10n, surfaces),
           const SizedBox(height: 16),
@@ -107,7 +120,7 @@ class ProviderDetailPanel extends StatelessWidget {
               color: feedbackIsError
                   ? scheme.errorContainer
                   : surfaces.successContainer,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(QingluanRadius.lg),
             ),
             child: Text(
               feedback!,
@@ -131,7 +144,7 @@ class ProviderDetailPanel extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         border: Border.all(color: surfaces.border),
       ),
       child: Column(
@@ -139,6 +152,7 @@ class ProviderDetailPanel extends StatelessWidget {
         children: [
           TextField(
             controller: nameController,
+            readOnly: settingsLocked,
             decoration: InputDecoration(labelText: l10n.providerNameLabel),
             onChanged: (_) => onNameChanged(),
           ),
@@ -152,19 +166,22 @@ class ProviderDetailPanel extends StatelessWidget {
                       DropdownMenuItem<String>(value: api, child: Text(api)),
                 )
                 .toList(growable: false),
-            onChanged: (value) {
-              if (value != null) onApiChanged(value);
-            },
+            onChanged: settingsLocked
+                ? null
+                : (value) {
+                    if (value != null) onApiChanged(value);
+                  },
           ),
           const SizedBox(height: 12),
           TextField(
             controller: baseUrlController,
+            readOnly: settingsLocked,
             decoration: InputDecoration(labelText: l10n.providerBaseUrlLabel),
             onChanged: (_) => onBaseUrlChanged(),
           ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: busy || !dirty ? null : onSaveCustom,
+            onPressed: settingsLocked || !dirty ? null : onSaveCustom,
             child: Text(l10n.save),
           ),
         ],
@@ -183,7 +200,7 @@ class ProviderDetailPanel extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         border: Border.all(color: surfaces.border),
       ),
       child: Column(
@@ -208,6 +225,7 @@ class ProviderDetailPanel extends StatelessWidget {
                 child: TextField(
                   controller: apiKeyController,
                   obscureText: true,
+                  readOnly: settingsLocked,
                   decoration: InputDecoration(
                     labelText: l10n.apiKeyLabel,
                     hintText: 'sk-...',
@@ -216,13 +234,13 @@ class ProviderDetailPanel extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               FilledButton(
-                onPressed: busy ? null : onSaveApiKey,
+                onPressed: settingsLocked ? null : onSaveApiKey,
                 child: Text(l10n.saveApiKey),
               ),
               if (provider.authSource == 'api_key') ...[
                 const SizedBox(width: 8),
                 OutlinedButton(
-                  onPressed: busy ? null : onRemoveApiKey,
+                  onPressed: settingsLocked ? null : onRemoveApiKey,
                   child: Text(l10n.removeApiKey),
                 ),
               ],
@@ -240,13 +258,13 @@ class ProviderDetailPanel extends StatelessWidget {
       children: [
         OutlinedButton.icon(
           onPressed: busy ? null : onCheckConnection,
-          icon: const Icon(Icons.network_check_outlined, size: 18),
+          icon: const Icon(LucideIcons.network, size: 18),
           label: Text(l10n.checkConnection),
         ),
         if (provider.isCustom)
           TextButton.icon(
-            onPressed: busy ? null : onDeleteProvider,
-            icon: const Icon(Icons.delete_outline, size: 18),
+            onPressed: settingsLocked ? null : onDeleteProvider,
+            icon: const Icon(LucideIcons.trash2, size: 18),
             label: Text(l10n.deleteProvider),
           ),
         if (provider.lastCheck != null)

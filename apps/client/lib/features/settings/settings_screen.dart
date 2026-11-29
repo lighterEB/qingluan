@@ -1,7 +1,9 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
@@ -74,35 +76,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         id: 'appearance',
         group: l10n.settingsGroupApp,
         title: l10n.settingsAppearance,
-        icon: Icons.palette_outlined,
+        icon: LucideIcons.palette,
         keywords: '外观 主题 浅色 深色 紧凑 字号',
       ),
       _SettingsSectionItem(
         id: 'providers',
         group: l10n.settingsGroupAgent,
         title: l10n.settingsProviders,
-        icon: Icons.hub_outlined,
+        icon: LucideIcons.share2,
         keywords: '模型服务商 provider api key 密钥 连接',
       ),
       _SettingsSectionItem(
         id: 'models',
         group: l10n.settingsGroupAgent,
         title: l10n.settingsModels,
-        icon: Icons.psychology_outlined,
+        icon: LucideIcons.brain,
         keywords: '模型 默认模型 思考深度 自定义模型',
       ),
       _SettingsSectionItem(
         id: 'permissions',
         group: l10n.settingsGroupAgent,
         title: l10n.settingsPermissions,
-        icon: Icons.shield_outlined,
+        icon: LucideIcons.shield,
         keywords: '权限 安全 审批 高风险 工具',
       ),
       _SettingsSectionItem(
         id: 'diagnostics',
         group: l10n.settingsGroupSystem,
         title: l10n.settingsDiagnostics,
-        icon: Icons.monitor_heart_outlined,
+        icon: LucideIcons.activity,
         keywords: '状态 诊断 连接 运行环境 重启',
       ),
     ];
@@ -169,11 +171,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           TextButton.icon(
             onPressed: () => context.go('/'),
-            icon: const Icon(Icons.arrow_back, size: 18),
+            icon: const Icon(LucideIcons.arrowLeft, size: 18),
             label: Text(l10n.backToChat),
           ),
           const SizedBox(width: 8),
-          Icon(Icons.chevron_right, size: 18, color: surfaces.inkMuted),
+          Icon(LucideIcons.chevronRight, size: 18, color: surfaces.inkMuted),
           const SizedBox(width: 4),
           Text(
             '${l10n.settings} / ${activeItem.title}',
@@ -183,8 +185,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Chip(
             avatar: Icon(
               runtimeState.isConnected
-                  ? Icons.check_circle_outline
-                  : Icons.sync_problem_outlined,
+                  ? LucideIcons.circleCheck
+                  : LucideIcons.refreshCcwDot,
               size: 16,
               color: runtimeState.isConnected ? surfaces.success : null,
             ),
@@ -220,7 +222,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   hintText: l10n.settingsSearchPlaceholder,
                   isDense: true,
                 ),
@@ -260,7 +262,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 selected: item.id == _selectedId,
                                 selectedTileColor: surfaces.selected,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    QingluanRadius.lg,
+                                  ),
                                 ),
                                 leading: Icon(item.icon, size: 18),
                                 title: Text(item.title),

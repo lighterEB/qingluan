@@ -18,6 +18,7 @@ import 'chat_provider.dart';
 import 'composer_actions.dart';
 import 'composer_attachments.dart';
 import 'composer_commands.dart';
+import 'composer_draft_editor.dart';
 import 'composer_suggestions.dart';
 import 'composer_triggers.dart';
 
@@ -59,6 +60,24 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     super.initState();
     _restoreText();
     _textController.addListener(_saveText);
+    ref.listenManual<String>(sessionsProvider.select((s) => s.draft.text), (
+      previous,
+      next,
+    ) {
+      if (_sessionId == null && !_restoring && next != _textController.text) {
+        _setText(next);
+      }
+    });
+    ref.listenManual<ComposerQuoteRequest?>(composerQuoteRequestProvider, (
+      previous,
+      request,
+    ) {
+      if (request == null) return;
+      if (request.sessionId == _sessionId && _canEdit) {
+        _setText(appendQuotedText(_textController.text, request.text));
+      }
+      ref.read(composerQuoteRequestProvider.notifier).clear(request);
+    });
   }
 
   @override
@@ -164,24 +183,31 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       return;
     }
     final bundle = ref.read(settingsBundleProvider);
-    if (!_canSubmit(
-      resolveComposerModel(input, bundle.availableModels, bundle.settings),
-    )) {
+    final model = resolveComposerModel(
+      input,
+      bundle.availableModels,
+      bundle.settings,
+    );
+    if (model == null || !_canSubmit(model)) {
       return;
     }
+    final thinkingLevel = effectiveComposerThinkingLevel(
+      model,
+      input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
+    );
     final sessionId = _sessionId;
     final chat = ref.read(chatProvider.notifier);
     final sessionDrafts = _sessionDrafts;
     await _runInputAction(() async {
       if (sessionId == null) {
-        await chat.submitDraft();
+        await chat.submitDraft(thinkingLevel: thinkingLevel);
       } else {
         await chat.sendMessage(
           sessionId,
           input.text,
           modelProvider: input.modelProvider,
           modelId: input.modelId,
-          thinkingLevel: input.thinkingLevel,
+          thinkingLevel: thinkingLevel,
           attachments: input.attachments,
           fileRefs: input.fileRefs,
         );
@@ -222,58 +248,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     }
   }
 
-  bool _addReference(String path) {
-    final refs = _input.fileRefs;
-    if (refs.contains(path)) return true;
-    if (refs.length >= fileReferenceLimit) {
-      _showNotice(AppLocalizations.of(context)!.fileReferenceLimitReached);
-      return false;
-    }
-    if (_sessionId == null) {
-      ref.read(sessionsProvider.notifier).addDraftFileRef(path);
-    } else {
-      _changeInput((input) => input.copyWith(fileRefs: [...refs, path]));
-    }
-    return true;
-  }
-
-  void _removeReference(String path) {
-    if (_sessionId == null) {
-      ref.read(sessionsProvider.notifier).removeDraftFileRef(path);
-    } else {
-      _changeInput(
-        (input) => input.copyWith(
-          fileRefs: input.fileRefs.where((ref) => ref != path).toList(),
-        ),
-      );
-    }
-  }
-
-  void _removeAttachment(String id) {
-    if (_sessionId == null) {
-      ref.read(sessionsProvider.notifier).removeDraftAttachment(id);
-    } else {
-      _changeInput(
-        (input) => input.copyWith(
-          attachments: input.attachments
-              .where((file) => file.id != id)
-              .toList(),
-        ),
-      );
-    }
-  }
-
-  void _addAttachment(ComposerAttachment attachment) {
-    if (_sessionId == null) {
-      ref.read(sessionsProvider.notifier).addDraftAttachment(attachment);
-    } else {
-      _changeInput(
-        (input) =>
-            input.copyWith(attachments: [...input.attachments, attachment]),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final connected = ref.watch(runtimeControllerProvider).isConnected;
@@ -283,6 +257,14 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final session = widget.selectedSession;
     final sessions = ref.read(sessionsProvider.notifier);
     final chat = ref.read(chatProvider.notifier);
+    final draftEditor = ComposerDraftEditor(
+      sessionId: _sessionId,
+      readDraft: () => _input,
+      updateSessionDraft: _changeInput,
+      sessions: sessions,
+      onFileReferenceLimit: () =>
+          _showNotice(AppLocalizations.of(context)!.fileReferenceLimitReached),
+    );
     if (session?.archived ?? false) {
       return ComposerArchivedReadOnlyBar(
         onRestore: connected
@@ -299,6 +281,18 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       bundle.availableModels,
       bundle.settings,
     );
+    final unavailableModelLabel = unavailableComposerModelLabel(
+      input,
+      bundle.models,
+      bundle.availableModels,
+      bundle.settings,
+    );
+    final thinkingLevel = model == null
+        ? input.thinkingLevel ?? bundle.settings.defaultThinkingLevel
+        : effectiveComposerThinkingLevel(
+            model,
+            input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
+          );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 760),
       child: ComposerSuggestions(
@@ -309,7 +303,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         enabled: _canEdit,
         connected: connected,
         onCommand: _selectCommand,
-        onFileRef: _addReference,
+        onFileRef: draftEditor.addReference,
         onWorkspace: sessions.updateDraftWorkspace,
         onContinue: () {
           if (session == null) return;
@@ -330,16 +324,20 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           enabled: _canEdit,
           focusNode: _focusNode,
           attachments: () => _input.attachments,
-          onAdd: _addAttachment,
+          onAdd: draftEditor.addAttachment,
           builder: (onPick) => ComposerSurface(
             controller: _textController,
             focusNode: _focusNode,
             editable: _canEdit,
             input: input,
-            onRemoveReference: _removeReference,
-            onRemoveAttachment: _removeAttachment,
+            onRemoveReference: draftEditor.removeReference,
+            onRemoveAttachment: draftEditor.removeAttachment,
             activeModel: model,
-            showNoModel: bundle.availableModels.isEmpty && connected,
+            showNoModel:
+                bundle.availableModels.isEmpty &&
+                connected &&
+                unavailableModelLabel == null,
+            showUnavailableModel: connected && unavailableModelLabel != null,
             actions: ComposerActions(
               session: session,
               enabled: _canEdit,
@@ -351,8 +349,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               workspaces: workspaces,
               availableModels: bundle.availableModels,
               activeModel: model,
-              thinkingLevel:
-                  input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
+              unavailableModelLabel: unavailableModelLabel,
+              thinkingLevel: thinkingLevel,
               approvalPolicy: approvalPolicy,
               onModel: (model) {
                 if (session == null) {

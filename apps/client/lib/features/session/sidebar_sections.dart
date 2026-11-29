@@ -1,6 +1,9 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../workspace/workspace_models.dart';
@@ -70,15 +73,17 @@ class SidebarWorkspaceGroup extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4, bottom: 2, left: 4),
           child: Row(
             children: [
-              Icon(
-                workspace.exists
-                    ? Icons.folder_outlined
-                    : Icons.folder_off_outlined,
-                size: 14,
-                color: workspace.exists
-                    ? surfaces.inkSecondary
-                    : Theme.of(context).colorScheme.tertiary,
-              ),
+              workspace.exists
+                  ? QingluanIcon(
+                      QingluanIcons.workspace,
+                      size: 14,
+                      color: surfaces.inkSecondary,
+                    )
+                  : Icon(
+                      LucideIcons.folderX,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.tertiary,
+                    ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -97,7 +102,7 @@ class SidebarWorkspaceGroup extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                 tooltip: l10n.newChat,
-                icon: const Icon(Icons.add),
+                icon: const Icon(LucideIcons.plus),
                 onPressed: onNewDraft,
               ),
               IconButton(
@@ -105,7 +110,7 @@ class SidebarWorkspaceGroup extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                 tooltip: l10n.removeWorkspace,
-                icon: Icon(Icons.close, color: surfaces.inkMuted),
+                icon: Icon(LucideIcons.x, color: surfaces.inkMuted),
                 onPressed: connected ? onRemoveWorkspace : null,
               ),
             ],
@@ -156,14 +161,17 @@ class SidebarArchivedSection extends StatelessWidget {
       children: [
         const SizedBox(height: 8),
         InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(QingluanRadius.sm),
+          hoverColor: surfaces.hover,
+          splashColor: surfaces.pressed,
+          highlightColor: surfaces.pressed,
           onTap: onToggle,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Row(
               children: [
                 Icon(
-                  expanded ? Icons.expand_more : Icons.chevron_right,
+                  expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
                   size: 16,
                   color: surfaces.inkMuted,
                 ),
@@ -209,14 +217,17 @@ class SidebarFooter extends StatelessWidget {
         border: Border(top: BorderSide(color: surfaces.border)),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(QingluanRadius.sm),
+        hoverColor: surfaces.hover,
+        splashColor: surfaces.pressed,
+        highlightColor: surfaces.pressed,
         onTap: () => context.go('/settings'),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
           child: Row(
             children: [
               Icon(
-                Icons.settings_outlined,
+                LucideIcons.settings,
                 size: 16,
                 color: surfaces.inkSecondary,
               ),

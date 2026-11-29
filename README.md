@@ -13,11 +13,11 @@
 - 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
 - 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
 
-目前**阶段 4B-2** 已完成并验收：内置 Node.js 26 Runtime（`apps/runtime`）与 Flutter 原生桌面客户端（`apps/client`）已打通进程管理、Bearer + Origin 本地鉴权、流式对话与工具审批、`@` 文件引用与 `/` 动态命令、真实附件输入、上下文压缩、文件/Git/上下文检视及服务商与外观设置；macOS Release 已内置 Node.js 与生产 Runtime，并通过签名校验和脱仓启动验证。Runtime 集成测试 18/18、预研测试 26/26 通过；客户端默认测试 24 项通过、3 项需设置 Node 路径环境变量后执行。当前只有 macOS 工程可运行，Windows/Linux 平台工程、真实模型服务商验收与实窗口 GUI 巡检留待阶段 4C。详见[开发进度](docs/progress.md)、[功能映射与设计基线](docs/feature-matrix.md)及[技术预研记录](docs/spikes/pi-sdk.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+阶段 4B-2 已实现流式对话、工具审批、`@` 文件引用、`/` 动态命令、附件输入、上下文压缩、检视器与设置。当前可构建 macOS 13.5 及以上版本，Release 包内置与主程序架构匹配的 Node.js 和生产 Runtime。Windows/Linux 平台工程留待阶段 4C。构建方式见[客户端 README](apps/client/README.md)，验收范围见[开发进度](docs/progress.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
 
 ## 品牌资产
 
-青黛金色青鸾标识已确认，v1.0 静态品牌资产（主标识母版与 PNG/SVG、多平台应用图标、色彩表、品牌预览及使用规范）已入库，见[品牌资产](assets/README.md)。各平台图标尚未实际安装验证，正式启动动画和界面原型尚未定稿。
+青黛金色青鸾标识及 v1.0 静态品牌资产已入库，见[品牌资产](assets/README.md)。v5.9 桌面交互原型已封版，正式启动动画待定稿。
 
 ## 开发文档
 
@@ -26,6 +26,7 @@
 - [架构与技术栈](docs/architecture.md)
 - [开发与工程规范](docs/development.md)
 - [产品设计规范](docs/design.md)
+- [设计规范系统](docs/design-system.md)
 - [中文语言与产品文案规范](docs/copywriting.md)
 - [通信协议约束](docs/protocol.md)
 - [开发进度与待办](docs/progress.md)

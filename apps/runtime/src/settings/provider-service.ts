@@ -227,7 +227,7 @@ export class ProviderService {
     if (isBusyWithProvider(providerId)) {
       throw new ServiceError(
         409,
-        'provider_in_use',
+        'provider_busy',
         '该服务商有任务正在运行，暂不可删除',
       );
     }

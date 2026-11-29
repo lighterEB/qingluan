@@ -1,16 +1,40 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
+import 'files_tree.dart';
 import 'inspector_provider.dart';
 
-class FilesTab extends ConsumerWidget {
+class FilesTab extends ConsumerStatefulWidget {
   const FilesTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FilesTab> createState() => _FilesTabState();
+}
+
+class _FilesTabState extends ConsumerState<FilesTab> {
+  late final TextEditingController _filterController;
+
+  @override
+  void initState() {
+    super.initState();
+    _filterController = TextEditingController(
+      text: ref.read(inspectorProvider).fileFilter,
+    );
+  }
+
+  @override
+  void dispose() {
+    _filterController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final state = ref.watch(inspectorProvider);
@@ -37,13 +61,14 @@ class FilesTab extends ConsumerWidget {
             children: [
               Expanded(
                 child: TextField(
+                  controller: _filterController,
                   onChanged: (v) {
                     ref.read(inspectorProvider.notifier).setFileFilter(v);
                     ref.read(inspectorProvider.notifier).loadFiles(workspaceId);
                   },
                   decoration: InputDecoration(
                     hintText: l10n.filterFiles,
-                    prefixIcon: const Icon(Icons.search, size: 16),
+                    prefixIcon: const Icon(LucideIcons.search, size: 16),
                     isDense: true,
                     border: const OutlineInputBorder(),
                     contentPadding: const EdgeInsets.symmetric(
@@ -56,7 +81,7 @@ class FilesTab extends ConsumerWidget {
               const SizedBox(width: 6),
               IconButton(
                 iconSize: 16,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(LucideIcons.refreshCw),
                 onPressed: () =>
                     ref.read(inspectorProvider.notifier).loadFiles(workspaceId),
               ),
@@ -65,44 +90,14 @@ class FilesTab extends ConsumerWidget {
         ),
         const Divider(height: 1),
         Expanded(
-          child: state.files.isEmpty
-              ? Center(
-                  child: Text(
-                    l10n.noMatchingFiles,
-                    style: TextStyle(color: surfaces.inkMuted),
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: state.files.length,
-                  itemBuilder: (context, index) {
-                    final item = state.files[index];
-                    return ListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
-                      leading: Icon(
-                        item.isDirectory
-                            ? Icons.folder_outlined
-                            : Icons.description_outlined,
-                        size: 16,
-                        color: surfaces.inkSecondary,
-                      ),
-                      title: Text(
-                        item.path,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontFamily: 'monospace',
-                        ),
-                      ),
-                      onTap: item.isDirectory
-                          ? null
-                          : () => ref
-                                .read(inspectorProvider.notifier)
-                                .loadFilePreview(workspaceId, item.path),
-                    );
-                  },
-                ),
+          child: FilesTree(
+            key: ValueKey((workspaceId, state.fileFilter.trim())),
+            files: state.files,
+            selectedPath: state.selectedPreview?.path,
+            onSelectFile: (path) => ref
+                .read(inspectorProvider.notifier)
+                .loadFilePreview(workspaceId, path),
+          ),
         ),
         if (state.selectedPreview != null) ...[
           const Divider(height: 1),
@@ -143,7 +138,8 @@ class FilesTab extends ConsumerWidget {
                       state.selectedPreview!.content ?? '',
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontFamily: 'monospace',
+                        fontFamily: QingluanFonts.mono,
+                        fontFamilyFallback: QingluanFonts.monoFallback,
                         color: surfaces.ink,
                       ),
                     ),

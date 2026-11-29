@@ -1,8 +1,12 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../session/session_provider.dart';
 import 'provider_detail_panel.dart';
 import 'provider_dialogs.dart';
 import 'settings_models.dart';
@@ -170,10 +174,28 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
         .where((p) => p.id == _selectedId)
         .cast<ProviderItem?>()
         .firstWhere((p) => p != null, orElse: () => null);
+    final connected = ref.watch(
+      runtimeControllerProvider.select((state) => state.isConnected),
+    );
+    final providerInUse =
+        selected != null &&
+        ref.watch(
+          sessionsProvider.select(
+            (state) => state.sessions.any(
+              (session) =>
+                  session.modelProvider == selected.id && session.status.isBusy,
+            ),
+          ),
+        );
 
     return Row(
       children: [
-        _buildProviderList(l10n, surfaces, providers),
+        _buildProviderList(
+          l10n,
+          surfaces,
+          providers,
+          canAdd: connected && !_busy,
+        ),
         Expanded(
           child: selected == null
               ? Center(child: Text(l10n.noProviders))
@@ -184,7 +206,8 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                   apiKeyController: _apiKeyController,
                   selectedApi: _selectedApi,
                   dirty: _dirty,
-                  busy: _busy,
+                  busy: _busy || !connected,
+                  providerInUse: providerInUse,
                   feedback: _feedback,
                   feedbackIsError: _feedbackIsError,
                   onToggleEnabled: (enabled) => _runBusy(
@@ -207,7 +230,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                           apiType: _selectedApi,
                           baseUrl: _baseUrlController.text.trim(),
                         ),
-                    successMessage: '服务商配置已保存',
+                    successMessage: l10n.providerSettingsSaved,
                     onDone: () => _dirty = false,
                   ),
                   onSaveApiKey: () {
@@ -217,7 +240,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                       () => ref
                           .read(settingsBundleProvider.notifier)
                           .setApiKey(selected.id, key),
-                      successMessage: 'API Key 已保存',
+                      successMessage: l10n.providerApiKeySaved,
                       onDone: _apiKeyController.clear,
                     );
                   },
@@ -225,7 +248,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                     () => ref
                         .read(settingsBundleProvider.notifier)
                         .removeApiKey(selected.id),
-                    successMessage: '已移除 API Key',
+                    successMessage: l10n.providerApiKeyRemoved,
                   ),
                   onCheckConnection: () => _checkConnection(selected),
                   onDeleteProvider: () => _deleteCustomProvider(selected),
@@ -238,8 +261,9 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   Widget _buildProviderList(
     AppLocalizations l10n,
     QingluanSurfaceColors surfaces,
-    List<ProviderItem> providers,
-  ) {
+    List<ProviderItem> providers, {
+    required bool canAdd,
+  }) {
     return Container(
       width: 248,
       decoration: BoxDecoration(
@@ -252,8 +276,8 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton.tonalIcon(
-                onPressed: _busy ? null : _handleAddProvider,
-                icon: const Icon(Icons.add, size: 18),
+                onPressed: canAdd ? _handleAddProvider : null,
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text(l10n.addCustomProvider),
               ),
             ),
@@ -270,7 +294,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                     selected: item.id == _selectedId,
                     selectedTileColor: surfaces.selected,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(QingluanRadius.lg),
                     ),
                     title: Text(
                       item.name,
@@ -289,7 +313,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                     trailing: item.enabled
                         ? null
                         : Icon(
-                            Icons.pause_circle_outline,
+                            LucideIcons.circlePause,
                             size: 16,
                             color: surfaces.inkMuted,
                           ),

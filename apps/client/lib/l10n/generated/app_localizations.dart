@@ -346,6 +346,12 @@ abstract class AppLocalizations {
   /// **'选择工作区或直接开始自由对话'**
   String get launchSubtitle;
 
+  /// No description provided for @launchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建对话'**
+  String get launchTitle;
+
   /// No description provided for @supportsImagesLabel.
   ///
   /// In zh, this message translates to:
@@ -514,6 +520,18 @@ abstract class AppLocalizations {
   /// **'暂无可用模型，草稿已保留，配置模型服务商后可发送。'**
   String get noModelNotice;
 
+  /// No description provided for @modelUnavailableNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选模型不可用，请选择其他模型。'**
+  String get modelUnavailableNotice;
+
+  /// No description provided for @unavailableModelSuffix.
+  ///
+  /// In zh, this message translates to:
+  /// **'不可用'**
+  String get unavailableModelSuffix;
+
   /// No description provided for @configureProviders.
   ///
   /// In zh, this message translates to:
@@ -597,6 +615,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已复制'**
   String get copied;
+
+  /// No description provided for @quoteMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'引用到草稿'**
+  String get quoteMessage;
 
   /// No description provided for @statusIdle.
   ///
@@ -694,6 +718,12 @@ abstract class AppLocalizations {
   /// **'已拒绝'**
   String get toolStatusDenied;
 
+  /// No description provided for @toolOutputTruncated.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具输出已截断。'**
+  String get toolOutputTruncated;
+
   /// No description provided for @inspectorChanges.
   ///
   /// In zh, this message translates to:
@@ -715,13 +745,13 @@ abstract class AppLocalizations {
   /// No description provided for @turnChangesGroup.
   ///
   /// In zh, this message translates to:
-  /// **'本轮变更'**
+  /// **'本轮开始后检测到的变更'**
   String get turnChangesGroup;
 
   /// No description provided for @workspaceChangesGroup.
   ///
   /// In zh, this message translates to:
-  /// **'工作区已有变更'**
+  /// **'其他工作区变更'**
   String get workspaceChangesGroup;
 
   /// No description provided for @noGitRepo.
@@ -747,6 +777,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'筛选文件'**
   String get filterFiles;
+
+  /// No description provided for @copyFilePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制相对路径'**
+  String get copyFilePath;
 
   /// No description provided for @noMatchingFiles.
   ///
@@ -981,6 +1017,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'凭据仅保存在本机运行环境中，不会回显完整密钥或写入日志。'**
   String get apiKeyHint;
+
+  /// No description provided for @providerBusyNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'此服务商有任务正在执行，任务结束后可修改配置。'**
+  String get providerBusyNotice;
+
+  /// No description provided for @providerSettingsSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务商配置已保存'**
+  String get providerSettingsSaved;
+
+  /// No description provided for @providerApiKeySaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'API Key 已保存'**
+  String get providerApiKeySaved;
+
+  /// No description provided for @providerApiKeyRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除 API Key'**
+  String get providerApiKeyRemoved;
 
   /// No description provided for @saveApiKey.
   ///
@@ -1437,6 +1497,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'刷新 Git 状态'**
   String get refreshGitStatus;
+
+  /// No description provided for @launchPrompt1.
+  ///
+  /// In zh, this message translates to:
+  /// **'分析这段报错日志，定位可能原因'**
+  String get launchPrompt1;
+
+  /// No description provided for @launchPrompt2.
+  ///
+  /// In zh, this message translates to:
+  /// **'校对一段界面文案，去掉翻译腔'**
+  String get launchPrompt2;
+
+  /// No description provided for @launchPrompt3.
+  ///
+  /// In zh, this message translates to:
+  /// **'梳理当前工作区的项目结构与改动'**
+  String get launchPrompt3;
 }
 
 class _AppLocalizationsDelegate

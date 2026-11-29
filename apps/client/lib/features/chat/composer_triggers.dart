@@ -1,13 +1,19 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../settings/settings_models.dart';
 import '../workspace/workspace_models.dart';
+
+String effectiveComposerThinkingLevel(ModelItem model, String requested) {
+  return model.thinkingLevels.contains(requested) ? requested : 'off';
+}
 
 class ComposerWorkspaceTrigger extends ConsumerWidget {
   const ComposerWorkspaceTrigger({
@@ -43,8 +49,8 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
           children: [
             Icon(
               session!.isFreeChat
-                  ? Icons.chat_bubble_outline
-                  : Icons.folder_outlined,
+                  ? LucideIcons.messageSquare
+                  : LucideIcons.folder,
               size: 14,
               color: context.surfaces.inkMuted,
             ),
@@ -64,9 +70,7 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
             ? () => controller.isOpen ? controller.close() : controller.open()
             : null,
         icon: Icon(
-          targetWsId == null
-              ? Icons.chat_bubble_outline
-              : Icons.folder_outlined,
+          targetWsId == null ? LucideIcons.messageSquare : LucideIcons.folder,
           size: 14,
         ),
         label: Text(label, style: const TextStyle(fontSize: 12)),
@@ -113,9 +117,9 @@ class ComposerPermissionTrigger extends StatelessWidget {
   };
 
   IconData _icon(String policy) => switch (policy) {
-    'high_risk' => Icons.shield_outlined,
-    'disabled' => Icons.block_outlined,
-    _ => Icons.verified_user_outlined,
+    'high_risk' => LucideIcons.shield,
+    'disabled' => LucideIcons.ban,
+    _ => LucideIcons.shieldCheck,
   };
 
   @override
@@ -150,7 +154,7 @@ class ComposerPermissionTrigger extends StatelessWidget {
                   Text(_label(l10n, policy)),
                   const SizedBox(width: 16),
                   if (selected == policy)
-                    const Icon(Icons.check, size: 18)
+                    const Icon(LucideIcons.check, size: 18)
                   else
                     const SizedBox(width: 18),
                 ],
@@ -167,23 +171,29 @@ class ComposerModelTrigger extends StatelessWidget {
     super.key,
     required this.available,
     required this.active,
+    required this.unavailableLabel,
     required this.onSelected,
   });
 
   final List<ModelItem> available;
   final ModelItem? active;
+  final String? unavailableLabel;
   final ValueChanged<ModelItem> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final label = active?.name ?? l10n.selectModel;
+    final label =
+        active?.name ??
+        (unavailableLabel == null
+            ? l10n.selectModel
+            : '$unavailableLabel · ${l10n.unavailableModelSuffix}');
     return MenuAnchor(
       builder: (context, controller, child) => TextButton.icon(
         onPressed: available.isEmpty
             ? null
             : () => controller.isOpen ? controller.close() : controller.open(),
-        icon: const Icon(Icons.memory_outlined, size: 14),
+        icon: const Icon(LucideIcons.cpu, size: 14),
         label: Text(label, style: const TextStyle(fontSize: 12)),
         style: TextButton.styleFrom(
           visualDensity: VisualDensity.compact,
@@ -191,6 +201,11 @@ class ComposerModelTrigger extends StatelessWidget {
         ),
       ),
       menuChildren: [
+        if (unavailableLabel != null)
+          MenuItemButton(
+            onPressed: null,
+            child: Text('$unavailableLabel · ${l10n.unavailableModelSuffix}'),
+          ),
         for (final m in available)
           MenuItemButton(
             onPressed: () => onSelected(m),
@@ -228,16 +243,14 @@ class ComposerThinkingTrigger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final effective = activeModel.thinkingLevels.contains(currentLevel)
-        ? currentLevel
-        : activeModel.thinkingLevels.last;
+    final effective = effectiveComposerThinkingLevel(activeModel, currentLevel);
 
     return MenuAnchor(
       builder: (context, controller, child) => TextButton.icon(
         onPressed: enabled
             ? () => controller.isOpen ? controller.close() : controller.open()
             : null,
-        icon: const Icon(Icons.psychology_outlined, size: 14),
+        icon: const Icon(LucideIcons.brain, size: 14),
         label: Text(
           _levelLabel(l10n, effective),
           style: const TextStyle(fontSize: 12),
@@ -259,7 +272,9 @@ class ComposerThinkingTrigger extends StatelessWidget {
 }
 
 class ComposerNoModelNotice extends StatelessWidget {
-  const ComposerNoModelNotice({super.key});
+  const ComposerNoModelNotice({super.key, this.unavailableSelection = false});
+
+  final bool unavailableSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -270,20 +285,30 @@ class ComposerNoModelNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
         border: Border.all(color: surfaces.border),
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              l10n.noModelNotice,
+              unavailableSelection
+                  ? l10n.modelUnavailableNotice
+                  : l10n.noModelNotice,
               style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
             ),
           ),
           TextButton(
-            onPressed: () => context.go('/settings?section=providers'),
-            child: Text(l10n.configureProviders),
+            onPressed: () => context.go(
+              unavailableSelection
+                  ? '/settings?section=models'
+                  : '/settings?section=providers',
+            ),
+            child: Text(
+              unavailableSelection
+                  ? l10n.settingsModels
+                  : l10n.configureProviders,
+            ),
           ),
         ],
       ),
@@ -306,7 +331,7 @@ class ComposerArchivedReadOnlyBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: surfaces.sheet,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(QingluanRadius.xl),
           border: Border.all(color: surfaces.borderStrong),
         ),
         child: Row(

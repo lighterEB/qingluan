@@ -1,34 +1,67 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../session/session_composer_drafts.dart';
 import 'chat_models.dart';
 import 'tool_call_card.dart';
 
-class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message});
+class MessageBubble extends ConsumerWidget {
+  const MessageBubble({
+    super.key,
+    required this.message,
+    this.sessionId = '',
+    this.canQuote = false,
+  });
 
   final TimelineMessageItem message;
+  final String sessionId;
+  final bool canQuote;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final visibleText = message.displayText ?? message.text;
+    final onQuote =
+        canQuote &&
+            visibleText.trim().isNotEmpty &&
+            (message.role == 'user' || message.stopReason != null)
+        ? () => ref
+              .read(composerQuoteRequestProvider.notifier)
+              .request(sessionId, visibleText)
+        : null;
     if (message.role == 'user') {
-      return _UserMessageBubble(message: message);
+      return _UserMessageBubble(message: message, onQuote: onQuote);
     }
     if (message.role == 'compaction') {
       return _CompactionNotice(message: message);
     }
-    return _AssistantMessageBlock(message: message);
+    return _AssistantMessageBlock(message: message, onQuote: onQuote);
   }
 }
 
+IconButton _quoteButton(
+  AppLocalizations l10n,
+  QingluanSurfaceColors surfaces,
+  VoidCallback? onPressed,
+) => IconButton(
+  iconSize: 14,
+  padding: EdgeInsets.zero,
+  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+  tooltip: l10n.quoteMessage,
+  icon: Icon(LucideIcons.quote, color: surfaces.inkMuted),
+  onPressed: onPressed,
+);
+
 class _UserMessageBubble extends StatelessWidget {
-  const _UserMessageBubble({required this.message});
+  const _UserMessageBubble({required this.message, this.onQuote});
 
   final TimelineMessageItem message;
+  final VoidCallback? onQuote;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +79,7 @@ class _UserMessageBubble extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: surfaces.subtle,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(QingluanRadius.bubble),
                 border: Border.all(color: surfaces.border),
               ),
               child: Column(
@@ -71,24 +104,33 @@ class _UserMessageBubble extends StatelessWidget {
                   if (displayText.isNotEmpty)
                     Align(
                       alignment: Alignment.centerRight,
-                      child: IconButton(
-                        iconSize: 14,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 22,
-                          minHeight: 22,
-                        ),
-                        tooltip: l10n.copy,
-                        icon: Icon(
-                          Icons.copy_outlined,
-                          color: surfaces.inkMuted,
-                        ),
-                        onPressed: () {
-                          Clipboard.setData(ClipboardData(text: displayText));
-                          ScaffoldMessenger.of(
-                            context,
-                          ).showSnackBar(SnackBar(content: Text(l10n.copied)));
-                        },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (onQuote != null)
+                            _quoteButton(l10n, surfaces, onQuote),
+                          IconButton(
+                            iconSize: 14,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 22,
+                              minHeight: 22,
+                            ),
+                            tooltip: l10n.copy,
+                            icon: Icon(
+                              LucideIcons.copy,
+                              color: surfaces.inkMuted,
+                            ),
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(text: displayText),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l10n.copied)),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
                 ],
@@ -116,7 +158,7 @@ class _TimelineAttachmentDisplay extends StatelessWidget {
       children: [
         if (imageBytes != null)
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(QingluanRadius.md),
             child: Image.memory(
               imageBytes,
               width: 220,
@@ -144,13 +186,11 @@ class _TimelineAttachmentDisplay extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(
         color: surfaces.sheet,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
         border: Border.all(color: surfaces.border),
       ),
       child: Icon(
-        attachment.kind == 'image'
-            ? Icons.image_outlined
-            : Icons.description_outlined,
+        attachment.kind == 'image' ? LucideIcons.image : LucideIcons.fileText,
         size: 16,
         color: surfaces.inkMuted,
       ),
@@ -169,11 +209,7 @@ class _FileReferenceLabel extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          Icons.insert_drive_file_outlined,
-          size: 14,
-          color: surfaces.inkMuted,
-        ),
+        Icon(LucideIcons.file, size: 14, color: surfaces.inkMuted),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
@@ -189,9 +225,10 @@ class _FileReferenceLabel extends StatelessWidget {
 }
 
 class _AssistantMessageBlock extends ConsumerStatefulWidget {
-  const _AssistantMessageBlock({required this.message});
+  const _AssistantMessageBlock({required this.message, this.onQuote});
 
   final TimelineMessageItem message;
+  final VoidCallback? onQuote;
 
   @override
   ConsumerState<_AssistantMessageBlock> createState() =>
@@ -221,7 +258,10 @@ class _AssistantMessageBlockState
       children: [
         if (hasThinking) ...[
           InkWell(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(QingluanRadius.sm),
+            hoverColor: surfaces.hover,
+            splashColor: surfaces.pressed,
+            highlightColor: surfaces.pressed,
             onTap: () => setState(() => _showThinking = !_showThinking),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -229,7 +269,9 @@ class _AssistantMessageBlockState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    _showThinking ? Icons.expand_more : Icons.chevron_right,
+                    _showThinking
+                        ? LucideIcons.chevronDown
+                        : LucideIcons.chevronRight,
                     size: 16,
                     color: surfaces.inkMuted,
                   ),
@@ -248,7 +290,7 @@ class _AssistantMessageBlockState
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: surfaces.subtle,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(QingluanRadius.md),
                 border: Border.all(color: surfaces.border),
               ),
               child: SelectableText(
@@ -270,7 +312,7 @@ class _AssistantMessageBlockState
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: scheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(QingluanRadius.md),
             ),
             child: Text(
               msg.errorMessage!,
@@ -293,13 +335,15 @@ class _AssistantMessageBlockState
                       minHeight: 24,
                     ),
                     tooltip: l10n.copy,
-                    icon: Icon(Icons.copy_outlined, color: surfaces.inkMuted),
+                    icon: Icon(LucideIcons.copy, color: surfaces.inkMuted),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: msg.text));
                       ScaffoldMessenger.of(context)
                           .showSnackBar(SnackBar(content: Text(l10n.copied)));
                     },
                   ),
+                  if (widget.onQuote != null)
+                    _quoteButton(l10n, surfaces, widget.onQuote),
                   if (msg.modelId != null) ...[
                     const SizedBox(width: 6),
                     Text(
@@ -329,7 +373,7 @@ class _CompactionNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
         border: Border.all(color: surfaces.border),
       ),
       child: Text(

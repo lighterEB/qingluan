@@ -17,6 +17,12 @@ export function registerCoreMiddleware(
         message: error.message,
       });
     }
+    if (error instanceof Error && 'validation' in error && error.validation) {
+      return reply.code(400).send({
+        error: 'bad_request',
+        message: '请求参数不正确',
+      });
+    }
     const statusCode =
       typeof (error as { statusCode?: number }).statusCode === 'number'
         ? (error as { statusCode: number }).statusCode
@@ -27,6 +33,16 @@ export function registerCoreMiddleware(
       error: statusCode >= 500 ? 'internal_error' : 'bad_request',
       message,
     });
+  });
+
+  app.addHook('preValidation', (request, _reply, done) => {
+    if (
+      request.routeOptions.schema?.body !== undefined &&
+      request.body === undefined
+    ) {
+      request.body = null;
+    }
+    done();
   });
 
   app.addHook('onRequest', createAuthHook(token));

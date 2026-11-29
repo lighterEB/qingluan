@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>青鸾 · 设计规范系统</title>
+<style>
+:root{
+  --ql-font-sans:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei UI","Segoe UI",system-ui,-apple-system,sans-serif;
+  --ql-font-mono:"JetBrains Mono","Cascadia Code","SF Mono","Noto Sans Mono",ui-monospace,monospace;
+  --ql-radius-xs:4px; --ql-radius-sm:6px; --ql-radius-md:8px; --ql-radius-lg:10px; --ql-radius-xl:12px;
+  --ql-motion-fast:110ms cubic-bezier(.2,0,0,1); --ql-motion-std:160ms cubic-bezier(.2,0,0,1);
+}
+:root,[data-theme="light"]{
+  --md-sys-color-primary:#066C78; --md-sys-color-primary-hover:#055A65; --md-sys-color-on-primary:#FFFFFF;
+  --md-sys-color-primary-container:#DFF1F3; --md-sys-color-on-primary-container:#063940;
+  --md-sys-color-secondary:#516166; --md-sys-color-secondary-container:#E7ECEE; --md-sys-color-on-secondary-container:#151E20;
+  --md-sys-color-tertiary:#9A6B16; --md-sys-color-tertiary-container:#FBF1DC; --md-sys-color-on-tertiary-container:#4C3304;
+  --md-sys-color-error:#B92B27; --md-sys-color-error-container:#FCEAEA; --md-sys-color-on-error-container:#5C1210;
+  --ql-success:#157347; --ql-success-container:#E5F4EC; --ql-on-success-container:#0B3D26;
+  --ql-chrome:#EFF2F3; --ql-sheet:#FFFFFF; --ql-subtle:#F6F8F9; --ql-raised:#FFFFFF;
+  --ql-hover:rgba(18,28,31,.05); --ql-pressed:rgba(18,28,31,.09); --ql-selected:#E4EAEC;
+  --ql-ink:#161D1F; --ql-ink-secondary:#4B575B; --ql-ink-muted:#6C787C; --ql-ink-disabled:#9EA8AC;
+  --ql-border:#E1E6E8; --ql-border-subtle:#ECEFF0; --ql-border-strong:#C8D1D4;
+  --ql-code-bg:#F4F6F7; --ql-diff-add-bg:rgba(21,115,71,.10); --ql-diff-add-ink:#0F5936;
+  --ql-diff-del-bg:rgba(185,43,39,.10); --ql-diff-del-ink:#8E1E1B; --ql-scrim:rgba(16,25,28,.32);
+  --ql-shadow-sm:0 2px 6px rgba(15,25,28,.08);
+  --ql-shadow-md:0 6px 20px rgba(15,25,28,.12),0 1px 4px rgba(15,25,28,.06);
+  --ql-shadow-popover:0 4px 16px rgba(15,25,28,.10),0 1px 3px rgba(15,25,28,.06);
+  --ql-shadow-dialog:0 12px 32px rgba(15,25,28,.16),0 2px 6px rgba(15,25,28,.08);
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --md-sys-color-primary:#45CEDF; --md-sys-color-primary-hover:#62D8E7; --md-sys-color-on-primary:#06282E;
+  --md-sys-color-primary-container:#133B42; --md-sys-color-on-primary-container:#AEEFF7;
+  --md-sys-color-secondary:#9FB0B5; --md-sys-color-secondary-container:#242C2F; --md-sys-color-on-secondary-container:#E5ECED;
+  --md-sys-color-tertiary:#E5B968; --md-sys-color-tertiary-container:#332712; --md-sys-color-on-tertiary-container:#F5DCA8;
+  --md-sys-color-error:#F08A84; --md-sys-color-error-container:#391B1A; --md-sys-color-on-error-container:#FCD5D2;
+  --ql-success:#5AC493; --ql-success-container:#143225; --ql-on-success-container:#BCECD6;
+  --ql-chrome:#111517; --ql-sheet:#171C1E; --ql-subtle:#1D2326; --ql-raised:#21282B;
+  --ql-hover:rgba(230,238,240,.06); --ql-pressed:rgba(230,238,240,.10); --ql-selected:#242D30;
+  --ql-ink:#E3EAEB; --ql-ink-secondary:#A6B3B7; --ql-ink-muted:#7C898E; --ql-ink-disabled:#556166;
+  --ql-border:#273033; --ql-border-subtle:#20282B; --ql-border-strong:#374347;
+  --ql-code-bg:#121719; --ql-diff-add-bg:rgba(90,196,147,.13); --ql-diff-add-ink:#82DBB1;
+  --ql-diff-del-bg:rgba(240,138,132,.13); --ql-diff-del-ink:#F5A39E; --ql-scrim:rgba(0,0,0,.54);
+  --ql-shadow-sm:0 2px 8px rgba(0,0,0,.34);
+  --ql-shadow-md:0 8px 24px rgba(0,0,0,.44),0 2px 6px rgba(0,0,0,.28);
+  --ql-shadow-popover:0 8px 24px rgba(0,0,0,.42),0 1px 4px rgba(0,0,0,.28);
+  --ql-shadow-dialog:0 16px 40px rgba(0,0,0,.56);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--ql-chrome);color:var(--ql-ink);font-family:var(--ql-font-sans);font-size:13.5px;line-height:1.55;-webkit-font-smoothing:antialiased;transition:background var(--ql-motion-std),color var(--ql-motion-std)}
+code{font-family:var(--ql-font-mono)}
+
+/* Header */
+header{position:sticky;top:0;z-index:50;height:58px;display:flex;align-items:center;gap:14px;padding:0 26px;background:var(--ql-sheet);border-bottom:1px solid var(--ql-border)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#087F8C,#055A69);display:grid;place-items:center;box-shadow:0 2px 6px rgba(8,127,140,.28)}
+.brand-mark svg{width:20px;height:20px}
+.brand h1{font-size:15px;font-weight:650;margin:0;letter-spacing:.3px}
+.ver{font-size:11px;color:var(--ql-ink-muted);font-family:var(--ql-font-mono);border:1px solid var(--ql-border);border-radius:5px;padding:2px 7px}
+.header-spacer{flex:1}
+.theme-toggle{display:flex;align-items:center;gap:6px;background:var(--ql-subtle);border:1px solid var(--ql-border);border-radius:7px;padding:3px}
+.theme-toggle button{border:0;background:transparent;color:var(--ql-ink-muted);font-size:12px;padding:4px 10px;border-radius:5px;cursor:pointer;font-family:inherit}
+.theme-toggle button.on{background:var(--ql-sheet);color:var(--ql-ink);box-shadow:var(--ql-shadow-sm)}
+
+/* Layout */
+.wrap{display:flex;max-width:1500px;margin:0 auto}
+nav{position:sticky;top:58px;align-self:flex-start;width:196px;height:calc(100vh - 58px);overflow:auto;padding:22px 12px 40px;border-right:1px solid var(--ql-border);flex-shrink:0}
+nav .navtitle{font-size:11px;color:var(--ql-ink-muted);text-transform:uppercase;letter-spacing:1px;padding:0 10px;margin:0 0 10px}
+nav a{display:block;padding:7px 10px;border-radius:6px;color:var(--ql-ink-secondary);text-decoration:none;font-size:13px;margin-bottom:2px}
+nav a:hover{background:var(--ql-hover);color:var(--ql-ink)}
+nav a.on{background:var(--ql-selected);color:var(--ql-ink);font-weight:600}
+main{flex:1;min-width:0;padding:34px 40px 100px}
+
+/* Section */
+section{margin-bottom:52px;scroll-margin-top:76px}
+.sec-head{border-bottom:1px solid var(--ql-border);padding-bottom:12px;margin-bottom:22px}
+.sec-num{font-family:var(--ql-font-mono);font-size:11px;color:var(--md-sys-color-primary);font-weight:600}
+.sec-head h2{font-size:21px;font-weight:650;margin:4px 0 4px}
+.sec-head p{color:var(--ql-ink-muted);font-size:13px;margin:0;max-width:760px}
+h3{font-size:14px;font-weight:620;margin:26px 0 12px}
+.hint{font-size:12px;color:var(--ql-ink-muted);margin:-4px 0 14px}
+
+/* Cards / grid */
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--ql-sheet);border:1px solid var(--ql-border);border-radius:var(--ql-radius-lg);padding:16px}
+.card h4{margin:0 0 6px;font-size:13px;font-weight:620}
+.card p{margin:0;font-size:12.5px;color:var(--ql-ink-secondary)}
+
+/* Principle cards */
+.principle{display:flex;gap:12px;align-items:flex-start}
+.pnum{width:26px;height:26px;flex-shrink:0;border-radius:7px;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);display:grid;place-items:center;font-family:var(--ql-font-mono);font-size:12px;font-weight:700}
+
+/* Swatches */
+.group-label{font-size:12px;font-weight:620;color:var(--ql-ink-secondary);margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+.group-label::after{content:"";flex:1;height:1px;background:var(--ql-border-subtle)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sw{background:var(--ql-sheet);border:1px solid var(--ql-border);border-radius:var(--ql-radius-md);overflow:hidden}
+.sw-chip{height:52px;display:flex;align-items:flex-end;padding:8px}
+.sw-chip span{font-size:10.5px;font-family:var(--ql-font-mono);padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.7);color:#333}
+.sw-meta{padding:8px 10px}
+.sw-name{font-size:12px;font-weight:600}
+.sw-hex{font-size:11px;font-family:var(--ql-font-mono);color:var(--ql-ink-muted);margin-top:2px}
+.sw-use{font-size:10.5px;color:var(--ql-ink-muted);margin-top:4px;line-height:1.4}
+
+/* Type scale */
+.type-row{display:flex;align-items:baseline;gap:18px;padding:11px 0;border-bottom:1px solid var(--ql-border-subtle)}
+.type-tag{width:110px;flex-shrink:0;font-family:var(--ql-font-mono);font-size:11px;color:var(--md-sys-color-primary)}
+.type-spec{width:140px;flex-shrink:0;font-family:var(--ql-font-mono);font-size:10.5px;color:var(--ql-ink-muted)}
+.type-sample{color:var(--ql-ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Token demos */
+.demo-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}
+.radius-box{width:74px;height:54px;background:var(--md-sys-color-primary-container);border:1px solid var(--md-sys-color-primary);display:grid;place-items:center;font-family:var(--ql-font-mono);font-size:11px;color:var(--md-sys-color-on-primary-container)}
+.mono-tag{font-family:var(--ql-font-mono);font-size:10.5px;color:var(--ql-ink-muted)}
+.shadow-box{width:110px;height:66px;background:var(--ql-sheet);border-radius:8px;display:grid;place-items:center;font-size:11px;color:var(--ql-ink-secondary)}
+.space-bar{height:18px;background:var(--md-sys-color-primary);border-radius:3px}
+
+/* Icons */
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.ic{background:var(--ql-sheet);border:1px solid var(--ql-border);border-radius:8px;padding:14px 8px;text-align:center}
+.ic svg{width:26px;height:26px;stroke:var(--md-sys-color-primary);fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ic span{display:block;font-size:11px;margin-top:8px;color:var(--ql-ink-secondary)}
+
+/* Component demos */
+.btn{border:1px solid var(--ql-border);background:var(--ql-sheet);color:var(--ql-ink);border-radius:var(--ql-radius-sm);padding:7px 14px;font-size:12.5px;font-family:inherit;cursor:default}
+.btn.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);border-color:transparent}
+.btn.outlined{border-color:var(--md-sys-color-primary);color:var(--md-sys-color-primary);background:transparent}
+.btn.tonal{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-color:transparent}
+.btn.danger{background:var(--md-sys-color-error);color:var(--md-sys-color-on-primary);border-color:transparent}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--ql-border);background:var(--ql-subtle)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.composer-demo{max-width:560px;background:var(--ql-sheet);border:1px solid var(--ql-border-subtle);border-radius:22px;box-shadow:var(--ql-shadow-md);padding:12px 14px}
+.composer-demo .cd-text{color:var(--ql-ink-muted);font-size:13px;margin-bottom:12px}
+.cd-tools{display:flex;align-items:center;gap:8px}
+.cd-tool{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--ql-ink-muted)}
+.cd-tool svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+.cd-send{margin-left:auto;width:30px;height:30px;border-radius:8px;background:var(--md-sys-color-primary);display:grid;place-items:center}
+.cd-send svg{width:16px;height:16px;stroke:var(--md-sys-color-on-primary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bubble-user{max-width:78%;margin-left:auto;background:var(--ql-subtle);border:1px solid var(--ql-border);border-radius:16px;padding:10px 14px;font-size:13px}
+.bubble-asst{max-width:100%;font-size:13px;line-height:1.6;padding:4px 0}
+.tool-card{border:1px solid var(--ql-border);background:var(--ql-subtle);border-radius:8px;padding:9px 12px;font-size:12px;display:flex;align-items:center;gap:9px;margin-top:10px}
+.tool-card code{font-size:11px;color:var(--ql-ink-secondary)}
+
+/* Layout wireframe */
+.wire{display:flex;height:270px;border:1px solid var(--ql-border-strong);border-radius:10px;overflow:hidden;background:var(--ql-sheet);font-size:11px}
+.w-side{width:26%;background:var(--ql-chrome);border-right:1px solid var(--ql-border);padding:10px;color:var(--ql-ink-muted)}
+.w-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.w-top{height:30px;border-bottom:1px solid var(--ql-border);display:flex;align-items:center;padding:0 10px;color:var(--ql-ink-muted)}
+.w-body{flex:1;position:relative;overflow:hidden;padding:10px}
+.w-input{position:absolute;left:10%;right:10%;bottom:12px;height:34px;border:1px solid var(--ql-border-strong);border-radius:16px;box-shadow:var(--ql-shadow-sm);background:var(--ql-sheet);display:grid;place-items:center;color:var(--ql-ink-muted)}
+.w-insp{width:26%;background:var(--ql-subtle);border-left:1px solid var(--ql-border);padding:10px;color:var(--ql-ink-muted)}
+.w-label{font-family:var(--ql-font-mono);font-size:10px;opacity:.8}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;background:var(--ql-sheet);border:1px solid var(--ql-border);border-radius:10px;overflow:hidden;font-size:12.5px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--ql-border-subtle);vertical-align:top}
+th{background:var(--ql-subtle);font-weight:620;font-size:11.5px;color:var(--ql-ink-secondary)}
+tr:last-child td{border-bottom:0}
+.sev{font-size:10.5px;padding:2px 7px;border-radius:5px;font-weight:600;white-space:nowrap}
+.sev.h{background:var(--md-sys-color-error-container);color:var(--md-sys-color-error)}
+.sev.m{background:var(--md-sys-color-tertiary-container);color:var(--md-sys-color-tertiary)}
+.sev.l{background:var(--ql-success-container);color:var(--ql-success)}
+td code{font-size:11px;color:var(--md-sys-color-primary)}
+
+/* Priority */
+.prio{border-left:3px solid var(--md-sys-color-primary)}
+.prio.p1{border-left-color:var(--md-sys-color-tertiary)}
+.prio.p2{border-left-color:var(--ql-success)}
+.prio h4{display:flex;align-items:center;gap:8px}
+.prio ol{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--ql-ink-secondary)}
+.prio li{margin-bottom:5px}
+.badge{font-family:var(--ql-font-mono);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--ql-subtle);color:var(--ql-ink-secondary)}
+
+a.ref{color:var(--md-sys-color-primary);text-decoration:none}
+a.ref:hover{text-decoration:underline}
+footer{border-top:1px solid var(--ql-border);padding-top:18px;color:var(--ql-ink-muted);font-size:11.5px}
+
+@media(max-width:980px){nav{display:none}main{padding:22px 18px 80px}.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#F6F8F8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c3-1 4-4 8-5 3-.7 6 .5 8 3-2 .3-3 1-4 2 1.5.4 2.5 1.2 3 2.3-3-.3-5 .3-7 1.7-3 2-7 1.3-9-1.3-.8-1-1-2.4-1-3.7Z"/><circle cx="16.5" cy="8.5" r=".7" fill="#F6F8F8" stroke="none"/></svg></div>
+    <h1>青鸾 · 设计规范系统</h1>
+  </div>
+  <span class="ver">DS 1.0 · 2026-11-28</span>
+  <div class="header-spacer"></div>
+  <div class="theme-toggle" id="tt">
+    <button data-t="light" class="on">浅色</button>
+    <button data-t="dark">深色</button>
+  </div>
+</header>
+
+<div class="wrap">
+<nav id="nav">
+  <p class="navtitle">目录</p>
+  <a href="#s1" class="on">1 · 设计原则</a>
+  <a href="#s2">2 · 色彩令牌</a>
+  <a href="#s3">3 · 排版令牌</a>
+  <a href="#s4">4 · 间距 / 圆角 / 阴影 / 动效</a>
+  <a href="#s5">5 · 图标体系 I4</a>
+  <a href="#s6">6 · 组件规范</a>
+  <a href="#s7">7 · 布局规范</a>
+  <a href="#s8">8 · 现状差距分析</a>
+  <a href="#s9">9 · UI 调整方向</a>
+  <a href="#s10">10 · 落地与维护</a>
+</nav>
+
+<main>
+<!-- 1 -->
+<section id="s1">
+  <div class="sec-head"><div class="sec-num">01 / FOUNDATION</div><h2>设计原则</h2><p>青鸾是桌面一体化 AI Agent 工作台：内置 Runtime、普通对话与工作区任务并重。界面不是聊天玩具，也不是终端包装器，而是长时间、高强度、随时可审查与干预的任务工作台。</p></div>
+  <div class="grid g2" id="principles"></div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <div class="sec-head"><div class="sec-num">02 / TOKENS · COLOR</div><h2>色彩令牌</h2><p>三层收敛：L1 为 M3 ColorScheme 角色，L2 为青鸾表面与语义色，L3 为派生样式。组件只引用语义角色，不在页面写死色值。切换右上角主题可查看深色取值。</p></div>
+  <div class="group-label">L1 · M3 语义色</div>
+  <div class="swatches" id="sw-l1"></div>
+  <div class="group-label">L2 · 表面与语义色</div>
+  <div class="swatches" id="sw-l2"></div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <div class="sec-head"><div class="sec-num">03 / TOKENS · TYPE</div><h2>排版令牌</h2><p>桌面紧凑基准 13.5px，正文行高 1.5。无衬线用于界面，等宽用于代码与仪器数据。紧凑模式整体下调约 0.5px 并收紧间距。</p></div>
+  <div class="card">
+    <div class="type-row"><span class="type-tag">title-large</span><span class="type-spec">20 / 1.3 · 600</span><span class="type-sample" style="font-size:20px;font-weight:600">青鸾 · 开始对话</span></div>
+    <div class="type-row"><span class="type-tag">title-medium</span><span class="type-spec">15 / 1.4 · 600</span><span class="type-sample" style="font-size:15px;font-weight:600">区块标题</span></div>
+    <div class="type-row"><span class="type-tag">title-small</span><span class="type-spec">13.5 / 1.4 · 600</span><span class="type-sample" style="font-size:13.5px;font-weight:600">顶栏标题 · 分组头</span></div>
+    <div class="type-row"><span class="type-tag">body-large</span><span class="type-spec">15 / 1.5 · 400</span><span class="type-sample" style="font-size:15px">强调正文内容</span></div>
+    <div class="type-row"><span class="type-tag">body-medium</span><span class="type-spec">13.5 / 1.5 · 400</span><span class="type-sample" style="font-size:13.5px">正文基准与输入文字</span></div>
+    <div class="type-row"><span class="type-tag">body-small</span><span class="type-spec">12.5 / 1.4 · 400</span><span class="type-sample" style="font-size:12.5px">次要说明文字</span></div>
+    <div class="type-row"><span class="type-tag">label-large</span><span class="type-spec">13 / 1.4 · 500</span><span class="type-sample" style="font-size:13px;font-weight:500">按钮 · 表单标签</span></div>
+    <div class="type-row"><span class="type-tag">label-medium</span><span class="type-spec">12 / 1.4 · 500</span><span class="type-sample" style="font-size:12px;font-weight:500">芯片 · 工具栏</span></div>
+    <div class="type-row"><span class="type-tag">label-small</span><span class="type-spec">11 / 1.4 · 400</span><span class="type-sample" style="font-size:11px">时间戳 · 状态 · 模型 ID</span></div>
+  </div>
+  <p class="hint">字体栈：无衬线 PingFang SC / Noto Sans CJK SC / Microsoft YaHei UI / Segoe UI / system-ui；等宽 JetBrains Mono / Cascadia Code / SF Mono / ui-monospace。</p>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <div class="sec-head"><div class="sec-num">04 / TOKENS · SPACE</div><h2>间距 / 圆角 / 阴影 / 动效</h2><p>以 4px 为基准的整数阶梯；圆角仅 5 档 + 3 处特例；阴影只用于真实抬升层；动效两档并尊重减少动效偏好。</p></div>
+  <div class="grid g2">
+    <div class="card"><h4>间距阶梯</h4><div class="demo-row" id="spacingDemo"></div><p class="mono-tag">2 / 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 px</p></div>
+    <div class="card"><h4>圆角 5 档 + 3 特例</h4><div class="demo-row">
+      <div><div class="radius-box" style="border-radius:4px">xs</div><span class="mono-tag">4</span></div>
+      <div><div class="radius-box" style="border-radius:6px">sm</div><span class="mono-tag">6</span></div>
+      <div><div class="radius-box" style="border-radius:8px">md</div><span class="mono-tag">8</span></div>
+      <div><div class="radius-box" style="border-radius:10px">lg</div><span class="mono-tag">10</span></div>
+      <div><div class="radius-box" style="border-radius:12px">xl</div><span class="mono-tag">12</span></div>
+    </div><p class="mono-tag">特例：输入框 22 · 用户气泡 16 · 状态芯片 4</p></div>
+  </div>
+  <h3>阴影四档</h3>
+  <div class="demo-row" id="shadowDemo"></div>
+  <h3>动效两档</h3>
+  <div class="grid g2">
+    <div class="card"><h4>motion-fast · 110ms</h4><p>悬停、按压、颜色过渡 · cubic-bezier(0.2,0,0,1)</p></div>
+    <div class="card"><h4>motion-std · 160ms</h4><p>展开折叠、面板切换 · cubic-bezier(0.2,0,0,1)</p></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <div class="sec-head"><div class="sec-num">05 / ICONGRAPHY</div><h2>图标体系 I4</h2><p>品牌标识 + 7 个高频核心自定义图标 + Lucide 通用图标。核心图标统一 24px 网格、2px 安全留白、1.75px 线宽；导航激活态局部填充。通用操作保持 2px 描边。</p></div>
+  <div class="icon-grid" id="iconGrid"></div>
+  <p class="hint">Flutter 已注册 7 个 I4 SVG。新建会话、工作区、工具审批与发送已使用对应资产，通用图标使用 Lucide。</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <div class="sec-head"><div class="sec-num">06 / COMPONENTS</div><h2>组件规范</h2><p>基于 M3 官方组件语义，以令牌约束样式。以下为关键组件的实时演示，随主题切换。</p></div>
+  <h3>按钮层级</h3>
+  <div class="demo-row">
+    <button class="btn primary">主按钮</button>
+    <button class="btn outlined">次按钮</button>
+    <button class="btn tonal">弱按钮</button>
+    <button class="btn">幽灵/常规</button>
+    <button class="btn danger">危险操作</button>
+  </div>
+  <h3>状态芯片</h3>
+  <div class="demo-row" id="chipDemo"></div>
+  <h3>悬浮输入区</h3>
+  <div class="composer-demo">
+    <div class="cd-text">输入消息，/ 调用技能 · @ 引用文件…</div>
+    <div class="cd-tools">
+      <div class="cd-tool" title="附件"><svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></div>
+      <div class="cd-tool" title="工作区"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+      <div class="cd-tool" title="权限"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <div class="cd-tool" title="模型"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v1a4 4 0 0 0-2 7 4 4 0 0 0 2 4v1a3 3 0 0 0 6 0v-1a4 4 0 0 0 2-4 4 4 0 0 0-2-7V6a3 3 0 0 0-3-3z"/></svg></div>
+      <div class="cd-send" title="发送"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+    </div>
+  </div>
+  <p class="hint">规格：中性边框、22px 圆角、双层细边框 + shadow-md、不因指针聚焦高亮、单一发送/停止按钮。</p>
+  <h3>消息与时间线</h3>
+  <div class="card">
+    <div class="bubble-user">帮我检查这个工作区的测试覆盖率</div>
+    <div class="bubble-asst" style="margin-top:12px">当前工作区共有 18 个测试文件，覆盖率 74%。主要未覆盖的是错误处理分支。</div>
+    <div class="tool-card"><span class="dot" style="background:var(--ql-success)"></span><span>读取文件</span><code>test/coverage.json</code><span class="mono-tag" style="margin-left:auto">已完成</span></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <div class="sec-head"><div class="sec-num">07 / LAYOUT</div><h2>布局规范</h2><p>侧栏 252px 可折叠；检视器默认收起、300–620px 可调宽；顶栏 44px；对话与输入区最大阅读宽度 760px。最小窗口 1024×768，三栏同时开启无横向溢出。</p></div>
+  <div class="wire">
+    <div class="w-side"><div class="w-label">侧栏 · 252px</div><div style="margin-top:14px">＋ 新建对话<br>⌕ 搜索<br><br>待处理<br>工作区分组<br>自由对话<br>归档</div></div>
+    <div class="w-main">
+      <div class="w-top"><span class="w-label">顶栏 · 44px · 标题 / 状态 / 检视器开关</span></div>
+      <div class="w-body"><div class="w-label">对话时间线 · max 760px</div><div class="w-input w-label">悬浮输入区 · radius 22</div></div>
+    </div>
+    <div class="w-insp"><div class="w-label">检视器 · 300–620px</div><div style="margin-top:14px">变更 / 文件 / 上下文<br><br>默认收起<br>可拖宽</div></div>
+  </div>
+  <p class="hint">窗口缩放时按优先级收起：检视器 → 侧栏；主舞台始终保留输入与对话。仅为桌面端设计与验收。</p>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <div class="sec-head"><div class="sec-num">08 / GAP ANALYSIS</div><h2>现状差距分析</h2><p>对照 v5.9 原型、设计规范与当前 Flutter 客户端。完整记录见 <a href="../design-system.md#81-差距清单">设计规范差距清单</a>。</p></div>
+  <table>
+    <thead><tr><th style="width:36px">#</th><th style="width:110px">维度</th><th>规范要求 / 原型</th><th>当前实现</th><th style="width:56px">等级</th></tr></thead>
+    <tbody id="gapBody"></tbody>
+  </table>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <div class="sec-head"><div class="sec-num">09 / DIRECTION</div><h2>UI 调整方向</h2><p>原分阶段实施顺序，进度见现状差距分析。</p></div>
+  <div class="grid g3">
+    <div class="card prio"><h4><span class="badge">P0</span> 视觉语言统一</h4><ol>
+      <li>建立 tokens.dart / 主题集中层：排版 9 级、间距、圆角 5+3、阴影 4 档、动效 2 档</li>
+      <li>补全 QingluanSurfaceColors 缺失的 7 项令牌</li>
+      <li>落地 I4 图标体系，分批替换内置 Icons.*</li>
+    </ol></div>
+    <div class="card prio p1"><h4><span class="badge">P1</span> 核心体验还原</h4><ol>
+      <li>输入区双层细边框 + shadow-md 悬浮层</li>
+      <li>状态芯片 / 横幅 / 审批卡按语义色收口，状态不只靠颜色</li>
+      <li>发射台补齐工作区 / 助手 / 模型选择</li>
+    </ol></div>
+    <div class="card prio p2"><h4><span class="badge">P2</span> 体验层与实测</h4><ol>
+      <li>消息区渐变模糊与滚动跟随（先做性能实测）</li>
+      <li>折叠 / 面板切换补齐 motion-fast/std</li>
+      <li>无障碍与三尺寸深浅主题终审</li>
+    </ol></div>
+  </div>
+  <p class="hint">调整原则：每次同步更新规范、原型、design.md 与实现；不因还原视觉牺牲 M3 组件语义与无障碍；每项以真实桌面窗口与深浅主题验收。</p>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <div class="sec-head"><div class="sec-num">10 / GOVERNANCE</div><h2>落地与维护</h2></div>
+  <div class="grid g2">
+    <div class="card"><h4>事实来源</h4><p>本文件（视觉规范）+ design.md（业务约束）+ v5.9 原型（交互基线）+ 品牌规范（标识与色彩来源）。</p></div>
+    <div class="card"><h4>Flutter 映射</h4><p>L1 → ColorScheme；L2 → ThemeExtension + context.surfaces；L3 → 主题或 tokens.dart 具名常量。</p></div>
+    <div class="card"><h4>变更流程</h4><p>改令牌/组件 → 更新本文 → 同步原型与 design.md → 更新实现 → 深浅主题与桌面实测 → 更新开发进度。</p></div>
+    <div class="card"><h4>验收对照</h4><p>按第 8 节差距清单逐项复核，已消除项标注版本与日期；不通过改统计数字假装完成。</p></div>
+  </div>
+  <footer style="margin-top:34px">完整文字规范见 <a class="ref" href="../design-system.md">docs/design-system.md</a> · 交互基线 <a class="ref" href="qingluan-v5-draft.html">v5.9 原型</a> · 品牌 <a class="ref" href="../../assets/design/brand-guidelines.md">brand-guidelines.md</a><br>本页为设计规范查阅用途，数值取自已封版原型；最终以真实桌面窗口深浅主题实测为准。</footer>
+</section>
+</main>
+</div>
+
+<script>
+// ---------- Theme toggle ----------
+const root=document.documentElement;
+document.querySelectorAll('#tt button').forEach(b=>b.addEventListener('click',()=>{
+  root.setAttribute('data-theme',b.dataset.t);
+  document.querySelectorAll('#tt button').forEach(x=>x.classList.toggle('on',x===b));
+  renderSwatches(); renderChips();
+}));
+
+// ---------- Data ----------
+const principles=[
+  ["任务优先","每个元素必须服务当前任务。不为填充空间增加模块；已由标题、布局和按钮表达的信息不重复。"],
+  ["层级克制","以中性表面层阶 chrome→sheet→subtle→raised 表达层级，主色只用于主行动点与真实状态信号。"],
+  ["状态真实","执行、审批、停止、连接只反映真实回执；不伪造进度、推理、工具记录或文件回滚。"],
+  ["桌面密度","紧凑控件高度、明确信息密度、键盘优先；最小窗口 1024×768，不为移动端设计专用页面。"],
+  ["品牌内敛","青黛金色用于品牌标识与必要信号，不作为通用强调色；遵守品牌使用规范。"],
+  ["官方为底座","M3 官方组件与 ColorScheme 为底座，不重写组件库、不重复实现已有能力。"]
+];
+const l1=[
+  ["primary","--md-sys-color-primary","#066C78","#45CEDF","主行动点 / 当前选中"],
+  ["primary-hover","--md-sys-color-primary-hover","#055A65","#62D8E7","主按钮悬停"],
+  ["on-primary","--md-sys-color-on-primary","#FFFFFF","#06282E","主色上文字"],
+  ["primary-container","--md-sys-color-primary-container","#DFF1F3","#133B42","弱强调容器"],
+  ["secondary","--md-sys-color-secondary","#516166","#9FB0B5","次要信息"],
+  ["tertiary","--md-sys-color-tertiary","#9A6B16","#E5B968","需注意的信号（琥珀）"],
+  ["tertiary-container","--md-sys-color-tertiary-container","#FBF1DC","#332712","注意容器"],
+  ["error","--md-sys-color-error","#B92B27","#F08A84","错误 / 危险操作"],
+  ["error-container","--md-sys-color-error-container","#FCEAEA","#391B1A","错误容器"]
+];
+const l2=[
+  ["chrome","--ql-chrome","#EFF2F3","#111517","应用底 / 侧栏底"],
+  ["sheet","--ql-sheet","#FFFFFF","#171C1E","主舞台 / 面板"],
+  ["subtle","--ql-subtle","#F6F8F9","#1D2326","用户气泡 / 工具卡"],
+  ["raised","--ql-raised","#FFFFFF","#21282B","菜单 / 浮层"],
+  ["selected","--ql-selected","#E4EAEC","#242D30","选中态背景"],
+  ["ink","--ql-ink","#161D1F","#E3EAEB","主要文字"],
+  ["ink-secondary","--ql-ink-secondary","#4B575B","#A6B3B7","次要文字"],
+  ["ink-muted","--ql-ink-muted","#6C787C","#7C898E","弱化文字 / 图标"],
+  ["ink-disabled","--ql-ink-disabled","#9EA8AC","#556166","禁用文字"],
+  ["border","--ql-border","#E1E6E8","#273033","常规描边"],
+  ["border-subtle","--ql-border-subtle","#ECEFF0","#20282B","轻描边 / 分隔"],
+  ["border-strong","--ql-border-strong","#C8D1D4","#374347","强描边 / 输入区"],
+  ["code-bg","--ql-code-bg","#F4F6F7","#121719","代码块背景"],
+  ["success","--ql-success","#157347","#5AC493","完成态"],
+  ["success-container","--ql-success-container","#E5F4EC","#143225","完成态容器"],
+  ["diff-add-ink","--ql-diff-add-ink","#0F5936","#82DBB1","新增行文字"],
+  ["diff-del-ink","--ql-diff-del-ink","#8E1E1B","#F5A39E","删除行文字"],
+  ["scrim","--ql-scrim","rgba(16,25,28,.32)","rgba(0,0,0,.54)","模态遮罩"]
+];
+const icons=[
+  ["新建会话",'<path d="M4 5h11a2 2 0 0 1 2 2v4"/><path d="M4 5v11a2 2 0 0 0 2 2h5"/><path d="M18 16v6M15 19h6"/>'],
+  ["待处理",'<path d="M12 3l2.2 4.6 5.1.7-3.7 3.6.9 5.1L12 14.8 7.5 17l.9-5.1L4.7 8.3l5.1-.7z"/>'],
+  ["工作区",'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="8" cy="13" r="1"/><circle cx="14" cy="13" r="1"/>'],
+  ["助手",'<path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/><path d="M18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8z"/>'],
+  ["扩展",'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/>'],
+  ["工具审批",'<path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 13l2 2 4-4"/>'],
+  ["发送",'<path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-8-8-4z"/>']
+];
+const gaps=[
+  [1,"图标体系","I4 混合（7 自定义 + Lucide）","7 个 SVG 已注册，4 个已采用；通用图标使用 Lucide","h"],
+  [2,"色彩令牌","L1 语义角色与 L2 23 项表面色","主题覆盖主要语义角色，表面色已补全","h"],
+  [3,"排版层级","9 级字号阶梯 + 字体栈","已接入正文与等宽字体栈，对话字号只影响正文","h"],
+  [4,"圆角令牌","具名圆角集中定义","常用组件使用 QingluanRadius","h"],
+  [5,"输入区","双层细边框 + shadow-md 悬浮","已应用双层描边与深浅主题阴影","m"],
+  [6,"消息区模糊","离底部约 96px 渐变 + 局部模糊","渐变已应用，局部模糊待性能实测","m"],
+  [7,"阴影层级","四档语义阴影","输入区按主题应用，菜单与弹层仍待核对","m"],
+  [8,"动效令牌","fast/std 两档 + 缓动曲线","渐变过渡使用 QingluanMotion","m"],
+  [9,"启动发射台","v5.9 品牌头、输入区与快捷提示","宽 680px，Logo 28px，三条快捷提示","m"],
+  [10,"侧栏","252px、四分组、状态点","基本一致","l"],
+  [11,"检视器","300–620px、三页签、默认收起","默认 380px，窄窗优先为输入区保留空间","l"],
+  [12,"设置工作台","独立工作台、四组导航、搜索","独立导航与搜索已实现，自定义组随 4B-3 交付","l"]
+];
+
+// ---------- Render ----------
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+document.getElementById('principles').innerHTML=principles.map((p,i)=>
+  `<div class="card principle"><div class="pnum">${i+1}</div><div><h4>${p[0]}</h4><p>${p[1]}</p></div></div>`).join('');
+
+function swatchHTML(a){
+  const [name,v,l,d,use]=a;
+  return `<div class="sw"><div class="sw-chip" style="background:var(${v})"><span>Aa</span></div>
+  <div class="sw-meta"><div class="sw-name">${name}</div><div class="sw-hex" data-var="${v}" data-l="${esc(l)}" data-d="${esc(d)}">${root.getAttribute('data-theme')==='dark'?esc(d):esc(l)}</div><div class="sw-use">${use}</div></div></div>`;
+}
+function renderSwatches(){
+  document.getElementById('sw-l1').innerHTML=l1.map(swatchHTML).join('');
+  document.getElementById('sw-l2').innerHTML=l2.map(swatchHTML).join('');
+}
+renderSwatches();
+
+document.getElementById('spacingDemo').innerHTML=[2,4,8,12,16,20,24].map(n=>
+  `<div style="text-align:center"><div class="space-bar" style="width:${n*3}px"></div><span class="mono-tag">${n}</span></div>`).join('');
+
+document.getElementById('shadowDemo').innerHTML=[['sm','--ql-shadow-sm'],['md','--ql-shadow-md'],['popover','--ql-shadow-popover'],['dialog','--ql-shadow-dialog']].map(([n,v])=>
+  `<div style="text-align:center"><div class="shadow-box" style="box-shadow:var(${v})">${n}</div><span class="mono-tag">shadow-${n}</span></div>`).join('');
+
+document.getElementById('iconGrid').innerHTML=icons.map(([n,p])=>
+  `<div class="ic"><svg viewBox="0 0 24 24">${p}</svg><span>${n}</span></div>`).join('');
+
+const chips=[['运行中','var(--md-sys-color-primary)'],['等待审批','var(--md-sys-color-tertiary)'],['已完成','var(--ql-success)'],['执行失败','var(--md-sys-color-error)'],['空闲','var(--ql-ink-muted)']];
+function renderChips(){document.getElementById('chipDemo').innerHTML=chips.map(([n,c])=>
+  `<span class="chip"><span class="dot" style="background:${c}"></span>${n}</span>`).join('');}
+renderChips();
+
+const sevName={h:'高',m:'中',l:'低'};
+document.getElementById('gapBody').innerHTML=gaps.map(g=>
+  `<tr><td>${g[0]}</td><td><b>${g[1]}</b></td><td>${g[2]}</td><td>${g[3]}</td><td><span class="sev ${g[4]}">${sevName[g[4]]}</span></td></tr>`).join('');
+
+// ---------- Scroll spy ----------
+const links=[...document.querySelectorAll('#nav a')];
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-76px 0px -70% 0px'});
+document.querySelectorAll('section').forEach(s=>obs.observe(s));
+links.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth'})}));
+</script>
+</body>
+</html>

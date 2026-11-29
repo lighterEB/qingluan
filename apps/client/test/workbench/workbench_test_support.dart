@@ -1,0 +1,298 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/app/app.dart';
+import 'package:qingluan/core/runtime/runtime_api_client.dart';
+import 'package:qingluan/core/runtime/runtime_models.dart';
+import 'package:qingluan/core/runtime/runtime_providers.dart';
+import 'package:qingluan/core/storage/appearance_storage.dart';
+
+class FakeRuntimeState {
+  int submitCount = 0;
+  int messageCount = 0;
+  int stopCount = 0;
+  int approvalCount = 0;
+  String? lastApprovalDecision;
+  String approvalPolicy = 'always';
+  int sessionPolicyPatchCount = 0;
+  String? lastSessionPolicy;
+  Map<String, dynamic>? lastSubmitBody;
+  Map<String, dynamic>? lastMessageBody;
+  bool hasModels = true;
+  final List<Map<String, dynamic>> sessions = [];
+  final Map<String, List<Map<String, dynamic>>> messagesBySession = {};
+  final List<Map<String, dynamic>> workspaces = [
+    {
+      'id': 'ws-1',
+      'name': 'demo-repo',
+      'path': '/tmp/demo-repo',
+      'exists': true,
+      'createdAt': '2026-01-01T00:00:00Z',
+    },
+  ];
+
+  MockClient buildClient() {
+    return MockClient((request) async {
+      final path = request.url.path;
+      if (request.method == 'PATCH') {
+        return _handlePatch(path, request.body);
+      }
+      if (request.method == 'POST') return _handlePost(path, request.body);
+      return _handleGet(path);
+    });
+  }
+
+  http.Response _handleGet(String path) {
+    if (path == '/api/health') return _jsonResponse({'ok': true});
+    if (path == '/api/workspaces') {
+      return _jsonResponse({'workspaces': workspaces});
+    }
+    if (path == '/api/sessions') return _jsonResponse({'sessions': sessions});
+    if (path == '/api/providers') return _providersResponse();
+    if (path == '/api/models') return _modelsResponse();
+    if (path == '/api/settings') {
+      return _jsonResponse({
+        'settings': {
+          'defaultModel': {'mode': 'auto'},
+          'defaultThinkingLevel': 'medium',
+          'approvalPolicy': approvalPolicy,
+        },
+      });
+    }
+    if (path == '/api/diagnostics') {
+      return _jsonResponse({
+        'diagnostics': {
+          'connected': true,
+          'runMode': 'local',
+          'activeTasks': 0,
+          'availableModels': hasModels ? 1 : 0,
+          'appVersion': '1.0.0-dev',
+          'piVersion': '1.6.1',
+          'pid': 100,
+        },
+      });
+    }
+    return _handleInspectorOrSessionGet(path);
+  }
+
+  http.Response _handleInspectorOrSessionGet(String path) {
+    final detailMatch = RegExp(r'^/api/sessions/([^/]+)$').firstMatch(path);
+    if (detailMatch != null) {
+      final id = detailMatch.group(1)!;
+      final session = sessions.firstWhere((s) => s['id'] == id);
+      return _jsonResponse({
+        'session': session,
+        'messages': messagesBySession[id] ?? const [],
+        'pendingApprovals': const [],
+      });
+    }
+    if (path.endsWith('/git/status')) {
+      return _jsonResponse({
+        'status': {'isRepo': true, 'turnChanges': [], 'workspaceChanges': []},
+      });
+    }
+    if (path.endsWith('/files')) {
+      return _jsonResponse({'entries': [], 'truncated': false});
+    }
+    if (path.endsWith('/context')) {
+      return _jsonResponse({
+        'context': {
+          'sessionId': 'sess-ws',
+          'contextUsage': null,
+          'stats': {
+            'userMessages': 0,
+            'assistantMessages': 0,
+            'totalTokens': 0,
+            'inputTokens': 0,
+            'outputTokens': 0,
+            'cost': 0,
+          },
+          'availableTools': [
+            {'name': 'write', 'description': '写入文件'},
+          ],
+          'contextFiles': [],
+        },
+      });
+    }
+    return _jsonResponse({});
+  }
+
+  http.Response _handlePost(String path, String rawBody) {
+    if (path == '/api/sessions/submit') {
+      submitCount += 1;
+      final body = jsonDecode(rawBody) as Map<String, dynamic>;
+      lastSubmitBody = body;
+      final session = {
+        'id': 'sess-$submitCount',
+        'title': (body['text'] as String).trim(),
+        'workspaceId': body['workspaceId'],
+        'status': 'idle',
+        'archived': false,
+        'modelProvider': 'openai',
+        'modelId': 'gpt-4o-mini',
+        'thinkingLevel': 'medium',
+        'approvalPolicy': body['approvalPolicy'] ?? approvalPolicy,
+        'workspaceMissing': false,
+        'createdAt': '2026-01-01T00:00:00Z',
+        'updatedAt': '2026-01-01T00:00:00Z',
+      };
+      sessions.add(session);
+      messagesBySession[session['id'] as String] = [
+        {
+          'id': 'm-1',
+          'role': 'user',
+          'text': body['text'],
+          'createdAt': '2026-01-01T00:00:00Z',
+        },
+      ];
+      return _jsonResponse({
+        'session': session,
+        'messages': messagesBySession[session['id']],
+        'pendingApprovals': [],
+      });
+    }
+    final msgMatch = RegExp(r'^/api/sessions/([^/]+)/messages$')
+        .firstMatch(path);
+    if (msgMatch != null) {
+      messageCount += 1;
+      lastMessageBody = jsonDecode(rawBody) as Map<String, dynamic>;
+      return _jsonResponse({'accepted': true, 'sessionId': msgMatch.group(1)});
+    }
+    if (RegExp(r'^/api/sessions/([^/]+)/stop$').hasMatch(path)) {
+      stopCount += 1;
+      return _jsonResponse({'stopped': true});
+    }
+    if (RegExp(r'^/api/sessions/([^/]+)/approvals/([^/]+)$').hasMatch(path)) {
+      approvalCount += 1;
+      final body = jsonDecode(rawBody) as Map<String, dynamic>;
+      lastApprovalDecision = body['decision'] as String?;
+      return _jsonResponse({'resolved': true});
+    }
+    return _jsonResponse({});
+  }
+
+  http.Response _handlePatch(String path, String rawBody) {
+    final body = jsonDecode(rawBody) as Map<String, dynamic>;
+    final match = RegExp(r'^/api/sessions/([^/]+)$').firstMatch(path);
+    if (match != null && body['approvalPolicy'] is String) {
+      sessionPolicyPatchCount += 1;
+      lastSessionPolicy = body['approvalPolicy'] as String;
+      final session = sessions.firstWhere(
+        (item) => item['id'] == match.group(1),
+      );
+      session['approvalPolicy'] = lastSessionPolicy;
+      return _jsonResponse({'session': session});
+    }
+    if (path == '/api/settings') {
+      approvalPolicy = body['approvalPolicy'] as String? ?? approvalPolicy;
+      return _jsonResponse({
+        'settings': {
+          'defaultModel': {'mode': 'auto'},
+          'defaultThinkingLevel': 'medium',
+          'approvalPolicy': approvalPolicy,
+        },
+      });
+    }
+    return _jsonResponse({});
+  }
+
+  http.Response _providersResponse() {
+    return _jsonResponse({
+      'providers': [
+        {
+          'id': 'openai',
+          'name': 'OpenAI',
+          'isCustom': false,
+          'enabled': true,
+          'api': 'openai-responses',
+          'configured': hasModels,
+          'authSource': hasModels ? 'api_key' : null,
+          'modelCount': hasModels ? 1 : 0,
+        },
+      ],
+    });
+  }
+
+  http.Response _modelsResponse() {
+    return _jsonResponse({
+      'models': hasModels
+          ? [
+              {
+                'providerId': 'openai',
+                'modelId': 'gpt-4o-mini',
+                'name': 'GPT-4o mini',
+                'api': 'openai-responses',
+                'isCustom': false,
+                'enabled': true,
+                'available': true,
+                'reasoning': true,
+                'thinkingLevels': ['off', 'low', 'medium', 'high'],
+                'contextWindow': 128000,
+                'maxTokens': 16384,
+              },
+            ]
+          : [],
+    });
+  }
+
+  http.Response _jsonResponse(Map<String, dynamic> data) {
+    return http.Response(
+      jsonEncode(data),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+  }
+}
+
+const testEndpoint = RuntimeEndpoint(
+  host: '127.0.0.1',
+  port: 4545,
+  token: 'test-token',
+  version: '1.0.0-dev',
+  piVersion: '1.6.1',
+  pid: 999,
+);
+
+Future<ProviderContainer> pumpWorkbench(
+  WidgetTester tester,
+  FakeRuntimeState fake, {
+  Size size = const Size(1280, 800),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final container = ProviderContainer(
+    overrides: [
+      runtimeAutoStartProvider.overrideWithValue(false),
+      appearanceStorageProvider.overrideWithValue(MemoryAppearanceStorage()),
+      runtimeApiProvider.overrideWith((ref) {
+        final state = ref.watch(runtimeControllerProvider);
+        if (!state.isConnected) return null;
+        return RuntimeApiClient(testEndpoint, client: fake.buildClient());
+      }),
+    ],
+  );
+  addTearDown(container.dispose);
+
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const QingluanApp()),
+  );
+  container
+      .read(runtimeControllerProvider.notifier)
+      .setExternalEndpointForTest(testEndpoint);
+  await tester.pumpAndSettle();
+  return container;
+}
+
+Future<void> selectComposerPolicy(WidgetTester tester, String label) async {
+  await tester.tap(find.byTooltip('选择工具权限'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}

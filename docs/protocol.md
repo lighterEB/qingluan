@@ -5,16 +5,17 @@
 ## 进程连接与生命周期握手
 
 - 桌面 Client 自动拉起内置 Node.js 26 Runtime 子进程（`apps/runtime/dist/main.js`），不要求用户单独安装 Node.js 或手动启动服务。
-- macOS Release 构建通过 `scripts/bundle-macos-runtime.sh` 将内置 Node.js 26 与精简生产版 Runtime 打包至 `.app/Contents/Resources/node/node` 与 `.app/Contents/Resources/runtime/dist/main.js`，Client 优先从包内加载（开发态回退仓库路径），并自动补齐 GUI 进程精简 `PATH`。
+- macOS Release 构建通过 `scripts/bundle-macos-runtime.sh` 将对应主程序架构的 Node.js 26 与生产 Runtime 打包至 `.app/Contents/Resources/node/node` 与 `.app/Contents/Resources/runtime/dist/main.js`，最低系统为 macOS 13.5。Client 优先从包内加载，开发态回退仓库路径，并补齐 GUI 进程的 `PATH`。
 - 启动时 Client 通过环境变量传递随机生成的一次性凭据与配置：
   - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
   - `QINGLUAN_DATA_DIR` / `QINGLUAN_LOG_LEVEL`：运行数据目录与日志级别（默认输出至 stderr）。
+  - `QINGLUAN_APP_VERSION`：Client 的应用版本，供握手和诊断报告。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json
   {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.6.1"}
   ```
-- Client 收到 `ready` 后立即通过 `GET /api/health` 与 WebSocket `/ws` 建立连接。
+- Client 收到 `ready` 后连接 WebSocket `/ws`。重连前通过 `GET /api/health` 检查已有 Runtime。
 - 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后升级 `SIGTERM`/`SIGKILL`）；非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
 
 ## 安全与鉴权边界
@@ -22,7 +23,7 @@
 - **Loopback 绑定**：Runtime HTTP 与 WebSocket 服务严格监听 `127.0.0.1`，首版不暴露外部网卡或远程端口。
 - **HTTP 与 WS 鉴权**（`apps/runtime/src/transport/auth.ts`）：
   - 所有 `/api/*` HTTP 请求与 `/ws` 握手均校验 `Authorization: Bearer <token>`；缺失或无效返回 `401`（`{ "error": "unauthorized", "message": "..." }`）。
-  - 校验请求头 `Origin`（及 WS 握手 Origin）：若携带非本机 `http://127.0.0.1:*` / `http://localhost:*` / `http://[::1]:*` 来源则以 `403`（`{ "error": "forbidden_origin", "message": "..." }`）拒绝，防止浏览器跨站访问本机服务。
+  - 若携带 `Origin`，只接受主机为 `127.0.0.1`、`localhost` 或 `[::1]` 的 HTTP/HTTPS 来源，其他来源返回 `403 forbidden_origin`。相同规则适用于 WS 握手。
 - **凭据不回传**：服务商 API Key 仅保存在本机 Runtime 数据目录 `agent/auth.json` 中，`/api/providers` 仅返回 `configured` 与 `authSource` 等非秘密元数据，不在响应或日志中回传完整密钥。
 - **路径与权限边界**：工作区文件列表、预览与 Git 查询经过 `realpath` 越界校验，禁止访问工作区目录之外路径；自由对话与工作区会话统一受会话级工具权限策略约束（默认 `always` 每次询问，可在 `always` / `high_risk` / `disabled` 三档间切换；自由对话仍保持不加载项目上下文与项目扩展，工作目录隔离在独立 `free-chat` 目录；`disabled` 时彻底关闭工具并注入无工具纯文本提示词）。**审批策略及路径校验不等同于操作系统级沙箱**，已授权执行的工作区与自由对话工具及终端命令仍具有本地 Runtime 进程权限。
 - **消息附件与文件引用边界**：Fastify HTTP 请求体上限设为 `32 MiB`；消息附件校验数量（≤ 6）、单张图片（≤ 10 MiB，仅允许 PNG/JPEG/GIF/WEBP 魔数与 strict base64）、单个文本附件（≤ 256 KiB，仅允许有效 UTF-8 且拒绝二进制控制字节）与合计大小（≤ 20 MiB）；工作区文件引用（`fileRefs` ≤ 8）仅允许工作区会话，经 `realpath` 越界校验并以单文件 64 KiB 流式 UTF-8 截断读取；`/` 动态技能列表严格受项目可信状态约束。上述限制以本文件为唯一语义来源：Client 用于提前提示，Runtime 在信任边界执行权威校验，两端常量须与此保持一致。
@@ -30,6 +31,8 @@
 ## HTTP REST 契约（已实装）
 
 错误响应统一格式：`{ "error": "<code_snake_case>", "message": "<中文错误描述>" }`。
+
+HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类型错误返回 `400 bad_request`。无法解析的媒体类型按 HTTP 请求错误处理。业务校验仍返回对应错误码，例如 `invalid_policy`、`unsupported_attachment` 和 `empty_message`。
 
 ### 系统与生命周期
 - `GET /api/health` → `{ status: "ok", version, piVersion, pid }`
@@ -42,7 +45,7 @@
 - `DELETE /api/workspaces/:id` → `204`（该工作区存在忙碌会话时返回 `409 workspace_busy`）
 - `GET /api/workspaces/:id/files?q=` → `{ entries: WorkspaceFileEntry[], truncated: boolean }`
 - `GET /api/workspaces/:id/file-content?path=` → `{ preview: FilePreviewResult }`（文本截断上限 256 KiB，识别二进制文件）
-- `GET /api/workspaces/:id/git/status?sessionId=` → `{ status: GitStatusResult }`（区分 `turnChanges` 本轮变更与 `workspaceChanges` 已有变更，非仓库返回 `isRepo: false`）
+- `GET /api/workspaces/:id/git/status?sessionId=` → `{ status: GitStatusResult }`（`turnChanges` 为与该轮开始前快照相比有变化的文件，包含用户或其他任务同期修改；`workspaceChanges` 为其他工作区变更；非仓库返回 `isGitRepo: false`）
 - `GET /api/workspaces/:id/git/diff?path=&staged=` → `{ diff: GitDiffResult }`
 
 ### 会话、执行流与审批
@@ -62,8 +65,8 @@
 - `GET /api/commands?workspaceId=&sessionId=` → `{ commands: CommandCatalogItem[] }`（返回内置 `/new`、`/name`、`/compact` 及当前可信作用域下的 Pi `/skill:<name>` 命令与 `available` 状态）
 
 ### 服务商、模型、应用设置与诊断
-- `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`
-- `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`
+- `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`（存在使用该服务商的任务时，修改连接配置或删除服务商返回 `409 provider_busy`）
+- `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`（存在使用该服务商的任务时返回 `409 provider_busy`）
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
 - `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`）
 - `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk" | "disabled"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`）

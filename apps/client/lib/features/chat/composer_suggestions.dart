@@ -1,7 +1,9 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../inspector/inspector_models.dart';
@@ -280,7 +282,7 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
         for (final file in matches)
           _Suggestion(
             title: file.path,
-            icon: Icons.insert_drive_file_outlined,
+            icon: LucideIcons.file,
             onSelect: () {
               if (widget.onFileRef(file.path)) _removeTrigger(trigger);
             },
@@ -297,7 +299,7 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
         _Suggestion(title: l10n.fileRefNeedsWorkspace),
         _Suggestion(
           title: l10n.continueInWorkspace,
-          icon: Icons.drive_file_move_outline,
+          icon: LucideIcons.fileInput,
           onSelect: widget.connected && !widget.session!.status.isBusy
               ? widget.onContinue
               : null,
@@ -310,7 +312,7 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
       for (final ws in workspaces.where((ws) => ws.exists))
         _Suggestion(
           title: ws.name,
-          icon: Icons.folder_outlined,
+          icon: LucideIcons.folder,
           onSelect: () => widget.onWorkspace(ws.id),
         ),
     ];
@@ -389,7 +391,7 @@ class _SuggestionPanel extends StatelessWidget {
       color: scheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         side: BorderSide(color: scheme.outlineVariant),
       ),
       child: ConstrainedBox(

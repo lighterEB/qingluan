@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../chat/chat_provider.dart';
@@ -36,10 +38,13 @@ class SidebarSessionTile extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(vertical: 1),
       decoration: BoxDecoration(
         color: selected ? surfaces.selected : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(QingluanRadius.sm),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(QingluanRadius.sm),
+        hoverColor: surfaces.hover,
+        splashColor: surfaces.pressed,
+        highlightColor: surfaces.pressed,
         onTap: onSelect,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -71,7 +76,7 @@ class SidebarSessionTile extends ConsumerWidget {
                     minHeight: 22,
                   ),
                   tooltip: l10n.moreActions,
-                  icon: Icon(Icons.more_horiz, color: surfaces.inkMuted),
+                  icon: Icon(LucideIcons.ellipsis, color: surfaces.inkMuted),
                   onPressed: () {
                     if (controller.isOpen) {
                       controller.close();
@@ -163,7 +168,7 @@ class _StatusDot extends StatelessWidget {
     }
     if (color == null) {
       return Icon(
-        Icons.chat_bubble_outline,
+        LucideIcons.messageSquare,
         size: 13,
         color: surfaces.inkMuted,
       );

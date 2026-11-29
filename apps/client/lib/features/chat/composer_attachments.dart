@@ -1,9 +1,11 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'attachment_models.dart';
 
@@ -46,10 +48,7 @@ class ComposerAttachments extends StatelessWidget {
                   for (final path in fileRefs)
                     _AttachmentChip(
                       label: '@$path',
-                      icon: const Icon(
-                        Icons.insert_drive_file_outlined,
-                        size: 16,
-                      ),
+                      icon: const Icon(LucideIcons.file, size: 16),
                       onDeleted: removeReference == null
                           ? null
                           : () => removeReference(path),
@@ -59,7 +58,9 @@ class ComposerAttachments extends StatelessWidget {
                       label: attachment.name,
                       icon: attachment.kind == 'image'
                           ? ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(
+                                QingluanRadius.xs,
+                              ),
                               child: Image.memory(
                                 attachment.bytes,
                                 width: 20,
@@ -67,10 +68,10 @@ class ComposerAttachments extends StatelessWidget {
                                 cacheWidth: 48,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
-                                    const Icon(Icons.image_outlined, size: 16),
+                                    const Icon(LucideIcons.image, size: 16),
                               ),
                             )
-                          : const Icon(Icons.description_outlined, size: 16),
+                          : const Icon(LucideIcons.fileText, size: 16),
                       onDeleted: removeAttachment == null
                           ? null
                           : () => removeAttachment(attachment.id),
@@ -132,7 +133,7 @@ class ComposerAttachmentButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     onPressed: onPick,
     tooltip: AppLocalizations.of(context)!.attachFile,
-    icon: const Icon(Icons.attach_file, size: 18),
+    icon: const Icon(LucideIcons.paperclip, size: 18),
     visualDensity: VisualDensity.compact,
   );
 }

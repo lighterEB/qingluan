@@ -1,51 +1,130 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
+import '../../features/session/session_provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'composer.dart';
 
-class LaunchPad extends StatelessWidget {
+/// 空会话发射台：品牌 + 输入区 + 快捷提示。
+///
+/// 快捷提示点击后填入草稿文本（复用 sessionsProvider 的 draft 机制），
+/// ChatComposer 会监听草稿文本变化并同步到输入框。
+class LaunchPad extends ConsumerWidget {
   const LaunchPad({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final prompts = [
+      l10n.launchPrompt1,
+      l10n.launchPrompt2,
+      l10n.launchPrompt3,
+    ];
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: const BoxConstraints(maxWidth: 680),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Image.asset(
-                isDark
-                    ? 'assets/brand/logo-white.png'
-                    : 'assets/brand/logo.png',
-                width: 48,
-                height: 48,
+              // 品牌头：Logo + 标题（同一行，按 v5.9 原型）
+              Row(
+                children: [
+                  Image.asset(
+                    isDark
+                        ? 'assets/brand/logo-white.png'
+                        : 'assets/brand/logo.png',
+                    width: 28,
+                    height: 28,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    l10n.launchTitle,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.01,
+                      color: surfaces.ink,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.appName,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: surfaces.ink,
+              const SizedBox(height: 3),
+              Padding(
+                padding: const EdgeInsets.only(left: 38),
+                child: Text(
+                  l10n.launchSubtitle,
+                  style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.launchSubtitle,
-                style: TextStyle(fontSize: 13, color: surfaces.inkMuted),
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 18),
+
+              // 输入区（复用 ChatComposer，工具栏已含工作区/模型/权限）
               const ChatComposer(),
+              const SizedBox(height: 14),
+
+              // 快捷提示：点击填入草稿
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final prompt in prompts)
+                    _PromptTile(
+                      text: prompt,
+                      onTap: () => ref
+                          .read(sessionsProvider.notifier)
+                          .updateDraftText(prompt),
+                    ),
+                ],
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 单条快捷提示，按原型 .launch-prompt-btn 样式。
+class _PromptTile extends StatelessWidget {
+  const _PromptTile({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(QingluanRadius.sm),
+      hoverColor: surfaces.hover,
+      splashColor: surfaces.pressed,
+      highlightColor: surfaces.pressed,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(QingluanRadius.sm),
+          border: Border.all(color: Colors.transparent),
+        ),
+        child: Row(
+          children: [
+            Icon(LucideIcons.chevronRight, size: 14, color: surfaces.inkMuted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,6 +1,9 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -152,7 +155,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
             tooltip: l10n.addWorkspace,
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.plus),
             onPressed: connected
                 ? () => showAddWorkspaceDialog(context, ref)
                 : null,
@@ -179,7 +182,11 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
             tooltip: l10n.newChat,
-            icon: const Icon(Icons.add),
+            icon: QingluanIcon(
+              QingluanIcons.newSession,
+              size: 16,
+              color: context.surfaces.inkMuted,
+            ),
             onPressed: () => ref
                 .read(sessionsProvider.notifier)
                 .startNewDraft(clearWorkspace: true),
@@ -236,7 +243,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
           IconButton(
             iconSize: 18,
             tooltip: l10n.collapseSidebar,
-            icon: Icon(Icons.chevron_left, color: surfaces.inkSecondary),
+            icon: Icon(LucideIcons.chevronLeft, color: surfaces.inkSecondary),
             onPressed: () =>
                 ref.read(sessionsProvider.notifier).toggleSidebar(),
           ),
@@ -258,7 +265,11 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
           OutlinedButton.icon(
             onPressed: () =>
                 ref.read(sessionsProvider.notifier).startNewDraft(),
-            icon: const Icon(Icons.add_comment_outlined, size: 16),
+            icon: QingluanIcon(
+              QingluanIcons.newSession,
+              size: 16,
+              color: surfaces.ink,
+            ),
             label: Text(l10n.newChat),
             style: OutlinedButton.styleFrom(
               alignment: Alignment.centerLeft,
@@ -274,7 +285,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
                 ref.read(sessionsProvider.notifier).setSearchQuery(v),
             decoration: InputDecoration(
               hintText: l10n.searchChats,
-              prefixIcon: const Icon(Icons.search, size: 16),
+              prefixIcon: const Icon(LucideIcons.search, size: 16),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 8,
@@ -283,11 +294,11 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
               filled: true,
               fillColor: surfaces.sheet,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(QingluanRadius.sm),
                 borderSide: BorderSide(color: surfaces.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(QingluanRadius.sm),
                 borderSide: BorderSide(color: surfaces.border),
               ),
             ),

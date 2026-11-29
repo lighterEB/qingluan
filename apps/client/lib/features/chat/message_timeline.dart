@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
@@ -8,6 +10,7 @@ import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 import 'message_bubble.dart';
 import 'timeline_notices.dart';
+import 'timeline_scroll_state.dart';
 import 'tool_call_card.dart';
 
 class MessageTimeline extends ConsumerStatefulWidget {
@@ -110,12 +113,16 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     ref
         .read(sessionsProvider.notifier)
         .saveScrollOffset(widget.sessionId, pos.pixels);
-    if (_followBottom != atBottom ||
-        _showBackToBottom != (!atBottom && pos.maxScrollExtent > 120)) {
+    final awayFromBottom = !atBottom && pos.maxScrollExtent > 120;
+    if (_followBottom != atBottom || _showBackToBottom != awayFromBottom) {
       setState(() {
         _followBottom = atBottom;
-        _showBackToBottom = !atBottom && pos.maxScrollExtent > 120;
+        _showBackToBottom = awayFromBottom;
       });
+      // 同步给工作台，用于输入区上方的渐变淡出层
+      ref
+          .read(timelineAwayFromBottomProvider.notifier)
+          .setAwayFromBottom(awayFromBottom);
     }
   }
 
@@ -164,7 +171,14 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 760),
-                  child: MessageBubble(message: messages[index]),
+                  child: MessageBubble(
+                    message: messages[index],
+                    sessionId: widget.sessionId,
+                    canQuote:
+                        session?.id == widget.sessionId &&
+                        !(session?.archived ?? true) &&
+                        !(session?.workspaceMissing ?? true),
+                  ),
                 ),
               );
             }
@@ -205,7 +219,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
                     });
                     _scrollToBottom();
                   },
-                  icon: const Icon(Icons.arrow_downward, size: 15),
+                  icon: const Icon(LucideIcons.arrowDown, size: 15),
                   label: Text(l10n.scrollToBottom),
                 ),
               ),

@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
@@ -59,7 +61,7 @@ class ChangesTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
           child: Row(
             children: [
-              const Icon(Icons.call_split, size: 14),
+              const Icon(LucideIcons.gitBranch, size: 14),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -73,7 +75,7 @@ class ChangesTab extends ConsumerWidget {
               ),
               IconButton(
                 iconSize: 16,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(LucideIcons.refreshCw),
                 onPressed: () => ref
                     .read(inspectorProvider.notifier)
                     .loadGitStatus(
@@ -178,7 +180,11 @@ class _ChangeFileTile extends StatelessWidget {
         item.path,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontFamily: QingluanFonts.mono,
+          fontFamilyFallback: QingluanFonts.monoFallback,
+        ),
       ),
       trailing: Text(
         item.badge,
@@ -206,7 +212,7 @@ class _DiffViewer extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: surfaces.codeBg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
         border: Border.all(color: surfaces.border),
       ),
       child: Column(
@@ -232,7 +238,8 @@ class _DiffViewer extends StatelessWidget {
                 line,
                 style: TextStyle(
                   fontSize: 11.5,
-                  fontFamily: 'monospace',
+                  fontFamily: QingluanFonts.mono,
+                  fontFamilyFallback: QingluanFonts.monoFallback,
                   color: line.startsWith('+') && !line.startsWith('+++')
                       ? surfaces.diffAddInk
                       : (line.startsWith('-') && !line.startsWith('---')

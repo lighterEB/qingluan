@@ -140,6 +140,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSubtitle => '选择工作区或直接开始自由对话';
 
   @override
+  String get launchTitle => '新建对话';
+
+  @override
   String get supportsImagesLabel => '支持图片输入';
 
   @override
@@ -226,6 +229,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noModelNotice => '暂无可用模型，草稿已保留，配置模型服务商后可发送。';
 
   @override
+  String get modelUnavailableNotice => '所选模型不可用，请选择其他模型。';
+
+  @override
+  String get unavailableModelSuffix => '不可用';
+
+  @override
   String get configureProviders => '配置模型服务商';
 
   @override
@@ -266,6 +275,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get copied => '已复制';
+
+  @override
+  String get quoteMessage => '引用到草稿';
 
   @override
   String get statusIdle => '空闲';
@@ -316,6 +328,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolStatusDenied => '已拒绝';
 
   @override
+  String get toolOutputTruncated => '工具输出已截断。';
+
+  @override
   String get inspectorChanges => '变更';
 
   @override
@@ -325,10 +340,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get inspectorContext => '上下文';
 
   @override
-  String get turnChangesGroup => '本轮变更';
+  String get turnChangesGroup => '本轮开始后检测到的变更';
 
   @override
-  String get workspaceChangesGroup => '工作区已有变更';
+  String get workspaceChangesGroup => '其他工作区变更';
 
   @override
   String get noGitRepo => '当前工作区不是 Git 仓库';
@@ -341,6 +356,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get filterFiles => '筛选文件';
+
+  @override
+  String get copyFilePath => '复制相对路径';
 
   @override
   String get noMatchingFiles => '没有匹配的文件';
@@ -460,6 +478,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get apiKeyHint => '凭据仅保存在本机运行环境中，不会回显完整密钥或写入日志。';
+
+  @override
+  String get providerBusyNotice => '此服务商有任务正在执行，任务结束后可修改配置。';
+
+  @override
+  String get providerSettingsSaved => '服务商配置已保存';
+
+  @override
+  String get providerApiKeySaved => 'API Key 已保存';
+
+  @override
+  String get providerApiKeyRemoved => '已移除 API Key';
 
   @override
   String get saveApiKey => '保存密钥';
@@ -698,4 +728,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get refreshGitStatus => '刷新 Git 状态';
+
+  @override
+  String get launchPrompt1 => '分析这段报错日志，定位可能原因';
+
+  @override
+  String get launchPrompt2 => '校对一段界面文案，去掉翻译腔';
+
+  @override
+  String get launchPrompt3 => '梳理当前工作区的项目结构与改动';
 }

@@ -77,6 +77,10 @@ final inspectorProvider = NotifierProvider<InspectorNotifier, InspectorState>(
 );
 
 class InspectorNotifier extends Notifier<InspectorState> {
+  String? _filesWorkspaceId;
+  int _filesRequest = 0;
+  int _previewRequest = 0;
+
   @override
   InspectorState build() => const InspectorState();
 
@@ -155,23 +159,39 @@ class InspectorNotifier extends Notifier<InspectorState> {
   }
 
   Future<void> loadFiles(String? workspaceId) async {
+    final request = ++_filesRequest;
+    final workspaceChanged = _filesWorkspaceId != workspaceId;
+    _filesWorkspaceId = workspaceId;
+    if (workspaceChanged) _previewRequest++;
+
     final api = ref.read(runtimeApiProvider);
     if (api == null || workspaceId == null) {
-      state = state.copyWith(files: const [], clearPreview: true);
+      state = state.copyWith(
+        loading: false,
+        files: const [],
+        clearPreview: true,
+      );
       return;
     }
-    state = state.copyWith(loading: true, clearError: true);
+    state = state.copyWith(
+      loading: true,
+      clearError: true,
+      files: workspaceChanged ? const [] : null,
+      clearPreview: workspaceChanged,
+    );
     try {
       final q = state.fileFilter.trim();
       final query = q.isEmpty ? '' : '?q=${Uri.encodeQueryComponent(q)}';
       final data = await api.getJson(
         '/api/workspaces/$workspaceId/files$query',
       );
+      if (!ref.mounted || request != _filesRequest) return;
       final entries = (data['entries'] as List<dynamic>? ?? const [])
           .map((e) => WorkspaceFileItem.fromJson(e as Map<String, dynamic>))
           .toList(growable: false);
       state = state.copyWith(loading: false, files: entries);
     } catch (e) {
+      if (!ref.mounted || request != _filesRequest) return;
       state = state.copyWith(loading: false, error: e.toString());
     }
   }
@@ -179,12 +199,14 @@ class InspectorNotifier extends Notifier<InspectorState> {
   Future<void> loadFilePreview(String workspaceId, String path) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final request = ++_previewRequest;
     state = state.copyWith(loading: true, clearError: true);
     try {
       final encoded = Uri.encodeQueryComponent(path);
       final data = await api.getJson(
         '/api/workspaces/$workspaceId/file-content?path=$encoded',
       );
+      if (!ref.mounted || request != _previewRequest) return;
       state = state.copyWith(
         loading: false,
         selectedPreview: FilePreviewData.fromJson(
@@ -192,6 +214,7 @@ class InspectorNotifier extends Notifier<InspectorState> {
         ),
       );
     } catch (e) {
+      if (!ref.mounted || request != _previewRequest) return;
       state = state.copyWith(loading: false, error: e.toString());
     }
   }

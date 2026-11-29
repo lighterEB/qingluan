@@ -2,14 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/theme.dart';
+import 'package:qingluan/core/runtime/runtime_models.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
 import 'package:qingluan/features/inspector/inspector_models.dart';
 import 'package:qingluan/features/inspector/inspector_panel.dart';
 import 'package:qingluan/features/inspector/inspector_provider.dart';
+import 'package:qingluan/features/session/session_models.dart';
 import 'package:qingluan/features/session/session_provider.dart';
 import 'package:qingluan/features/settings/appearance_pane.dart';
 import 'package:qingluan/features/settings/permissions_pane.dart';
+import 'package:qingluan/features/settings/providers_pane.dart';
+import 'package:qingluan/features/settings/settings_models.dart';
+import 'package:qingluan/features/settings/settings_provider.dart';
 import 'package:qingluan/l10n/generated/app_localizations.dart';
 
 class _FakeInspectorNotifier extends InspectorNotifier {
@@ -50,6 +55,36 @@ class _FakeInspectorNotifier extends InspectorNotifier {
   Future<void> refreshActiveTab() async {}
 }
 
+class _ProviderSettings extends SettingsBundleNotifier {
+  @override
+  SettingsBundle build() => const SettingsBundle(
+    providers: [
+      ProviderItem(
+        id: 'provider-in-use',
+        name: '测试服务商',
+        isCustom: true,
+        enabled: true,
+        configured: true,
+        authSource: 'api_key',
+        modelCount: 1,
+      ),
+    ],
+  );
+}
+
+class _ProviderSessions extends SessionsNotifier {
+  @override
+  SessionsState build() => SessionsState(
+    sessions: [
+      SessionSummary.fromJson({
+        'id': 'session-in-use',
+        'modelProvider': 'provider-in-use',
+        'status': 'waiting_approval',
+      }),
+    ],
+  );
+}
+
 Widget _buildDarkTestApp(ProviderContainer container, Widget body) {
   return UncontrolledProviderScope(
     container: container,
@@ -67,6 +102,49 @@ Widget _buildDarkTestApp(ProviderContainer container, Widget body) {
 }
 
 void main() {
+  testWidgets('服务商使用中锁定配置，任务结束后恢复修改', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        runtimeAutoStartProvider.overrideWithValue(false),
+        runtimeApiProvider.overrideWithValue(null),
+        settingsBundleProvider.overrideWith(_ProviderSettings.new),
+        sessionsProvider.overrideWith(_ProviderSessions.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(runtimeControllerProvider.notifier)
+        .setExternalEndpointForTest(
+          const RuntimeEndpoint(
+            host: '127.0.0.1',
+            port: 4545,
+            token: 'test-token',
+            version: '1.0.0',
+            piVersion: '1.6.1',
+            pid: 100,
+          ),
+        );
+
+    await tester.pumpWidget(
+      _buildDarkTestApp(container, const ProvidersPane()),
+    );
+    await tester.pumpAndSettle();
+    final saveKey = find.widgetWithText(FilledButton, '保存密钥');
+    expect(tester.widget<FilledButton>(saveKey).onPressed, isNull);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+    expect(find.text('此服务商有任务正在执行，任务结束后可修改配置。'), findsOneWidget);
+
+    container
+        .read(sessionsProvider.notifier)
+        .applyStatusEvent(
+          sessionId: 'session-in-use',
+          status: SessionRunStatus.completed,
+        );
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(saveKey).onPressed, isNotNull);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
+  });
+
   testWidgets('AppearancePane 与 PermissionsPane 在深色主题下渲染并交互不触发 ListTile 表面断言', (
     tester,
   ) async {

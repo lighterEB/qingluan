@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -116,7 +118,8 @@ class ContextTab extends ConsumerWidget {
                 '• ${tool.name}',
                 style: TextStyle(
                   fontSize: 12,
-                  fontFamily: 'monospace',
+                  fontFamily: QingluanFonts.mono,
+                  fontFamilyFallback: QingluanFonts.monoFallback,
                   color: surfaces.ink,
                 ),
               ),
@@ -173,7 +176,7 @@ class _ManualCompactButton extends ConsumerWidget {
       alignment: Alignment.centerLeft,
       child: OutlinedButton.icon(
         onPressed: enabled ? () => _openCompactDialog(context, ref) : null,
-        icon: const Icon(Icons.compress_outlined, size: 16),
+        icon: const Icon(LucideIcons.minimize2, size: 16),
         label: Text(
           compacting ? l10n.compactingContextNotice : l10n.compactContext,
         ),
@@ -236,7 +239,11 @@ class _ContextFilesSection extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 file.name,
-                style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace'),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontFamily: QingluanFonts.mono,
+                  fontFamilyFallback: QingluanFonts.monoFallback,
+                ),
               ),
               subtitle: Text(
                 '${_scopeLabel(l10n, file.scope)} · ${_kindLabel(l10n, file.kind)} · ${file.size} B',
@@ -273,7 +280,7 @@ class _ContextFilePreviewBox extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
         border: Border.all(color: surfaces.border),
       ),
       child: Column(
@@ -288,7 +295,8 @@ class _ContextFilePreviewBox extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11.5,
-                    fontFamily: 'monospace',
+                    fontFamily: QingluanFonts.mono,
+                    fontFamilyFallback: QingluanFonts.monoFallback,
                     color: surfaces.ink,
                   ),
                 ),
@@ -297,7 +305,7 @@ class _ContextFilePreviewBox extends StatelessWidget {
                 iconSize: 16,
                 tooltip: l10n.close,
                 onPressed: onClose,
-                icon: const Icon(Icons.close),
+                icon: const Icon(LucideIcons.x),
               ),
             ],
           ),
@@ -313,7 +321,8 @@ class _ContextFilePreviewBox extends StatelessWidget {
             preview.content,
             style: TextStyle(
               fontSize: 12,
-              fontFamily: 'monospace',
+              fontFamily: QingluanFonts.mono,
+              fontFamilyFallback: QingluanFonts.monoFallback,
               color: surfaces.inkSecondary,
             ),
           ),

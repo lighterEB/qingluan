@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../workspace/workspace_models.dart';
@@ -50,13 +52,13 @@ class PermissionsPane extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(QingluanRadius.xl),
             border: Border.all(color: surfaces.border),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.shield_outlined, size: 20, color: scheme.primary),
+              Icon(LucideIcons.shield, size: 20, color: scheme.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -93,7 +95,7 @@ class _ApprovalPolicyCard extends StatelessWidget {
     return Material(
       color: surfaces.subtle,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         side: BorderSide(color: surfaces.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -164,7 +166,7 @@ class _ResourcePolicyCard extends StatelessWidget {
     return Material(
       color: surfaces.subtle,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         side: BorderSide(color: surfaces.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -239,7 +241,7 @@ class _WorkspaceTrustCard extends ConsumerWidget {
     return Material(
       color: surfaces.subtle,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
         side: BorderSide(color: surfaces.border),
       ),
       clipBehavior: Clip.antiAlias,

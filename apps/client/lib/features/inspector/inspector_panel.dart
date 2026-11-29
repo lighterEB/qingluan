@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
@@ -66,7 +68,7 @@ class InspectorPanel extends ConsumerWidget {
                   IconButton(
                     iconSize: 18,
                     tooltip: l10n.close,
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                     onPressed: () => ref
                         .read(sessionsProvider.notifier)
                         .setInspectorOpen(false),

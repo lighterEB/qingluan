@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
-import { readFile, stat } from 'node:fs/promises';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { lstat, open, stat } from 'node:fs/promises';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 
+import { resolveSafeWorkspacePath } from '../files/file-service.js';
 import { ServiceError } from '../settings/provider-service.js';
 
 const execFileAsync = promisify(execFile);
@@ -37,7 +38,7 @@ async function runGit(
   cwd: string,
   args: string[],
 ): Promise<{ stdout: string; stderr: string }> {
-  return execFileAsync('git', args, {
+  return execFileAsync('git', ['--literal-pathspecs', ...args], {
     cwd,
     maxBuffer: 4 * 1024 * 1024,
     encoding: 'utf8',
@@ -98,28 +99,77 @@ function parsePorcelainZ(raw: string): GitChangedFile[] {
   return entries;
 }
 
+async function listWorkspaceGitChanges(cwd: string): Promise<GitChangedFile[]> {
+  const [offset, status] = await Promise.all([
+    runGit(cwd, ['rev-parse', '--show-prefix']),
+    runGit(cwd, ['status', '--porcelain=v1', '-z', '-uall', '--', '.']),
+  ]);
+  const prefix = offset.stdout.replace(/\r?\n$/, '');
+  const entries = parsePorcelainZ(status.stdout);
+  if (prefix === '') return entries;
+  return entries
+    .filter((entry) => entry.path.startsWith(prefix))
+    .map((entry) => ({ ...entry, path: entry.path.slice(prefix.length) }));
+}
+
 async function fingerprintFile(
   cwd: string,
   entry: GitChangedFile,
 ): Promise<string> {
   const fullPath = resolve(cwd, entry.path);
-  const info = await stat(fullPath).catch(() => null);
+  const info = await lstat(fullPath).catch(() => null);
   const mtime = info ? String(info.mtimeMs) : 'missing';
   const size = info ? String(info.size) : '0';
   return `${entry.indexStatus}${entry.workTreeStatus}:${mtime}:${size}`;
+}
+
+async function readUntrackedFile(
+  cwd: string,
+  relPath: string,
+): Promise<{ content: string; truncated: boolean; isBinary: boolean }> {
+  const safePath = await resolveSafeWorkspacePath(cwd, relPath);
+  const info = await stat(safePath);
+  if (!info.isFile()) {
+    throw new ServiceError(400, 'not_a_file', '目标路径不是普通文件');
+  }
+
+  const handle = await open(safePath, 'r');
+  try {
+    const openedInfo = await handle.stat();
+    if (!openedInfo.isFile()) {
+      throw new ServiceError(400, 'not_a_file', '目标路径不是普通文件');
+    }
+
+    const buffer = Buffer.allocUnsafe(MAX_UNTRACKED_DIFF_BYTES + 1);
+    let bytesRead = 0;
+    while (bytesRead < buffer.length) {
+      const result = await handle.read(
+        buffer,
+        bytesRead,
+        buffer.length - bytesRead,
+        bytesRead,
+      );
+      if (result.bytesRead === 0) break;
+      bytesRead += result.bytesRead;
+    }
+
+    const contentBytes = Math.min(bytesRead, MAX_UNTRACKED_DIFF_BYTES);
+    const content = buffer.subarray(0, contentBytes);
+    return {
+      content: content.toString('utf8'),
+      truncated: (await handle.stat()).size > contentBytes,
+      isBinary: content.subarray(0, 4096).includes(0),
+    };
+  } finally {
+    await handle.close();
+  }
 }
 
 export async function captureGitBaseline(
   cwd: string,
 ): Promise<GitBaseline | null> {
   if (!(await isGitRepository(cwd))) return null;
-  const { stdout } = await runGit(cwd, [
-    'status',
-    '--porcelain=v1',
-    '-z',
-    '-uall',
-  ]);
-  const files = parsePorcelainZ(stdout);
+  const files = await listWorkspaceGitChanges(cwd);
   const baseline: GitBaseline = new Map();
   await Promise.all(
     files.map(async (entry) => {
@@ -141,11 +191,10 @@ export async function getGitStatus(
       workspaceChanges: [],
     };
   }
-  const [branch, statusOutput] = await Promise.all([
+  const [branch, files] = await Promise.all([
     getCurrentBranch(cwd),
-    runGit(cwd, ['status', '--porcelain=v1', '-z', '-uall']),
+    listWorkspaceGitChanges(cwd),
   ]);
-  const files = parsePorcelainZ(statusOutput.stdout);
   if (!turnBaseline) {
     return {
       isGitRepo: true,
@@ -175,13 +224,12 @@ export async function getGitStatus(
 }
 
 function assertRelativeWorkspacePath(cwd: string, relPath: string): string {
-  const trimmed = relPath.trim();
-  if (!trimmed) {
+  if (!relPath) {
     throw new ServiceError(400, 'invalid_path', '文件路径不能为空');
   }
-  const resolved = resolve(cwd, trimmed);
+  const resolved = resolve(cwd, relPath);
   const rel = relative(cwd, resolved);
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+  if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
     throw new ServiceError(
       403,
       'path_out_of_bounds',
@@ -213,9 +261,15 @@ export async function getGitDiff(
     throw new ServiceError(400, 'not_git_repo', '当前工作区不是 Git 仓库');
   }
   const safeRel = assertRelativeWorkspacePath(cwd, relPath);
-  const args = staged
-    ? ['diff', '--no-color', '--cached', '--', safeRel]
-    : ['diff', '--no-color', '--', safeRel];
+  const args = [
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--no-textconv',
+    ...(staged ? ['--cached'] : []),
+    '--',
+    safeRel,
+  ];
   const { stdout } = await runGit(cwd, args);
   if (stdout.trim()) {
     const counts = countDiffLines(stdout);
@@ -245,8 +299,8 @@ export async function getGitDiff(
     };
   }
 
-  const raw = await readFile(resolve(cwd, safeRel));
-  if (raw.subarray(0, 4096).includes(0)) {
+  const untrackedFile = await readUntrackedFile(cwd, safeRel);
+  if (untrackedFile.isBinary) {
     return {
       path: safeRel,
       diff: '二进制文件变更，不支持文本差异预览。',
@@ -255,9 +309,7 @@ export async function getGitDiff(
       truncated: false,
     };
   }
-  const truncated = raw.length > MAX_UNTRACKED_DIFF_BYTES;
-  const slice = raw.subarray(0, MAX_UNTRACKED_DIFF_BYTES).toString('utf8');
-  const lines = slice.split('\n');
+  const lines = untrackedFile.content.split('\n');
   const diffLines = [
     `--- /dev/null`,
     `+++ b/${safeRel}`,
@@ -269,6 +321,6 @@ export async function getGitDiff(
     diff: diffLines.join('\n'),
     additions: lines.length,
     deletions: 0,
-    truncated,
+    truncated: untrackedFile.truncated,
   };
 }
