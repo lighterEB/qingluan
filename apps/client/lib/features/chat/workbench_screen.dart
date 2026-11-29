@@ -175,6 +175,7 @@ class WorkbenchScreen extends ConsumerWidget {
                 ? const LaunchPad()
                 : _buildConversationStage(
                     context,
+                    ref,
                     session,
                     chatState,
                     runtimeState.isConnected,
@@ -188,12 +189,14 @@ class WorkbenchScreen extends ConsumerWidget {
 
   Widget _buildConversationStage(
     BuildContext context,
+    WidgetRef ref,
     SessionSummary session,
     ChatState chatState,
     bool connected,
     bool awayFromBottom,
   ) {
     final surfaces = context.surfaces;
+    final l10n = AppLocalizations.of(context)!;
     return Stack(
       children: [
         Positioned.fill(
@@ -204,40 +207,55 @@ class WorkbenchScreen extends ConsumerWidget {
           ),
         ),
         // 输入区：渐变层必须紧贴 composer 上沿，否则会被 composer 遮挡。
+        // 底部整块使用不透明表面色，避免时间线内容从 composer 下方的留白透出。
         Align(
           alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 离开底部时，在输入区上方渐隐消息内容。
-                IgnorePointer(
-                  child: AnimatedOpacity(
-                    key: const Key('timeline_fade_gradient'),
-                    opacity: awayFromBottom ? 1 : 0,
-                    duration: QingluanMotion.standard,
-                    curve: QingluanMotion.easing,
-                    child: Container(
-                      height: 96,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            surfaces.sheet.withValues(alpha: 0),
-                            surfaces.sheet.withValues(alpha: 0.64),
-                            surfaces.sheet,
-                          ],
-                          stops: const [0, 0.28, 0.74],
-                        ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (awayFromBottom)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: FilledButton.tonalIcon(
+                    key: const Key('timeline_back_to_bottom'),
+                    onPressed: () => ref
+                        .read(timelineScrollCommandProvider.notifier)
+                        .trigger(),
+                    icon: const Icon(LucideIcons.arrowDown, size: 15),
+                    label: Text(l10n.scrollToBottom),
+                  ),
+                ),
+              // 离开底部时，在输入区上方渐隐消息内容。
+              IgnorePointer(
+                child: AnimatedOpacity(
+                  key: const Key('timeline_fade_gradient'),
+                  opacity: awayFromBottom ? 1 : 0,
+                  duration: QingluanMotion.standard,
+                  curve: QingluanMotion.easing,
+                  child: Container(
+                    height: 96,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          surfaces.sheet.withValues(alpha: 0),
+                          surfaces.sheet.withValues(alpha: 0.64),
+                          surfaces.sheet,
+                        ],
+                        stops: const [0, 0.28, 0.74],
                       ),
                     ),
                   ),
                 ),
-                ChatComposer(selectedSession: session),
-              ],
-            ),
+              ),
+              Container(
+                width: double.infinity,
+                color: surfaces.sheet,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: ChatComposer(selectedSession: session),
+              ),
+            ],
           ),
         ),
       ],

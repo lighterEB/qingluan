@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
@@ -33,12 +31,19 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   final _scrollController = ScrollController();
   bool _followBottom = true;
   bool _showBackToBottom = false;
+  TimelineScrollCommandNotifier? _scrollCommandNotifier;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = ref.read(timelineScrollCommandProvider.notifier);
+      _scrollCommandNotifier = notifier;
+      notifier.register(_handleBackToBottom);
+      _restoreOffset();
+    });
   }
 
   @override
@@ -90,9 +95,19 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   @override
   void dispose() {
+    _scrollCommandNotifier?.unregister(_handleBackToBottom);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _handleBackToBottom() {
+    setState(() {
+      _followBottom = true;
+      _showBackToBottom = false;
+    });
+    ref.read(timelineAwayFromBottomProvider.notifier).setAwayFromBottom(false);
+    _scrollToBottom();
   }
 
   void _restoreOffset() {
@@ -203,28 +218,6 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
             );
           },
         ),
-        if (_showBackToBottom)
-          Positioned(
-            bottom: 132,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              ignoring: false,
-              child: Center(
-                child: FilledButton.tonalIcon(
-                  onPressed: () {
-                    setState(() {
-                      _followBottom = true;
-                      _showBackToBottom = false;
-                    });
-                    _scrollToBottom();
-                  },
-                  icon: const Icon(LucideIcons.arrowDown, size: 15),
-                  label: Text(l10n.scrollToBottom),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
