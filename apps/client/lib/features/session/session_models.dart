@@ -121,6 +121,7 @@ class DraftState {
   factory DraftState({
     String text = '',
     String? workspaceId,
+    String? assistantId,
     String? modelProvider,
     String? modelId,
     String? thinkingLevel,
@@ -131,6 +132,7 @@ class DraftState {
     return DraftState._(
       text: text,
       workspaceId: workspaceId,
+      assistantId: assistantId,
       modelProvider: modelProvider,
       modelId: modelId,
       thinkingLevel: thinkingLevel,
@@ -143,6 +145,7 @@ class DraftState {
   const DraftState._({
     this.text = '',
     this.workspaceId,
+    this.assistantId,
     this.modelProvider,
     this.modelId,
     this.thinkingLevel,
@@ -155,6 +158,7 @@ class DraftState {
 
   final String text;
   final String? workspaceId;
+  final String? assistantId;
   final String? modelProvider;
   final String? modelId;
   final String? thinkingLevel;
@@ -166,6 +170,8 @@ class DraftState {
     String? text,
     String? workspaceId,
     bool clearWorkspace = false,
+    String? assistantId,
+    bool clearAssistant = false,
     String? modelProvider,
     String? modelId,
     bool clearModel = false,
@@ -179,6 +185,7 @@ class DraftState {
     return DraftState(
       text: text ?? this.text,
       workspaceId: clearWorkspace ? null : (workspaceId ?? this.workspaceId),
+      assistantId: clearAssistant ? null : (assistantId ?? this.assistantId),
       modelProvider: clearModel ? null : (modelProvider ?? this.modelProvider),
       modelId: clearModel ? null : (modelId ?? this.modelId),
       thinkingLevel: clearThinking

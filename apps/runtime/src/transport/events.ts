@@ -145,4 +145,7 @@ export type RuntimeWsEvent =
   | {
       readonly type: 'context.updated';
       readonly sessionId: string;
+    }
+  | {
+      readonly type: 'resources.reloaded';
     };

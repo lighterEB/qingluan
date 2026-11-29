@@ -1515,6 +1515,276 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'梳理当前工作区的项目结构与改动'**
   String get launchPrompt3;
+
+  /// No description provided for @settingsGroupCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get settingsGroupCustom;
+
+  /// No description provided for @settingsAssistants.
+  ///
+  /// In zh, this message translates to:
+  /// **'助手'**
+  String get settingsAssistants;
+
+  /// No description provided for @settingsResources.
+  ///
+  /// In zh, this message translates to:
+  /// **'扩展'**
+  String get settingsResources;
+
+  /// No description provided for @assistantNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建助手'**
+  String get assistantNew;
+
+  /// No description provided for @assistantEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑助手'**
+  String get assistantEdit;
+
+  /// No description provided for @assistantDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制'**
+  String get assistantDuplicate;
+
+  /// No description provided for @assistantDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get assistantDelete;
+
+  /// No description provided for @assistantName.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get assistantName;
+
+  /// No description provided for @assistantNameRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'助手名称不能为空'**
+  String get assistantNameRequired;
+
+  /// No description provided for @assistantDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'简介'**
+  String get assistantDescription;
+
+  /// No description provided for @assistantPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词'**
+  String get assistantPrompt;
+
+  /// No description provided for @assistantPromptHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'追加到系统提示词，描述助手的角色与偏好'**
+  String get assistantPromptHint;
+
+  /// No description provided for @assistantDefaultModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认模型'**
+  String get assistantDefaultModel;
+
+  /// No description provided for @assistantFollowAppDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随应用默认'**
+  String get assistantFollowAppDefault;
+
+  /// No description provided for @assistantSkills.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能'**
+  String get assistantSkills;
+
+  /// No description provided for @assistantSkillsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可选技能'**
+  String get assistantSkillsEmpty;
+
+  /// No description provided for @assistantBuiltinBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置'**
+  String get assistantBuiltinBadge;
+
+  /// No description provided for @assistantDefaultLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认助手'**
+  String get assistantDefaultLabel;
+
+  /// No description provided for @assistantDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除助手'**
+  String get assistantDeleteTitle;
+
+  /// No description provided for @assistantDeleteDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'绑定该助手的会话将改用默认助手，历史与草稿不受影响。'**
+  String get assistantDeleteDesc;
+
+  /// No description provided for @assistantSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get assistantSave;
+
+  /// No description provided for @assistantCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get assistantCancel;
+
+  /// No description provided for @assistantEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无助手'**
+  String get assistantEmpty;
+
+  /// No description provided for @resourceSkills.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能'**
+  String get resourceSkills;
+
+  /// No description provided for @resourceExtensions.
+  ///
+  /// In zh, this message translates to:
+  /// **'扩展'**
+  String get resourceExtensions;
+
+  /// No description provided for @resourcePackages.
+  ///
+  /// In zh, this message translates to:
+  /// **'扩展包'**
+  String get resourcePackages;
+
+  /// No description provided for @resourceInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入扩展包'**
+  String get resourceInstall;
+
+  /// No description provided for @resourceInstallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入本地扩展包'**
+  String get resourceInstallTitle;
+
+  /// No description provided for @resourceInstallHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写扩展包所在目录的绝对路径，或包含 package.json 的本地路径。'**
+  String get resourceInstallHint;
+
+  /// No description provided for @resourceSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源路径'**
+  String get resourceSource;
+
+  /// No description provided for @resourceScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'作用范围'**
+  String get resourceScope;
+
+  /// No description provided for @resourceScopeUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户级'**
+  String get resourceScopeUser;
+
+  /// No description provided for @resourceScopeWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区级'**
+  String get resourceScopeWorkspace;
+
+  /// No description provided for @resourceReload.
+  ///
+  /// In zh, this message translates to:
+  /// **'重载资源'**
+  String get resourceReload;
+
+  /// No description provided for @resourceReloadDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'资源已重载'**
+  String get resourceReloadDone;
+
+  /// No description provided for @resourceReloadBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 {count} 个任务正在运行，请结束后再重载'**
+  String resourceReloadBusy(int count);
+
+  /// No description provided for @resourceRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载'**
+  String get resourceRemove;
+
+  /// No description provided for @resourceRemoveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载扩展包'**
+  String get resourceRemoveTitle;
+
+  /// No description provided for @resourceRemoveDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅移除配置引用，不删除本地来源目录与会话历史。'**
+  String get resourceRemoveDesc;
+
+  /// No description provided for @resourceEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无资源'**
+  String get resourceEmpty;
+
+  /// No description provided for @resourceEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用'**
+  String get resourceEnabled;
+
+  /// No description provided for @resourceDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get resourceDisabled;
+
+  /// No description provided for @resourceLoadError.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败'**
+  String get resourceLoadError;
+
+  /// No description provided for @resourceConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认'**
+  String get resourceConfirm;
+
+  /// No description provided for @resourceCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get resourceCancel;
 }
 
 class _AppLocalizationsDelegate

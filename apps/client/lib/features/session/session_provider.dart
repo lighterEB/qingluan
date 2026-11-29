@@ -248,6 +248,14 @@ class SessionsNotifier extends Notifier<SessionsState> {
     );
   }
 
+  void updateDraftAssistant(String? assistantId) {
+    state = state.copyWith(
+      draft: assistantId == null
+          ? state.draft.copyWith(clearAssistant: true)
+          : state.draft.copyWith(assistantId: assistantId),
+    );
+  }
+
   void updateDraftThinking(String? level) {
     state = state.copyWith(
       draft: level == null

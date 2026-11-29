@@ -48,4 +48,26 @@ export const MIGRATIONS: readonly Migration[] = [
     name: 'add_session_approval_policy',
     upSql: 'ALTER TABLE sessions ADD COLUMN approval_policy TEXT;',
   },
+  {
+    version: 3,
+    name: 'add_assistants_and_session_binding',
+    upSql: `
+      CREATE TABLE IF NOT EXISTS assistants (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        icon TEXT NOT NULL DEFAULT 'bot',
+        system_prompt TEXT NOT NULL DEFAULT '',
+        model_provider TEXT,
+        model_id TEXT,
+        thinking_level TEXT,
+        skill_ids_json TEXT NOT NULL DEFAULT '[]',
+        is_builtin INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_assistants_name ON assistants(name);
+      ALTER TABLE sessions ADD COLUMN assistant_id TEXT;
+    `,
+  },
 ];

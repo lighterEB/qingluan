@@ -25,6 +25,8 @@ class ComposerActions extends StatelessWidget {
     required this.activeModel,
     required this.unavailableModelLabel,
     required this.thinkingLevel,
+    required this.assistantId,
+    required this.onAssistant,
     required this.onModel,
     required this.onThinking,
     required this.onApprovalPolicy,
@@ -43,6 +45,8 @@ class ComposerActions extends StatelessWidget {
   final ModelItem? activeModel;
   final String? unavailableModelLabel;
   final String thinkingLevel;
+  final String? assistantId;
+  final ValueChanged<String?> onAssistant;
   final ValueChanged<ModelItem> onModel;
   final ValueChanged<String> onThinking;
   final ValueChanged<String> onApprovalPolicy;
@@ -74,6 +78,12 @@ class ComposerActions extends StatelessWidget {
                 draft: draft,
                 workspaces: workspaces,
               ),
+              if (session == null)
+                ComposerAssistantTrigger(
+                  assistantId: assistantId,
+                  enabled: enabled,
+                  onSelected: onAssistant,
+                ),
               ComposerPermissionTrigger(
                 selected: approvalPolicy,
                 enabled: permissionEnabled,

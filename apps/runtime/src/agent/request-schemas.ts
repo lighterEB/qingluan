@@ -9,6 +9,7 @@ const nullableThinkingLevelSchema = {
 const messageBodyProperties = {
   text: { type: 'string' },
   workspaceId: nullableStringSchema,
+  assistantId: nullableStringSchema,
   modelProvider: nullableStringSchema,
   modelId: nullableStringSchema,
   thinkingLevel: nullableThinkingLevelSchema,

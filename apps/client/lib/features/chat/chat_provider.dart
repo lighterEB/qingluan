@@ -229,6 +229,7 @@ class ChatNotifier extends Notifier<ChatState> {
             .toList(),
       if (submissionFileRefs.isNotEmpty) 'fileRefs': submissionFileRefs,
       if (draft.workspaceId != null) 'workspaceId': draft.workspaceId,
+      if (draft.assistantId != null) 'assistantId': draft.assistantId,
       if (draft.modelProvider != null) 'modelProvider': draft.modelProvider,
       if (draft.modelId != null) 'modelId': draft.modelId,
       'thinkingLevel': ?submissionThinkingLevel,

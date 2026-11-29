@@ -37,6 +37,7 @@ function registerSessionCrudRoutes(
     Body: {
       text: string;
       workspaceId?: string | null;
+      assistantId?: string | null;
       modelProvider?: string | null;
       modelId?: string | null;
       thinkingLevel?: ThinkingLevelSetting | null;

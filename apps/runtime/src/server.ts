@@ -3,7 +3,12 @@ import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 
 import { registerSessionRoutes } from './agent/routes.js';
+import { registerAssistantRoutes } from './agent/assistant-routes.js';
 import { registerCommandCatalogRoutes } from './agent/command-catalog.js';
+import { ResourceCatalogService } from './resources/resource-catalog.js';
+import { ResourceService } from './resources/resource-service.js';
+import { registerResourceRoutes } from './resources/routes.js';
+import { AssistantStore } from './database/assistant-store.js';
 import { QingluanSessionCoordinator } from './agent/session-manager.js';
 import { ensureRuntimeDirs, type RuntimeConfig } from './config.js';
 import { openRuntimeDatabase } from './database/db.js';
@@ -39,6 +44,7 @@ export async function buildRuntimeServer(
   const workspaceStore = new WorkspaceStore(db);
   const sessionStore = new SessionStore(db);
   const settingsStore = new SettingsStore(db);
+  const assistantStore = new AssistantStore(db);
   const providerService = await ProviderService.create(config, settingsStore);
   const trustService = new WorkspaceTrustService(config.agentDir);
   const wsHub = new WsHub();
@@ -47,10 +53,17 @@ export async function buildRuntimeServer(
     workspaceStore,
     sessionStore,
     settingsStore,
+    assistantStore,
     providerService,
     trustService,
     wsHub,
   );
+  const resourceCatalog = new ResourceCatalogService(
+    config,
+    workspaceStore,
+    trustService,
+  );
+  const resourceService = new ResourceService(config, workspaceStore);
 
   const app = Fastify({
     bodyLimit: 32 * 1024 * 1024,
@@ -91,6 +104,12 @@ export async function buildRuntimeServer(
     getTurnBaseline: (sessionId) => coordinator.getTurnBaseline(sessionId),
   });
   registerSessionRoutes(app, coordinator);
+  registerAssistantRoutes(app, { assistantStore, resourceCatalog });
+  registerResourceRoutes(app, {
+    catalog: resourceCatalog,
+    service: resourceService,
+    coordinator,
+  });
   registerCommandCatalogRoutes(app, {
     config,
     workspaceStore,

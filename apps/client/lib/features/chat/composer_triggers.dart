@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
+import '../settings/assistants_provider.dart';
 import '../settings/settings_models.dart';
 import '../workspace/workspace_models.dart';
 
@@ -90,6 +91,51 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
             onPressed: () =>
                 ref.read(sessionsProvider.notifier).updateDraftWorkspace(ws.id),
             child: Text(ws.name),
+          ),
+      ],
+    );
+  }
+}
+
+class ComposerAssistantTrigger extends ConsumerWidget {
+  const ComposerAssistantTrigger({
+    super.key,
+    required this.assistantId,
+    required this.enabled,
+    required this.onSelected,
+  });
+
+  final String? assistantId;
+  final bool enabled;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final assistants = ref.watch(assistantsProvider).assistants;
+    final current = assistants
+        .where((item) => item.id == assistantId)
+        .firstOrNull;
+    return MenuAnchor(
+      builder: (context, controller, child) => TextButton.icon(
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
+        icon: const Icon(LucideIcons.bot, size: 14),
+        label: Text(
+          current?.name ?? l10n.assistantDefaultLabel,
+          style: const TextStyle(fontSize: 12),
+        ),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        ),
+      ),
+      menuChildren: [
+        for (final assistant in assistants)
+          MenuItemButton(
+            onPressed: () => onSelected(assistant.id),
+            child: Text(assistant.name),
           ),
       ],
     );

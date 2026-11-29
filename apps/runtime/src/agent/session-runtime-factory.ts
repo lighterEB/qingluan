@@ -10,6 +10,8 @@ import type {
   AgentSessionRuntime,
   CreateAgentSessionRuntimeFactory,
   ExtensionFactory,
+  ResourceDiagnostic,
+  Skill,
 } from '@earendil-works/pi-coding-agent';
 
 import type {
@@ -37,6 +39,8 @@ export async function createManagedAgentRuntime(options: {
   modelProvider: string | null;
   modelId: string | null;
   thinkingLevel: ThinkingLevelSetting | null;
+  assistantSystemPrompt: string;
+  assistantSkillIds: readonly string[];
   providerService: ProviderService;
   approvalExtension: ExtensionFactory;
 }): Promise<AgentSessionRuntime> {
@@ -54,6 +58,16 @@ export async function createManagedAgentRuntime(options: {
     settingsManager.setProjectTrusted(
       options.isWorkspaceSession && options.isProjectTrusted,
     );
+    const allowedSkills = new Set(options.assistantSkillIds);
+    const applyAssistantSkills =
+      allowedSkills.size > 0
+        ? (base: { skills: Skill[]; diagnostics: ResourceDiagnostic[] }) => ({
+            skills: base.skills.filter((skill) =>
+              allowedSkills.has(skill.name),
+            ),
+            diagnostics: base.diagnostics,
+          })
+        : undefined;
     const services = await createAgentSessionServices({
       cwd,
       agentDir,
@@ -67,6 +81,12 @@ export async function createManagedAgentRuntime(options: {
         noContextFiles: !options.isWorkspaceSession,
         disabledBuiltinExtensions: ['mcp', 'codemode', 'tool-search'],
         extensionFactories: [options.approvalExtension],
+        ...(applyAssistantSkills
+          ? { skillsOverride: applyAssistantSkills }
+          : {}),
+        ...(options.assistantSystemPrompt
+          ? { appendSystemPrompt: [options.assistantSystemPrompt] }
+          : {}),
         ...(options.toolsEnabled
           ? {}
           : {
@@ -114,6 +134,8 @@ interface OpenManagedSessionEntryOptions {
   modelProvider: string | null;
   modelId: string | null;
   thinkingLevel: ThinkingLevelSetting | null;
+  assistantSystemPrompt: string;
+  assistantSkillIds: readonly string[];
   providerService: ProviderService;
   approvalGate: ApprovalGate;
   getPolicy: () => ApprovalPolicy;
@@ -197,6 +219,8 @@ export async function openManagedSessionEntry(
     modelProvider: options.modelProvider,
     modelId: options.modelId,
     thinkingLevel: options.thinkingLevel,
+    assistantSystemPrompt: options.assistantSystemPrompt,
+    assistantSkillIds: options.assistantSkillIds,
     providerService: options.providerService,
     approvalExtension,
   });

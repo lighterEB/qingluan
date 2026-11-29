@@ -13,6 +13,7 @@ export interface SessionRecord {
   readonly modelId: string | null;
   readonly thinkingLevel: string | null;
   readonly approvalPolicy: ApprovalPolicy | null;
+  readonly assistantId: string | null;
   readonly parentSessionId: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -29,6 +30,7 @@ interface SessionRow {
   model_id: string | null;
   thinking_level: string | null;
   approval_policy: ApprovalPolicy | null;
+  assistant_id: string | null;
   parent_session_id: string | null;
   created_at: string;
   updated_at: string;
@@ -46,6 +48,7 @@ function mapSessionRow(row: SessionRow): SessionRecord {
     modelId: row.model_id,
     thinkingLevel: row.thinking_level,
     approvalPolicy: row.approval_policy,
+    assistantId: row.assistant_id,
     parentSessionId: row.parent_session_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -85,8 +88,8 @@ export class SessionStore {
       INSERT INTO sessions (
         id, title, workspace_id, cwd, session_file, archived,
         model_provider, model_id, thinking_level, parent_session_id,
-        approval_policy, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        approval_policy, assistant_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     stmt.run(
       record.id,
@@ -100,6 +103,7 @@ export class SessionStore {
       record.thinkingLevel,
       record.parentSessionId,
       record.approvalPolicy,
+      record.assistantId,
       record.createdAt,
       record.updatedAt,
     );
@@ -116,6 +120,19 @@ export class SessionStore {
         'UPDATE sessions SET approval_policy = ?, updated_at = ? WHERE id = ?',
       )
       .run(approvalPolicy, updatedAt, id);
+    return Number(result.changes) > 0;
+  }
+
+  updateAssistant(
+    id: string,
+    assistantId: string | null,
+    updatedAt: string,
+  ): boolean {
+    const result = this.db
+      .prepare(
+        'UPDATE sessions SET assistant_id = ?, updated_at = ? WHERE id = ?',
+      )
+      .run(assistantId, updatedAt, id);
     return Number(result.changes) > 0;
   }
 

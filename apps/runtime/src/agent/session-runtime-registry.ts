@@ -1,6 +1,8 @@
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { RuntimeConfig } from '../config.js';
+import type { AssistantStore } from '../database/assistant-store.js';
+import { resolveAssistantDefaults } from './assistant-config.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   ApprovalPolicy,
@@ -24,12 +26,15 @@ export interface ManagedSessionOpenOptions {
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: ThinkingLevelSetting | null;
+  readonly assistantSystemPrompt: string;
+  readonly assistantSkillIds: readonly string[];
 }
 
 interface SessionRuntimeRegistryOptions {
   readonly config: RuntimeConfig;
   readonly sessionStore: SessionStore;
   readonly settingsStore: SettingsStore;
+  readonly assistantStore: AssistantStore;
   readonly providerService: ProviderService;
   readonly trustService: WorkspaceTrustService;
   readonly approvalGate: ApprovalGate;
@@ -94,14 +99,21 @@ export class SessionRuntimeRegistry {
       record.sessionFile,
       this.options.config.sessionsDir,
     );
+    const assistant = resolveAssistantDefaults(
+      record.assistantId,
+      this.options.assistantStore,
+    );
     const managed = await this.open({
       cwd: record.cwd,
       sessionManager,
       isWorkspaceSession: record.workspaceId !== null,
       toolsEnabled,
-      modelProvider: record.modelProvider,
-      modelId: record.modelId,
-      thinkingLevel: record.thinkingLevel as ThinkingLevelSetting | null,
+      modelProvider: record.modelProvider ?? assistant.modelProvider,
+      modelId: record.modelId ?? assistant.modelId,
+      thinkingLevel: (record.thinkingLevel ??
+        assistant.thinkingLevel) as ThinkingLevelSetting | null,
+      assistantSystemPrompt: assistant.systemPrompt,
+      assistantSkillIds: assistant.skillIds,
     });
     const latestRecord = this.getRecord(record.id, record);
     if (

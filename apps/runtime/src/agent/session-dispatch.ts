@@ -15,6 +15,8 @@ import {
   ServiceError,
 } from '../settings/provider-service.js';
 import { parseApprovalPolicy } from '../settings/approval-policy.js';
+import type { AssistantStore } from '../database/assistant-store.js';
+import { resolveAssistantDefaults } from './assistant-config.js';
 import { summarizeTitle, type ManagedSession } from './session-types.js';
 import {
   prepareMessageAttachments,
@@ -26,6 +28,7 @@ export interface SessionDispatchDeps {
   readonly config: RuntimeConfig;
   readonly sessionStore: SessionStore;
   readonly settingsStore: SettingsStore;
+  readonly assistantStore: AssistantStore;
   readonly providerService: ProviderService;
   readonly resolveTargetCwd: (
     workspaceId?: string | null,
@@ -38,6 +41,8 @@ export interface SessionDispatchDeps {
     modelProvider: string | null;
     modelId: string | null;
     thinkingLevel: ThinkingLevelSetting | null;
+    assistantSystemPrompt: string;
+    assistantSkillIds: readonly string[];
   }) => Promise<ManagedSession>;
   readonly ensureManagedSession: (
     record: SessionRecord,
@@ -72,6 +77,7 @@ export async function dispatchNewSession(
   input: {
     text: string;
     workspaceId?: string | null;
+    assistantId?: string | null;
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
@@ -83,6 +89,10 @@ export async function dispatchNewSession(
   const approvalPolicy = parseApprovalPolicy(
     input.approvalPolicy ?? deps.settingsStore.getSnapshot().approvalPolicy,
   );
+  const assistant = resolveAssistantDefaults(
+    input.assistantId,
+    deps.assistantStore,
+  );
   const { cwd, workspaceId } = await deps.resolveTargetCwd(input.workspaceId);
   const message = await prepareMessageAttachments({
     text: input.text,
@@ -91,11 +101,12 @@ export async function dispatchNewSession(
     ...(workspaceId ? { workspacePath: cwd } : {}),
   });
   const model = deps.providerService.resolveEffectiveModel({
-    providerId: input.modelProvider,
-    modelId: input.modelId,
+    providerId: input.modelProvider ?? assistant.modelProvider,
+    modelId: input.modelId ?? assistant.modelId,
   });
   const desiredThinking =
     input.thinkingLevel ??
+    assistant.thinkingLevel ??
     deps.settingsStore.getSnapshot().defaultThinkingLevel;
   const clampedThinking = computeThinkingLevels(model).includes(desiredThinking)
     ? desiredThinking
@@ -123,6 +134,8 @@ export async function dispatchNewSession(
     modelProvider: model.provider,
     modelId: model.id,
     thinkingLevel: clampedThinking,
+    assistantSystemPrompt: assistant.systemPrompt,
+    assistantSkillIds: assistant.skillIds,
   });
 
   const now = new Date().toISOString();
@@ -137,6 +150,7 @@ export async function dispatchNewSession(
     modelId: model.id,
     thinkingLevel: clampedThinking,
     approvalPolicy,
+    assistantId: assistant.assistantId,
     parentSessionId: null,
     createdAt: now,
     updatedAt: now,

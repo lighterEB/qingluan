@@ -9,10 +9,12 @@ import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'appearance_pane.dart';
+import 'assistants_pane.dart';
 import 'diagnostics_pane.dart';
 import 'models_pane.dart';
 import 'permissions_pane.dart';
 import 'providers_pane.dart';
+import 'resources_pane.dart';
 
 class _SettingsSectionItem {
   const _SettingsSectionItem({
@@ -46,6 +48,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'providers',
     'models',
     'permissions',
+    'assistants',
+    'resources',
     'diagnostics',
   };
 
@@ -99,6 +103,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: l10n.settingsPermissions,
         icon: LucideIcons.shield,
         keywords: '权限 安全 审批 高风险 工具',
+      ),
+      _SettingsSectionItem(
+        id: 'assistants',
+        group: l10n.settingsGroupCustom,
+        title: l10n.settingsAssistants,
+        icon: LucideIcons.bot,
+        keywords: '助手 assistant 提示词 角色 技能',
+      ),
+      _SettingsSectionItem(
+        id: 'resources',
+        group: l10n.settingsGroupCustom,
+        title: l10n.settingsResources,
+        icon: LucideIcons.package,
+        keywords: '扩展 技能 扩展包 资源 重载 reload',
       ),
       _SettingsSectionItem(
         id: 'diagnostics',
@@ -288,6 +306,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'providers' => const ProvidersPane(),
       'models' => const ModelsPane(),
       'permissions' => const PermissionsPane(),
+      'assistants' => const AssistantsPane(),
+      'resources' => const ResourcesPane(),
       'diagnostics' => const DiagnosticsPane(),
       _ => const AppearancePane(),
     };

@@ -737,4 +737,141 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get launchPrompt3 => '梳理当前工作区的项目结构与改动';
+
+  @override
+  String get settingsGroupCustom => '自定义';
+
+  @override
+  String get settingsAssistants => '助手';
+
+  @override
+  String get settingsResources => '扩展';
+
+  @override
+  String get assistantNew => '新建助手';
+
+  @override
+  String get assistantEdit => '编辑助手';
+
+  @override
+  String get assistantDuplicate => '复制';
+
+  @override
+  String get assistantDelete => '删除';
+
+  @override
+  String get assistantName => '名称';
+
+  @override
+  String get assistantNameRequired => '助手名称不能为空';
+
+  @override
+  String get assistantDescription => '简介';
+
+  @override
+  String get assistantPrompt => '提示词';
+
+  @override
+  String get assistantPromptHint => '追加到系统提示词，描述助手的角色与偏好';
+
+  @override
+  String get assistantDefaultModel => '默认模型';
+
+  @override
+  String get assistantFollowAppDefault => '跟随应用默认';
+
+  @override
+  String get assistantSkills => '技能';
+
+  @override
+  String get assistantSkillsEmpty => '暂无可选技能';
+
+  @override
+  String get assistantBuiltinBadge => '内置';
+
+  @override
+  String get assistantDefaultLabel => '默认助手';
+
+  @override
+  String get assistantDeleteTitle => '删除助手';
+
+  @override
+  String get assistantDeleteDesc => '绑定该助手的会话将改用默认助手，历史与草稿不受影响。';
+
+  @override
+  String get assistantSave => '保存';
+
+  @override
+  String get assistantCancel => '取消';
+
+  @override
+  String get assistantEmpty => '暂无助手';
+
+  @override
+  String get resourceSkills => '技能';
+
+  @override
+  String get resourceExtensions => '扩展';
+
+  @override
+  String get resourcePackages => '扩展包';
+
+  @override
+  String get resourceInstall => '导入扩展包';
+
+  @override
+  String get resourceInstallTitle => '导入本地扩展包';
+
+  @override
+  String get resourceInstallHint => '填写扩展包所在目录的绝对路径，或包含 package.json 的本地路径。';
+
+  @override
+  String get resourceSource => '来源路径';
+
+  @override
+  String get resourceScope => '作用范围';
+
+  @override
+  String get resourceScopeUser => '用户级';
+
+  @override
+  String get resourceScopeWorkspace => '工作区级';
+
+  @override
+  String get resourceReload => '重载资源';
+
+  @override
+  String get resourceReloadDone => '资源已重载';
+
+  @override
+  String resourceReloadBusy(int count) {
+    return '有 $count 个任务正在运行，请结束后再重载';
+  }
+
+  @override
+  String get resourceRemove => '卸载';
+
+  @override
+  String get resourceRemoveTitle => '卸载扩展包';
+
+  @override
+  String get resourceRemoveDesc => '仅移除配置引用，不删除本地来源目录与会话历史。';
+
+  @override
+  String get resourceEmpty => '暂无资源';
+
+  @override
+  String get resourceEnabled => '已启用';
+
+  @override
+  String get resourceDisabled => '已停用';
+
+  @override
+  String get resourceLoadError => '加载失败';
+
+  @override
+  String get resourceConfirm => '确认';
+
+  @override
+  String get resourceCancel => '取消';
 }

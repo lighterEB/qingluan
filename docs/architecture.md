@@ -132,7 +132,7 @@ lib/
     workspace/          # 工作区管理、添加对话框与可信确认横幅
     session/            # 侧栏、会话草稿与操作、会话状态
     inspector/          # 文件/Git 变更/上下文检视与上下文文件预览
-    settings/           # 外观、服务商与模型、权限与工作区信任、诊断
+    settings/           # 外观、服务商与模型、权限与工作区信任、助手与扩展、诊断
   l10n/                 # app_zh.arb 与 gen-l10n 生成产物
 ```
 
@@ -144,12 +144,13 @@ src/
   server.ts             # Fastify + WS 装配与数据库初始化
   server-hooks.ts       # 错误映射、鉴权钩子与系统路由
   config.ts             # 环境变量、数据目录与默认路径解析
-  agent/                # Pi SDK 集成：会话生命周期、事件流、审批闸门、命令目录、附件与历史映射、分叉与上下文
+  agent/                # Pi SDK 集成：会话生命周期、事件流、审批闸门、命令目录、附件与历史映射、分叉、上下文与助手配置解析
+  resources/            # Pi 技能/扩展/扩展包发现、本地安装卸载、启停与资源重载
   workspace/            # 工作区绑定、目录验证、可信策略与路由
   files/                # 工作区文件列表、路径越界防护与文本预览
   git/                  # 以本轮开始前的快照分组，提供工作区 Git 差异预览
   settings/             # 内置/兼容服务商配置、API Key 管理、连接探针、模型启用、审批策略与设置
-  database/             # node:sqlite 连接、迁移与 workspace/session/settings 存储
+  database/             # node:sqlite 连接、迁移与 workspace/session/settings/assistant 存储
   transport/            # Bearer/Origin 鉴权、事件类型定义与 WebSocket 广播中心
 ```
 

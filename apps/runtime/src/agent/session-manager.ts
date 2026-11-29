@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 
 import type { RuntimeConfig } from '../config.js';
+import type { AssistantStore } from '../database/assistant-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   ApprovalPolicy,
@@ -81,6 +82,7 @@ export class QingluanSessionCoordinator {
     private readonly workspaceStore: WorkspaceStore,
     private readonly sessionStore: SessionStore,
     private readonly settingsStore: SettingsStore,
+    private readonly assistantStore: AssistantStore,
     private readonly providerService: ProviderService,
     private readonly trustService: WorkspaceTrustService,
     private readonly wsHub: WsHub,
@@ -89,6 +91,7 @@ export class QingluanSessionCoordinator {
       config,
       sessionStore,
       settingsStore,
+      assistantStore: this.assistantStore,
       providerService,
       trustService,
       approvalGate: this.approvalGate,
@@ -147,6 +150,7 @@ export class QingluanSessionCoordinator {
   async submitNewSession(input: {
     text: string;
     workspaceId?: string | null;
+    assistantId?: string | null;
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: ThinkingLevelSetting | null;
@@ -178,6 +182,7 @@ export class QingluanSessionCoordinator {
       config: this.config,
       sessionStore: this.sessionStore,
       settingsStore: this.settingsStore,
+      assistantStore: this.assistantStore,
       providerService: this.providerService,
       resolveTargetCwd: (workspaceId) => this.resolveTargetCwd(workspaceId),
       openManagedEntry: (options) => this.runtimeRegistry.open(options),
@@ -359,6 +364,13 @@ export class QingluanSessionCoordinator {
       this.trustService.isPathTrusted(ws.path),
       this.wsHub,
     );
+  }
+
+  async reloadResources(): Promise<void> {
+    await Promise.allSettled(
+      [...this.managed.keys()].map((id) => this.runtimeRegistry.dispose(id)),
+    );
+    this.wsHub.broadcast({ type: 'resources.reloaded' });
   }
 
   async getSessionSkills(sessionId: string) {

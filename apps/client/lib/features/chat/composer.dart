@@ -352,6 +352,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               unavailableModelLabel: unavailableModelLabel,
               thinkingLevel: thinkingLevel,
               approvalPolicy: approvalPolicy,
+              assistantId: draft.assistantId,
+              onAssistant: (assistantId) {
+                if (session != null) return;
+                sessions.updateDraftAssistant(assistantId);
+                sessions.updateDraftModel(null, null);
+              },
               onModel: (model) {
                 if (session == null) {
                   sessions.updateDraftModel(model.providerId, model.modelId);
