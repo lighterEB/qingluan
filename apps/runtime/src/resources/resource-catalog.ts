@@ -1,10 +1,13 @@
 import { stat } from 'node:fs/promises';
+import { basename, dirname, extname } from 'node:path';
 
 import {
   DefaultPackageManager,
   DefaultResourceLoader,
+  loadSkills,
   SettingsManager,
   type ResourceDiagnostic,
+  type ResolvedResource,
   type Skill,
 } from '@earendil-works/pi-coding-agent';
 
@@ -12,6 +15,7 @@ import type { RuntimeConfig } from '../config.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ServiceError } from '../settings/provider-service.js';
+import { skillStableId, stableSkillId } from './skill-identity.js';
 
 export interface SkillCandidateDto {
   readonly id: string;
@@ -54,8 +58,8 @@ export interface ResourceCatalogDto {
   readonly diagnostics: ResourceDiagnosticDto[];
 }
 
-function stableSkillId(skill: Skill): string {
-  return `${skill.sourceInfo.scope}:${skill.sourceInfo.source}:${skill.name}`;
+function resourceScope(scope: string): 'user' | 'workspace' {
+  return scope === 'project' ? 'workspace' : 'user';
 }
 
 function toSkillCandidate(skill: Skill): SkillCandidateDto {
@@ -64,8 +68,100 @@ function toSkillCandidate(skill: Skill): SkillCandidateDto {
     name: skill.name,
     description: skill.description,
     source: skill.sourceInfo.source,
-    scope: skill.sourceInfo.scope === 'project' ? 'workspace' : 'user',
+    scope: resourceScope(skill.sourceInfo.scope),
     available: true,
+  };
+}
+
+function toSkillItem(skill: Skill): ResourceItemDto {
+  return {
+    id: stableSkillId(skill),
+    kind: 'skill',
+    name: skill.name,
+    description: skill.description,
+    source: skill.sourceInfo.source,
+    scope: resourceScope(skill.sourceInfo.scope),
+    origin: skill.sourceInfo.origin,
+    enabled: true,
+    path: skill.filePath,
+  };
+}
+
+function toExtensionItem(extension: {
+  readonly path: string;
+  readonly sourceInfo: {
+    readonly scope: string;
+    readonly source: string;
+    readonly origin: 'package' | 'top-level';
+  };
+}): ResourceItemDto {
+  const scope = extension.sourceInfo.scope;
+  return {
+    id: `${scope}:${extension.sourceInfo.source}:${extension.path}`,
+    kind: 'extension',
+    name: extension.sourceInfo.source,
+    description: extension.sourceInfo.source,
+    source: extension.sourceInfo.source,
+    scope: resourceScope(scope),
+    origin: extension.sourceInfo.origin,
+    enabled: true,
+    path: extension.path,
+  };
+}
+
+function readDisabledSkillSummary(resource: ResolvedResource): {
+  name: string;
+  description: string;
+} {
+  const result = loadSkills({
+    cwd: dirname(resource.path),
+    agentDir: dirname(resource.path),
+    skillPaths: [resource.path],
+    includeDefaults: false,
+  });
+  const skill = result.skills[0];
+  if (skill) return { name: skill.name, description: skill.description };
+  const name = basename(resource.path);
+  return {
+    name:
+      name === 'SKILL.md'
+        ? basename(dirname(resource.path))
+        : basename(resource.path, extname(resource.path)),
+    description: '',
+  };
+}
+
+function disabledSkillItem(resource: ResolvedResource): ResourceItemDto {
+  const { name, description } = readDisabledSkillSummary(resource);
+  return {
+    id: skillStableId(
+      resource.metadata.scope,
+      resource.metadata.source,
+      name,
+      resource.path,
+    ),
+    kind: 'skill',
+    name,
+    description,
+    source: resource.metadata.source,
+    scope: resourceScope(resource.metadata.scope),
+    origin: resource.metadata.origin,
+    enabled: false,
+    path: resource.path,
+  };
+}
+
+function disabledExtensionItem(resource: ResolvedResource): ResourceItemDto {
+  return {
+    id: `${resource.metadata.scope}:${resource.metadata.source}:${resource.path}`,
+    kind: 'extension',
+    name: resource.metadata.source,
+    description: resource.metadata.source,
+    source: resource.metadata.source,
+    scope: resourceScope(resource.metadata.scope),
+    origin: resource.metadata.origin,
+    enabled: false,
+    path: resource.path,
   };
 }
 
@@ -108,35 +204,38 @@ export class ResourceCatalogService {
     const { cwd, trusted } = await this.resolveScope(workspaceId);
     const { packages, loader } = this.createLoader(cwd, trusted);
     await loader.reload();
+    // loader.reload() 只暴露启用项；再次解析以取得配置停用的资源。
+    const resolved = await packages.resolve(async () => 'skip');
     const skills = loader.getSkills();
     const extensions = loader.getExtensions();
+
+    const skillItems = skills.skills.map(toSkillItem);
+    const knownSkillIds = new Set(skillItems.map((item) => item.id));
+    for (const resource of resolved.skills) {
+      if (resource.enabled) continue;
+      const item = disabledSkillItem(resource);
+      if (knownSkillIds.has(item.id)) continue;
+      knownSkillIds.add(item.id);
+      skillItems.push(item);
+    }
+
+    const extensionItems = extensions.extensions.map(toExtensionItem);
+    const knownExtensionIds = new Set(extensionItems.map((item) => item.id));
+    for (const resource of resolved.extensions) {
+      if (resource.enabled || resource.path.startsWith('builtin:')) continue;
+      const item = disabledExtensionItem(resource);
+      if (knownExtensionIds.has(item.id)) continue;
+      knownExtensionIds.add(item.id);
+      extensionItems.push(item);
+    }
+
     const configured = packages.listConfiguredPackages();
     return {
-      skills: skills.skills.map((skill) => ({
-        id: stableSkillId(skill),
-        kind: 'skill',
-        name: skill.name,
-        description: skill.description,
-        source: skill.sourceInfo.source,
-        scope: skill.sourceInfo.scope === 'project' ? 'workspace' : 'user',
-        origin: skill.sourceInfo.origin,
-        enabled: true,
-        path: skill.filePath,
-      })),
-      extensions: extensions.extensions.map((extension) => ({
-        id: `${extension.sourceInfo.scope}:${extension.sourceInfo.source}:${extension.path}`,
-        kind: 'extension',
-        name: extension.sourceInfo.source,
-        description: extension.sourceInfo.source,
-        source: extension.sourceInfo.source,
-        scope: extension.sourceInfo.scope === 'project' ? 'workspace' : 'user',
-        origin: extension.sourceInfo.origin,
-        enabled: true,
-        path: extension.path,
-      })),
+      skills: skillItems,
+      extensions: extensionItems,
       packages: configured.map((item) => ({
         source: item.source,
-        scope: item.scope === 'project' ? 'workspace' : 'user',
+        scope: resourceScope(item.scope),
         filtered: item.filtered,
         installedPath: item.installedPath ?? null,
       })),

@@ -40,11 +40,14 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
   @override
   ResourcesState build() {
     final api = ref.watch(runtimeApiProvider);
+    ref.watch(
+      sessionsProvider.select((sessions) => sessions.activeWorkspaceId),
+    );
     if (api != null) Future.microtask(refresh);
     return const ResourcesState();
   }
 
-  String? get _workspaceId => ref.read(sessionsProvider).draft.workspaceId;
+  String? get _workspaceId => ref.read(sessionsProvider).activeWorkspaceId;
 
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
@@ -55,6 +58,11 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
           ? '/api/resources'
           : '/api/resources?workspaceId=$workspaceId',
     );
+    if (!ref.mounted ||
+        ref.read(runtimeApiProvider) != api ||
+        _workspaceId != workspaceId) {
+      return;
+    }
     state = state.copyWith(
       catalog: ResourceCatalog.fromJson(
         data['resources'] as Map<String, dynamic>? ?? const {},

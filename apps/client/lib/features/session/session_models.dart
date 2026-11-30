@@ -37,6 +37,7 @@ class SessionSummary {
     required this.modelProvider,
     required this.modelId,
     required this.thinkingLevel,
+    required this.assistantId,
     required this.parentSessionId,
     required this.createdAt,
     required this.updatedAt,
@@ -55,6 +56,7 @@ class SessionSummary {
   final String? modelProvider;
   final String? modelId;
   final String? thinkingLevel;
+  final String? assistantId;
   final String? parentSessionId;
   final String createdAt;
   final String updatedAt;
@@ -76,6 +78,7 @@ class SessionSummary {
       modelProvider: json['modelProvider'] as String?,
       modelId: json['modelId'] as String?,
       thinkingLevel: json['thinkingLevel'] as String?,
+      assistantId: json['assistantId'] as String?,
       parentSessionId: json['parentSessionId'] as String?,
       createdAt: json['createdAt'] as String? ?? '',
       updatedAt: json['updatedAt'] as String? ?? '',
@@ -104,6 +107,7 @@ class SessionSummary {
       modelProvider: modelProvider,
       modelId: modelId,
       thinkingLevel: thinkingLevel,
+      assistantId: assistantId,
       parentSessionId: parentSessionId,
       createdAt: createdAt,
       updatedAt: updatedAt,

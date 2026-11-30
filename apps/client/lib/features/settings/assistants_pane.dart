@@ -323,7 +323,13 @@ class _AssistantEditorDialogState
     final l10n = AppLocalizations.of(context)!;
     final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
     final models = ref.watch(settingsBundleProvider.select((b) => b.models));
-    final skills = ref.watch(assistantsProvider.select((s) => s.skills));
+    final availableModels = models.where((model) => model.available);
+    final modelKey = _modelKey;
+    final catalog = ref.watch(assistantsProvider);
+    final skills = catalog.skills;
+    final unavailableSkills = catalog.loading
+        ? const <String>{}
+        : _skillIds.difference(skills.map((skill) => skill.id).toSet());
     return AlertDialog(
       title: Text(
         widget.assistant == null ? l10n.assistantNew : l10n.assistantEdit,
@@ -368,7 +374,16 @@ class _AssistantEditorDialogState
                     value: null,
                     child: Text(l10n.assistantFollowAppDefault),
                   ),
-                  for (final model in models.where((m) => m.available))
+                  if (modelKey != null &&
+                      !availableModels.any((model) => model.key == modelKey))
+                    DropdownMenuItem<String?>(
+                      value: modelKey,
+                      enabled: false,
+                      child: Text(
+                        '${modelKey.replaceFirst('::', ' / ')}（${l10n.unavailableModelSuffix}）',
+                      ),
+                    ),
+                  for (final model in availableModels)
                     DropdownMenuItem<String?>(
                       value: model.key,
                       child: Text('${model.providerId} / ${model.name}'),
@@ -379,7 +394,7 @@ class _AssistantEditorDialogState
               const SizedBox(height: 16),
               Text(l10n.assistantSkills),
               const SizedBox(height: 6),
-              if (skills.isEmpty)
+              if (skills.isEmpty && unavailableSkills.isEmpty)
                 Text(
                   l10n.assistantSkillsEmpty,
                   style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
@@ -400,6 +415,11 @@ class _AssistantEditorDialogState
                             _skillIds.remove(skill.id);
                           }
                         }),
+                      ),
+                    for (final id in unavailableSkills)
+                      InputChip(
+                        label: Text(l10n.assistantSkillUnavailable),
+                        onDeleted: () => setState(() => _skillIds.remove(id)),
                       ),
                   ],
                 ),

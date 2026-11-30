@@ -15,26 +15,28 @@ class TimelineScrollNotifier extends Notifier<bool> {
 final timelineAwayFromBottomProvider =
     NotifierProvider<TimelineScrollNotifier, bool>(TimelineScrollNotifier.new);
 
-typedef TimelineScrollCommand = void Function();
+typedef TimelineScrollCommand = void Function(String sessionId);
 
 /// 时间线的「回到底部」命令入口。
 ///
 /// 按钮绘制在输入区上方、渐变层之外，避免被渐变淡出层压暗；
 /// MessageTimeline 在挂载时注册真实滚动实现。
-class TimelineScrollCommandNotifier extends Notifier<TimelineScrollCommand?> {
-  @override
-  TimelineScrollCommand? build() => null;
+class TimelineScrollCommandNotifier extends Notifier<void> {
+  TimelineScrollCommand? _command;
 
-  void register(TimelineScrollCommand command) => state = command;
+  @override
+  void build() {}
+
+  void register(TimelineScrollCommand command) => _command = command;
 
   void unregister(TimelineScrollCommand command) {
-    if (identical(state, command)) state = null;
+    if (_command == command) _command = null;
   }
 
-  void trigger() => state?.call();
+  void trigger(String sessionId) => _command?.call(sessionId);
 }
 
 final timelineScrollCommandProvider =
-    NotifierProvider<TimelineScrollCommandNotifier, TimelineScrollCommand?>(
+    NotifierProvider<TimelineScrollCommandNotifier, void>(
       TimelineScrollCommandNotifier.new,
     );

@@ -787,6 +787,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assistantSkillsEmpty => '暂无可选技能';
 
   @override
+  String get assistantSkillUnavailable => '不可用的技能';
+
+  @override
   String get assistantBuiltinBadge => '内置';
 
   @override

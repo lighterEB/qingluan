@@ -38,7 +38,7 @@ class _AssistantsFixture extends AssistantsNotifier {
         modelProvider: 'p1',
         modelId: 'm1',
         thinkingLevel: 'off',
-        skillIds: ['user:local:demo'],
+        skillIds: ['user:local:demo', 'project:auto:old-skill'],
         isBuiltin: false,
         createdAt: '',
         updatedAt: '',
@@ -148,6 +148,26 @@ void main() {
     expect(find.text('名称'), findsOneWidget);
     expect(find.text('提示词'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('编辑助手').last);
+    await tester.pumpAndSettle();
+    expect(find.text('p1 / m1（不可用）'), findsOneWidget);
+    final unavailable = find.widgetWithText(InputChip, '不可用的技能');
+    expect(unavailable, findsOneWidget);
+    final demo = find.widgetWithText(FilterChip, 'demo');
+    expect(tester.widget<FilterChip>(demo).selected, isTrue);
+    await tester.ensureVisible(unavailable);
+    await tester.pumpAndSettle();
+    final remove = find.descendant(
+      of: unavailable,
+      matching: find.byType(Icon),
+    );
+    expect(remove.hitTestable(), findsOneWidget);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(unavailable, findsNothing);
+    expect(tester.widget<FilterChip>(demo).selected, isTrue);
   });
 
   testWidgets('扩展面板展示包、技能与扩展，并提供导入与重载入口', (tester) async {

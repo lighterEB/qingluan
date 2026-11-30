@@ -299,6 +299,7 @@
   "assistantFollowAppDefault": "跟随应用默认",
   "assistantSkills": "技能",
   "assistantSkillsEmpty": "暂无可选技能",
+  "assistantSkillUnavailable": "不可用的技能",
   "assistantBuiltinBadge": "内置",
   "assistantDefaultLabel": "默认助手",
   "assistantDeleteTitle": "删除助手",

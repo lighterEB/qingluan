@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
@@ -6,6 +7,22 @@ import 'package:qingluan/features/chat/timeline_scroll_state.dart';
 import 'package:qingluan/features/session/session_provider.dart';
 
 import 'workbench_test_support.dart';
+
+class _SpyTimelineScrollNotifier extends TimelineScrollCommandNotifier {
+  final sessions = <String>[];
+
+  @override
+  void trigger(String sessionId) => sessions.add(sessionId);
+}
+
+ScrollController _timelineScrollController(WidgetTester tester) {
+  final listViews = find.byType(ListView);
+  for (var i = 0; i < listViews.evaluate().length; i++) {
+    final controller = tester.widget<ListView>(listViews.at(i)).controller;
+    if (controller != null) return controller;
+  }
+  fail('未找到时间线滚动控制器');
+}
 
 void main() {
   testWidgets('引用回复追加到现有草稿且不发送', (tester) async {
@@ -56,7 +73,15 @@ void main() {
         'createdAt': '2026-01-01T00:00:00Z',
         'updatedAt': '2026-01-01T00:00:00Z',
       });
-    final container = await pumpWorkbench(tester, fake);
+    final container = await pumpWorkbench(
+      tester,
+      fake,
+      overrides: [
+        timelineScrollCommandProvider.overrideWith(
+          _SpyTimelineScrollNotifier.new,
+        ),
+      ],
+    );
     container.read(sessionsProvider.notifier).selectSession('sess-ws');
     await tester.pumpAndSettle();
 
@@ -86,6 +111,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.approvalCount, 1);
     expect(fake.lastApprovalDecision, 'allow');
+    final scroll = container.read(timelineScrollCommandProvider.notifier);
+    expect((scroll as _SpyTimelineScrollNotifier).sessions, ['sess-ws']);
   });
 
   testWidgets('向上滚动离开底部时渐变层出现，回到底部后消失', (tester) async {
@@ -131,26 +158,86 @@ void main() {
     expect(tester.widget<AnimatedOpacity>(fade).opacity, 0.0);
     expect(container.read(timelineAwayFromBottomProvider), false);
 
-    final listViews = find.byType(ListView);
-    ScrollController? scrollController;
-    for (var i = 0; i < listViews.evaluate().length; i++) {
-      final controller = tester.widget<ListView>(listViews.at(i)).controller;
-      if (controller != null) {
-        scrollController = controller;
-        break;
-      }
-    }
-    expect(scrollController, isNotNull);
-    expect(scrollController!.position.maxScrollExtent, greaterThan(120));
+    final scrollController = _timelineScrollController(tester);
+    expect(scrollController.position.maxScrollExtent, greaterThan(120));
 
     scrollController.jumpTo(0);
     await tester.pumpAndSettle();
     expect(container.read(timelineAwayFromBottomProvider), true);
     expect(tester.widget<AnimatedOpacity>(fade).opacity, 1.0);
 
-    scrollController.jumpTo(scrollController.position.maxScrollExtent);
+    final scroll = container.read(timelineScrollCommandProvider.notifier);
+    scroll.trigger('another-session');
+    await tester.pumpAndSettle();
+    expect(container.read(timelineAwayFromBottomProvider), true);
+
+    final button = find.byKey(const Key('timeline_back_to_bottom'));
+    expect(
+      tester.getBottomLeft(button).dy,
+      lessThan(tester.getTopLeft(fade).dy),
+    );
+    await tester.tap(button);
     await tester.pumpAndSettle();
     expect(container.read(timelineAwayFromBottomProvider), false);
     expect(tester.widget<AnimatedOpacity>(fade).opacity, 0.0);
+    expect(button, findsNothing);
+  });
+
+  testWidgets('向上阅读时主动提交回到最新位置', (tester) async {
+    final longText = List.generate(
+      40,
+      (i) => '第 $i 行测试内容，用于制造足够长的滚动区域。',
+    ).join('\n');
+    final fake = FakeRuntimeState()
+      ..sessions.add({
+        'id': 'sess-latest',
+        'title': '回到最新',
+        'workspaceId': 'ws-1',
+        'status': 'completed',
+        'archived': false,
+        'modelProvider': 'openai',
+        'modelId': 'gpt-4o-mini',
+        'thinkingLevel': 'medium',
+        'workspaceMissing': false,
+        'createdAt': '2026-01-01T00:00:00Z',
+        'updatedAt': '2026-01-01T00:00:00Z',
+      })
+      ..messagesBySession['sess-latest'] = [
+        {
+          'id': 'm1',
+          'role': 'user',
+          'text': longText,
+          'createdAt': '2026-01-01T00:00:00Z',
+        },
+        {
+          'id': 'm2',
+          'role': 'assistant',
+          'text': longText,
+          'createdAt': '2026-01-01T00:00:00Z',
+        },
+      ];
+    final container = await pumpWorkbench(tester, fake);
+    container.read(sessionsProvider.notifier).selectSession('sess-latest');
+    await container.read(chatProvider.notifier).loadSession('sess-latest');
+    await tester.pumpAndSettle();
+    final scrollController = _timelineScrollController(tester);
+
+    scrollController.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(container.read(timelineAwayFromBottomProvider), true);
+
+    final composerField = find.byType(TextField).last;
+    await tester.enterText(composerField, '继续执行');
+    expect(container.read(sessionsProvider).searchQuery, isEmpty);
+    expect(container.read(sessionsProvider).selectedSessionId, 'sess-latest');
+    expect(tester.widget<TextField>(composerField).controller?.text, '继续执行');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(fake.messageCount, 1);
+    expect(container.read(timelineAwayFromBottomProvider), false);
+    expect(
+      scrollController.offset,
+      greaterThan(scrollController.position.maxScrollExtent - 2),
+    );
   });
 }

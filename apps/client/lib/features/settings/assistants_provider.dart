@@ -38,6 +38,9 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
   @override
   AssistantsState build() {
     final api = ref.watch(runtimeApiProvider);
+    ref.watch(
+      sessionsProvider.select((sessions) => sessions.activeWorkspaceId),
+    );
     if (api != null) Future.microtask(refresh);
     return const AssistantsState();
   }
@@ -45,7 +48,7 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
-    final workspaceId = ref.read(sessionsProvider).draft.workspaceId;
+    final workspaceId = ref.read(sessionsProvider).activeWorkspaceId;
     final results = await Future.wait([
       api.getJson('/api/assistants'),
       api.getJson(
@@ -54,6 +57,11 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
             : '/api/assistants/resources?workspaceId=$workspaceId',
       ),
     ]);
+    if (!ref.mounted ||
+        ref.read(runtimeApiProvider) != api ||
+        ref.read(sessionsProvider).activeWorkspaceId != workspaceId) {
+      return;
+    }
     state = AssistantsState(
       assistants: (results[0]['assistants'] as List<dynamic>? ?? const [])
           .map((item) => AssistantItem.fromJson(item as Map<String, dynamic>))

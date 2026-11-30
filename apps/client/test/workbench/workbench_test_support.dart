@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -261,6 +262,7 @@ Future<ProviderContainer> pumpWorkbench(
   WidgetTester tester,
   FakeRuntimeState fake, {
   Size size = const Size(1280, 800),
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -276,6 +278,7 @@ Future<ProviderContainer> pumpWorkbench(
         if (!state.isConnected) return null;
         return RuntimeApiClient(testEndpoint, client: fake.buildClient());
       }),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);

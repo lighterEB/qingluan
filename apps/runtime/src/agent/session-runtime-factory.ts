@@ -10,8 +10,6 @@ import type {
   AgentSessionRuntime,
   CreateAgentSessionRuntimeFactory,
   ExtensionFactory,
-  ResourceDiagnostic,
-  Skill,
 } from '@earendil-works/pi-coding-agent';
 
 import type {
@@ -22,6 +20,7 @@ import type { ProviderService } from '../settings/provider-service.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
+import { selectAssistantSkills } from './assistant-config.js';
 import { ATTACHMENT_METADATA_TYPE } from './message-attachments.js';
 import {
   attachSessionEventBridge,
@@ -58,16 +57,6 @@ export async function createManagedAgentRuntime(options: {
     settingsManager.setProjectTrusted(
       options.isWorkspaceSession && options.isProjectTrusted,
     );
-    const allowedSkills = new Set(options.assistantSkillIds);
-    const applyAssistantSkills =
-      allowedSkills.size > 0
-        ? (base: { skills: Skill[]; diagnostics: ResourceDiagnostic[] }) => ({
-            skills: base.skills.filter((skill) =>
-              allowedSkills.has(skill.name),
-            ),
-            diagnostics: base.diagnostics,
-          })
-        : undefined;
     const services = await createAgentSessionServices({
       cwd,
       agentDir,
@@ -81,9 +70,6 @@ export async function createManagedAgentRuntime(options: {
         noContextFiles: !options.isWorkspaceSession,
         disabledBuiltinExtensions: ['mcp', 'codemode', 'tool-search'],
         extensionFactories: [options.approvalExtension],
-        ...(applyAssistantSkills
-          ? { skillsOverride: applyAssistantSkills }
-          : {}),
         ...(options.assistantSystemPrompt
           ? { appendSystemPrompt: [options.assistantSystemPrompt] }
           : {}),
@@ -95,6 +81,21 @@ export async function createManagedAgentRuntime(options: {
             }),
       },
     });
+    if (options.assistantSkillIds.length > 0) {
+      // Pi 在 skillsOverride 返回后才补齐来源；按最终标识过滤，避免同名技能被误选。
+      const loader = services.resourceLoader;
+      const getSkills = loader.getSkills.bind(loader);
+      loader.getSkills = () => {
+        const result = getSkills();
+        return {
+          ...result,
+          skills: selectAssistantSkills(
+            result.skills,
+            options.assistantSkillIds,
+          ),
+        };
+      };
+    }
     const model =
       options.modelProvider && options.modelId
         ? options.providerService.modelRuntime.getModel(

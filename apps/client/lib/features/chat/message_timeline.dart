@@ -101,7 +101,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     super.dispose();
   }
 
-  void _handleBackToBottom() {
+  void _handleBackToBottom(String sessionId) {
+    if (sessionId != widget.sessionId) return;
     setState(() {
       _followBottom = true;
       _showBackToBottom = false;

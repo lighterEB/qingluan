@@ -11,6 +11,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
 import 'chat_provider.dart';
+import 'timeline_scroll_state.dart';
 
 class ToolCallAccordion extends StatefulWidget {
   const ToolCallAccordion({super.key, required this.call});
@@ -191,15 +192,18 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
 
   Future<void> _decide(String decision) async {
     setState(() => _submitting = true);
+    final approval = widget.approval;
+    final scroll = ref.read(timelineScrollCommandProvider.notifier);
     try {
       await ref
           .read(chatProvider.notifier)
           .resolveApproval(
-            widget.approval.sessionId,
-            widget.approval.approvalId,
+            approval.sessionId,
+            approval.approvalId,
             decision,
             reason: _reasonController.text,
           );
+      scroll.trigger(approval.sessionId);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)

@@ -1,0 +1,110 @@
+import { rm } from 'node:fs/promises';
+
+import type { SessionRecord, SessionStore } from '../database/session-store.js';
+import type { ApprovalPolicy } from '../database/settings-store.js';
+import { parseApprovalPolicy } from '../settings/approval-policy.js';
+import { ServiceError } from '../settings/provider-service.js';
+import type { WsHub } from '../transport/ws-hub.js';
+import type { ApprovalGate } from './approval-gate.js';
+import type { SessionRuntimeRegistry } from './session-runtime-registry.js';
+import {
+  toSessionSummarySync,
+  type ManagedSession,
+  type SessionSummaryDto,
+} from './session-types.js';
+
+export interface SessionAdministrationDeps {
+  readonly sessionStore: SessionStore;
+  readonly runtimeRegistry: SessionRuntimeRegistry;
+  readonly wsHub: WsHub;
+  readonly approvalGate: ApprovalGate;
+  readonly managed: ReadonlyMap<string, ManagedSession>;
+  reserve(sessionId: string): () => void;
+  getRecordOrThrow(sessionId: string): SessionRecord;
+  assertNotBusy(sessionId: string): void;
+}
+
+export function renameManagedSession(
+  deps: SessionAdministrationDeps,
+  sessionId: string,
+  title: string,
+): SessionSummaryDto {
+  const trimmed = title.trim();
+  if (!trimmed) {
+    throw new ServiceError(400, 'invalid_title', '会话名称不能为空');
+  }
+  const record = deps.getRecordOrThrow(sessionId);
+  deps.assertNotBusy(sessionId);
+  deps.sessionStore.updateTitle(record.id, trimmed, new Date().toISOString());
+  deps.managed.get(sessionId)?.runtime.session.setSessionName(trimmed);
+  deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+  return toSessionSummarySync(
+    deps.getRecordOrThrow(sessionId),
+    deps.managed.get(sessionId),
+    deps.approvalGate,
+  );
+}
+
+export function archiveManagedSession(
+  deps: SessionAdministrationDeps,
+  sessionId: string,
+  archived: boolean,
+): SessionSummaryDto {
+  const record = deps.getRecordOrThrow(sessionId);
+  deps.assertNotBusy(sessionId);
+  deps.sessionStore.updateArchived(
+    record.id,
+    archived,
+    new Date().toISOString(),
+  );
+  deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+  return toSessionSummarySync(
+    deps.getRecordOrThrow(sessionId),
+    deps.managed.get(sessionId),
+    deps.approvalGate,
+  );
+}
+
+export async function updateManagedApprovalPolicy(
+  deps: SessionAdministrationDeps,
+  sessionId: string,
+  approvalPolicy: ApprovalPolicy,
+): Promise<SessionSummaryDto> {
+  const policy = parseApprovalPolicy(approvalPolicy);
+  deps.getRecordOrThrow(sessionId);
+  deps.assertNotBusy(sessionId);
+  const release = deps.reserve(sessionId);
+  try {
+    deps.sessionStore.updateApprovalPolicy(
+      sessionId,
+      policy,
+      new Date().toISOString(),
+    );
+    const managed = deps.managed.get(sessionId);
+    if (managed && managed.toolsEnabled !== (policy !== 'disabled')) {
+      await deps.runtimeRegistry.dispose(sessionId);
+    }
+    deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+    deps.wsHub.broadcast({ type: 'context.updated', sessionId });
+    return toSessionSummarySync(
+      deps.getRecordOrThrow(sessionId),
+      deps.managed.get(sessionId),
+      deps.approvalGate,
+    );
+  } finally {
+    release();
+  }
+}
+
+export async function deleteManagedSession(
+  deps: SessionAdministrationDeps,
+  sessionId: string,
+): Promise<void> {
+  const record = deps.getRecordOrThrow(sessionId);
+  deps.assertNotBusy(sessionId);
+  await deps.runtimeRegistry.dispose(sessionId);
+  await rm(record.sessionFile, { force: true });
+  deps.sessionStore.delete(sessionId);
+  deps.runtimeRegistry.forgetSession(sessionId);
+  deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+}

@@ -12,6 +12,7 @@ import '../session/session_provider.dart';
 import '../session/sidebar_dialogs.dart';
 import '../settings/settings_models.dart';
 import '../settings/settings_provider.dart';
+import '../workspace/workspace_models.dart';
 import '../workspace/workspace_provider.dart';
 import 'attachment_models.dart';
 import 'chat_provider.dart';
@@ -21,6 +22,7 @@ import 'composer_commands.dart';
 import 'composer_draft_editor.dart';
 import 'composer_suggestions.dart';
 import 'composer_triggers.dart';
+import 'timeline_scroll_state.dart';
 
 class ChatComposer extends ConsumerStatefulWidget {
   const ChatComposer({super.key, this.selectedSession});
@@ -198,6 +200,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final sessionId = _sessionId;
     final chat = ref.read(chatProvider.notifier);
     final sessionDrafts = _sessionDrafts;
+    final scroll = ref.read(timelineScrollCommandProvider.notifier);
     await _runInputAction(() async {
       if (sessionId == null) {
         await chat.submitDraft(thinkingLevel: thinkingLevel);
@@ -219,6 +222,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           );
         }
       }
+      if (sessionId != null) scroll.trigger(sessionId);
       if (mounted && sessionId == _sessionId) {
         _restoreText();
         _focusNode.unfocus();
@@ -256,7 +260,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final bundle = ref.watch(settingsBundleProvider);
     final session = widget.selectedSession;
     final sessions = ref.read(sessionsProvider.notifier);
-    final chat = ref.read(chatProvider.notifier);
     final draftEditor = ComposerDraftEditor(
       sessionId: _sessionId,
       readDraft: () => _input,
@@ -338,69 +341,94 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                 connected &&
                 unavailableModelLabel == null,
             showUnavailableModel: connected && unavailableModelLabel != null,
-            actions: ComposerActions(
+            actions: _buildActions(
               session: session,
-              enabled: _canEdit,
-              permissionEnabled:
-                  _canEdit &&
-                  !(session?.status.isBusy ?? false) &&
-                  (session == null || connected),
+              connected: connected,
+              model: model,
               draft: draft,
               workspaces: workspaces,
               availableModels: bundle.availableModels,
-              activeModel: model,
               unavailableModelLabel: unavailableModelLabel,
               thinkingLevel: thinkingLevel,
               approvalPolicy: approvalPolicy,
-              assistantId: draft.assistantId,
-              onAssistant: (assistantId) {
-                if (session != null) return;
-                sessions.updateDraftAssistant(assistantId);
-                sessions.updateDraftModel(null, null);
-              },
-              onModel: (model) {
-                if (session == null) {
-                  sessions.updateDraftModel(model.providerId, model.modelId);
-                } else {
-                  _changeInput(
-                    (input) => input.copyWith(
-                      modelProvider: model.providerId,
-                      modelId: model.modelId,
-                    ),
-                  );
-                }
-              },
-              onThinking: (level) {
-                if (session == null) {
-                  sessions.updateDraftThinking(level);
-                } else {
-                  _changeInput((input) => input.copyWith(thinkingLevel: level));
-                }
-              },
-              onApprovalPolicy: (policy) {
-                if (policy == approvalPolicy) return;
-                if (session == null) {
-                  sessions.updateDraftApprovalPolicy(policy);
-                } else {
-                  unawaited(
-                    _runInputAction(
-                      () => sessions.updateSessionApprovalPolicy(
-                        session.id,
-                        policy,
-                      ),
-                    ),
-                  );
-                }
-              },
               onPick: onPick,
-              onStop: connected && session != null
-                  ? () => chat.stopSession(session.id)
-                  : null,
-              onSubmit: _canSubmit(model) ? _submit : null,
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildActions({
+    required SessionSummary? session,
+    required bool connected,
+    required ModelItem? model,
+    required DraftState draft,
+    required List<WorkspaceItem> workspaces,
+    required List<ModelItem> availableModels,
+    required String? unavailableModelLabel,
+    required String thinkingLevel,
+    required String approvalPolicy,
+    required VoidCallback? onPick,
+  }) {
+    final sessions = ref.read(sessionsProvider.notifier);
+    final chat = ref.read(chatProvider.notifier);
+    return ComposerActions(
+      session: session,
+      enabled: _canEdit,
+      permissionEnabled:
+          _canEdit &&
+          !(session?.status.isBusy ?? false) &&
+          (session == null || connected),
+      draft: draft,
+      workspaces: workspaces,
+      availableModels: availableModels,
+      activeModel: model,
+      unavailableModelLabel: unavailableModelLabel,
+      thinkingLevel: thinkingLevel,
+      approvalPolicy: approvalPolicy,
+      assistantId: draft.assistantId,
+      onAssistant: (assistantId) {
+        if (session != null) return;
+        sessions.updateDraftAssistant(assistantId);
+        sessions.updateDraftModel(null, null);
+      },
+      onModel: (model) {
+        if (session == null) {
+          sessions.updateDraftModel(model.providerId, model.modelId);
+        } else {
+          _changeInput(
+            (input) => input.copyWith(
+              modelProvider: model.providerId,
+              modelId: model.modelId,
+            ),
+          );
+        }
+      },
+      onThinking: (level) {
+        if (session == null) {
+          sessions.updateDraftThinking(level);
+        } else {
+          _changeInput((input) => input.copyWith(thinkingLevel: level));
+        }
+      },
+      onApprovalPolicy: (policy) {
+        if (policy == approvalPolicy) return;
+        if (session == null) {
+          sessions.updateDraftApprovalPolicy(policy);
+        } else {
+          unawaited(
+            _runInputAction(
+              () => sessions.updateSessionApprovalPolicy(session.id, policy),
+            ),
+          );
+        }
+      },
+      onPick: onPick,
+      onStop: connected && session != null
+          ? () => chat.stopSession(session.id)
+          : null,
+      onSubmit: _canSubmit(model) ? _submit : null,
     );
   }
 }

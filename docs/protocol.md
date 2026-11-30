@@ -71,13 +71,15 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/assistants/:id/duplicate` → `201 { assistant }`（自动生成不重名副本）
 - `DELETE /api/assistants/:id` → `204`（内置助手 `400 builtin_assistant_immutable`；绑定该助手的会话回落到默认助手，历史与草稿不受影响）
 - `GET /api/assistants/resources?workspaceId=` → `{ resources: SkillCandidateDto[] }`（仅返回当前作用域实际发现的技能，受项目可信状态约束）
-- `GET /api/resources?workspaceId=` → `{ resources: { skills, extensions, packages, diagnostics } }`（来源、作用范围、启用状态与真实加载诊断）
+  - `id` 为不透明标识。工作区技能绑定到发现路径；旧版工作区技能标识不再生效，需在助手设置中重新选择。用户级技能标识保持不变。同名资源不替代原选择。
+- `GET /api/resources?workspaceId=` → `{ resources: { skills, extensions, packages, diagnostics } }`（来源、作用范围、配置启用状态与真实加载诊断；同时返回配置停用的技能与扩展，`enabled` 为 `false`。启停不改变已打开的会话运行时；可在任务空闲后通过 `/reload` 使现有会话按新配置重建。）
 - `POST /api/resources/install`（`{ source, scope: "user" | "workspace", workspaceId?, local? }`）→ `{ installed: true }`（本地目录不存在 `400 source_not_found`，安装失败 `400 install_failed`）
 - `POST /api/resources/remove`（同上结构）→ `{ removed: true }`（未找到 `404 package_not_found`；仅移除配置引用，不删除本地来源目录）
-- `POST /api/resources/toggle`（`{ kind: "skill" | "extension", path, enabled, scope, workspaceId? }`）→ `{ updated: true }`
+- `POST /api/resources/toggle`（`{ kind: "skill" | "extension", path, enabled, scope, workspaceId? }`）→ `{ updated: true }`（保存启停配置，下一次资源目录查询返回对应 `enabled` 状态）
 - `POST /api/resources/reload` → `{ reloaded: boolean, reason?: "busy", activeTasks }`（有运行中任务时拒绝并返回真实数量；成功后释放空闲会话运行时并在下次使用按新配置重建）
 
-### 服务商、模型、应用设置与诊断- `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`（存在使用该服务商的任务时，修改连接配置或删除服务商返回 `409 provider_busy`）
+### 服务商、模型、应用设置与诊断
+- `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`（存在使用该服务商的任务时，修改连接配置或删除服务商返回 `409 provider_busy`）
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`（存在使用该服务商的任务时返回 `409 provider_busy`）
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
 - `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`）

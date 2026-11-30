@@ -1,9 +1,12 @@
+import type { Skill } from '@earendil-works/pi-coding-agent';
+
 import {
   DEFAULT_ASSISTANT_ID,
   type AssistantRecord,
   type AssistantStore,
 } from '../database/assistant-store.js';
 import type { ThinkingLevelSetting } from '../database/settings-store.js';
+import { stableSkillId } from '../resources/skill-identity.js';
 import { ServiceError } from '../settings/provider-service.js';
 
 export interface AssistantDefaults {
@@ -32,4 +35,13 @@ export function resolveAssistantDefaults(
     modelId: assistant.modelId,
     thinkingLevel: assistant.thinkingLevel,
   };
+}
+
+export function selectAssistantSkills(
+  skills: Skill[],
+  ids: readonly string[],
+): Skill[] {
+  if (ids.length === 0) return skills;
+  const allowed = new Set(ids);
+  return skills.filter((skill) => allowed.has(stableSkillId(skill)));
 }

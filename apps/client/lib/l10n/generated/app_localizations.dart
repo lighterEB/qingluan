@@ -1612,6 +1612,12 @@ abstract class AppLocalizations {
   /// **'暂无可选技能'**
   String get assistantSkillsEmpty;
 
+  /// No description provided for @assistantSkillUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'不可用的技能'**
+  String get assistantSkillUnavailable;
+
   /// No description provided for @assistantBuiltinBadge.
   ///
   /// In zh, this message translates to:

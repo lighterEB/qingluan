@@ -36,6 +36,11 @@ class SessionsState {
     return null;
   }
 
+  String? get activeWorkspaceId {
+    final session = selectedSession;
+    return session == null ? draft.workspaceId : session.workspaceId;
+  }
+
   SessionsState copyWith({
     List<SessionSummary>? sessions,
     String? selectedSessionId,

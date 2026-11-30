@@ -1,5 +1,3 @@
-import { rm } from 'node:fs/promises';
-
 import type { RuntimeConfig } from '../config.js';
 import type { AssistantStore } from '../database/assistant-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
@@ -11,7 +9,6 @@ import type {
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import type { GitBaseline } from '../git/git-service.js';
 import { ProviderService, ServiceError } from '../settings/provider-service.js';
-import { parseApprovalPolicy } from '../settings/approval-policy.js';
 import type {
   SessionRunStatus,
   SessionStatusSummary,
@@ -19,6 +16,13 @@ import type {
 import type { WsHub } from '../transport/ws-hub.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ApprovalGate } from './approval-gate.js';
+import {
+  archiveManagedSession,
+  deleteManagedSession,
+  renameManagedSession,
+  updateManagedApprovalPolicy,
+  type SessionAdministrationDeps,
+} from './session-administration.js';
 import {
   createContinuedWorkspaceSession,
   createForkedSessionRecord,
@@ -45,7 +49,6 @@ import type {
 import { SessionRuntimeRegistry } from './session-runtime-registry.js';
 import {
   resolveWorkspaceCwd,
-  toSessionSummarySync,
   type CompactionResultDto,
   type ContextFilePreviewDto,
   type ManagedSession,
@@ -216,34 +219,14 @@ export class QingluanSessionCoordinator {
   }
 
   renameSession(sessionId: string, title: string): SessionSummaryDto {
-    const trimmed = title.trim();
-    if (!trimmed)
-      throw new ServiceError(400, 'invalid_title', '会话名称不能为空');
-    const record = this.getRecordOrThrow(sessionId);
-    this.assertNotBusy(sessionId);
-    this.sessionStore.updateTitle(record.id, trimmed, new Date().toISOString());
-    this.managed.get(sessionId)?.runtime.session.setSessionName(trimmed);
-    this.wsHub.broadcast({ type: 'session.updated', sessionId });
-    return toSessionSummarySync(
-      this.getRecordOrThrow(sessionId),
-      this.managed.get(sessionId),
-      this.approvalGate,
-    );
+    return renameManagedSession(this.administrationDeps(), sessionId, title);
   }
 
   setArchived(sessionId: string, archived: boolean): SessionSummaryDto {
-    const record = this.getRecordOrThrow(sessionId);
-    this.assertNotBusy(sessionId);
-    this.sessionStore.updateArchived(
-      record.id,
+    return archiveManagedSession(
+      this.administrationDeps(),
+      sessionId,
       archived,
-      new Date().toISOString(),
-    );
-    this.wsHub.broadcast({ type: 'session.updated', sessionId });
-    return toSessionSummarySync(
-      this.getRecordOrThrow(sessionId),
-      this.managed.get(sessionId),
-      this.approvalGate,
     );
   }
 
@@ -251,40 +234,15 @@ export class QingluanSessionCoordinator {
     sessionId: string,
     approvalPolicy: ApprovalPolicy,
   ): Promise<SessionSummaryDto> {
-    const policy = parseApprovalPolicy(approvalPolicy);
-    this.getRecordOrThrow(sessionId);
-    this.assertNotBusy(sessionId);
-    const release = this.promptReservations.reserve(sessionId);
-    try {
-      this.sessionStore.updateApprovalPolicy(
-        sessionId,
-        policy,
-        new Date().toISOString(),
-      );
-      const managed = this.managed.get(sessionId);
-      if (managed && managed.toolsEnabled !== (policy !== 'disabled')) {
-        await this.runtimeRegistry.dispose(sessionId);
-      }
-      this.wsHub.broadcast({ type: 'session.updated', sessionId });
-      this.wsHub.broadcast({ type: 'context.updated', sessionId });
-      return toSessionSummarySync(
-        this.getRecordOrThrow(sessionId),
-        this.managed.get(sessionId),
-        this.approvalGate,
-      );
-    } finally {
-      release();
-    }
+    return updateManagedApprovalPolicy(
+      this.administrationDeps(),
+      sessionId,
+      approvalPolicy,
+    );
   }
 
   async deleteSession(sessionId: string): Promise<void> {
-    const record = this.getRecordOrThrow(sessionId);
-    this.assertNotBusy(sessionId);
-    await this.runtimeRegistry.dispose(sessionId);
-    await rm(record.sessionFile, { force: true });
-    this.sessionStore.delete(sessionId);
-    this.runtimeRegistry.forgetSession(sessionId);
-    this.wsHub.broadcast({ type: 'session.updated', sessionId });
+    await deleteManagedSession(this.administrationDeps(), sessionId);
   }
 
   async forkSession(
@@ -378,8 +336,22 @@ export class QingluanSessionCoordinator {
       record: this.getRecordOrThrow(sessionId),
       managed: this.managed.get(sessionId),
       config: this.config,
+      assistantStore: this.assistantStore,
       trustService: this.trustService,
     });
+  }
+
+  private administrationDeps(): SessionAdministrationDeps {
+    return {
+      sessionStore: this.sessionStore,
+      runtimeRegistry: this.runtimeRegistry,
+      wsHub: this.wsHub,
+      approvalGate: this.approvalGate,
+      managed: this.managed,
+      reserve: (sessionId) => this.promptReservations.reserve(sessionId),
+      getRecordOrThrow: (sessionId) => this.getRecordOrThrow(sessionId),
+      assertNotBusy: (sessionId) => this.assertNotBusy(sessionId),
+    };
   }
 
   private queryDeps(): SessionQueryDeps {

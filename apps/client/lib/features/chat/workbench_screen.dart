@@ -220,7 +220,7 @@ class WorkbenchScreen extends ConsumerWidget {
                     key: const Key('timeline_back_to_bottom'),
                     onPressed: () => ref
                         .read(timelineScrollCommandProvider.notifier)
-                        .trigger(),
+                        .trigger(session.id),
                     icon: const Icon(LucideIcons.arrowDown, size: 15),
                     label: Text(l10n.scrollToBottom),
                   ),
