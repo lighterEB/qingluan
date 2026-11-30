@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import type { RuntimeConfig } from '../src/config.js';
+import { PI_SDK_VERSION, type RuntimeConfig } from '../src/config.js';
 import { buildRuntimeServer } from '../src/server.js';
 import type { RuntimeWsEvent } from '../src/transport/events.js';
 
@@ -202,7 +202,7 @@ export async function createTestRuntime(t: TestContext) {
     dbPath: join(dataDir, 'qingluan.sqlite'),
     port: 0,
     appVersion: '1.0.0-test',
-    piVersion: '1.6.1',
+    piVersion: PI_SDK_VERSION,
   };
 
   process.env.QINGLUAN_LOG_LEVEL = 'silent';

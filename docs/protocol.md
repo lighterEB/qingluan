@@ -13,7 +13,7 @@
   - `QINGLUAN_APP_VERSION`：Client 的应用版本，供握手和诊断报告。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json
-  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.6.1"}
+  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.7.0"}
   ```
 - Client 收到 `ready` 后连接 WebSocket `/ws`。重连前通过 `GET /api/health` 检查已有 Runtime。
 - 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后升级 `SIGTERM`/`SIGKILL`）；非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。

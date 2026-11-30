@@ -166,7 +166,7 @@ class RuntimeDiagnosticsData {
   final int activeTasks;
   final int availableModels;
   final String appVersion;
-  final String piVersion;
+  final String? piVersion;
   final int pid;
 
   factory RuntimeDiagnosticsData.fromJson(Map<String, dynamic> json) {
@@ -176,7 +176,7 @@ class RuntimeDiagnosticsData {
       activeTasks: json['activeTasks'] as int? ?? 0,
       availableModels: json['availableModels'] as int? ?? 0,
       appVersion: json['appVersion'] as String? ?? '',
-      piVersion: json['piVersion'] as String? ?? '1.6.1',
+      piVersion: json['piVersion'] as String?,
       pid: json['pid'] as int? ?? 0,
     );
   }

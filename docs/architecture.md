@@ -13,7 +13,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | 层级 | 选型与当前锁定基线 |
 | --- | --- |
 | 客户端 | Flutter 3.50.1 Stable / Dart 3.14.0 |
-| 对话富文本 | `flutter_markdown` 0.7.7+1（项目已确认的渲染器）、`markdown` 7.3.1；网页链接由 `url_launcher` 6.3.3 打开 |
+| 对话富文本 | `flutter_markdown_plus` 1.0.12（社区维护）、`markdown` 7.3.1；网页链接由 `url_launcher` 6.3.3 打开 |
 | UI | Material Design 3、官方 `material_ui` 包（^1.1.0，锁文件 1.11.1） |
 | 图标 | I4 混合体系：官方 `flutter_svg`（^2.5.1）渲染 7 个核心 SVG；`lucide_icons_flutter`（^4.0.5，MIT，IconData）承载全部通用图标，锁文件已同步 |
 | 状态 | `flutter_riverpod`（^3.5.0） |
@@ -24,7 +24,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
 | HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
-| Agent | `@earendil-works/pi-coding-agent` 1.6.1 官方 SDK |
+| Agent | `@earendil-works/pi-coding-agent` 1.7.0 官方 SDK |
 | 数据库 | SQLite、`node:sqlite`（`DatabaseSync`）、参数化原生 SQL |
 | 日志 | Fastify / Pino |
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |

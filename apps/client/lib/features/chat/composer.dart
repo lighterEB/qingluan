@@ -27,6 +27,8 @@ import 'timeline_scroll_state.dart';
 class ChatComposer extends ConsumerStatefulWidget {
   const ChatComposer({super.key, this.selectedSession});
 
+  static const maxWidth = 680.0;
+
   final SessionSummary? selectedSession;
 
   @override
@@ -297,7 +299,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
           );
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 760),
+      constraints: const BoxConstraints(maxWidth: ChatComposer.maxWidth),
       child: ComposerSuggestions(
         controller: _textController,
         focusNode: _focusNode,

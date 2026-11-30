@@ -1,14 +1,36 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 
+import { PI_SDK_VERSION } from '../src/config.js';
 import { createTestRuntime } from './helpers.js';
 
 const timeout = { timeout: 20_000 };
+
+void test('runtime reports the exact pinned and installed Pi SDK version', async () => {
+  const manifest = JSON.parse(
+    await readFile(join(process.cwd(), 'package.json'), 'utf8'),
+  ) as { dependencies: Record<string, string> };
+  const installed = JSON.parse(
+    await readFile(
+      join(
+        process.cwd(),
+        'node_modules/@earendil-works/pi-coding-agent/package.json',
+      ),
+      'utf8',
+    ),
+  ) as { version: string };
+  assert.equal(
+    manifest.dependencies['@earendil-works/pi-coding-agent'],
+    '1.7.0',
+  );
+  assert.equal(installed.version, PI_SDK_VERSION);
+  assert.equal(PI_SDK_VERSION, '1.7.0');
+});
 
 void test(
   'auth hook rejects missing/wrong tokens and foreign origins',
@@ -37,7 +59,7 @@ void test(
     );
     assert.equal(ok.status, 200);
     assert.equal(ok.body.status, 'ok');
-    assert.equal(ok.body.piVersion, '1.6.1');
+    assert.equal(ok.body.piVersion, PI_SDK_VERSION);
   },
 );
 
@@ -85,6 +107,7 @@ void test(
     assert.equal(ready.type, 'ready');
     assert.equal(ready.host, '127.0.0.1');
     assert.ok(ready.port > 0);
+    assert.equal(ready.piVersion, PI_SDK_VERSION);
 
     const diagRes = await fetch(
       `http://127.0.0.1:${ready.port}/api/diagnostics`,
@@ -94,10 +117,11 @@ void test(
     );
     assert.equal(diagRes.status, 200);
     const diag = (await diagRes.json()) as {
-      diagnostics: { connected: boolean; runMode: string };
+      diagnostics: { connected: boolean; runMode: string; piVersion: string };
     };
     assert.equal(diag.diagnostics.connected, true);
     assert.equal(diag.diagnostics.runMode, 'local');
+    assert.equal(diag.diagnostics.piVersion, PI_SDK_VERSION);
 
     const stopRes = await fetch(
       `http://127.0.0.1:${ready.port}/api/runtime/shutdown`,

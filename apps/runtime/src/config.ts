@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const PI_SDK_VERSION = '1.6.1';
+export const PI_SDK_VERSION = '1.7.0';
 
 export interface RuntimeConfig {
   readonly token: string;

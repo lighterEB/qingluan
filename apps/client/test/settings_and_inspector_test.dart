@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -162,10 +164,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.widgetWithText(SwitchListTile, '紧凑模式'));
+    expect(tester.getSize(find.byType(ListView)).width, 720);
+    final compact = find.widgetWithText(SwitchListTile, '紧凑模式');
+    final rowInk = find
+        .descendant(of: compact, matching: find.byType(InkWell))
+        .first;
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(compact));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<InkWell>(rowInk).customBorder,
+      isA<RoundedRectangleBorder>(),
+    );
+    await tester.tap(compact);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(container.read(appearanceProvider).compactMode, isTrue);
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(410, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpAndSettle();
+    expect(find.byType(SegmentedButton<double>), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
 
     await tester.pumpWidget(
       _buildDarkTestApp(container, const PermissionsPane()),

@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
@@ -28,15 +28,14 @@ class MessageMarkdown extends StatelessWidget {
       softLineBreak: true,
       extensionSet: md.ExtensionSet.gitHubFlavored,
       builders: {'pre': _CodeBlockBuilder()},
-      sizedImageBuilder: (config) {
-        final uri = config.uri;
-        final alt = config.alt ?? '';
+      imageBuilder: (uri, _, alt) {
+        final label = alt ?? '';
         return _isWebUri(uri)
-            ? ExternalMessageImage(key: ValueKey(uri), uri: uri, alt: alt)
+            ? ExternalMessageImage(key: ValueKey(uri), uri: uri, alt: label)
             : Text(
-                alt.isEmpty
+                label.isEmpty
                     ? AppLocalizations.of(context)!.imageUnavailable
-                    : alt,
+                    : label,
               );
       },
       onTapLink: (_, href, _) => _openLink(context, href),

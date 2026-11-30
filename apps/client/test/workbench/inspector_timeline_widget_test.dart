@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
+import 'package:qingluan/features/chat/composer_actions.dart';
 import 'package:qingluan/features/chat/timeline_scroll_state.dart';
 import 'package:qingluan/features/session/session_provider.dart';
 
@@ -153,6 +154,11 @@ void main() {
     await container.read(chatProvider.notifier).loadSession('sess-long');
     await tester.pumpAndSettle();
 
+    final composer = find.byType(ComposerSurface);
+    final dock = find.byKey(const Key('conversation_composer_dock'));
+    expect(tester.getSize(composer).width, 680);
+    expect(tester.getCenter(composer).dx, tester.getCenter(dock).dx);
+
     final fade = find.byKey(const Key('timeline_fade_gradient'));
     expect(fade, findsOneWidget);
     expect(tester.widget<AnimatedOpacity>(fade).opacity, 0.0);
@@ -197,6 +203,13 @@ void main() {
     expect(container.read(timelineAwayFromBottomProvider), false);
     expect(tester.widget<AnimatedOpacity>(fade).opacity, 0.0);
     expect(button, findsNothing);
+
+    tester.view.physicalSize = const Size(850, 800);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(composer).width, lessThan(680));
+    expect(tester.getCenter(composer).dx, tester.getCenter(dock).dx);
+    expect(send.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('向上阅读时主动提交回到最新位置', (tester) async {

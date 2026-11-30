@@ -89,7 +89,10 @@ class ConversationStage extends ConsumerWidget {
           child: Padding(
             key: const Key('conversation_composer_dock'),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: ChatComposer(selectedSession: session),
+            child: Align(
+              heightFactor: 1,
+              child: ChatComposer(selectedSession: session),
+            ),
           ),
         ),
       ],

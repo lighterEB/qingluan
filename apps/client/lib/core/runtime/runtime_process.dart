@@ -103,7 +103,7 @@ class RuntimeProcessManager {
             port: decoded['port'] as int,
             token: token,
             version: decoded['version'] as String? ?? '1.0.0-dev',
-            piVersion: decoded['piVersion'] as String? ?? '1.6.1',
+            piVersion: decoded['piVersion'] as String? ?? '-',
             pid: decoded['pid'] as int? ?? process.pid,
           );
           _endpoint = endpoint;

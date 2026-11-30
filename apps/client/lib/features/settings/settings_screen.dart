@@ -227,7 +227,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!groups.contains(item.group)) groups.add(item.group);
     }
     return Container(
-      width: 240,
+      width: 224,
       decoration: BoxDecoration(
         border: Border(right: BorderSide(color: surfaces.border)),
       ),
@@ -277,6 +277,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               padding: const EdgeInsets.only(bottom: 2),
                               child: ListTile(
                                 dense: true,
+                                visualDensity: VisualDensity.compact,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                horizontalTitleGap: 10,
+                                hoverColor: surfaces.hover,
                                 selected: item.id == _selectedId,
                                 selectedTileColor: surfaces.selected,
                                 shape: RoundedRectangleBorder(
