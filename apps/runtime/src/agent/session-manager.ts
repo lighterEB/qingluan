@@ -362,7 +362,6 @@ export class QingluanSessionCoordinator {
       approvalGate: this.approvalGate,
       getRecordOrThrow: (id) => this.getRecordOrThrow(id),
       ensureManagedSession: (record) => this.runtimeRegistry.ensure(record),
-      toolsEnabledFor: (record) => this.runtimeRegistry.toolsEnabledFor(record),
       messageIdForEntry: (sessionId, entryId) =>
         this.runtimeRegistry.messageIdForEntry(sessionId, entryId),
     };
@@ -386,6 +385,10 @@ export class QingluanSessionCoordinator {
   }
 
   private startPrompt(managed: ManagedSession, message: PreparedMessage): void {
+    // 每轮接受消息时固定权限；全局设置只影响后续轮次。
+    managed.approvalPolicy =
+      this.getRecordOrThrow(managed.sessionId).approvalPolicy ??
+      this.settingsStore.getSnapshot().approvalPolicy;
     managed.pendingMessageMetadata = message.metadata ?? undefined;
     this.updateManagedStatus(managed, 'running');
     managed.activePrompt = managed.runtime.session

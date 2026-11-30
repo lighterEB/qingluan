@@ -132,15 +132,6 @@ class _ApprovalPolicyCard extends StatelessWidget {
                   style: TextStyle(color: surfaces.inkSecondary),
                 ),
               ),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                value: 'disabled',
-                title: Text(l10n.approvalPolicyDisabledShort),
-                subtitle: Text(
-                  l10n.approvalPolicyDisabled,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ),
             ],
           ),
         ),

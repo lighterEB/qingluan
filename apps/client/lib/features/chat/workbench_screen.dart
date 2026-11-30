@@ -16,11 +16,9 @@ import '../session/sidebar.dart';
 import '../session/sidebar_dialogs.dart';
 import '../workspace/workspace_provider.dart';
 import '../workspace/workspace_trust_banner.dart';
-import 'timeline_scroll_state.dart';
 import 'chat_provider.dart';
-import 'composer.dart';
+import 'conversation_stage.dart';
 import 'launch_pad.dart';
-import 'message_timeline.dart';
 
 class WorkbenchScreen extends ConsumerWidget {
   const WorkbenchScreen({super.key});
@@ -38,7 +36,6 @@ class WorkbenchScreen extends ConsumerWidget {
     final sessionsState = ref.watch(sessionsProvider);
     final chatState = ref.watch(chatProvider);
     final inspectorState = ref.watch(inspectorProvider);
-    final awayFromBottom = ref.watch(timelineAwayFromBottomProvider);
     final session = sessionsState.selectedSession;
 
     return Scaffold(
@@ -53,7 +50,6 @@ class WorkbenchScreen extends ConsumerWidget {
           sessionsState,
           chatState,
           inspectorState,
-          awayFromBottom,
           session,
         ),
       ),
@@ -69,7 +65,6 @@ class WorkbenchScreen extends ConsumerWidget {
     SessionsState sessionsState,
     ChatState chatState,
     InspectorState inspectorState,
-    bool awayFromBottom,
     SessionSummary? session,
   ) {
     final surfaces = context.surfaces;
@@ -110,7 +105,6 @@ class WorkbenchScreen extends ConsumerWidget {
             runtimeState,
             sessionsState,
             chatState,
-            awayFromBottom,
             session,
             showInspector: showInspector,
             onToggleInspector: canOpenInspector ? toggleInspector : null,
@@ -148,7 +142,6 @@ class WorkbenchScreen extends ConsumerWidget {
     RuntimeConnectionState runtimeState,
     SessionsState sessionsState,
     ChatState chatState,
-    bool awayFromBottom,
     SessionSummary? session, {
     required bool showInspector,
     required VoidCallback? onToggleInspector,
@@ -173,92 +166,14 @@ class WorkbenchScreen extends ConsumerWidget {
           Expanded(
             child: session == null
                 ? const LaunchPad()
-                : _buildConversationStage(
-                    context,
-                    ref,
-                    session,
-                    chatState,
-                    runtimeState.isConnected,
-                    awayFromBottom,
+                : ConversationStage(
+                    session: session,
+                    chatState: chatState.forSession(session.id),
+                    connected: runtimeState.isConnected,
                   ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildConversationStage(
-    BuildContext context,
-    WidgetRef ref,
-    SessionSummary session,
-    ChatState chatState,
-    bool connected,
-    bool awayFromBottom,
-  ) {
-    final surfaces = context.surfaces;
-    final l10n = AppLocalizations.of(context)!;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: MessageTimeline(
-            sessionId: session.id,
-            chatState: chatState.forSession(session.id),
-            connected: connected,
-          ),
-        ),
-        // 输入区：渐变层必须紧贴 composer 上沿，否则会被 composer 遮挡。
-        // 底部整块使用不透明表面色，避免时间线内容从 composer 下方的留白透出。
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (awayFromBottom)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: FilledButton.tonalIcon(
-                    key: const Key('timeline_back_to_bottom'),
-                    onPressed: () => ref
-                        .read(timelineScrollCommandProvider.notifier)
-                        .trigger(session.id),
-                    icon: const Icon(LucideIcons.arrowDown, size: 15),
-                    label: Text(l10n.scrollToBottom),
-                  ),
-                ),
-              // 离开底部时，在输入区上方渐隐消息内容。
-              IgnorePointer(
-                child: AnimatedOpacity(
-                  key: const Key('timeline_fade_gradient'),
-                  opacity: awayFromBottom ? 1 : 0,
-                  duration: QingluanMotion.standard,
-                  curve: QingluanMotion.easing,
-                  child: Container(
-                    height: 96,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          surfaces.sheet.withValues(alpha: 0),
-                          surfaces.sheet.withValues(alpha: 0.64),
-                          surfaces.sheet,
-                        ],
-                        stops: const [0, 0.28, 0.74],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Container(
-                width: double.infinity,
-                color: surfaces.sheet,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: ChatComposer(selectedSession: session),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 

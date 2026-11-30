@@ -56,9 +56,16 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
               color: context.surfaces.inkMuted,
             ),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, color: context.surfaces.inkMuted),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.surfaces.inkMuted,
+                ),
+              ),
             ),
           ],
         ),
@@ -74,7 +81,12 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
           targetWsId == null ? LucideIcons.messageSquare : LucideIcons.folder,
           size: 14,
         ),
-        label: Text(label, style: const TextStyle(fontSize: 12)),
+        label: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12),
+        ),
         style: TextButton.styleFrom(
           visualDensity: VisualDensity.compact,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -124,6 +136,8 @@ class ComposerAssistantTrigger extends ConsumerWidget {
         icon: const Icon(LucideIcons.bot, size: 14),
         label: Text(
           current?.name ?? l10n.assistantDefaultLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12),
         ),
         style: TextButton.styleFrom(
@@ -138,76 +152,6 @@ class ComposerAssistantTrigger extends ConsumerWidget {
             child: Text(assistant.name),
           ),
       ],
-    );
-  }
-}
-
-class ComposerPermissionTrigger extends StatelessWidget {
-  const ComposerPermissionTrigger({
-    super.key,
-    required this.selected,
-    required this.enabled,
-    required this.onSelected,
-  });
-
-  final String selected;
-  final bool enabled;
-  final ValueChanged<String> onSelected;
-
-  static const _policies = ['always', 'high_risk', 'disabled'];
-
-  String _label(AppLocalizations l10n, String policy) => switch (policy) {
-    'high_risk' => l10n.approvalPolicyHighRiskShort,
-    'disabled' => l10n.approvalPolicyDisabledShort,
-    _ => l10n.approvalPolicyAlwaysShort,
-  };
-
-  IconData _icon(String policy) => switch (policy) {
-    'high_risk' => LucideIcons.shield,
-    'disabled' => LucideIcons.ban,
-    _ => LucideIcons.shieldCheck,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Tooltip(
-      message: l10n.permissionSelectTooltip,
-      child: MenuAnchor(
-        builder: (context, controller, child) => TextButton.icon(
-          onPressed: enabled
-              ? () => controller.isOpen ? controller.close() : controller.open()
-              : null,
-          icon: Icon(_icon(selected), size: 14),
-          label: Text(
-            _label(l10n, selected),
-            style: const TextStyle(fontSize: 12),
-          ),
-          style: TextButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          ),
-        ),
-        menuChildren: [
-          for (final policy in _policies)
-            MenuItemButton(
-              onPressed: enabled ? () => onSelected(policy) : null,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(_icon(policy), size: 18),
-                  const SizedBox(width: 10),
-                  Text(_label(l10n, policy)),
-                  const SizedBox(width: 16),
-                  if (selected == policy)
-                    const Icon(LucideIcons.check, size: 18)
-                  else
-                    const SizedBox(width: 18),
-                ],
-              ),
-            ),
-        ],
-      ),
     );
   }
 }
@@ -240,7 +184,15 @@ class ComposerModelTrigger extends StatelessWidget {
             ? null
             : () => controller.isOpen ? controller.close() : controller.open(),
         icon: const Icon(LucideIcons.cpu, size: 14),
-        label: Text(label, style: const TextStyle(fontSize: 12)),
+        label: Tooltip(
+          message: label,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
         style: TextButton.styleFrom(
           visualDensity: VisualDensity.compact,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

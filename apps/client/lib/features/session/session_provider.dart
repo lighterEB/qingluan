@@ -121,13 +121,10 @@ class SessionsNotifier extends Notifier<SessionsState> {
     final nextWorkspaceId = clearWorkspace
         ? null
         : (workspaceId ?? state.draft.workspaceId);
-    final workspaceChanged = nextWorkspaceId != state.draft.workspaceId;
-    final nextDraft = state.draft.copyWith(
-      workspaceId: nextWorkspaceId,
-      clearWorkspace: nextWorkspaceId == null,
-      fileRefs: workspaceChanged ? const [] : null,
+    state = state.copyWith(
+      clearSelectedSession: true,
+      draft: _draftForWorkspace(nextWorkspaceId),
     );
-    state = state.copyWith(clearSelectedSession: true, draft: nextDraft);
   }
 
   void updateDraftText(String text) {
@@ -135,17 +132,17 @@ class SessionsNotifier extends Notifier<SessionsState> {
   }
 
   void updateDraftWorkspace(String? workspaceId) {
-    final workspaceChanged = workspaceId != state.draft.workspaceId;
-    state = state.copyWith(
-      draft: workspaceId == null
-          ? state.draft.copyWith(
-              clearWorkspace: true,
-              fileRefs: workspaceChanged ? const [] : null,
-            )
-          : state.draft.copyWith(
-              workspaceId: workspaceId,
-              fileRefs: workspaceChanged ? const [] : null,
-            ),
+    state = state.copyWith(draft: _draftForWorkspace(workspaceId));
+  }
+
+  DraftState _draftForWorkspace(String? workspaceId) {
+    final draft = state.draft;
+    if (workspaceId == draft.workspaceId) return draft;
+    return draft.copyWith(
+      workspaceId: workspaceId,
+      clearWorkspace: workspaceId == null,
+      fileRefs: const [],
+      clearApprovalPolicy: draft.approvalPolicy == 'full_access',
     );
   }
 
@@ -230,8 +227,16 @@ class SessionsNotifier extends Notifier<SessionsState> {
       accepted,
       ...state.sessions.where((item) => item.id != session.id),
     ];
+    final usedFullAccess =
+        submittedDraft.approvalPolicy == 'full_access' &&
+        currentDraft.approvalPolicy == 'full_access';
     if (hasNewDraftChanges) {
-      state = state.copyWith(sessions: sessions);
+      state = state.copyWith(
+        sessions: sessions,
+        draft: usedFullAccess
+            ? currentDraft.copyWith(clearApprovalPolicy: true)
+            : currentDraft,
+      );
       return;
     }
     state = state.copyWith(
@@ -241,6 +246,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
         text: '',
         attachments: const [],
         fileRefs: const [],
+        clearApprovalPolicy: usedFullAccess,
       ),
     );
   }

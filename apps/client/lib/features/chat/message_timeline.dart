@@ -119,6 +119,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     } else {
       _scrollToBottom();
     }
+    _onScroll();
   }
 
   void _onScroll() {
@@ -145,6 +146,23 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   void _scrollToBottom() {
     if (!_scrollController.hasClients) return;
     _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+  }
+
+  bool _onMetricsChanged(ScrollMetricsNotification notification) {
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_followBottom) {
+        _scrollToBottom();
+      } else {
+        _onScroll();
+      }
+    });
+    binding.ensureVisualUpdate();
+    return false;
   }
 
   @override
@@ -175,51 +193,50 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     ];
     final itemCount = messages.length + approvals.length + notices.length;
 
-    return Stack(
-      children: [
-        ListView.separated(
-          controller: _scrollController,
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 152),
-          itemCount: itemCount,
-          separatorBuilder: (_, _) => const SizedBox(height: 18),
-          itemBuilder: (context, index) {
-            if (index < messages.length) {
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: MessageBubble(
-                    message: messages[index],
-                    sessionId: widget.sessionId,
-                    canQuote:
-                        session?.id == widget.sessionId &&
-                        !(session?.archived ?? true) &&
-                        !(session?.workspaceMissing ?? true),
-                  ),
-                ),
-              );
-            }
-            final approvalIndex = index - messages.length;
-            if (approvalIndex < approvals.length) {
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: ApprovalRequestCard(
-                    approval: approvals[approvalIndex],
-                    enabled: widget.connected,
-                  ),
-                ),
-              );
-            }
-            final noticeIndex = approvalIndex - approvals.length;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onMetricsChanged,
+      child: ListView.separated(
+        controller: _scrollController,
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+        itemCount: itemCount,
+        separatorBuilder: (_, _) => const SizedBox(height: 18),
+        itemBuilder: (context, index) {
+          if (index < messages.length) {
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: notices[noticeIndex],
+                child: MessageBubble(
+                  message: messages[index],
+                  sessionId: widget.sessionId,
+                  canQuote:
+                      session?.id == widget.sessionId &&
+                      !(session?.archived ?? true) &&
+                      !(session?.workspaceMissing ?? true),
+                ),
               ),
             );
-          },
-        ),
-      ],
+          }
+          final approvalIndex = index - messages.length;
+          if (approvalIndex < approvals.length) {
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ApprovalRequestCard(
+                  approval: approvals[approvalIndex],
+                  enabled: widget.connected,
+                ),
+              ),
+            );
+          }
+          final noticeIndex = approvalIndex - approvals.length;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: notices[noticeIndex],
+            ),
+          );
+        },
+      ),
     );
   }
 }

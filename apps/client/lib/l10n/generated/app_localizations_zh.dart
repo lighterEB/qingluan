@@ -540,32 +540,56 @@ class AppLocalizationsZh extends AppLocalizations {
   String get supportsReasoningLabel => '支持思考深度';
 
   @override
-  String get approvalPolicyLabel => '工具执行审批策略';
+  String get approvalPolicyLabel => '默认工具权限';
 
   @override
-  String get approvalPolicyHighRisk => '仅高风险询问（写入、编辑、命令需审批，只读自动放行）';
+  String get approvalPolicyHighRisk => '常规操作直接执行，检测到风险时才询问。';
 
   @override
-  String get approvalPolicyAlways => '每次询问（所有工具调用均需审批）';
-
-  @override
-  String get approvalPolicyDisabled => '禁用工具（不开放本地文件与命令工具）';
+  String get approvalPolicyAlways => '每次调用工具前，先征求你的同意。';
 
   @override
   String get approvalPolicyAlwaysShort => '每次询问';
 
   @override
-  String get approvalPolicyHighRiskShort => '仅高风险询问';
+  String get approvalPolicyHighRiskShort => '自动审批';
 
   @override
-  String get approvalPolicyDisabledShort => '禁用工具';
+  String get approvalPolicyFullAccessShort => '完全访问';
+
+  @override
+  String get approvalPolicyFullAccess => '不再询问。工具可使用应用已有的文件、终端和网络权限。';
+
+  @override
+  String get approvalPolicyFullAccessTitle => '启用完全访问？';
+
+  @override
+  String get approvalPolicyFullAccessWarning =>
+      '在当前会话中，工具将不再等待确认。系统权限和工作区信任设置不变。';
+
+  @override
+  String get approvalPolicyFullAccessEnable => '启用完全访问';
 
   @override
   String get permissionSelectTooltip => '选择工具权限';
 
   @override
-  String get securityBoundaryNote =>
-      '默认每次询问，可按会话在输入框底部切换工具权限。工具获准后仍拥有本地进程权限，不等同于操作系统沙箱。';
+  String get securityBoundaryNote => '完全访问只能为当前会话单独开启。工具以应用的本地权限运行，审批不等同于系统沙箱。';
+
+  @override
+  String get copyCode => '复制代码';
+
+  @override
+  String get loadExternalImage => '加载外部图片';
+
+  @override
+  String get imagePreview => '预览图片';
+
+  @override
+  String get imageUnavailable => '图片无法显示';
+
+  @override
+  String get openLinkFailed => '无法打开链接';
 
   @override
   String get connStatusLabel => '连接状态';

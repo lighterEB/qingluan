@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-export type ApprovalPolicy = 'always' | 'high_risk' | 'disabled';
+export type ApprovalPolicy = 'always' | 'high_risk' | 'full_access';
+export type GlobalApprovalPolicy = Exclude<ApprovalPolicy, 'full_access'>;
 
 export type ProjectResourcePolicy = 'ask' | 'deny';
 
@@ -36,7 +37,7 @@ export interface CustomProviderInput {
 export interface AppSettingsSnapshot {
   readonly defaultModel: DefaultModelSetting;
   readonly defaultThinkingLevel: ThinkingLevelSetting;
-  readonly approvalPolicy: ApprovalPolicy;
+  readonly approvalPolicy: GlobalApprovalPolicy;
   readonly projectResourcePolicy: ProjectResourcePolicy;
   readonly disabledProviders: string[];
   readonly disabledModels: string[];
@@ -87,7 +88,7 @@ export class SettingsStore {
         'default_thinking',
         DEFAULT_SETTINGS.defaultThinkingLevel,
       ),
-      approvalPolicy: this.getJson<ApprovalPolicy>(
+      approvalPolicy: this.getJson<GlobalApprovalPolicy>(
         'approval_policy',
         DEFAULT_SETTINGS.approvalPolicy,
       ),

@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import type { AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord } from '../database/session-store.js';
+import type { ApprovalPolicy } from '../database/settings-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import type { GitBaseline } from '../git/git-service.js';
 import { ServiceError } from '../settings/provider-service.js';
@@ -19,7 +20,7 @@ export interface ManagedSession {
   readonly runtime: AgentSessionRuntime;
   unsubscribe: () => void;
   status: SessionRunStatus;
-  toolsEnabled: boolean;
+  approvalPolicy: ApprovalPolicy;
   errorMessage?: string;
   turnBaseline: GitBaseline | null;
   activePrompt?: Promise<void>;

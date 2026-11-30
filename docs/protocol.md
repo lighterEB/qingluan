@@ -25,7 +25,7 @@
   - 所有 `/api/*` HTTP 请求与 `/ws` 握手均校验 `Authorization: Bearer <token>`；缺失或无效返回 `401`（`{ "error": "unauthorized", "message": "..." }`）。
   - 若携带 `Origin`，只接受主机为 `127.0.0.1`、`localhost` 或 `[::1]` 的 HTTP/HTTPS 来源，其他来源返回 `403 forbidden_origin`。相同规则适用于 WS 握手。
 - **凭据不回传**：服务商 API Key 仅保存在本机 Runtime 数据目录 `agent/auth.json` 中，`/api/providers` 仅返回 `configured` 与 `authSource` 等非秘密元数据，不在响应或日志中回传完整密钥。
-- **路径与权限边界**：工作区文件列表、预览与 Git 查询经过 `realpath` 越界校验，禁止访问工作区目录之外路径；自由对话与工作区会话统一受会话级工具权限策略约束（默认 `always` 每次询问，可在 `always` / `high_risk` / `disabled` 三档间切换；自由对话仍保持不加载项目上下文与项目扩展，工作目录隔离在独立 `free-chat` 目录；`disabled` 时彻底关闭工具并注入无工具纯文本提示词）。**审批策略及路径校验不等同于操作系统级沙箱**，已授权执行的工作区与自由对话工具及终端命令仍具有本地 Runtime 进程权限。
+- **路径与权限边界**：工作区文件列表、预览与 Git 查询通过 `realpath` 防止路径越界。自由对话使用独立 `free-chat` 工作目录，不加载项目上下文和项目扩展。会话级工具权限为 `always`（默认，每次询问）、`high_risk`（自动审批：工作目录内的常规文件读写与编辑自动执行；命令、未知工具、隐藏路径和越界等情况仍需审批）、`full_access`（完全访问：不经过青鸾工具审批）。完全访问不改变扩展拦截、工作区信任和系统权限；审批不是操作系统沙箱。旧数据库中的 `disabled` 迁移为 `always`。
 - **消息附件与文件引用边界**：Fastify HTTP 请求体上限设为 `32 MiB`；消息附件校验数量（≤ 6）、单张图片（≤ 10 MiB，仅允许 PNG/JPEG/GIF/WEBP 魔数与 strict base64）、单个文本附件（≤ 256 KiB，仅允许有效 UTF-8 且拒绝二进制控制字节）与合计大小（≤ 20 MiB）；工作区文件引用（`fileRefs` ≤ 8）仅允许工作区会话，经 `realpath` 越界校验并以单文件 64 KiB 流式 UTF-8 截断读取；`/` 动态技能列表严格受项目可信状态约束。上述限制以本文件为唯一语义来源：Client 用于提前提示，Runtime 在信任边界执行权威校验，两端常量须与此保持一致。
 
 ## HTTP REST 契约（已实装）
@@ -50,11 +50,11 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 
 ### 会话、执行流与审批
 - `GET /api/sessions` → `{ sessions: SessionSummaryDto[] }`
-- `POST /api/sessions/submit`（`{ text, workspaceId?, assistantId?, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "disabled", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；助手默认模型/思考深度在无显式选择时生效并写入会话快照；空消息返回 `400 empty_message`，无效权限策略返回 `400 invalid_policy`，助手不存在返回 `400 assistant_not_found`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
+- `POST /api/sessions/submit`（`{ text, workspaceId?, assistantId?, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；助手默认模型/思考深度在无显式选择时生效并写入会话快照；空消息返回 `400 empty_message`，无效权限策略返回 `400 invalid_policy`，助手不存在返回 `400 assistant_not_found`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
 - `GET /api/sessions/:id` → `SessionDetailDto`（`{ session, messages, pendingApprovals }`）
-- `PATCH /api/sessions/:id`（`{ title?, archived?, approvalPolicy?: "always" | "high_risk" | "disabled" }`）→ `{ session }`（非法策略返回 `400 invalid_policy`，忙碌返回 `409 session_busy`；空闲跨 `disabled` 切换自动释放并按新工具集重建会话且推送 `session.updated` 与 `context.updated`）
+- `PATCH /api/sessions/:id`（`{ title?, archived?, approvalPolicy?: "always" | "high_risk" | "full_access" }`）→ `{ session }`（非法策略返回 `400 invalid_policy`；忙碌返回 `409 session_busy`；策略变更作用于后续轮次，推送 `session.updated`）
 - `DELETE /api/sessions/:id` → `204`（移除索引与 JSONL，不删除工作区目录文件）
-- `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "disabled", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验错误码同 `POST /api/sessions/submit`）
+- `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验同首条消息。每轮接受时确定有效工具权限；与本轮同时发生的设置变更不影响已接受任务。分叉或延续产生的新会话不继承 `full_access`。）
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
 - `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason? }`）→ `{ resolved: true }`
 - `POST /api/sessions/:id/fork`（`{ entryId? }`）→ `201 SessionDetailDto`（基于 Pi 原生树分叉生成新独立会话）
@@ -83,7 +83,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`（存在使用该服务商的任务时返回 `409 provider_busy`）
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
 - `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`）
-- `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk" | "disabled"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`）
+- `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`，设置为 `full_access` 返回 `400 invalid_policy`。）
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`
 
 ## WebSocket 实时事件契约（/ws）
@@ -103,7 +103,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 | `tool.start` | `sessionId, messageId, toolCall` | 工具调用卡片启动 |
 | `tool.update` | `sessionId, toolCallId, output` | 工具输出流式增量 |
 | `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（含成功、失败或拒绝状态） |
-| `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问或高风险审批策略触发 `tool_call` 拦截挂起，等待用户决策 |
+| `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问，或自动审批检测到需确认的操作时，挂起对应工具调用并等待用户决定 |
 | `approval.resolved` | `sessionId, approvalId, decision` | 审批完成（`allow` / `deny` / `cancelled`） |
 | `context.updated` | `sessionId` | 上下文统计或加载文件更新 |
 | `resources.reloaded` | — | 资源重载完成，客户端应刷新技能与扩展目录 |

@@ -37,7 +37,6 @@ export interface SessionDispatchDeps {
     cwd: string;
     sessionManager: SessionManager;
     isWorkspaceSession: boolean;
-    toolsEnabled: boolean;
     modelProvider: string | null;
     modelId: string | null;
     thinkingLevel: ThinkingLevelSetting | null;
@@ -130,7 +129,6 @@ export async function dispatchNewSession(
     cwd,
     sessionManager,
     isWorkspaceSession: workspaceId !== null,
-    toolsEnabled: approvalPolicy !== 'disabled',
     modelProvider: model.provider,
     modelId: model.id,
     thinkingLevel: clampedThinking,
@@ -260,13 +258,6 @@ export async function dispatchFollowUpMessage(
     }
     managed.isPreparingPrompt = false;
     managed = await deps.ensureManagedSession(deps.getRecordOrThrow(sessionId));
-    const currentPolicy = parseApprovalPolicy(
-      deps.getRecordOrThrow(sessionId).approvalPolicy ??
-        deps.settingsStore.getSnapshot().approvalPolicy,
-    );
-    if (managed.toolsEnabled !== (currentPolicy !== 'disabled')) {
-      throw new ServiceError(409, 'session_busy', '会话权限正在更新，请重试');
-    }
     managed.isPreparingPrompt = true;
     deps.startPrompt(managed, message);
   } finally {

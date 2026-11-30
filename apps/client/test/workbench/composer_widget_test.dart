@@ -89,8 +89,8 @@ void main() {
 
     expect(find.byTooltip('选择工具权限'), findsOneWidget);
     expect(find.text('每次询问'), findsOneWidget);
-    await selectComposerPolicy(tester, '仅高风险询问');
-    expect(find.text('仅高风险询问'), findsOneWidget);
+    await selectComposerPolicy(tester, '自动审批');
+    expect(find.text('自动审批'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).last, '需要读取文件');
     await tester.pump();
@@ -99,19 +99,40 @@ void main() {
     expect(fake.lastSubmitBody?['approvalPolicy'], 'high_risk');
     expect(fake.sessions.single['approvalPolicy'], 'high_risk');
 
-    await selectComposerPolicy(tester, '禁用工具');
+    await selectComposerPolicy(tester, '完全访问');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(fake.sessionPolicyPatchCount, 0);
+    expect(find.text('自动审批'), findsOneWidget);
+
+    await selectComposerPolicy(tester, '完全访问');
+    expect(find.text('启用完全访问？'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '启用完全访问'));
+    await tester.pumpAndSettle();
     expect(fake.sessionPolicyPatchCount, 1);
-    expect(fake.lastSessionPolicy, 'disabled');
+    expect(fake.lastSessionPolicy, 'full_access');
     expect(
       container.read(sessionsProvider).selectedSession?.approvalPolicy,
-      'disabled',
+      'full_access',
     );
+    final trigger = find.byKey(const Key('composer_permission_menu'));
+    final button = tester.widget<TextButton>(trigger);
+    final scheme = Theme.of(tester.element(trigger)).colorScheme;
+    expect(button.style?.foregroundColor?.resolve({}), scheme.error);
     await selectComposerPolicy(tester, '每次询问');
     expect(fake.sessionPolicyPatchCount, 2);
     expect(fake.lastSessionPolicy, 'always');
 
     final sessions = container.read(sessionsProvider.notifier);
-    sessions.updateDraftApprovalPolicy(null);
+    sessions.startNewDraft();
+    await tester.pumpAndSettle();
+    await selectComposerPolicy(tester, '完全访问');
+    await tester.tap(find.widgetWithText(FilledButton, '启用完全访问'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(sessionsProvider).draft.approvalPolicy,
+      'full_access',
+    );
     sessions.startNewDraft(workspaceId: 'ws-1');
     await tester.pumpAndSettle();
     expect(find.byTooltip('选择工具权限'), findsOneWidget);

@@ -33,7 +33,6 @@ export async function createManagedAgentRuntime(options: {
   agentDir: string;
   sessionManager: SessionManager;
   isWorkspaceSession: boolean;
-  toolsEnabled: boolean;
   isProjectTrusted: boolean;
   modelProvider: string | null;
   modelId: string | null;
@@ -73,12 +72,6 @@ export async function createManagedAgentRuntime(options: {
         ...(options.assistantSystemPrompt
           ? { appendSystemPrompt: [options.assistantSystemPrompt] }
           : {}),
-        ...(options.toolsEnabled
-          ? {}
-          : {
-              systemPrompt:
-                '当前会话处于纯文本对话模式，已禁用本地文件读写、终端命令与联网工具。请直接依据对话内容和附件回答。严禁输出或伪造 <tool_call>、DSML 等工具调用格式标签。如果任务需要读取文件或执行命令，请提示用户在输入框底部切换工具权限或绑定工作区。',
-            }),
       },
     });
     if (options.assistantSkillIds.length > 0) {
@@ -111,9 +104,7 @@ export async function createManagedAgentRuntime(options: {
       ...(options.thinkingLevel
         ? { thinkingLevel: options.thinkingLevel as ThinkingLevel }
         : {}),
-      ...(options.toolsEnabled
-        ? { tools: ['read', 'write', 'edit', 'bash'] }
-        : { noTools: 'all' }),
+      tools: ['read', 'write', 'edit', 'bash'],
     });
     return { ...result, services, diagnostics: services.diagnostics };
   };
@@ -130,7 +121,6 @@ interface OpenManagedSessionEntryOptions {
   agentDir: string;
   sessionManager: SessionManager;
   isWorkspaceSession: boolean;
-  toolsEnabled: boolean;
   isProjectTrusted: boolean;
   modelProvider: string | null;
   modelId: string | null;
@@ -187,7 +177,7 @@ export async function openManagedSessionEntry(
   let ref: ManagedSession | null = null;
   const approvalExtension = options.approvalGate.createExtension({
     sessionId,
-    getPolicy: options.getPolicy,
+    getPolicy: () => ref?.approvalPolicy ?? options.getPolicy(),
     onRequested: (payload) => {
       if (ref && ref.status !== 'stopping') {
         options.onStatusChange(ref, 'waiting_approval');
@@ -215,7 +205,6 @@ export async function openManagedSessionEntry(
     agentDir: options.agentDir,
     sessionManager: options.sessionManager,
     isWorkspaceSession: options.isWorkspaceSession,
-    toolsEnabled: options.toolsEnabled,
     isProjectTrusted: options.isProjectTrusted,
     modelProvider: options.modelProvider,
     modelId: options.modelId,
@@ -231,7 +220,7 @@ export async function openManagedSessionEntry(
     runtime,
     unsubscribe: () => undefined,
     status: 'idle',
-    toolsEnabled: options.toolsEnabled,
+    approvalPolicy: options.getPolicy(),
     turnBaseline: null,
   };
   ref = managed;

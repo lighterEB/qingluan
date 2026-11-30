@@ -54,7 +54,10 @@ export function createForkedSessionRecord(options: {
     modelProvider: options.source.modelProvider,
     modelId: options.source.modelId,
     thinkingLevel: options.source.thinkingLevel,
-    approvalPolicy: options.source.approvalPolicy,
+    approvalPolicy:
+      options.source.approvalPolicy === 'full_access'
+        ? 'always'
+        : options.source.approvalPolicy,
     assistantId: options.source.assistantId,
     parentSessionId: options.source.id,
     createdAt: now,
@@ -94,7 +97,10 @@ export function createContinuedWorkspaceSession(options: {
     modelProvider: options.source.modelProvider,
     modelId: options.source.modelId,
     thinkingLevel: options.source.thinkingLevel,
-    approvalPolicy: options.source.approvalPolicy,
+    approvalPolicy:
+      options.source.approvalPolicy === 'full_access'
+        ? 'always'
+        : options.source.approvalPolicy,
     assistantId: options.source.assistantId,
     parentSessionId: options.source.id,
     createdAt: now,

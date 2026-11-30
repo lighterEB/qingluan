@@ -80,10 +80,6 @@ export async function updateManagedApprovalPolicy(
       policy,
       new Date().toISOString(),
     );
-    const managed = deps.managed.get(sessionId);
-    if (managed && managed.toolsEnabled !== (policy !== 'disabled')) {
-      await deps.runtimeRegistry.dispose(sessionId);
-    }
     deps.wsHub.broadcast({ type: 'session.updated', sessionId });
     deps.wsHub.broadcast({ type: 'context.updated', sessionId });
     return toSessionSummarySync(

@@ -4,6 +4,7 @@ import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 
 import type { ApprovalPolicy } from '../database/settings-store.js';
 import type { PendingApprovalPayload } from '../transport/events.js';
+import { isHighRiskToolCall } from './tool-risk.js';
 
 type GateResult = { block: true; reason: string } | undefined;
 
@@ -11,8 +12,6 @@ interface PendingEntry {
   readonly payload: PendingApprovalPayload;
   readonly resolve: (result: GateResult) => void;
 }
-
-const HIGH_RISK_TOOLS = new Set(['write', 'edit', 'bash', 'powershell']);
 
 function summarizeToolCall(
   toolName: string,
@@ -51,16 +50,21 @@ export class ApprovalGate {
     return (pi) => {
       pi.on('tool_call', async (event, ctx) => {
         const policy = options.getPolicy();
-        if (policy === 'disabled') {
-          return { block: true, reason: '当前会话已禁用工具调用' };
+        if (ctx.signal?.aborted) {
+          return { block: true, reason: '任务已停止' };
         }
-        const isHighRisk = HIGH_RISK_TOOLS.has(event.toolName);
+        if (policy === 'full_access') return undefined;
+        const inputRecord = event.input;
+        const isHighRisk = await isHighRiskToolCall(
+          event.toolName,
+          inputRecord,
+          ctx.cwd,
+        );
         if (policy === 'high_risk' && !isHighRisk) {
           return undefined;
         }
 
         const approvalId = randomUUID();
-        const inputRecord = (event.input ?? {}) as Record<string, unknown>;
         const payload: PendingApprovalPayload = {
           approvalId,
           sessionId: options.sessionId,
@@ -99,13 +103,6 @@ export class ApprovalGate {
           this.pending.set(approvalId, {
             payload,
             resolve: (res) => {
-              if (options.getPolicy() === 'disabled') {
-                finish(
-                  { block: true, reason: '当前会话已禁用工具调用' },
-                  'deny',
-                );
-                return;
-              }
               finish(res, res?.block ? 'deny' : 'allow');
             },
           });

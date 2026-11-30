@@ -28,7 +28,6 @@ export interface SessionQueryDeps {
   readonly ensureManagedSession: (
     record: SessionRecord,
   ) => Promise<ManagedSession>;
-  readonly toolsEnabledFor: (record: SessionRecord) => boolean;
   readonly messageIdForEntry: (
     sessionId: string,
     entryId: string,
@@ -118,11 +117,7 @@ export async function querySessionContext(
   }
   try {
     const managed = await deps.ensureManagedSession(record);
-    return buildManagedSessionContext(
-      managed,
-      deps.agentDir,
-      deps.toolsEnabledFor(record),
-    );
+    return buildManagedSessionContext(managed, deps.agentDir);
   } catch {
     return buildReadonlySessionContext(record);
   }

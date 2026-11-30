@@ -173,8 +173,24 @@ void main() {
 
     final button = find.byKey(const Key('timeline_back_to_bottom'));
     expect(
-      tester.getBottomLeft(button).dy,
-      lessThan(tester.getTopLeft(fade).dy),
+      tester
+              .getTopLeft(find.byKey(const Key('conversation_composer_dock')))
+              .dy -
+          tester.getBottomLeft(button).dy,
+      inInclusiveRange(0, 12),
+    );
+    final send = find.byKey(const Key('composer_primary_action'));
+    final sendBefore = tester.getBottomRight(send);
+    await tester.enterText(find.byType(TextField).last, '第一行\n第二行\n第三行\n第四行');
+    await tester.pumpAndSettle();
+    expect(tester.getBottomRight(send), sendBefore);
+    expect(scrollController.offset, 0);
+    expect(
+      tester
+              .getTopLeft(find.byKey(const Key('conversation_composer_dock')))
+              .dy -
+          tester.getBottomLeft(button).dy,
+      inInclusiveRange(0, 12),
     );
     await tester.tap(button);
     await tester.pumpAndSettle();

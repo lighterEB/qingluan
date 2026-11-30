@@ -5,7 +5,6 @@ import type { AssistantStore } from '../database/assistant-store.js';
 import { resolveAssistantDefaults } from './assistant-config.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
-  ApprovalPolicy,
   SettingsStore,
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
@@ -22,7 +21,6 @@ export interface ManagedSessionOpenOptions {
   readonly cwd: string;
   readonly sessionManager: SessionManager;
   readonly isWorkspaceSession: boolean;
-  readonly toolsEnabled: boolean;
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: ThinkingLevelSetting | null;
@@ -52,15 +50,6 @@ interface SessionRuntimeRegistryOptions {
   ) => void;
 }
 
-function isBusy(managed: ManagedSession): boolean {
-  return Boolean(
-    managed.isPreparingPrompt ||
-    managed.status === 'running' ||
-    managed.status === 'waiting_approval' ||
-    managed.status === 'stopping',
-  );
-}
-
 export class SessionRuntimeRegistry {
   private readonly opening = new Map<string, Promise<ManagedSession>>();
   private readonly messageIdsBySession = new Map<string, Map<string, string>>();
@@ -82,11 +71,8 @@ export class SessionRuntimeRegistry {
   }
 
   private async ensureCurrent(record: SessionRecord): Promise<ManagedSession> {
-    const toolsEnabled = this.getEffectivePolicy(record) !== 'disabled';
     const existing = this.options.managed.get(record.id);
-    if (existing?.toolsEnabled === toolsEnabled) return existing;
-    if (existing && isBusy(existing)) return existing;
-    if (existing) await this.dispose(record.id);
+    if (existing) return existing;
     if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
       throw new ServiceError(
         409,
@@ -107,7 +93,6 @@ export class SessionRuntimeRegistry {
       cwd: record.cwd,
       sessionManager,
       isWorkspaceSession: record.workspaceId !== null,
-      toolsEnabled,
       modelProvider: record.modelProvider ?? assistant.modelProvider,
       modelId: record.modelId ?? assistant.modelId,
       thinkingLevel: (record.thinkingLevel ??
@@ -115,15 +100,6 @@ export class SessionRuntimeRegistry {
       assistantSystemPrompt: assistant.systemPrompt,
       assistantSkillIds: assistant.skillIds,
     });
-    const latestRecord = this.getRecord(record.id, record);
-    if (
-      managed.toolsEnabled !==
-        (this.getEffectivePolicy(latestRecord) !== 'disabled') &&
-      !isBusy(managed)
-    ) {
-      await this.dispose(record.id);
-      return this.ensureCurrent(latestRecord);
-    }
     return managed;
   }
 
@@ -187,21 +163,6 @@ export class SessionRuntimeRegistry {
       if (projectedId === messageId) return entryId;
     }
     return messageId;
-  }
-
-  toolsEnabledFor(record: SessionRecord): boolean {
-    return this.getEffectivePolicy(record) !== 'disabled';
-  }
-
-  private getEffectivePolicy(record: SessionRecord): ApprovalPolicy {
-    return parseApprovalPolicy(
-      record.approvalPolicy ??
-        this.options.settingsStore.getSnapshot().approvalPolicy,
-    );
-  }
-
-  private getRecord(id: string, fallback: SessionRecord): SessionRecord {
-    return this.options.sessionStore.getById(id) ?? fallback;
   }
 
   private messageIdsFor(sessionId: string): Map<string, string> {

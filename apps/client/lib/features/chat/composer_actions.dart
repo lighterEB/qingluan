@@ -10,6 +10,7 @@ import '../session/session_models.dart';
 import '../settings/settings_models.dart';
 import '../workspace/workspace_models.dart';
 import 'composer_attachments.dart';
+import 'composer_permission_menu.dart';
 import 'composer_triggers.dart';
 
 class ComposerActions extends StatelessWidget {
@@ -64,6 +65,7 @@ class ComposerActions extends StatelessWidget {
     final isStopping =
         session != null && session.status == SessionRunStatus.stopping;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         ComposerAttachmentButton(onPick: onPick),
         Expanded(
@@ -72,6 +74,12 @@ class ComposerActions extends StatelessWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              ComposerPermissionTrigger(
+                key: ValueKey((session?.id, draft.workspaceId)),
+                selected: approvalPolicy,
+                enabled: permissionEnabled,
+                onSelected: onApprovalPolicy,
+              ),
               ComposerWorkspaceTrigger(
                 session: session,
                 enabled: enabled,
@@ -84,16 +92,14 @@ class ComposerActions extends StatelessWidget {
                   enabled: enabled,
                   onSelected: onAssistant,
                 ),
-              ComposerPermissionTrigger(
-                selected: approvalPolicy,
-                enabled: permissionEnabled,
-                onSelected: onApprovalPolicy,
-              ),
-              ComposerModelTrigger(
-                available: enabled ? availableModels : const [],
-                active: activeModel,
-                unavailableLabel: unavailableModelLabel,
-                onSelected: onModel,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 180),
+                child: ComposerModelTrigger(
+                  available: enabled ? availableModels : const [],
+                  active: activeModel,
+                  unavailableLabel: unavailableModelLabel,
+                  onSelected: onModel,
+                ),
               ),
               if (activeModel != null &&
                   activeModel.reasoning &&
@@ -109,6 +115,7 @@ class ComposerActions extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         IconButton.filled(
+          key: const Key('composer_primary_action'),
           onPressed: isBusy ? (isStopping ? null : onStop) : onSubmit,
           tooltip: isBusy
               ? (isStopping ? l10n.stopping : l10n.stopExecution)

@@ -10,6 +10,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../session/session_composer_drafts.dart';
 import 'chat_models.dart';
 import 'tool_call_card.dart';
+import 'message_image.dart';
+import 'message_markdown.dart';
 
 class MessageBubble extends ConsumerWidget {
   const MessageBubble({
@@ -157,17 +159,7 @@ class _TimelineAttachmentDisplay extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (imageBytes != null)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(QingluanRadius.md),
-            child: Image.memory(
-              imageBytes,
-              width: 220,
-              height: 150,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  _attachmentIcon(surfaces),
-            ),
-          )
+          MessageImage(image: MemoryImage(imageBytes), label: attachment.name)
         else
           _attachmentIcon(surfaces),
         const SizedBox(height: 4),
@@ -299,12 +291,9 @@ class _AssistantMessageBlockState
               ),
             ),
         ],
-        if (msg.text.isNotEmpty)
-          SelectableText(
-            msg.text,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: surfaces.ink),
-          ),
+        if (msg.text.isNotEmpty) MessageMarkdown(text: msg.text),
+        for (final attachment in msg.attachments)
+          _TimelineAttachmentDisplay(attachment: attachment),
         for (final call in msg.toolCalls) ToolCallAccordion(call: call),
         if (msg.errorMessage != null && msg.errorMessage!.isNotEmpty) ...[
           const SizedBox(height: 6),

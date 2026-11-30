@@ -70,4 +70,14 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE sessions ADD COLUMN assistant_id TEXT;
     `,
   },
+  {
+    version: 4,
+    name: 'replace_disabled_approval_policy',
+    upSql: `
+      UPDATE app_settings SET value_json = '"always"'
+        WHERE key = 'approval_policy' AND json_extract(value_json, '$') = 'disabled';
+      UPDATE sessions SET approval_policy = 'always'
+        WHERE approval_policy = 'disabled';
+    `,
+  },
 ];

@@ -138,25 +138,34 @@ void test('助手技能按完整标识匹配，排除不同来源的同名技能
       event.status === 'completed',
   );
 
-  const listSkillCommands = async () => {
-    const result = await rt.api<{
-      commands: Array<{ command: string; source: string }>;
-    }>(`/api/commands?sessionId=${submitted.body.session.id}`);
-    return result.body.commands
-      .filter((item) => item.source === 'skill')
-      .map((item) => item.command);
-  };
-  assert.deepEqual(await listSkillCommands(), ['/skill:selected-skill']);
+  const sessionId = submitted.body.session.id;
+  assert.deepEqual(await listSkillCommands(rt, sessionId), [
+    '/skill:selected-skill',
+  ]);
   const reload = await rt.api<{ reloaded: boolean }>('/api/resources/reload', {
     method: 'POST',
   });
   assert.equal(reload.body.reloaded, true);
-  assert.deepEqual(await listSkillCommands(), ['/skill:selected-skill']);
+  assert.deepEqual(await listSkillCommands(rt, sessionId), [
+    '/skill:selected-skill',
+  ]);
 
   const modelInput = model.requests.join('\n');
   assert.ok(modelInput.includes('selected-skill'));
   assert.ok(!modelInput.includes('other-skill'));
 });
+
+async function listSkillCommands(
+  rt: Awaited<ReturnType<typeof createTestRuntime>>,
+  sessionId: string,
+): Promise<string[]> {
+  const result = await rt.api<{
+    commands: Array<{ command: string; source: string }>;
+  }>(`/api/commands?sessionId=${sessionId}`);
+  return result.body.commands
+    .filter((item) => item.source === 'skill')
+    .map((item) => item.command);
+}
 
 void test('资源启停配置反映到目录且可恢复', async (t) => {
   const rt = await createTestRuntime(t);

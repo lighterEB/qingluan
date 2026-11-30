@@ -1141,26 +1141,20 @@ abstract class AppLocalizations {
   /// No description provided for @approvalPolicyLabel.
   ///
   /// In zh, this message translates to:
-  /// **'工具执行审批策略'**
+  /// **'默认工具权限'**
   String get approvalPolicyLabel;
 
   /// No description provided for @approvalPolicyHighRisk.
   ///
   /// In zh, this message translates to:
-  /// **'仅高风险询问（写入、编辑、命令需审批，只读自动放行）'**
+  /// **'常规操作直接执行，检测到风险时才询问。'**
   String get approvalPolicyHighRisk;
 
   /// No description provided for @approvalPolicyAlways.
   ///
   /// In zh, this message translates to:
-  /// **'每次询问（所有工具调用均需审批）'**
+  /// **'每次调用工具前，先征求你的同意。'**
   String get approvalPolicyAlways;
-
-  /// No description provided for @approvalPolicyDisabled.
-  ///
-  /// In zh, this message translates to:
-  /// **'禁用工具（不开放本地文件与命令工具）'**
-  String get approvalPolicyDisabled;
 
   /// No description provided for @approvalPolicyAlwaysShort.
   ///
@@ -1171,14 +1165,38 @@ abstract class AppLocalizations {
   /// No description provided for @approvalPolicyHighRiskShort.
   ///
   /// In zh, this message translates to:
-  /// **'仅高风险询问'**
+  /// **'自动审批'**
   String get approvalPolicyHighRiskShort;
 
-  /// No description provided for @approvalPolicyDisabledShort.
+  /// No description provided for @approvalPolicyFullAccessShort.
   ///
   /// In zh, this message translates to:
-  /// **'禁用工具'**
-  String get approvalPolicyDisabledShort;
+  /// **'完全访问'**
+  String get approvalPolicyFullAccessShort;
+
+  /// No description provided for @approvalPolicyFullAccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'不再询问。工具可使用应用已有的文件、终端和网络权限。'**
+  String get approvalPolicyFullAccess;
+
+  /// No description provided for @approvalPolicyFullAccessTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用完全访问？'**
+  String get approvalPolicyFullAccessTitle;
+
+  /// No description provided for @approvalPolicyFullAccessWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'在当前会话中，工具将不再等待确认。系统权限和工作区信任设置不变。'**
+  String get approvalPolicyFullAccessWarning;
+
+  /// No description provided for @approvalPolicyFullAccessEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用完全访问'**
+  String get approvalPolicyFullAccessEnable;
 
   /// No description provided for @permissionSelectTooltip.
   ///
@@ -1189,8 +1207,38 @@ abstract class AppLocalizations {
   /// No description provided for @securityBoundaryNote.
   ///
   /// In zh, this message translates to:
-  /// **'默认每次询问，可按会话在输入框底部切换工具权限。工具获准后仍拥有本地进程权限，不等同于操作系统沙箱。'**
+  /// **'完全访问只能为当前会话单独开启。工具以应用的本地权限运行，审批不等同于系统沙箱。'**
   String get securityBoundaryNote;
+
+  /// No description provided for @copyCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制代码'**
+  String get copyCode;
+
+  /// No description provided for @loadExternalImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载外部图片'**
+  String get loadExternalImage;
+
+  /// No description provided for @imagePreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览图片'**
+  String get imagePreview;
+
+  /// No description provided for @imageUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片无法显示'**
+  String get imageUnavailable;
+
+  /// No description provided for @openLinkFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开链接'**
+  String get openLinkFailed;
 
   /// No description provided for @connStatusLabel.
   ///

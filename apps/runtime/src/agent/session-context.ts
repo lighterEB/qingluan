@@ -125,7 +125,6 @@ export function buildReadonlySessionContext(
 export function buildManagedSessionContext(
   managed: ManagedSession,
   agentDir: string,
-  toolsEnabled = managed.toolsEnabled,
 ): SessionContextDto {
   const session = managed.runtime.session;
   const usage = session.getContextUsage();
@@ -133,7 +132,7 @@ export function buildManagedSessionContext(
   const activeNames = new Set(session.getActiveToolNames());
   const availableTools = session
     .getAllTools()
-    .filter((t) => toolsEnabled && activeNames.has(t.name))
+    .filter((t) => activeNames.has(t.name))
     .map((t) => ({ name: t.name, description: t.description }));
   const contextFiles: SessionContextFileDto[] = collectLoadedContextEntries(
     managed,

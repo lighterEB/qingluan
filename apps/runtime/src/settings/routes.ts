@@ -10,7 +10,7 @@ import type {
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
 import { ProviderService, ServiceError } from './provider-service.js';
-import { parseApprovalPolicy } from './approval-policy.js';
+import { parseGlobalApprovalPolicy } from './approval-policy.js';
 import {
   addCustomModelBodySchema,
   createProviderBodySchema,
@@ -199,7 +199,7 @@ function registerAppSettingsRoutes(
       const approvalPolicy =
         body.approvalPolicy === undefined
           ? undefined
-          : parseApprovalPolicy(body.approvalPolicy);
+          : parseGlobalApprovalPolicy(body.approvalPolicy);
       if (body.defaultModel !== undefined) {
         if (
           body.defaultModel.mode === 'fixed' &&

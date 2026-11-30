@@ -12,77 +12,13 @@ import {
   streamFakeToolCall,
   writeSseChunk,
 } from './helpers.js';
+import {
+  decideApproval,
+  registerProvider,
+  submitSession,
+} from './policy-helpers.js';
 
 const timeout = { timeout: 25_000 };
-
-async function registerProvider(
-  rt: Awaited<ReturnType<typeof createTestRuntime>>,
-  baseUrl: string,
-): Promise<void> {
-  const response = await rt.api('/api/providers', {
-    method: 'POST',
-    body: JSON.stringify({
-      id: 'fake-provider',
-      name: 'Fake Provider',
-      api: 'openai-completions',
-      baseUrl,
-      apiKey: 'fake-key',
-      models: [
-        {
-          id: 'fake-text',
-          name: 'Fake Text',
-          reasoning: false,
-          contextWindow: 8192,
-          maxTokens: 256,
-        },
-      ],
-    }),
-  });
-  assert.equal(response.status, 201);
-}
-
-async function submitSession(
-  rt: Awaited<ReturnType<typeof createTestRuntime>>,
-  options: { text: string; approvalPolicy?: string; workspaceId?: string },
-) {
-  return rt.api<{
-    session: {
-      id: string;
-      cwd: string;
-      approvalPolicy: string | null;
-      workspaceId: string | null;
-    };
-    messages: Array<{ id: string; role: string; text: string }>;
-  }>('/api/sessions/submit', {
-    method: 'POST',
-    body: JSON.stringify({
-      ...options,
-      modelProvider: 'fake-provider',
-      modelId: 'fake-text',
-    }),
-  });
-}
-
-async function decideApproval(
-  rt: Awaited<ReturnType<typeof createTestRuntime>>,
-  ws: Awaited<ReturnType<typeof connectTestWs>>,
-  sessionId: string,
-  toolCallId: string,
-  decision: 'allow' | 'deny',
-): Promise<void> {
-  const requested = await ws.waitFor(
-    (event) =>
-      event.type === 'approval.requested' &&
-      event.approval.toolCallId === toolCallId,
-  );
-  if (requested.type !== 'approval.requested') {
-    throw new Error('审批事件类型不匹配');
-  }
-  await rt.api(
-    `/api/sessions/${sessionId}/approvals/${requested.approval.approvalId}`,
-    { method: 'POST', body: JSON.stringify({ decision }) },
-  );
-}
 
 async function assertProjectedHistoryAndFork(
   rt: Awaited<ReturnType<typeof createTestRuntime>>,
@@ -98,7 +34,7 @@ async function assertProjectedHistoryAndFork(
 
   await rt.api(`/api/sessions/${sessionId}`, {
     method: 'PATCH',
-    body: JSON.stringify({ approvalPolicy: 'disabled' }),
+    body: JSON.stringify({ approvalPolicy: 'full_access' }),
   });
   const reopened = await rt.api<{
     messages: Array<{ id: string; role: string; text: string }>;
@@ -295,7 +231,7 @@ void test(
 );
 
 void test(
-  'disabled policy removes tools, replaces the coding prompt and follows global policy on null',
+  'full access keeps tools and follows global policy only when explicitly reset',
   timeout,
   async (t) => {
     const model = await startFakeModelServer(t, async (response, requestNo) =>
@@ -316,20 +252,20 @@ void test(
     });
     assert.equal(invalid.status, 400);
 
-    const disabled = await submitSession(rt, {
-      text: '纯文本对话',
-      approvalPolicy: 'disabled',
+    const fullAccess = await submitSession(rt, {
+      text: '允许全部工具',
+      approvalPolicy: 'full_access',
     });
     await ws.waitFor(
       (event) =>
         event.type === 'session.status' &&
-        event.sessionId === disabled.body.session.id &&
+        event.sessionId === fullAccess.body.session.id &&
         event.status === 'completed',
     );
     const context = await rt.api<{
       context: { availableTools: Array<{ name: string }> };
-    }>(`/api/sessions/${disabled.body.session.id}/context`);
-    assert.deepEqual(context.body.context.availableTools, []);
+    }>(`/api/sessions/${fullAccess.body.session.id}/context`);
+    assert.equal(context.body.context.availableTools.length, 4);
     const request = JSON.parse(model.requests[0]) as {
       tools?: unknown[];
       messages: Array<{ role: string; content: string }>;
@@ -338,54 +274,45 @@ void test(
       .filter((message) => message.role === 'system')
       .map((message) => message.content)
       .join('\n');
-    assert.match(systemPrompt, /已禁用本地文件读写/u);
-    assert.match(systemPrompt, /严禁输出或伪造/u);
-    assert.doesNotMatch(
-      systemPrompt,
-      /You are a coding assistant running inside pi/u,
-    );
-    assert.equal(request.tools?.length ?? 0, 0);
+    assert.doesNotMatch(systemPrompt, /已禁用本地文件读写/u);
+    assert.equal(request.tools?.length, 4);
 
     await rt.api('/api/settings', {
       method: 'PATCH',
       body: JSON.stringify({ approvalPolicy: 'high_risk' }),
     });
-    await rt.api(`/api/sessions/${disabled.body.session.id}/messages`, {
+    await rt.api(`/api/sessions/${fullAccess.body.session.id}/messages`, {
       method: 'POST',
       body: JSON.stringify({ text: '沿用会话策略' }),
     });
     await ws.waitFor(
       (event) =>
         event.type === 'message.complete' &&
-        event.sessionId === disabled.body.session.id &&
+        event.sessionId === fullAccess.body.session.id &&
         event.message.text === '第2轮完成。',
     );
     const preserved = await rt.api<{
       session: { approvalPolicy: string | null };
-    }>(`/api/sessions/${disabled.body.session.id}`);
-    assert.equal(preserved.body.session.approvalPolicy, 'disabled');
-    const stillDisabled = await rt.api<{
-      context: { availableTools: Array<{ name: string }> };
-    }>(`/api/sessions/${disabled.body.session.id}/context`);
-    assert.deepEqual(stillDisabled.body.context.availableTools, []);
+    }>(`/api/sessions/${fullAccess.body.session.id}`);
+    assert.equal(preserved.body.session.approvalPolicy, 'full_access');
 
-    await rt.api(`/api/sessions/${disabled.body.session.id}/messages`, {
+    await rt.api(`/api/sessions/${fullAccess.body.session.id}/messages`, {
       method: 'POST',
       body: JSON.stringify({ text: '跟随全局策略', approvalPolicy: null }),
     });
     await ws.waitFor(
       (event) =>
         event.type === 'message.complete' &&
-        event.sessionId === disabled.body.session.id &&
+        event.sessionId === fullAccess.body.session.id &&
         event.message.text === '第3轮完成。',
     );
     const followsGlobal = await rt.api<{
       session: { approvalPolicy: string | null };
-    }>(`/api/sessions/${disabled.body.session.id}`);
+    }>(`/api/sessions/${fullAccess.body.session.id}`);
     assert.equal(followsGlobal.body.session.approvalPolicy, null);
     const enabledContext = await rt.api<{
       context: { availableTools: Array<{ name: string }> };
-    }>(`/api/sessions/${disabled.body.session.id}/context`);
+    }>(`/api/sessions/${fullAccess.body.session.id}/context`);
     assert.deepEqual(
       enabledContext.body.context.availableTools
         .map((tool) => tool.name)
@@ -396,7 +323,7 @@ void test(
 );
 
 void test(
-  'PATCH toggles tool loadout only while the session is idle',
+  'PATCH changes policy only while idle without removing tools',
   timeout,
   async (t) => {
     const held = Promise.withResolvers<import('node:http').ServerResponse>();
@@ -419,7 +346,7 @@ void test(
     );
     const busyPatch = await rt.api(`/api/sessions/${submit.body.session.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ approvalPolicy: 'disabled' }),
+      body: JSON.stringify({ approvalPolicy: 'full_access' }),
     });
     assert.equal(busyPatch.status, 409);
 
@@ -434,18 +361,18 @@ void test(
         event.status === 'completed',
     );
 
-    const disabled = await rt.api<{ session: { approvalPolicy: string } }>(
+    const fullAccess = await rt.api<{ session: { approvalPolicy: string } }>(
       `/api/sessions/${submit.body.session.id}`,
       {
         method: 'PATCH',
-        body: JSON.stringify({ approvalPolicy: 'disabled' }),
+        body: JSON.stringify({ approvalPolicy: 'full_access' }),
       },
     );
-    assert.equal(disabled.body.session.approvalPolicy, 'disabled');
+    assert.equal(fullAccess.body.session.approvalPolicy, 'full_access');
     const context = await rt.api<{
       context: { availableTools: Array<{ name: string }> };
     }>(`/api/sessions/${submit.body.session.id}/context`);
-    assert.deepEqual(context.body.context.availableTools, []);
+    assert.equal(context.body.context.availableTools.length, 4);
 
     const highRisk = await rt.api<{ session: { approvalPolicy: string } }>(
       `/api/sessions/${submit.body.session.id}`,
