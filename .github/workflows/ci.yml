@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Runtime and Client checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install locked Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: mise.toml
+          cache: npm
+          cache-dependency-path: apps/runtime/package-lock.json
+
+      - name: Check Runtime and prepare integration tests
+        working-directory: apps/runtime
+        run: |
+          npm ci
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run test:spikes
+          npm run build
+
+      - name: Install locked Flutter SDK
+        env:
+          FLUTTER_VERSION: '3.50.1'
+          FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+        run: |
+          archive="$RUNNER_TEMP/flutter.tar.xz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          printf '%s  %s\n' "$FLUTTER_SHA256" "$archive" | sha256sum --check
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          printf '%s\n' "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Check Client and run Dart–Node integration tests
+        working-directory: apps/client
+        run: |
+          flutter --version
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+          node_path="$(command -v node)"
+          test -x "$node_path"
+          test -f ../runtime/dist/main.js
+          export QINGLUAN_NODE_PATH="$node_path" QINGLUAN_SPIKE_NODE="$node_path"
+          flutter test --no-pub --reporter expanded

@@ -23,6 +23,8 @@
 
 ## 开发文档
 
+[GitHub Actions CI](.github/workflows/ci.yml) 在对 `main` 的拉取请求和推送时运行两端检查及集成测试。当前不自动打包或发布桌面应用。
+
 人工开发者及 AI Coding Agent 应先阅读 [AGENTS.md](AGENTS.md)。
 
 - [架构与技术栈](docs/architecture.md)

@@ -273,6 +273,10 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 提交 pubspec.lock 和 package-lock.json；CI 使用 npm ci。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
+开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。对 `main` 的拉取请求、推送及手动触发会在 Linux runner 上检查 Runtime 和 Client：按 `mise.toml` 锁定 Node.js，用已校验的官方归档安装锁定 Flutter，检查两端格式和静态分析，运行 Runtime 集成与预研测试、Flutter 测试及 Dart ↔ Node 双进程用例。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，并检查 Runtime 入口已生成；测试只使用本地模型替身，不读取模型密钥。升级 Flutter 时同步更新归档版本与校验值。
+
+当前只为测试编译 Runtime，不构建、签名或上传桌面包，不自动发布。Linux 上的 CI 结果不代表 Linux 桌面平台已交付。
+
 采用 main 主干和短期 feat/、fix/、refactor/ 分支，不使用复杂 Git Flow。提交采用 Conventional Commits，如 feat(agent): add session support。单次提交保持明确意图；不提交凭据、用户数据、构建产物或无权公开的源码。
 
 每个完成的阶段在文档同步和适用验收通过后及时形成独立、可追溯的提交，并推送当前工作分支至已配置的远端分支，不累积多个完成阶段后再统一提交。提交前核对差异及暂存范围，保留无关改动；推送后核对提交标识、远端分支及工作区状态。默认不强推、不擅自合并分支；遇到冲突、权限或网络问题如实报告，保留可恢复的本地提交，不宣称已推送。用户明确要求暂停提交或推送时优先遵守，并记录未交付状态。
