@@ -1,10 +1,7 @@
-const nullableStringSchema = {
-  anyOf: [{ type: 'string' }, { type: 'null' }],
-} as const;
-
-const nullableThinkingLevelSchema = {
-  anyOf: [{ type: 'string' }, { type: 'null' }],
-} as const;
+import {
+  nullableStringSchema,
+  nullableThinkingLevelSchema,
+} from '../request-schemas.js';
 
 const messageBodyProperties = {
   text: { type: 'string' },

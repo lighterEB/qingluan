@@ -1,6 +1,6 @@
 import type { RuntimeWsEvent } from './events.js';
 
-export interface WsClientSocket {
+interface WsClientSocket {
   readonly readyState: number;
   send(data: string): void;
   close(code?: number, data?: string): void;

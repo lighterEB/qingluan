@@ -1,80 +1,17 @@
 import type { SessionEntry } from '@earendil-works/pi-coding-agent';
 
-import type { TimelineMessage, TimelineToolCall } from '../transport/events.js';
+import type { TimelineMessage } from '../transport/events.js';
 import { ATTACHMENT_METADATA_TYPE } from './message-attachments.js';
 import {
   imageAttachmentsFromContent,
   isAttachmentMetadata,
   mapMessageAttachments,
 } from './message-attachment-history.js';
-
-function extractTextParts(content: unknown): string {
-  if (typeof content === 'string') return content;
-  if (!Array.isArray(content)) return '';
-  const parts: string[] = [];
-  for (const block of content) {
-    if (
-      block &&
-      typeof block === 'object' &&
-      'type' in block &&
-      block.type === 'text' &&
-      'text' in block &&
-      typeof block.text === 'string'
-    ) {
-      parts.push(block.text);
-    }
-  }
-  return parts.join('');
-}
-
-function extractThinkingParts(content: unknown): string {
-  if (!Array.isArray(content)) return '';
-  const parts: string[] = [];
-  for (const block of content) {
-    if (
-      block &&
-      typeof block === 'object' &&
-      'type' in block &&
-      block.type === 'thinking' &&
-      'thinking' in block &&
-      typeof block.thinking === 'string'
-    ) {
-      parts.push(block.thinking);
-    }
-  }
-  return parts.join('\n');
-}
-
-function extractToolCalls(content: unknown): TimelineToolCall[] {
-  if (!Array.isArray(content)) return [];
-  const calls: TimelineToolCall[] = [];
-  for (const block of content) {
-    if (
-      block &&
-      typeof block === 'object' &&
-      'type' in block &&
-      block.type === 'toolCall' &&
-      'id' in block &&
-      'name' in block
-    ) {
-      const id = String(block.id);
-      const name = String(block.name);
-      const args =
-        'arguments' in block &&
-        block.arguments &&
-        typeof block.arguments === 'object'
-          ? (block.arguments as Record<string, unknown>)
-          : {};
-      calls.push({
-        id,
-        name,
-        input: args,
-        status: 'running',
-      });
-    }
-  }
-  return calls;
-}
+import {
+  extractText,
+  extractThinking,
+  extractToolCalls,
+} from './session-event-content.js';
 
 export function mapBranchEntriesToTimeline(
   entries: readonly SessionEntry[],
@@ -165,7 +102,7 @@ function appendUserMessage(
   state.messages.push({
     id: state.idForEntry?.(entry.id) ?? entry.id,
     role: 'user',
-    text: extractTextParts(msg.content),
+    text: extractText(msg.content),
     ...(attachments.length > 0 ? { attachments } : {}),
     timestamp: entry.timestamp,
   });
@@ -179,7 +116,7 @@ function appendAssistantMessage(
   state: TimelineMappingState,
 ): void {
   const toolCalls = extractToolCalls(msg.content);
-  const thinking = extractThinkingParts(msg.content);
+  const thinking = extractThinking(msg.content);
   const messageIndex = state.messages.length;
   toolCalls.forEach((toolCall, callIndex) => {
     state.toolCallIndex.set(toolCall.id, { messageIndex, callIndex });
@@ -187,7 +124,7 @@ function appendAssistantMessage(
   state.messages.push({
     id: state.idForEntry?.(entry.id) ?? entry.id,
     role: 'assistant',
-    text: extractTextParts(msg.content),
+    text: extractText(msg.content),
     ...(thinking ? { thinking } : {}),
     timestamp: entry.timestamp,
     modelProvider: typeof msg.provider === 'string' ? msg.provider : undefined,
@@ -210,7 +147,7 @@ function applyToolResult(
   const existingCalls = targetMessage.toolCalls;
   if (!existingCalls) return;
   const isError = Boolean(msg.isError);
-  const output = extractTextParts(msg.content);
+  const output = extractText(msg.content);
   const updatedCalls = existingCalls.map((call, callIndex) =>
     callIndex === loc.callIndex
       ? {

@@ -10,86 +10,32 @@ import {
   streamFakeText,
   type WsCollector,
 } from './helpers.js';
-
-type ApiCaller = <T = unknown>(
-  path: string,
-  init?: RequestInit,
-) => Promise<{ status: number; body: T }>;
-
-async function setupMockProvider(
-  api: ApiCaller,
-  baseUrl: string,
-): Promise<void> {
-  const res = await api('/api/providers', {
-    method: 'POST',
-    body: JSON.stringify({
-      id: 'mock-provider',
-      name: 'Mock Provider',
-      api: 'openai-completions',
-      baseUrl,
-      apiKey: 'mock-secret-key',
-      models: [
-        {
-          id: 'mock-model',
-          name: 'Mock Model',
-          reasoning: false,
-          contextWindow: 65536,
-          maxTokens: 2048,
-        },
-      ],
-    }),
-  });
-  assert.equal(res.status, 201);
-}
-
-async function waitForIdleCompletion(
-  ws: WsCollector,
-  sessionId: string,
-  prevCount: number,
-): Promise<number> {
-  let matched = 0;
-  await ws.waitFor((event) => {
-    if (
-      event.type === 'session.status' &&
-      event.sessionId === sessionId &&
-      event.status === 'completed'
-    ) {
-      matched += 1;
-      return matched > prevCount;
-    }
-    return false;
-  });
-  return matched;
-}
+import {
+  registerProvider,
+  submitSession,
+  waitCompleted,
+} from './policy-helpers.js';
 
 async function createAndCompleteSession(
-  api: ApiCaller,
+  rt: Awaited<ReturnType<typeof createTestRuntime>>,
   ws: WsCollector,
   text: string,
   workspaceId?: string,
 ): Promise<string> {
-  const submit = await api<{ session: { id: string } }>(
-    '/api/sessions/submit',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        text,
-        ...(workspaceId ? { workspaceId } : {}),
-        modelProvider: 'mock-provider',
-        modelId: 'mock-model',
-      }),
-    },
-  );
+  const submit = await submitSession(rt, { text, workspaceId });
   assert.equal(submit.status, 201);
   const sessionId = submit.body.session.id;
-  await waitForIdleCompletion(ws, sessionId, 0);
+  await waitCompleted(ws, sessionId);
   return sessionId;
 }
 
 void test('项目可信门控工作区技能重载与策略切换', async (t) => {
   const rt = await createTestRuntime(t);
   const fake = await startFakeModelServer(t);
-  await setupMockProvider(rt.api, fake.baseUrl);
+  await registerProvider(rt, fake.baseUrl, {
+    contextWindow: 65536,
+    maxTokens: 2048,
+  });
 
   const skillDir = join(rt.workspaceDir, '.pi', 'skills', 'demo-skill');
   await mkdir(skillDir, { recursive: true });
@@ -141,7 +87,7 @@ void test('项目可信门控工作区技能重载与策略切换', async (t) =>
   const ws = await connectTestWs(rt.wsUrl, rt.token);
   t.after(() => ws.close());
   const sessionId = await createAndCompleteSession(
-    rt.api,
+    rt,
     ws,
     '第一次检查技能加载',
     wsId,
@@ -158,7 +104,7 @@ void test('项目可信门控工作区技能重载与策略切换', async (t) =>
     method: 'POST',
     body: JSON.stringify({ text: '信任后再次请求' }),
   });
-  await waitForIdleCompletion(ws, sessionId, 1);
+  await waitCompleted(ws, sessionId, 'completed', 1);
   assert.ok(fake.requests.at(-1)?.includes('demo-skill'));
 
   const resetRes = await rt.api<{
@@ -174,7 +120,10 @@ void test('项目可信门控工作区技能重载与策略切换', async (t) =>
 void test('上下文文件列表包含作用分类且仅允许白名单预览', async (t) => {
   const rt = await createTestRuntime(t);
   const fake = await startFakeModelServer(t);
-  await setupMockProvider(rt.api, fake.baseUrl);
+  await registerProvider(rt, fake.baseUrl, {
+    contextWindow: 65536,
+    maxTokens: 2048,
+  });
 
   const agentsPath = join(rt.workspaceDir, 'AGENTS.md');
   const appendDir = join(rt.workspaceDir, '.pi');
@@ -196,7 +145,7 @@ void test('上下文文件列表包含作用分类且仅允许白名单预览', 
   const ws = await connectTestWs(rt.wsUrl, rt.token);
   t.after(() => ws.close());
   const sessionId = await createAndCompleteSession(
-    rt.api,
+    rt,
     ws,
     '读取上下文信息',
     wsCreate.body.workspace.id,
@@ -250,14 +199,17 @@ void test('手动压缩广播事件并清零上下文占用且失败时保留历
     }
     await streamFakeText(res, [`第${n}轮摘要或回复。`]);
   });
-  await setupMockProvider(rt.api, fake.baseUrl);
+  await registerProvider(rt, fake.baseUrl, {
+    contextWindow: 65536,
+    maxTokens: 2048,
+  });
 
   const ws = await connectTestWs(rt.wsUrl, rt.token);
   t.after(() => ws.close());
 
   const longRecent = `RECENT_FACT_2 ${'recent '.repeat(13000)}`;
   const sessionId = await createAndCompleteSession(
-    rt.api,
+    rt,
     ws,
     `OLD_FACT_1 ${'history '.repeat(200)}`,
   );
@@ -265,7 +217,7 @@ void test('手动压缩广播事件并清零上下文占用且失败时保留历
     method: 'POST',
     body: JSON.stringify({ text: longRecent }),
   });
-  await waitForIdleCompletion(ws, sessionId, 1);
+  await waitCompleted(ws, sessionId, 'completed', 1);
 
   const compactOk = await rt.api<{
     compaction?: { summary: string; tokensBefore: number };
@@ -295,7 +247,7 @@ void test('手动压缩广播事件并清零上下文占用且失败时保留历
   assert.ok(detailAfter.body.messages.some((m) => m.role === 'compaction'));
 
   const session2 = await createAndCompleteSession(
-    rt.api,
+    rt,
     ws,
     `KEEP_HISTORY_ONLY ${'history '.repeat(200)}`,
   );
@@ -303,7 +255,7 @@ void test('手动压缩广播事件并清零上下文占用且失败时保留历
     method: 'POST',
     body: JSON.stringify({ text: longRecent }),
   });
-  await waitForIdleCompletion(ws, session2, 1);
+  await waitCompleted(ws, session2, 'completed', 1);
 
   failSummary = true;
   const compactFail = await rt.api<{ error: string }>(

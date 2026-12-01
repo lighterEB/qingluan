@@ -1,5 +1,4 @@
 import type { FastifyInstance } from 'fastify';
-import { stat } from 'node:fs/promises';
 import {
   DefaultResourceLoader,
   SettingsManager,
@@ -8,6 +7,7 @@ import {
 
 import type { RuntimeConfig } from '../config.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
+import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 
@@ -99,13 +99,9 @@ async function loadWorkspaceSkills(
   }
   let cwd = deps.config.freeChatDir;
   let trusted = false;
-  try {
-    if ((await stat(workspace.path)).isDirectory()) {
-      cwd = workspace.path;
-      trusted = deps.trustService.isPathTrusted(workspace.path);
-    }
-  } catch {
-    // Missing workspace paths expose only user-level skills.
+  if (await isDirectory(workspace.path)) {
+    cwd = workspace.path;
+    trusted = deps.trustService.isPathTrusted(workspace.path);
   }
   return loadDefaultSkills({
     cwd,

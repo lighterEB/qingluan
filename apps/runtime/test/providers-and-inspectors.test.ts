@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { promisify } from 'node:util';
 
 import {
   connectTestWs,
@@ -12,46 +10,25 @@ import {
   streamFakeText,
   streamFakeToolCall,
 } from './helpers.js';
+import {
+  decideApproval,
+  initGitRepo,
+  registerProvider,
+  submitSession,
+  waitCompleted,
+} from './policy-helpers.js';
 
-const execFileAsync = promisify(execFile);
 const timeout = { timeout: 25_000 };
 
 async function setupGitWorkspaceFixture(
   rt: Awaited<ReturnType<typeof createTestRuntime>>,
   baseUrl: string,
 ): Promise<string> {
-  await rt.api('/api/providers', {
-    method: 'POST',
-    body: JSON.stringify({
-      id: 'git-test-provider',
-      name: 'Git Test',
-      api: 'openai-completions',
-      baseUrl,
-      apiKey: 'fake-key',
-      models: [
-        {
-          id: 'fake-text',
-          name: 'Fake Text',
-          reasoning: false,
-          contextWindow: 8192,
-          maxTokens: 256,
-        },
-      ],
-    }),
+  await registerProvider(rt, baseUrl, {
+    id: 'git-test-provider',
+    name: 'Git Test',
   });
-
-  await writeFile(join(rt.workspaceDir, 'tracked.txt'), 'line1\n');
-  await execFileAsync('git', ['init', '-b', 'main'], { cwd: rt.workspaceDir });
-  await execFileAsync('git', ['config', 'user.email', 'test@qingluan.local'], {
-    cwd: rt.workspaceDir,
-  });
-  await execFileAsync('git', ['config', 'user.name', 'Qingluan Test'], {
-    cwd: rt.workspaceDir,
-  });
-  await execFileAsync('git', ['add', 'tracked.txt'], { cwd: rt.workspaceDir });
-  await execFileAsync('git', ['commit', '-m', 'init'], {
-    cwd: rt.workspaceDir,
-  });
+  await initGitRepo(rt.workspaceDir, { 'tracked.txt': 'line1\n' });
 
   await writeFile(
     join(rt.workspaceDir, 'tracked.txt'),
@@ -183,31 +160,15 @@ void test(
 
     const ws = await connectTestWs(rt.wsUrl, rt.token);
     t.after(() => ws.close());
-    const submit = await rt.api<{ session: { id: string } }>(
-      '/api/sessions/submit',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          text: '写入 agent-note.txt',
-          workspaceId: wsId,
-          modelProvider: 'git-test-provider',
-          modelId: 'fake-text',
-        }),
-      },
-    );
-    const sid = submit.body.session.id;
-    const req = await ws.waitFor((e) => e.type === 'approval.requested');
-    assert.equal(req.type, 'approval.requested');
-    await rt.api(`/api/sessions/${sid}/approvals/${req.approval.approvalId}`, {
-      method: 'POST',
-      body: JSON.stringify({ decision: 'allow' }),
+    const submit = await submitSession(rt, {
+      text: '写入 agent-note.txt',
+      workspaceId: wsId,
+      modelProvider: 'git-test-provider',
+      modelId: 'fake-text',
     });
-    await ws.waitFor(
-      (e) =>
-        e.type === 'session.status' &&
-        e.sessionId === sid &&
-        e.status === 'completed',
-    );
+    const sid = submit.body.session.id;
+    await decideApproval(rt, ws, sid, 'call-git-1', 'allow');
+    await waitCompleted(ws, sid);
 
     const gitStatus = await rt.api<{
       status: {

@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { stat } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 
@@ -8,6 +7,7 @@ import type {
   WorkspaceRecord,
   WorkspaceStore,
 } from '../database/workspace-store.js';
+import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { TrustDecision, WorkspaceTrustService } from './trust-service.js';
 import {
@@ -30,17 +30,8 @@ const VALID_TRUST_DECISIONS = new Set<TrustDecision>([
   'reset',
 ]);
 
-async function directoryExists(dirPath: string): Promise<boolean> {
-  try {
-    const info = await stat(dirPath);
-    return info.isDirectory();
-  } catch {
-    return false;
-  }
-}
-
 async function toWorkspaceDto(ws: WorkspaceRecord, deps: WorkspaceRouteDeps) {
-  const exists = await directoryExists(ws.path);
+  const exists = await isDirectory(ws.path);
   const trust = deps.trustService.getInfo(ws.path, deps.getResourcePolicy());
   return { ...ws, exists, ...trust };
 }
@@ -105,7 +96,7 @@ export function registerWorkspaceRoutes(
         throw new ServiceError(400, 'invalid_path', '工作区目录路径不能为空');
       }
       const normalizedPath = resolve(rawPath);
-      if (!(await directoryExists(normalizedPath))) {
+      if (!(await isDirectory(normalizedPath))) {
         throw new ServiceError(400, 'directory_not_found', '指定目录不存在');
       }
       const existing = deps.workspaceStore.getByPath(normalizedPath);

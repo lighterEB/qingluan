@@ -1,10 +1,9 @@
-import { stat } from 'node:fs/promises';
-
 import type { AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord } from '../database/session-store.js';
 import type { ApprovalPolicy } from '../database/settings-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
+import { isDirectory } from '../fs-utils.js';
 import type { GitBaseline } from '../git/git-service.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type {
@@ -13,7 +12,9 @@ import type {
   TimelineMessage,
 } from '../transport/events.js';
 import type { ApprovalGate } from './approval-gate.js';
-import type { MessageAttachmentMetadata } from './message-attachments.js';
+import type { MessageAttachmentMetadata } from './message-attachment-history.js';
+
+const MAX_SESSION_TITLE_LENGTH = 36;
 
 export interface ManagedSession {
   readonly sessionId: string;
@@ -93,18 +94,12 @@ export interface SessionContextDto {
   readonly contextFiles: SessionContextFileDto[];
 }
 
-export async function isDirectory(dirPath: string): Promise<boolean> {
-  try {
-    return (await stat(dirPath)).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
 export function summarizeTitle(promptText: string): string {
   const firstLine = promptText.trim().split('\n')[0]?.trim() ?? '';
   if (!firstLine) return '新对话';
-  return firstLine.length > 36 ? `${firstLine.slice(0, 36)}…` : firstLine;
+  return firstLine.length > MAX_SESSION_TITLE_LENGTH
+    ? `${firstLine.slice(0, MAX_SESSION_TITLE_LENGTH)}…`
+    : firstLine;
 }
 
 export async function resolveWorkspaceCwd(

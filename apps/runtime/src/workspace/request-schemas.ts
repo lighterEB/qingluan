@@ -1,6 +1,4 @@
-const nullableStringSchema = {
-  anyOf: [{ type: 'string' }, { type: 'null' }],
-} as const;
+import { nullableStringSchema } from '../request-schemas.js';
 
 export const createWorkspaceBodySchema = {
   type: 'object',

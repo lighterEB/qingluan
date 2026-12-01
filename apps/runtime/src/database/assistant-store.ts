@@ -31,7 +31,8 @@ export interface AssistantInput {
 }
 
 export const DEFAULT_ASSISTANT_ID = 'builtin-default';
-export const DEFAULT_ASSISTANT_NAME = '默认助手';
+const DEFAULT_ASSISTANT_NAME = '默认助手';
+const MAX_ASSISTANT_NAME_LENGTH = 40;
 
 interface AssistantRow {
   id: string;
@@ -76,17 +77,23 @@ function mapRow(row: AssistantRow): AssistantRecord {
   };
 }
 
-function normalizeInput(input: AssistantInput): AssistantInput {
-  const name = input.name.trim();
-  if (!name)
+function validateAssistantName(rawName: string): string {
+  const name = rawName.trim();
+  if (!name) {
     throw new ServiceError(400, 'invalid_assistant_name', '助手名称不能为空');
-  if (name.length > 40) {
+  }
+  if (name.length > MAX_ASSISTANT_NAME_LENGTH) {
     throw new ServiceError(
       400,
       'invalid_assistant_name',
-      '助手名称不能超过 40 个字符',
+      `助手名称不能超过 ${MAX_ASSISTANT_NAME_LENGTH} 个字符`,
     );
   }
+  return name;
+}
+
+function normalizeInput(input: AssistantInput): AssistantInput {
+  const name = validateAssistantName(input.name);
   return {
     ...input,
     name,
@@ -160,9 +167,10 @@ export class AssistantStore {
         '内置助手不能重命名',
       );
     }
-    const name = input.name === undefined ? current.name : input.name.trim();
-    if (!name)
-      throw new ServiceError(400, 'invalid_assistant_name', '助手名称不能为空');
+    const name =
+      input.name === undefined
+        ? current.name
+        : validateAssistantName(input.name);
     if (name !== current.name) this.assertNameAvailable(name, id);
     const now = new Date().toISOString();
     this.db
@@ -193,12 +201,19 @@ export class AssistantStore {
 
   duplicate(id: string): AssistantRecord {
     const source = this.getOrThrow(id);
-    let name = `${source.name} 副本`;
+    const formatName = (suffix?: number): string => {
+      const tag = suffix === undefined ? ' 副本' : ` 副本 ${suffix}`;
+      const head = source.name
+        .slice(0, Math.max(1, MAX_ASSISTANT_NAME_LENGTH - tag.length))
+        .trimEnd();
+      return `${head}${tag}`;
+    };
+    let name = formatName();
     let suffix = 2;
     while (
       this.db.prepare('SELECT 1 FROM assistants WHERE name = ?').get(name)
     ) {
-      name = `${source.name} 副本 ${suffix++}`;
+      name = formatName(suffix++);
     }
     return this.create({
       name,
@@ -232,18 +247,6 @@ export class AssistantStore {
         .run(DEFAULT_ASSISTANT_ID, new Date().toISOString(), id);
     }
     this.db.prepare('DELETE FROM assistants WHERE id = ?').run(id);
-  }
-
-  removeSkillReferences(skillId: string): string[] {
-    const affected: string[] = [];
-    for (const assistant of this.list()) {
-      if (!assistant.skillIds.includes(skillId)) continue;
-      affected.push(assistant.id);
-      this.update(assistant.id, {
-        skillIds: assistant.skillIds.filter((item) => item !== skillId),
-      });
-    }
-    return affected;
   }
 
   private ensureDefault(): void {

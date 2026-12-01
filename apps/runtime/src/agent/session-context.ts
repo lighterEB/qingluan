@@ -4,8 +4,10 @@ import { basename, resolve, sep } from 'node:path';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
+import type { WorkspaceStore } from '../database/workspace-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import type {
   CompactionResultDto,
   ContextFileKind,
@@ -202,13 +204,54 @@ export function readLoadedContextFile(
   };
 }
 
+export interface SessionContextDeps {
+  readonly managed: ReadonlyMap<string, ManagedSession>;
+  readonly sessionStore: SessionStore;
+  readonly workspaceStore: WorkspaceStore;
+  readonly trustService: WorkspaceTrustService;
+  readonly wsHub: WsHub;
+  getRecordOrThrow(sessionId: string): SessionRecord;
+  assertNotBusy(sessionId: string): void;
+  reservePrompt(sessionId: string): () => void;
+  ensureManagedSession(record: SessionRecord): Promise<ManagedSession>;
+}
+
+export async function compactSessionRecord(
+  deps: SessionContextDeps,
+  sessionId: string,
+  instructions?: string,
+): Promise<CompactionResultDto> {
+  const record = deps.getRecordOrThrow(sessionId);
+  if (record.archived) {
+    throw new ServiceError(409, 'session_archived', '已归档会话仅支持只读查看');
+  }
+  deps.assertNotBusy(sessionId);
+  const release = deps.reservePrompt(sessionId);
+  try {
+    const managed = await deps.ensureManagedSession(record);
+    return await compactManagedSession(
+      managed,
+      deps.sessionStore,
+      deps.wsHub,
+      instructions,
+    );
+  } finally {
+    release();
+  }
+}
+
 export async function compactManagedSession(
   managed: ManagedSession,
+  sessionStore: SessionStore,
+  wsHub: WsHub,
   instructions?: string,
 ): Promise<CompactionResultDto> {
   try {
     const customInstructions = instructions?.trim() || undefined;
     const result = await managed.runtime.session.compact(customInstructions);
+    sessionStore.touch(managed.sessionId, new Date().toISOString());
+    wsHub.broadcast({ type: 'context.updated', sessionId: managed.sessionId });
+    wsHub.broadcast({ type: 'session.updated', sessionId: managed.sessionId });
     return {
       summary: result.summary,
       firstKeptEntryId: result.firstKeptEntryId,
@@ -218,6 +261,27 @@ export async function compactManagedSession(
     const message = error instanceof Error ? error.message : String(error);
     throw new ServiceError(400, 'compaction_failed', message);
   }
+}
+
+export async function reloadWorkspaceTrustById(
+  deps: {
+    readonly managed: ReadonlyMap<string, ManagedSession>;
+    readonly sessionStore: SessionStore;
+    readonly workspaceStore: WorkspaceStore;
+    readonly trustService: WorkspaceTrustService;
+    readonly wsHub: WsHub;
+  },
+  workspaceId: string,
+): Promise<void> {
+  const ws = deps.workspaceStore.getById(workspaceId);
+  if (!ws) return;
+  await reloadWorkspaceSessionsTrust(
+    deps.managed,
+    deps.sessionStore,
+    workspaceId,
+    deps.trustService.isPathTrusted(ws.path),
+    deps.wsHub,
+  );
 }
 
 export async function reloadWorkspaceSessionsTrust(

@@ -1,16 +1,14 @@
-import { open, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { TextDecoder } from 'node:util';
 
 import { resolveSafeWorkspacePath } from '../files/file-service.js';
+import { readBoundedFile } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { TimelineAttachment } from '../transport/events.js';
 import type {
   MessageAttachmentMetadata,
   PromptImage,
 } from './message-attachment-history.js';
-
-export type { MessageAttachmentMetadata } from './message-attachment-history.js';
 
 export const ATTACHMENT_METADATA_TYPE = 'qingluan:message-attachments';
 
@@ -20,7 +18,8 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_TEXT_ATTACHMENT_BYTES = 256 * 1024;
 const MAX_TOTAL_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 const MAX_FILE_REFS = 8;
-const MAX_FILE_REF_BYTES = 64 * 1024;
+const MAX_FILE_REF_KIB = 64;
+const MAX_FILE_REF_BYTES = MAX_FILE_REF_KIB * 1024;
 
 export interface IncomingAttachment {
   readonly name: string;
@@ -37,14 +36,6 @@ export interface PreparedMessage {
   readonly attachments: TimelineAttachment[];
   readonly metadata: MessageAttachmentMetadata | null;
   readonly titleText: string;
-}
-
-interface FileReferenceContent {
-  readonly path: string;
-  readonly content: string;
-  readonly size: number;
-  readonly truncated: boolean;
-  readonly bytesRead: number;
 }
 
 const TEXT_MIME_TYPES = new Set([
@@ -73,74 +64,59 @@ function safeAttachmentName(rawName: unknown): string {
   return name;
 }
 
-function isTextMimeType(mimeType: string): boolean {
-  return mimeType.startsWith('text/') || TEXT_MIME_TYPES.has(mimeType);
-}
-
-function hasTextBinaryBytes(bytes: Buffer): boolean {
+function hasControlBinaryBytes(bytes: Buffer): boolean {
   return bytes.some(
-    (byte) =>
-      byte <= 0x08 ||
-      byte === 0x0b ||
-      byte === 0x0c ||
-      (byte >= 0x0e && byte <= 0x1f),
+    (b) => b <= 0x08 || b === 0x0b || b === 0x0c || (b >= 0x0e && b <= 0x1f),
   );
 }
 
+function binaryFileError(message: string): never {
+  throw new ServiceError(400, 'binary_file_not_supported', message);
+}
+
 function decodeText(bytes: Buffer, allowIncompleteTail = false): string {
-  if (hasTextBinaryBytes(bytes)) {
-    throw new ServiceError(
-      400,
-      'binary_file_not_supported',
-      '不支持读取二进制文件',
-    );
-  }
+  if (hasControlBinaryBytes(bytes)) binaryFileError('不支持读取二进制文件');
   try {
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
       bytes,
       { stream: allowIncompleteTail },
     );
   } catch {
-    throw new ServiceError(
-      400,
-      'binary_file_not_supported',
-      '文件内容不是有效的 UTF-8 文本',
-    );
+    return binaryFileError('文件内容不是有效的 UTF-8 文本');
   }
 }
 
+const PNG_HEADER = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
 function verifyImageBytes(bytes: Buffer, mimeType: string): void {
-  const isPng =
-    bytes.length >= 8 &&
-    bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const isJpeg =
-    bytes.length >= 3 &&
-    bytes[0] === 0xff &&
-    bytes[1] === 0xd8 &&
-    bytes[2] === 0xff;
-  const isGif =
-    bytes.length >= 6 &&
-    (bytes.subarray(0, 6).toString('ascii') === 'GIF87a' ||
-      bytes.subarray(0, 6).toString('ascii') === 'GIF89a');
-  const isWebp =
-    bytes.length >= 12 &&
-    bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    bytes.subarray(8, 12).toString('ascii') === 'WEBP';
-  const matches =
-    (mimeType === 'image/png' && isPng) ||
-    (mimeType === 'image/jpeg' && isJpeg) ||
-    (mimeType === 'image/gif' && isGif) ||
-    (mimeType === 'image/webp' && isWebp);
-  if (!matches) unsupportedAttachment('图片格式与文件内容不匹配');
+  const gifSig =
+    bytes.length >= 6 ? bytes.subarray(0, 6).toString('ascii') : '';
+  const valid =
+    (mimeType === 'image/png' &&
+      bytes.length >= 8 &&
+      bytes.subarray(0, 8).equals(PNG_HEADER)) ||
+    (mimeType === 'image/jpeg' &&
+      bytes.length >= 3 &&
+      bytes[0] === 0xff &&
+      bytes[1] === 0xd8 &&
+      bytes[2] === 0xff) ||
+    (mimeType === 'image/gif' &&
+      (gifSig === 'GIF87a' || gifSig === 'GIF89a')) ||
+    (mimeType === 'image/webp' &&
+      bytes.length >= 12 &&
+      bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      bytes.subarray(8, 12).toString('ascii') === 'WEBP');
+  if (!valid) unsupportedAttachment('图片格式与文件内容不匹配');
 }
 
 function decodeBase64Image(attachment: IncomingAttachment): PromptImage {
   const mimeType = attachment.mimeType.toLowerCase().trim();
   const encoded = attachment.data;
+  const maxEncodedLen = Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4;
   if (
     typeof encoded !== 'string' ||
-    encoded.length === 0 ||
-    encoded.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4
+    !encoded ||
+    encoded.length > maxEncodedLen
   ) {
     return unsupportedAttachment('图片数据无效');
   }
@@ -157,99 +133,73 @@ function decodeBase64Image(attachment: IncomingAttachment): PromptImage {
 
 function decodeTextAttachment(attachment: IncomingAttachment): string {
   const mimeType = attachment.mimeType.toLowerCase().trim();
-  if (!isTextMimeType(mimeType) || typeof attachment.textContent !== 'string') {
+  const textContent = attachment.textContent;
+  const isText = mimeType.startsWith('text/') || TEXT_MIME_TYPES.has(mimeType);
+  if (!isText || typeof textContent !== 'string') {
     return unsupportedAttachment('不支持此附件格式');
   }
-  const bytes = Buffer.from(attachment.textContent, 'utf8');
-  if (bytes.toString('utf8') !== attachment.textContent) {
+  const bytes = Buffer.from(textContent, 'utf8');
+  if (bytes.toString('utf8') !== textContent) {
     return unsupportedAttachment('文本附件不是有效的 UTF-8');
   }
   if (bytes.length > MAX_TEXT_ATTACHMENT_BYTES) {
     return unsupportedAttachment('文本附件不能超过 256 KiB');
   }
-  if (hasTextBinaryBytes(bytes)) {
+  if (hasControlBinaryBytes(bytes)) {
     return unsupportedAttachment('文本附件包含二进制数据');
   }
-  return attachment.textContent;
-}
-
-function validateSize(size: unknown): void {
-  if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 0) {
-    unsupportedAttachment('附件大小无效');
-  }
+  return textContent;
 }
 
 function validateIncomingAttachments(
   input: readonly IncomingAttachment[] | undefined,
-): { images: PromptImage[]; attachments: TimelineAttachment[]; bytes: number } {
-  if (input === undefined) return { images: [], attachments: [], bytes: 0 };
+): {
+  images: PromptImage[];
+  attachments: TimelineAttachment[];
+  textParts: string[];
+} {
+  if (input === undefined) {
+    return { images: [], attachments: [], textParts: [] };
+  }
   if (!Array.isArray(input) || input.length > MAX_ATTACHMENTS) {
     return unsupportedAttachment('每条消息最多添加 6 个附件');
   }
   const images: PromptImage[] = [];
   const attachments: TimelineAttachment[] = [];
+  const textParts: string[] = [];
   let bytes = 0;
   for (const item of input) {
-    if (!item || typeof item !== 'object') {
+    if (!item || typeof item !== 'object')
       return unsupportedAttachment('附件数据无效');
-    }
     const name = safeAttachmentName(item.name);
-    validateSize(item.size);
-    if (typeof item.mimeType !== 'string') {
+    if (!Number.isSafeInteger(item.size) || item.size < 0) {
+      return unsupportedAttachment('附件大小无效');
+    }
+    if (typeof item.mimeType !== 'string')
       return unsupportedAttachment('附件格式无效');
-    }
     const mimeType = item.mimeType.toLowerCase().trim();
-    if (item.kind === 'image') {
-      const image = decodeBase64Image({ ...item, name, mimeType });
-      const size = Buffer.byteLength(image.data, 'base64');
-      bytes += size;
-      images.push(image);
-      attachments.push({ name, kind: 'image', mimeType, size });
-      continue;
+    if (item.kind !== 'image' && item.kind !== 'text') {
+      return unsupportedAttachment('不支持此附件格式');
     }
-    if (item.kind === 'text') {
-      const textContent = decodeTextAttachment({ ...item, name, mimeType });
-      const size = Buffer.byteLength(textContent, 'utf8');
-      bytes += size;
-      attachments.push({ name, kind: 'text', mimeType, size });
-      continue;
-    }
-    return unsupportedAttachment('不支持此附件格式');
+    const size =
+      item.kind === 'image'
+        ? (() => {
+            const img = decodeBase64Image({ ...item, name, mimeType });
+            images.push(img);
+            return Buffer.byteLength(img.data, 'base64');
+          })()
+        : (() => {
+            const txt = decodeTextAttachment({ ...item, name, mimeType });
+            textParts.push(`Attached text file: ${name}\n${txt}`);
+            return Buffer.byteLength(txt, 'utf8');
+          })();
+    bytes += size;
+    attachments.push({ name, kind: item.kind, mimeType, size });
   }
   if (bytes > MAX_TOTAL_ATTACHMENT_BYTES) {
     return unsupportedAttachment('单条消息附件总大小不能超过 20 MiB');
   }
-  return { images, attachments, bytes };
-}
-
-async function readFileReference(
-  workspaceRoot: string,
-  filePath: string,
-): Promise<FileReferenceContent> {
-  const safePath = await resolveSafeWorkspacePath(workspaceRoot, filePath);
-  const info = await stat(safePath);
-  if (!info.isFile()) {
-    throw new ServiceError(400, 'unsupported_attachment', '引用路径不是文件');
-  }
-  const handle = await open(safePath, 'r');
-  try {
-    const size = Math.min(info.size, MAX_FILE_REF_BYTES);
-    const buffer = Buffer.alloc(size);
-    const { bytesRead } =
-      size > 0 ? await handle.read(buffer, 0, size, 0) : { bytesRead: 0 };
-    const contentBytes = buffer.subarray(0, bytesRead);
-    const truncated = info.size > MAX_FILE_REF_BYTES;
-    const content = decodeText(contentBytes, truncated);
-    return {
-      path: filePath,
-      content,
-      size: info.size,
-      truncated,
-      bytesRead: contentBytes.length,
-    };
-  } finally {
-    await handle.close();
-  }
+  return { images, attachments, textParts };
 }
 
 function validateFileRefs(fileRefs: readonly string[] | undefined): string[] {
@@ -257,11 +207,11 @@ function validateFileRefs(fileRefs: readonly string[] | undefined): string[] {
   if (
     !Array.isArray(fileRefs) ||
     fileRefs.length > MAX_FILE_REFS ||
-    fileRefs.some((path) => typeof path !== 'string' || !path.trim())
+    fileRefs.some((p) => typeof p !== 'string' || !p.trim())
   ) {
-    throw new ServiceError(400, 'unsupported_attachment', '文件引用无效');
+    unsupportedAttachment('文件引用无效');
   }
-  return fileRefs.map((path) => path.trim());
+  return fileRefs.map((p) => p.trim());
 }
 
 export async function prepareMessageAttachments(input: {
@@ -277,15 +227,26 @@ export async function prepareMessageAttachments(input: {
     throw new ServiceError(400, 'workspace_required', '文件引用需要工作区');
   }
   const incoming = validateIncomingAttachments(input.attachments);
-  const fileContents: FileReferenceContent[] = [];
-  for (const ref of refs) {
-    fileContents.push(await readFileReference(workspacePath!, ref));
-  }
+  const fileContents = await Promise.all(
+    refs.map(async (filePath) => {
+      const safePath = await resolveSafeWorkspacePath(workspacePath!, filePath);
+      const file = await readBoundedFile(safePath, MAX_FILE_REF_BYTES, {
+        code: 'unsupported_attachment',
+        message: '引用路径不是文件',
+      });
+      return {
+        path: filePath,
+        content: decodeText(file.buffer, file.truncated),
+        size: file.size,
+        truncated: file.truncated,
+      };
+    }),
+  );
   if (!text && incoming.attachments.length === 0 && refs.length === 0) {
     throw new ServiceError(400, 'empty_message', '消息内容不能为空');
   }
 
-  const attachments = [
+  const attachments: TimelineAttachment[] = [
     ...incoming.attachments,
     ...fileContents.map((ref) => ({
       name: ref.path,
@@ -294,40 +255,25 @@ export async function prepareMessageAttachments(input: {
       size: ref.size,
     })),
   ];
-  const promptParts: string[] = [];
-  if (text) promptParts.push(text);
-  if (!text && incoming.images.length > 0) {
-    promptParts.push('请查看附件图片。');
-  }
-  for (const attachment of input.attachments ?? []) {
-    if (attachment.kind !== 'text') continue;
-    const name = safeAttachmentName(attachment.name);
-    promptParts.push(
-      `Attached text file: ${name}\n${attachment.textContent ?? ''}`,
-    );
-  }
-  for (const ref of fileContents) {
-    promptParts.push(
-      `Referenced workspace file: ${ref.path}${ref.truncated ? ' (truncated at 64 KiB)' : ''}\n${ref.content}`,
-    );
-  }
+  const promptParts = [
+    ...(text ? [text] : incoming.images.length > 0 ? ['请查看附件图片。'] : []),
+    ...incoming.textParts,
+    ...fileContents.map(
+      (r) =>
+        `Referenced workspace file: ${r.path}${r.truncated ? ` (truncated at ${MAX_FILE_REF_KIB} KiB)` : ''}\n${r.content}`,
+    ),
+  ];
   let promptText = promptParts.join('\n\n');
   if (/^\/skill:[^\s]+$/.test(text) && promptText !== text) {
     promptText = promptText.replace(text, `${text} `);
   }
-  const firstAttachmentName = attachments[0]?.name ?? fileContents[0]?.path;
-  const titleText =
-    text ||
-    (firstAttachmentName
-      ? basename(firstAttachmentName.replaceAll('\\', '/'))
-      : '新对话');
-  const metadata =
-    attachments.length > 0 ? { displayText: text, attachments } : null;
+  const titleText = text || basename(attachments[0].name.replaceAll('\\', '/'));
   return {
     promptText,
     images: incoming.images,
     attachments,
-    metadata,
+    metadata:
+      attachments.length > 0 ? { displayText: text, attachments } : null,
     titleText,
   };
 }

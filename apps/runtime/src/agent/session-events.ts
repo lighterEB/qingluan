@@ -11,7 +11,24 @@ import {
   extractToolCalls,
 } from './session-event-content.js';
 import { mapMessageAttachments } from './message-attachment-history.js';
-import type { MessageAttachmentMetadata } from './message-attachments.js';
+import type { MessageAttachmentMetadata } from './message-attachment-history.js';
+
+const TOOL_OUTPUT_TRUNCATION_CHARS = 8192;
+const STREAM_MESSAGE_ID_PREFIX = 'stream-';
+
+export function formatStreamMessageId(sessionId: string, seq: number): string {
+  return `${STREAM_MESSAGE_ID_PREFIX}${sessionId}-${seq}`;
+}
+
+export function parseStreamMessageSequence(
+  sessionId: string,
+  messageId: string,
+): number | null {
+  const prefix = `${STREAM_MESSAGE_ID_PREFIX}${sessionId}-`;
+  if (!messageId.startsWith(prefix)) return null;
+  const sequence = Number(messageId.slice(prefix.length));
+  return Number.isInteger(sequence) ? sequence : null;
+}
 
 export interface SessionEventBridgeCallbacks {
   readonly getStatus: () => SessionRunStatus;
@@ -70,7 +87,7 @@ function handleMessageStart(
   }
   state.msgSeq += 1;
   state.activeRole = msg.role;
-  state.activeMessageId = `stream-${sessionId}-${state.msgSeq}`;
+  state.activeMessageId = formatStreamMessageId(sessionId, state.msgSeq);
   if (msg.role === 'user') state.lastAssistantMessageId = null;
   if (msg.role === 'assistant') {
     state.lastAssistantMessageId = state.activeMessageId;
@@ -233,7 +250,7 @@ function handleToolAndRetryEvent(
       toolCallId: event.toolCallId,
       output: text,
       isError: event.isError,
-      truncated: text.length > 8192,
+      truncated: text.length > TOOL_OUTPUT_TRUNCATION_CHARS,
     });
   } else if (event.type === 'auto_retry_start') {
     wsHub.broadcast({

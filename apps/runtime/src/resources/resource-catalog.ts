@@ -1,4 +1,3 @@
-import { stat } from 'node:fs/promises';
 import { basename, dirname, extname } from 'node:path';
 
 import {
@@ -13,6 +12,7 @@ import {
 
 import type { RuntimeConfig } from '../config.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
+import { isDirectory } from '../fs-utils.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ServiceError } from '../settings/provider-service.js';
 import { skillStableId, stableSkillId } from './skill-identity.js';
@@ -87,25 +87,23 @@ function toSkillItem(skill: Skill): ResourceItemDto {
   };
 }
 
-function toExtensionItem(extension: {
+function mapExtensionItem(params: {
   readonly path: string;
-  readonly sourceInfo: {
-    readonly scope: string;
-    readonly source: string;
-    readonly origin: 'package' | 'top-level';
-  };
+  readonly scope: string;
+  readonly source: string;
+  readonly origin: 'package' | 'top-level' | 'builtin';
+  readonly enabled: boolean;
 }): ResourceItemDto {
-  const scope = extension.sourceInfo.scope;
   return {
-    id: `${scope}:${extension.sourceInfo.source}:${extension.path}`,
+    id: `${params.scope}:${params.source}:${params.path}`,
     kind: 'extension',
-    name: extension.sourceInfo.source,
-    description: extension.sourceInfo.source,
-    source: extension.sourceInfo.source,
-    scope: resourceScope(scope),
-    origin: extension.sourceInfo.origin,
-    enabled: true,
-    path: extension.path,
+    name: params.source,
+    description: params.source,
+    source: params.source,
+    scope: resourceScope(params.scope),
+    origin: params.origin,
+    enabled: params.enabled,
+    path: params.path,
   };
 }
 
@@ -149,28 +147,6 @@ function disabledSkillItem(resource: ResolvedResource): ResourceItemDto {
     enabled: false,
     path: resource.path,
   };
-}
-
-function disabledExtensionItem(resource: ResolvedResource): ResourceItemDto {
-  return {
-    id: `${resource.metadata.scope}:${resource.metadata.source}:${resource.path}`,
-    kind: 'extension',
-    name: resource.metadata.source,
-    description: resource.metadata.source,
-    source: resource.metadata.source,
-    scope: resourceScope(resource.metadata.scope),
-    origin: resource.metadata.origin,
-    enabled: false,
-    path: resource.path,
-  };
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 export class ResourceCatalogService {
@@ -219,11 +195,25 @@ export class ResourceCatalogService {
       skillItems.push(item);
     }
 
-    const extensionItems = extensions.extensions.map(toExtensionItem);
+    const extensionItems = extensions.extensions.map((ext) =>
+      mapExtensionItem({
+        path: ext.path,
+        scope: ext.sourceInfo.scope,
+        source: ext.sourceInfo.source,
+        origin: ext.sourceInfo.origin,
+        enabled: true,
+      }),
+    );
     const knownExtensionIds = new Set(extensionItems.map((item) => item.id));
     for (const resource of resolved.extensions) {
       if (resource.enabled || resource.path.startsWith('builtin:')) continue;
-      const item = disabledExtensionItem(resource);
+      const item = mapExtensionItem({
+        path: resource.path,
+        scope: resource.metadata.scope,
+        source: resource.metadata.source,
+        origin: resource.metadata.origin,
+        enabled: false,
+      });
       if (knownExtensionIds.has(item.id)) continue;
       knownExtensionIds.add(item.id);
       extensionItems.push(item);

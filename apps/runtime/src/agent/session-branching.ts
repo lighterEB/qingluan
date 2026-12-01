@@ -1,10 +1,24 @@
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
+import type { WorkspaceStore } from '../database/workspace-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import type { SessionRuntimeRegistry } from './session-runtime-registry.js';
+import { resolveWorkspaceCwd } from './session-types.js';
 
-export function findForkableAssistantEntryId(
+export interface SessionBranchingDeps {
+  readonly sessionsDir: string;
+  readonly freeChatDir: string;
+  readonly workspaceStore: WorkspaceStore;
+  readonly sessionStore: SessionStore;
+  readonly runtimeRegistry: SessionRuntimeRegistry;
+  readonly wsHub: WsHub;
+  getRecordOrThrow(sessionId: string): SessionRecord;
+  assertNotBusy(sessionId: string): void;
+}
+
+function findForkableAssistantEntryId(
   branch: ReturnType<SessionManager['getBranch']>,
 ): string | undefined {
   const match = [...branch].reverse().find((entry) => {
@@ -15,7 +29,7 @@ export function findForkableAssistantEntryId(
   return match?.id;
 }
 
-export function createForkedSessionRecord(options: {
+function createForkedSessionRecord(options: {
   source: SessionRecord;
   sessionsDir: string;
   sessionStore: SessionStore;
@@ -67,7 +81,52 @@ export function createForkedSessionRecord(options: {
   return newId;
 }
 
-export function createContinuedWorkspaceSession(options: {
+export function forkManagedSession(
+  deps: SessionBranchingDeps,
+  sessionId: string,
+  entryId?: string,
+): string {
+  const source = deps.getRecordOrThrow(sessionId);
+  deps.assertNotBusy(sessionId);
+  return createForkedSessionRecord({
+    source,
+    sessionsDir: deps.sessionsDir,
+    sessionStore: deps.sessionStore,
+    wsHub: deps.wsHub,
+    entryId: entryId
+      ? deps.runtimeRegistry.persistedEntryIdForMessage(sessionId, entryId)
+      : undefined,
+  });
+}
+
+export async function continueManagedInWorkspace(
+  deps: SessionBranchingDeps,
+  sessionId: string,
+  targetWorkspaceId: string,
+  archiveSource: boolean,
+): Promise<string> {
+  const source = deps.getRecordOrThrow(sessionId);
+  deps.assertNotBusy(sessionId);
+  const { cwd, workspaceId } = await resolveWorkspaceCwd(
+    deps.freeChatDir,
+    deps.workspaceStore,
+    targetWorkspaceId,
+  );
+  if (!workspaceId) {
+    throw new ServiceError(400, 'invalid_workspace', '请选择目标工作区');
+  }
+  return createContinuedWorkspaceSession({
+    source,
+    targetWorkspaceId: workspaceId,
+    targetCwd: cwd,
+    sessionsDir: deps.sessionsDir,
+    archiveSource,
+    sessionStore: deps.sessionStore,
+    wsHub: deps.wsHub,
+  });
+}
+
+function createContinuedWorkspaceSession(options: {
   source: SessionRecord;
   targetWorkspaceId: string;
   targetCwd: string;

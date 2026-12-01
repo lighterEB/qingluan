@@ -1,13 +1,15 @@
 import { execFile } from 'node:child_process';
-import { lstat, open, stat } from 'node:fs/promises';
+import { lstat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 
 import { resolveSafeWorkspacePath } from '../files/file-service.js';
+import { readBoundedFile } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_UNTRACKED_DIFF_BYTES = 128 * 1024;
+const GIT_MAX_BUFFER_BYTES = 4 * 1024 * 1024;
 
 export interface GitChangedFile {
   readonly path: string;
@@ -40,7 +42,7 @@ async function runGit(
 ): Promise<{ stdout: string; stderr: string }> {
   return execFileAsync('git', ['--literal-pathspecs', ...args], {
     cwd,
-    maxBuffer: 4 * 1024 * 1024,
+    maxBuffer: GIT_MAX_BUFFER_BYTES,
     encoding: 'utf8',
   });
 }
@@ -128,41 +130,12 @@ async function readUntrackedFile(
   relPath: string,
 ): Promise<{ content: string; truncated: boolean; isBinary: boolean }> {
   const safePath = await resolveSafeWorkspacePath(cwd, relPath);
-  const info = await stat(safePath);
-  if (!info.isFile()) {
-    throw new ServiceError(400, 'not_a_file', '目标路径不是普通文件');
-  }
-
-  const handle = await open(safePath, 'r');
-  try {
-    const openedInfo = await handle.stat();
-    if (!openedInfo.isFile()) {
-      throw new ServiceError(400, 'not_a_file', '目标路径不是普通文件');
-    }
-
-    const buffer = Buffer.allocUnsafe(MAX_UNTRACKED_DIFF_BYTES + 1);
-    let bytesRead = 0;
-    while (bytesRead < buffer.length) {
-      const result = await handle.read(
-        buffer,
-        bytesRead,
-        buffer.length - bytesRead,
-        bytesRead,
-      );
-      if (result.bytesRead === 0) break;
-      bytesRead += result.bytesRead;
-    }
-
-    const contentBytes = Math.min(bytesRead, MAX_UNTRACKED_DIFF_BYTES);
-    const content = buffer.subarray(0, contentBytes);
-    return {
-      content: content.toString('utf8'),
-      truncated: (await handle.stat()).size > contentBytes,
-      isBinary: content.subarray(0, 4096).includes(0),
-    };
-  } finally {
-    await handle.close();
-  }
+  const file = await readBoundedFile(safePath, MAX_UNTRACKED_DIFF_BYTES);
+  return {
+    content: file.buffer.toString('utf8'),
+    truncated: file.truncated,
+    isBinary: file.isBinary,
+  };
 }
 
 export async function captureGitBaseline(

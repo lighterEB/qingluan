@@ -1,6 +1,7 @@
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
+import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { mapBranchEntriesToTimeline } from './history-mapper.js';
@@ -10,7 +11,6 @@ import {
   readLoadedContextFile,
 } from './session-context.js';
 import {
-  isDirectory,
   toSessionSummarySync,
   type ContextFilePreviewDto,
   type ManagedSession,
@@ -57,7 +57,7 @@ export class SessionQueryService {
   }
 }
 
-export async function buildSessionSummary(
+async function buildSessionSummary(
   deps: SessionQueryDeps,
   record: SessionRecord,
 ): Promise<SessionSummaryDto> {
@@ -71,7 +71,7 @@ export async function buildSessionSummary(
   );
 }
 
-export async function querySessionList(
+async function querySessionList(
   deps: SessionQueryDeps,
 ): Promise<SessionSummaryDto[]> {
   const records = deps.sessionStore.list({ includeArchived: true });
@@ -80,7 +80,7 @@ export async function querySessionList(
   );
 }
 
-export async function querySessionDetail(
+async function querySessionDetail(
   deps: SessionQueryDeps,
   sessionId: string,
 ): Promise<SessionDetailDto> {
@@ -107,7 +107,7 @@ export async function querySessionDetail(
   };
 }
 
-export async function querySessionContext(
+async function querySessionContext(
   deps: SessionQueryDeps,
   sessionId: string,
 ): Promise<SessionContextDto> {
@@ -123,7 +123,7 @@ export async function querySessionContext(
   }
 }
 
-export async function queryContextFile(
+async function queryContextFile(
   deps: SessionQueryDeps,
   sessionId: string,
   filePath: string,

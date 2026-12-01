@@ -1,3 +1,5 @@
+import { nullableStringSchema } from '../request-schemas.js';
+
 const customModelSchema = {
   type: 'object',
   required: ['id', 'name', 'contextWindow', 'maxTokens'],
@@ -13,10 +15,6 @@ const customModelSchema = {
     contextWindow: { type: 'number' },
     maxTokens: { type: 'number' },
   },
-} as const;
-
-const nullableStringSchema = {
-  anyOf: [{ type: 'string' }, { type: 'null' }],
 } as const;
 
 export const createProviderBodySchema = {

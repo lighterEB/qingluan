@@ -6,6 +6,9 @@ import {
 } from './provider-types.js';
 import type { DefaultModelSetting } from '../database/settings-store.js';
 
+const PROBE_TIMEOUT_MS = 8_000;
+const ANTHROPIC_API_VERSION = '2023-06-01';
+
 export async function probeProviderEndpoint(
   summary: ProviderSummary,
   apiKey: string | undefined,
@@ -24,14 +27,14 @@ export async function probeProviderEndpoint(
   const probeUrl = `${summary.baseUrl.replace(/\/+$/, '')}/models`;
   const headers: Record<string, string> =
     summary.api === 'anthropic-messages'
-      ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
+      ? { 'x-api-key': apiKey, 'anthropic-version': ANTHROPIC_API_VERSION }
       : { authorization: `Bearer ${apiKey}` };
 
   try {
     const response = await fetch(probeUrl, {
       method: 'GET',
       headers,
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
     return {
       ok: response.ok,

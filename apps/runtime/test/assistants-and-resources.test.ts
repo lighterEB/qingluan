@@ -9,6 +9,7 @@ import {
   startFakeModelServer,
   streamFakeText,
 } from './helpers.js';
+import { registerProvider, waitCompleted } from './policy-helpers.js';
 
 interface AssistantDto {
   id: string;
@@ -93,28 +94,43 @@ void test('助手 CRUD 校验名称、内置保护、复制与引用清理', asy
   assert.equal(after.body.assistants.length, 2);
 });
 
+void test('上限长度助手名称更新校验与复制截断保持唯一', async (t) => {
+  const rt = await createTestRuntime(t);
+  const longAssistant = await rt.api<{ assistant: AssistantDto }>(
+    '/api/assistants',
+    { method: 'POST', body: JSON.stringify({ name: '助'.repeat(40) }) },
+  );
+  assert.equal(longAssistant.status, 201);
+  const tooLongPatch = await rt.api(
+    `/api/assistants/${longAssistant.body.assistant.id}`,
+    { method: 'PATCH', body: JSON.stringify({ name: '助'.repeat(41) }) },
+  );
+  assert.equal(tooLongPatch.status, 400);
+
+  const firstDup = await rt.api<{ assistant: AssistantDto }>(
+    `/api/assistants/${longAssistant.body.assistant.id}/duplicate`,
+    { method: 'POST' },
+  );
+  const secondDup = await rt.api<{ assistant: AssistantDto }>(
+    `/api/assistants/${longAssistant.body.assistant.id}/duplicate`,
+    { method: 'POST' },
+  );
+  assert.equal(firstDup.status, 201);
+  assert.equal(secondDup.status, 201);
+  assert.ok(firstDup.body.assistant.name.length <= 40);
+  assert.ok(secondDup.body.assistant.name.length <= 40);
+  assert.notEqual(firstDup.body.assistant.name, secondDup.body.assistant.name);
+});
+
 void test('助手默认模型与提示词在会话提交时生效并写入轮次快照', async (t) => {
   const model = await startFakeModelServer(t, (res) => streamFakeText(res));
   const rt = await createTestRuntime(t);
-  await rt.api('/api/providers', {
-    method: 'POST',
-    body: JSON.stringify({
-      id: 'assistant-provider',
-      name: '测试服务商',
-      api: 'openai-completions',
-      baseUrl: model.baseUrl,
-      apiKey: 'fake-key',
-      models: [
-        {
-          id: 'assistant-model',
-          name: '测试模型',
-          reasoning: false,
-          contextWindow: 8192,
-          maxTokens: 1024,
-          supportsImages: false,
-        },
-      ],
-    }),
+  await registerProvider(rt, model.baseUrl, {
+    id: 'assistant-provider',
+    name: '测试服务商',
+    modelId: 'assistant-model',
+    modelName: '测试模型',
+    maxTokens: 1024,
   });
 
   const assistant = await rt.api<{ assistant: AssistantDto }>(
@@ -153,12 +169,7 @@ void test('助手默认模型与提示词在会话提交时生效并写入轮次
 
   const ws = await connectTestWs(rt.wsUrl, rt.token);
   t.after(() => ws.close());
-  await ws.waitFor(
-    (event) =>
-      event.type === 'session.status' &&
-      event.sessionId === submitted.body.session.id &&
-      event.status === 'completed',
-  );
+  await waitCompleted(ws, submitted.body.session.id);
 
   const detail = await rt.api<{ messages: Array<{ text: string }> }>(
     `/api/sessions/${submitted.body.session.id}`,

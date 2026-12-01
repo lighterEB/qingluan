@@ -27,12 +27,66 @@ import { WsHub } from './transport/ws-hub.js';
 import { registerWorkspaceRoutes } from './workspace/routes.js';
 import { WorkspaceTrustService } from './workspace/trust-service.js';
 
-export interface RuntimeServerContext {
+const MAX_HTTP_BODY_BYTES = 32 * 1024 * 1024;
+
+interface RuntimeServerContext {
   readonly app: FastifyInstance;
   readonly coordinator: QingluanSessionCoordinator;
   readonly providerService: ProviderService;
   readonly wsHub: WsHub;
   close(): Promise<void>;
+}
+
+interface ApiRouteDeps {
+  readonly config: RuntimeConfig;
+  readonly settingsStore: SettingsStore;
+  readonly workspaceStore: WorkspaceStore;
+  readonly assistantStore: AssistantStore;
+  readonly providerService: ProviderService;
+  readonly trustService: WorkspaceTrustService;
+  readonly coordinator: QingluanSessionCoordinator;
+  readonly resourceCatalog: ResourceCatalogService;
+  readonly resourceService: ResourceService;
+}
+
+function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
+  registerSettingsRoutes(app, {
+    config: deps.config,
+    settingsStore: deps.settingsStore,
+    providerService: deps.providerService,
+    isBusyWithProvider: (id) => deps.coordinator.isBusyWithProvider(id),
+    getActiveTaskCount: () => deps.coordinator.getActiveTaskCount(),
+  });
+  registerWorkspaceRoutes(app, {
+    workspaceStore: deps.workspaceStore,
+    isWorkspaceBusy: (id) => deps.coordinator.isWorkspaceBusy(id),
+    trustService: deps.trustService,
+    getResourcePolicy: () =>
+      deps.settingsStore.getSnapshot().projectResourcePolicy,
+    onWorkspaceTrustChanged: (id) => deps.coordinator.reloadWorkspaceTrust(id),
+  });
+  registerFileRoutes(app, deps.workspaceStore);
+  registerGitRoutes(app, {
+    workspaceStore: deps.workspaceStore,
+    getTurnBaseline: (sessionId) => deps.coordinator.getTurnBaseline(sessionId),
+  });
+  registerSessionRoutes(app, deps.coordinator);
+  registerAssistantRoutes(app, {
+    assistantStore: deps.assistantStore,
+    resourceCatalog: deps.resourceCatalog,
+  });
+  registerResourceRoutes(app, {
+    catalog: deps.resourceCatalog,
+    service: deps.resourceService,
+    coordinator: deps.coordinator,
+  });
+  registerCommandCatalogRoutes(app, {
+    config: deps.config,
+    workspaceStore: deps.workspaceStore,
+    trustService: deps.trustService,
+    getSessionSkills: (sessionId) =>
+      deps.coordinator.getSessionSkills(sessionId),
+  });
 }
 
 export async function buildRuntimeServer(
@@ -66,7 +120,7 @@ export async function buildRuntimeServer(
   const resourceService = new ResourceService(config, workspaceStore);
 
   const app = Fastify({
-    bodyLimit: 32 * 1024 * 1024,
+    bodyLimit: MAX_HTTP_BODY_BYTES,
     ajv: { customOptions: { coerceTypes: false } },
     logger: {
       level: process.env.QINGLUAN_LOG_LEVEL ?? 'info',
@@ -83,38 +137,16 @@ export async function buildRuntimeServer(
     coordinator,
     options?.onShutdownRequest,
   );
-
-  registerSettingsRoutes(app, {
+  registerApiRoutes(app, {
     config,
     settingsStore,
+    workspaceStore,
+    assistantStore,
     providerService,
-    isBusyWithProvider: (id) => coordinator.isBusyWithProvider(id),
-    getActiveTaskCount: () => coordinator.getActiveTaskCount(),
-  });
-  registerWorkspaceRoutes(app, {
-    workspaceStore,
-    isWorkspaceBusy: (id) => coordinator.isWorkspaceBusy(id),
     trustService,
-    getResourcePolicy: () => settingsStore.getSnapshot().projectResourcePolicy,
-    onWorkspaceTrustChanged: (id) => coordinator.reloadWorkspaceTrust(id),
-  });
-  registerFileRoutes(app, workspaceStore);
-  registerGitRoutes(app, {
-    workspaceStore,
-    getTurnBaseline: (sessionId) => coordinator.getTurnBaseline(sessionId),
-  });
-  registerSessionRoutes(app, coordinator);
-  registerAssistantRoutes(app, { assistantStore, resourceCatalog });
-  registerResourceRoutes(app, {
-    catalog: resourceCatalog,
-    service: resourceService,
     coordinator,
-  });
-  registerCommandCatalogRoutes(app, {
-    config,
-    workspaceStore,
-    trustService,
-    getSessionSkills: (sessionId) => coordinator.getSessionSkills(sessionId),
+    resourceCatalog,
+    resourceService,
   });
 
   let closed = false;

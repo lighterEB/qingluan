@@ -1,6 +1,7 @@
-import { open, readdir, realpath, stat } from 'node:fs/promises';
+import { readdir, realpath, stat } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 
+import { readBoundedFile } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 
 const IGNORED_DIRS = new Set([
@@ -15,7 +16,6 @@ const IGNORED_DIRS = new Set([
 
 const MAX_LIST_ENTRIES = 600;
 const MAX_PREVIEW_BYTES = 256 * 1024;
-const BINARY_PROBE_BYTES = 8 * 1024;
 
 export interface WorkspaceFileEntry {
   readonly path: string;
@@ -118,37 +118,21 @@ export async function readWorkspaceFilePreview(
     throw new ServiceError(400, 'invalid_path', '文件路径不能为空');
   }
   const safePath = await resolveSafeWorkspacePath(workspaceRoot, relativePath);
-  const info = await stat(safePath);
-  if (!info.isFile()) {
-    throw new ServiceError(400, 'not_a_file', '目标路径不是普通文件');
-  }
-
-  const handle = await open(safePath, 'r');
-  try {
-    const readSize = Math.min(info.size, MAX_PREVIEW_BYTES);
-    const buffer = Buffer.allocUnsafe(readSize);
-    if (readSize > 0) {
-      await handle.read(buffer, 0, readSize, 0);
-    }
-    const probeLen = Math.min(readSize, BINARY_PROBE_BYTES);
-    const isBinary = buffer.subarray(0, probeLen).includes(0);
-    if (isBinary) {
-      return {
-        path: relativePath,
-        size: info.size,
-        isBinary: true,
-        truncated: false,
-        content: null,
-      };
-    }
+  const file = await readBoundedFile(safePath, MAX_PREVIEW_BYTES);
+  if (file.isBinary) {
     return {
       path: relativePath,
-      size: info.size,
-      isBinary: false,
-      truncated: info.size > MAX_PREVIEW_BYTES,
-      content: buffer.toString('utf8'),
+      size: file.size,
+      isBinary: true,
+      truncated: false,
+      content: null,
     };
-  } finally {
-    await handle.close();
   }
+  return {
+    path: relativePath,
+    size: file.size,
+    isBinary: false,
+    truncated: file.truncated,
+    content: file.buffer.toString('utf8'),
+  };
 }

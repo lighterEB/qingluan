@@ -9,8 +9,27 @@ import {
   selectAssistantSkills,
 } from './assistant-config.js';
 import { loadDefaultSkills } from './command-catalog.js';
+import { isDirectory } from '../fs-utils.js';
 import type { ManagedSession } from './session-types.js';
-import { isDirectory } from './session-types.js';
+
+export async function loadSessionSkillsById(
+  deps: {
+    readonly managed: ReadonlyMap<string, ManagedSession>;
+    readonly config: RuntimeConfig;
+    readonly assistantStore: AssistantStore;
+    readonly trustService: WorkspaceTrustService;
+    getRecordOrThrow(sessionId: string): SessionRecord;
+  },
+  sessionId: string,
+): Promise<Skill[]> {
+  return loadSessionSkills({
+    record: deps.getRecordOrThrow(sessionId),
+    managed: deps.managed.get(sessionId),
+    config: deps.config,
+    assistantStore: deps.assistantStore,
+    trustService: deps.trustService,
+  });
+}
 
 export async function loadSessionSkills(options: {
   record: SessionRecord;

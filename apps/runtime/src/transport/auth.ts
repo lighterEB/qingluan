@@ -1,14 +1,14 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-export function verifyToken(provided: string, expected: string): boolean {
+function verifyToken(provided: string, expected: string): boolean {
   const a = Buffer.from(provided, 'utf8');
   const b = Buffer.from(expected, 'utf8');
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
 }
 
-export function extractBearerToken(
+function extractBearerToken(
   authorizationHeader: string | undefined,
 ): string | null {
   if (!authorizationHeader) return null;
@@ -16,7 +16,7 @@ export function extractBearerToken(
   return match ? match[1].trim() : null;
 }
 
-export function isAllowedOrigin(origin: string | undefined): boolean {
+function isAllowedOrigin(origin: string | undefined): boolean {
   if (!origin) return true;
   try {
     const parsed = new URL(origin);

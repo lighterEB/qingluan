@@ -9,6 +9,7 @@ import {
   startFakeModelServer,
   streamFakeText,
 } from './helpers.js';
+import { registerProvider, waitCompleted } from './policy-helpers.js';
 
 interface AssistantDto {
   id: string;
@@ -30,32 +31,6 @@ async function writeTestSkill(
   );
 }
 
-async function configureModel(
-  rt: Awaited<ReturnType<typeof createTestRuntime>>,
-  baseUrl: string,
-): Promise<void> {
-  await rt.api('/api/providers', {
-    method: 'POST',
-    body: JSON.stringify({
-      id: 'skill-provider',
-      name: '测试服务商',
-      api: 'openai-completions',
-      baseUrl,
-      apiKey: 'fake-key',
-      models: [
-        {
-          id: 'skill-model',
-          name: '测试模型',
-          reasoning: false,
-          contextWindow: 8192,
-          maxTokens: 1024,
-          supportsImages: false,
-        },
-      ],
-    }),
-  });
-}
-
 void test('助手技能按完整标识匹配，排除不同来源的同名技能', async (t) => {
   const model = await startFakeModelServer(t, (res) => streamFakeText(res));
   const rt = await createTestRuntime(t);
@@ -72,7 +47,13 @@ void test('助手技能按完整标识匹配，排除不同来源的同名技能
     'other-skill',
     '未被选中的技能',
   );
-  await configureModel(rt, model.baseUrl);
+  await registerProvider(rt, model.baseUrl, {
+    id: 'skill-provider',
+    name: '测试服务商',
+    modelId: 'skill-model',
+    modelName: '测试模型',
+    maxTokens: 1024,
+  });
 
   const catalog = await rt.api<{
     resources: { skills: Array<{ id: string; name: string }> };
@@ -131,12 +112,7 @@ void test('助手技能按完整标识匹配，排除不同来源的同名技能
   );
   assert.equal(submitted.status, 201);
 
-  await ws.waitFor(
-    (event) =>
-      event.type === 'session.status' &&
-      event.sessionId === submitted.body.session.id &&
-      event.status === 'completed',
-  );
+  await waitCompleted(ws, submitted.body.session.id);
 
   const sessionId = submitted.body.session.id;
   assert.deepEqual(await listSkillCommands(rt, sessionId), [

@@ -1,4 +1,3 @@
-import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import {
@@ -8,6 +7,7 @@ import {
 
 import type { RuntimeConfig } from '../config.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
+import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 
 export interface ResourceScopeInput {
@@ -24,14 +24,6 @@ export interface ToggleResourceInput extends ResourceScopeInput {
   readonly kind: 'skill' | 'extension';
   readonly path: string;
   readonly enabled: boolean;
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 export class ResourceService {

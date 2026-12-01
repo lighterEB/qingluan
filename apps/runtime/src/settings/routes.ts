@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 
 import type { RuntimeConfig } from '../config.js';
-import type {
-  ApprovalPolicy,
-  CustomModelInput,
-  DefaultModelSetting,
-  ProjectResourcePolicy,
-  SettingsStore,
-  ThinkingLevelSetting,
+import {
+  SETTINGS_KEYS,
+  type ApprovalPolicy,
+  type CustomModelInput,
+  type DefaultModelSetting,
+  type ProjectResourcePolicy,
+  type SettingsStore,
+  type ThinkingLevelSetting,
 } from '../database/settings-store.js';
 import { ProviderService, ServiceError } from './provider-service.js';
 import { parseGlobalApprovalPolicy } from './approval-policy.js';
@@ -214,16 +215,22 @@ function registerAppSettingsRoutes(
             '指定的默认模型不存在',
           );
         }
-        deps.settingsStore.setJson('default_model', body.defaultModel);
+        deps.settingsStore.setJson(
+          SETTINGS_KEYS.defaultModel,
+          body.defaultModel,
+        );
       }
       if (body.defaultThinkingLevel !== undefined) {
         deps.settingsStore.setJson(
-          'default_thinking',
+          SETTINGS_KEYS.defaultThinking,
           body.defaultThinkingLevel,
         );
       }
       if (approvalPolicy !== undefined) {
-        deps.settingsStore.setJson('approval_policy', approvalPolicy);
+        deps.settingsStore.setJson(
+          SETTINGS_KEYS.approvalPolicy,
+          approvalPolicy,
+        );
       }
       if (body.projectResourcePolicy !== undefined) {
         if (
@@ -233,7 +240,7 @@ function registerAppSettingsRoutes(
           throw new ServiceError(400, 'invalid_policy', '无效的工作区资源策略');
         }
         deps.settingsStore.setJson(
-          'project_resource_policy',
+          SETTINGS_KEYS.projectResourcePolicy,
           body.projectResourcePolicy,
         );
       }

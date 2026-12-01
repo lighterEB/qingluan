@@ -52,6 +52,16 @@ const DEFAULT_SETTINGS: AppSettingsSnapshot = {
   disabledModels: [],
 };
 
+export const SETTINGS_KEYS = {
+  defaultModel: 'default_model',
+  defaultThinking: 'default_thinking',
+  approvalPolicy: 'approval_policy',
+  projectResourcePolicy: 'project_resource_policy',
+  disabledProviders: 'disabled_providers',
+  disabledModels: 'disabled_models',
+  customProviders: 'custom_providers',
+} as const;
+
 export function modelKey(providerId: string, modelId: string): string {
   return `${providerId}::${modelId}`;
 }
@@ -81,27 +91,27 @@ export class SettingsStore {
   getSnapshot(): AppSettingsSnapshot {
     return {
       defaultModel: this.getJson<DefaultModelSetting>(
-        'default_model',
+        SETTINGS_KEYS.defaultModel,
         DEFAULT_SETTINGS.defaultModel,
       ),
       defaultThinkingLevel: this.getJson<ThinkingLevelSetting>(
-        'default_thinking',
+        SETTINGS_KEYS.defaultThinking,
         DEFAULT_SETTINGS.defaultThinkingLevel,
       ),
       approvalPolicy: this.getJson<GlobalApprovalPolicy>(
-        'approval_policy',
+        SETTINGS_KEYS.approvalPolicy,
         DEFAULT_SETTINGS.approvalPolicy,
       ),
       projectResourcePolicy: this.getJson<ProjectResourcePolicy>(
-        'project_resource_policy',
+        SETTINGS_KEYS.projectResourcePolicy,
         DEFAULT_SETTINGS.projectResourcePolicy,
       ),
       disabledProviders: this.getJson<string[]>(
-        'disabled_providers',
+        SETTINGS_KEYS.disabledProviders,
         DEFAULT_SETTINGS.disabledProviders,
       ),
       disabledModels: this.getJson<string[]>(
-        'disabled_models',
+        SETTINGS_KEYS.disabledModels,
         DEFAULT_SETTINGS.disabledModels,
       ),
     };
@@ -109,12 +119,12 @@ export class SettingsStore {
 
   getCustomProviders(): Record<string, CustomProviderInput> {
     return this.getJson<Record<string, CustomProviderInput>>(
-      'custom_providers',
+      SETTINGS_KEYS.customProviders,
       {},
     );
   }
 
   setCustomProviders(providers: Record<string, CustomProviderInput>): void {
-    this.setJson('custom_providers', providers);
+    this.setJson(SETTINGS_KEYS.customProviders, providers);
   }
 }

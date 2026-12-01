@@ -1,8 +1,21 @@
 import { mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-export const PI_SDK_VERSION = '1.7.0';
+const require = createRequire(import.meta.url);
+const piPackageJson = require(
+  join(
+    dirname(
+      fileURLToPath(import.meta.resolve('@earendil-works/pi-coding-agent')),
+    ),
+    '..',
+    'package.json',
+  ),
+) as { version: string };
+
+export const PI_SDK_VERSION = piPackageJson.version;
 
 export interface RuntimeConfig {
   readonly token: string;
@@ -16,7 +29,7 @@ export interface RuntimeConfig {
   readonly piVersion: string;
 }
 
-export function resolveDefaultDataDir(): string {
+function resolveDefaultDataDir(): string {
   const home = homedir();
   if (process.platform === 'darwin') {
     return join(home, 'Library', 'Application Support', 'Qingluan');

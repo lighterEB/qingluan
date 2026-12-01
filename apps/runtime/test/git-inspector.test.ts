@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
@@ -11,12 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { promisify } from 'node:util';
 
 import { getGitDiff, getGitStatus } from '../src/git/git-service.js';
 import { ServiceError } from '../src/settings/provider-service.js';
-
-const execFileAsync = promisify(execFile);
+import { initGitRepo } from './policy-helpers.js';
 
 async function createGitWorkspace(t: TestContext): Promise<{
   root: string;
@@ -26,18 +23,7 @@ async function createGitWorkspace(t: TestContext): Promise<{
   const workspace = join(root, 'workspace');
   await mkdir(workspace);
   t.after(async () => rm(root, { recursive: true, force: true }));
-
-  await execFileAsync('git', ['init', '-b', 'main'], { cwd: workspace });
-  await execFileAsync('git', ['config', 'user.email', 'test@qingluan.local'], {
-    cwd: workspace,
-  });
-  await execFileAsync('git', ['config', 'user.name', 'Qingluan Test'], {
-    cwd: workspace,
-  });
-  await writeFile(join(workspace, 'tracked.txt'), 'tracked content\n');
-  await execFileAsync('git', ['add', 'tracked.txt'], { cwd: workspace });
-  await execFileAsync('git', ['commit', '-m', 'initial'], { cwd: workspace });
-
+  await initGitRepo(workspace);
   return { root, workspace };
 }
 

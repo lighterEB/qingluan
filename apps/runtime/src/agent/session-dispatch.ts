@@ -2,12 +2,14 @@ import type { ThinkingLevel } from '@earendil-works/pi-agent-core';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { RuntimeConfig } from '../config.js';
+import type { AssistantStore } from '../database/assistant-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   ApprovalPolicy,
   SettingsStore,
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
+import type { WorkspaceStore } from '../database/workspace-store.js';
 import { captureGitBaseline } from '../git/git-service.js';
 import {
   computeThinkingLevels,
@@ -15,9 +17,12 @@ import {
   ServiceError,
 } from '../settings/provider-service.js';
 import { parseApprovalPolicy } from '../settings/approval-policy.js';
-import type { AssistantStore } from '../database/assistant-store.js';
 import { resolveAssistantDefaults } from './assistant-config.js';
-import { summarizeTitle, type ManagedSession } from './session-types.js';
+import {
+  resolveWorkspaceCwd,
+  summarizeTitle,
+  type ManagedSession,
+} from './session-types.js';
 import {
   prepareMessageAttachments,
   type IncomingAttachment,
@@ -26,13 +31,11 @@ import {
 
 export interface SessionDispatchDeps {
   readonly config: RuntimeConfig;
+  readonly workspaceStore: WorkspaceStore;
   readonly sessionStore: SessionStore;
   readonly settingsStore: SettingsStore;
   readonly assistantStore: AssistantStore;
   readonly providerService: ProviderService;
-  readonly resolveTargetCwd: (
-    workspaceId?: string | null,
-  ) => Promise<{ cwd: string; workspaceId: string | null }>;
   readonly openManagedEntry: (options: {
     cwd: string;
     sessionManager: SessionManager;
@@ -71,19 +74,24 @@ export class SessionPromptReservations {
   }
 }
 
+export interface SessionMessageInput {
+  readonly text: string;
+  readonly modelProvider?: string | null;
+  readonly modelId?: string | null;
+  readonly thinkingLevel?: ThinkingLevelSetting | null;
+  readonly approvalPolicy?: ApprovalPolicy | null;
+  readonly attachments?: IncomingAttachment[];
+  readonly fileRefs?: string[];
+}
+
+export interface SessionSubmitInput extends SessionMessageInput {
+  readonly workspaceId?: string | null;
+  readonly assistantId?: string | null;
+}
+
 export async function dispatchNewSession(
   deps: SessionDispatchDeps,
-  input: {
-    text: string;
-    workspaceId?: string | null;
-    assistantId?: string | null;
-    modelProvider?: string | null;
-    modelId?: string | null;
-    thinkingLevel?: ThinkingLevelSetting | null;
-    approvalPolicy?: ApprovalPolicy | null;
-    attachments?: IncomingAttachment[];
-    fileRefs?: string[];
-  },
+  input: SessionSubmitInput,
 ): Promise<string> {
   const approvalPolicy = parseApprovalPolicy(
     input.approvalPolicy ?? deps.settingsStore.getSnapshot().approvalPolicy,
@@ -92,7 +100,11 @@ export async function dispatchNewSession(
     input.assistantId,
     deps.assistantStore,
   );
-  const { cwd, workspaceId } = await deps.resolveTargetCwd(input.workspaceId);
+  const { cwd, workspaceId } = await resolveWorkspaceCwd(
+    deps.config.freeChatDir,
+    deps.workspaceStore,
+    input.workspaceId,
+  );
   const message = await prepareMessageAttachments({
     text: input.text,
     attachments: input.attachments,
@@ -182,15 +194,7 @@ function applyApprovalPolicyOverride(
 export async function dispatchFollowUpMessage(
   deps: SessionDispatchDeps,
   sessionId: string,
-  input: {
-    text: string;
-    modelProvider?: string | null;
-    modelId?: string | null;
-    thinkingLevel?: ThinkingLevelSetting | null;
-    approvalPolicy?: ApprovalPolicy | null;
-    attachments?: IncomingAttachment[];
-    fileRefs?: string[];
-  },
+  input: SessionMessageInput,
 ): Promise<void> {
   let record = deps.getRecordOrThrow(sessionId);
   if (record.archived) {

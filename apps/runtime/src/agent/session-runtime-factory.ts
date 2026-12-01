@@ -28,7 +28,10 @@ import {
 } from './session-events.js';
 import type { ManagedSession } from './session-types.js';
 
-export async function createManagedAgentRuntime(options: {
+const BUILTIN_SESSION_TOOLS = ['read', 'write', 'edit', 'bash'] as const;
+const DISABLED_BUILTIN_EXTENSIONS = ['mcp', 'codemode', 'tool-search'] as const;
+
+async function createManagedAgentRuntime(options: {
   cwd: string;
   agentDir: string;
   sessionManager: SessionManager;
@@ -67,7 +70,7 @@ export async function createManagedAgentRuntime(options: {
         noPromptTemplates: true,
         noThemes: true,
         noContextFiles: !options.isWorkspaceSession,
-        disabledBuiltinExtensions: ['mcp', 'codemode', 'tool-search'],
+        disabledBuiltinExtensions: [...DISABLED_BUILTIN_EXTENSIONS],
         extensionFactories: [options.approvalExtension],
         ...(options.assistantSystemPrompt
           ? { appendSystemPrompt: [options.assistantSystemPrompt] }
@@ -104,7 +107,7 @@ export async function createManagedAgentRuntime(options: {
       ...(options.thinkingLevel
         ? { thinkingLevel: options.thinkingLevel as ThinkingLevel }
         : {}),
-      tools: ['read', 'write', 'edit', 'bash'],
+      tools: [...BUILTIN_SESSION_TOOLS],
     });
     return { ...result, services, diagnostics: services.diagnostics };
   };

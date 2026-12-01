@@ -13,9 +13,11 @@ import { parseApprovalPolicy } from '../settings/approval-policy.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
+import { isDirectory } from '../fs-utils.js';
 import type { ApprovalGate } from './approval-gate.js';
+import { parseStreamMessageSequence } from './session-events.js';
 import { openManagedSessionEntry } from './session-runtime-factory.js';
-import { isDirectory, type ManagedSession } from './session-types.js';
+import type { ManagedSession } from './session-types.js';
 
 export interface ManagedSessionOpenOptions {
   readonly cwd: string;
@@ -175,12 +177,10 @@ export class SessionRuntimeRegistry {
   }
 
   private getLatestMessageSequence(sessionId: string): number {
-    const prefix = `stream-${sessionId}-`;
     let latest = 0;
     for (const messageId of this.messageIdsFor(sessionId).values()) {
-      if (!messageId.startsWith(prefix)) continue;
-      const sequence = Number(messageId.slice(prefix.length));
-      if (Number.isInteger(sequence)) latest = Math.max(latest, sequence);
+      const sequence = parseStreamMessageSequence(sessionId, messageId);
+      if (sequence !== null) latest = Math.max(latest, sequence);
     }
     return latest;
   }

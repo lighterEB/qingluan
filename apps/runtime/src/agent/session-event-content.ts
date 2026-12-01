@@ -46,9 +46,7 @@ export function extractToolCalls(content: unknown): TimelineToolCall[] {
       !('type' in block) ||
       block.type !== 'toolCall' ||
       !('id' in block) ||
-      !('name' in block) ||
-      typeof block.id !== 'string' ||
-      typeof block.name !== 'string'
+      !('name' in block)
     ) {
       return [];
     }
@@ -58,6 +56,13 @@ export function extractToolCalls(content: unknown): TimelineToolCall[] {
       typeof block.arguments === 'object'
         ? (block.arguments as Record<string, unknown>)
         : {};
-    return [{ id: block.id, name: block.name, input, status: 'running' }];
+    return [
+      {
+        id: String(block.id),
+        name: String(block.name),
+        input,
+        status: 'running',
+      },
+    ];
   });
 }

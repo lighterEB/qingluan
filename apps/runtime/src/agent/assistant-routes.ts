@@ -3,6 +3,10 @@ import type { FastifyInstance } from 'fastify';
 import type { AssistantStore } from '../database/assistant-store.js';
 import type { ThinkingLevelSetting } from '../database/settings-store.js';
 import type { ResourceCatalogService } from '../resources/resource-catalog.js';
+import {
+  nullableStringSchema,
+  nullableThinkingLevelSchema,
+} from '../request-schemas.js';
 
 interface AssistantBody {
   name: string;
@@ -15,33 +19,26 @@ interface AssistantBody {
   skillIds?: string[];
 }
 
+const assistantPatchProperties = {
+  name: { type: 'string' },
+  description: { type: 'string' },
+  icon: { type: 'string' },
+  systemPrompt: { type: 'string' },
+  modelProvider: nullableStringSchema,
+  modelId: nullableStringSchema,
+  thinkingLevel: nullableThinkingLevelSchema,
+  skillIds: { type: 'array', items: { type: 'string' } },
+} as const;
+
 const assistantBodySchema = {
   type: 'object',
   required: ['name'],
-  properties: {
-    name: { type: 'string' },
-    description: { type: 'string' },
-    icon: { type: 'string' },
-    systemPrompt: { type: 'string' },
-    modelProvider: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-    modelId: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-    thinkingLevel: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-    skillIds: { type: 'array', items: { type: 'string' } },
-  },
+  properties: assistantPatchProperties,
 } as const;
 
 const assistantPatchSchema = {
   type: 'object',
-  properties: {
-    name: { type: 'string' },
-    description: { type: 'string' },
-    icon: { type: 'string' },
-    systemPrompt: { type: 'string' },
-    modelProvider: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-    modelId: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-    thinkingLevel: { anyOf: [{ type: 'string' }, { type: 'null' }] },
-    skillIds: { type: 'array', items: { type: 'string' } },
-  },
+  properties: assistantPatchProperties,
 } as const;
 
 export function registerAssistantRoutes(
