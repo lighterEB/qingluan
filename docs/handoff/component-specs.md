@@ -15,13 +15,13 @@
 | 内边距 | left 14 / top 10 / right 10 / bottom 8 |
 | 背景 | `surfaces.sheet`，中性 |
 | 聚焦行为 | 指针聚焦**不改变**边框色与背景；仅保留键盘 Tab 焦点提示 |
-| 宽度 | `ConstrainedBox(maxWidth: 760)` 居中（与对话区同宽） |
+| 宽度 | `ConstrainedBox(maxWidth: 680)` 居中（与对话时间线 `760` 区分） |
 | 最小高度 | 单行 40px，随输入增高至 150px 上限后内部滚动 |
 | 发送/停止 | 单一 32px 图标按钮，固定右下；允许提交=发送图标，执行中/待审批=停止图标，停止中禁用 |
 
 工具栏（附件、工作区、权限、模型、思考、技能）为无边框幽灵按钮：
 - 图标 16px，点击区域 ≥ 26×26，色 `surfaces.inkMuted`
-- 悬停叠加 `surfaces.surfaceHover`，按压 `surfaces.surfacePressed`
+- 悬停叠加 `surfaces.hover`，按压 `surfaces.pressed`
 - 间距 `QingluanSpacing.sm`（8px），Wrap spacing 6 / run 4
 
 验收要点：鼠标移入输入框外框不变色；输入多行到上限后内部滚动；执行中按钮变停止且状态真实。
@@ -57,7 +57,7 @@
 | 产品名 | 19px、字重 600，色 `surfaces.ink` |
 | 副标题 | 12.5px，色 `surfaces.inkMuted`，文案用 ARB |
 | 间距 | Logo 与标题间隔 10px，副标题与输入区间隔 18px |
-| 输入区工具栏 | 复用 `ChatComposer` 的工作区、权限、模型与思考选项；助手随阶段 4B-3 交付 |
+| 输入区工具栏 | 复用 `ChatComposer` 的工作区、助手、权限、模型与思考选项 |
 | 快捷提示 | 三条，点击填入草稿 |
 
 验收要点：新建对话后输入区工具栏可见工作区、模型选择；选择模型前发送禁用且草稿保留；不出现"请先安装/连接服务"类误导文案。

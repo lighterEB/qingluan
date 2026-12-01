@@ -26,7 +26,7 @@
    - 5 处 InkWell 接入 hover/pressed 令牌。
    - 发射台按 v5.9 重做：品牌头 + 3 条快捷提示（点击填入草稿并同步输入框），非仅核对。
 3. **P2 体验层**：**部分完成**：
-   - 已接入 96px 渐变淡出层（`timelineAwayFromBottomProvider`）+ `QingluanMotion` 动效。
+   - 已接入 56px 渐变淡出层（`timelineAwayFromBottomProvider`）+ `QingluanMotion` 动效。
    - 待定：backdrop-blur（性能实测后决定）、阴影层级进一步铺开、无障碍终审。
 
 ## 交付说明

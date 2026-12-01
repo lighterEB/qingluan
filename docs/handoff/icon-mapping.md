@@ -19,7 +19,7 @@
 | 助手 | `icon-assistant.svg` | `Icons.psychology_outlined` | 输入区助手选择、设置自定义 |
 | 扩展 | `icon-extension.svg` | `Icons.hub_outlined` | 设置扩展分类、扩展管理 |
 | 工具审批 | `icon-tool-approval.svg` | `Icons.verified_user_outlined` | 审批卡、权限与安全 |
-| 发送 | `icon-send.svg` | `Icons.arrow_upward_rounded` | 输入区发送按钮（停止仍用填充方块） |
+| 发送 | `icon-send.svg` | `Icons.arrow_upward_rounded` | 输入区发送按钮（停止用 `circleStop`） |
 
 ## 通用图标（建议 Lucide 名称）
 
@@ -27,7 +27,7 @@
 | --- | --- | --- | --- |
 | 搜索 | `Icons.search` | `search` | 侧栏、设置搜索 |
 | 关闭 | `Icons.close` | `x` | 检视器、对话框 |
-| 停止 | `Icons.stop_rounded` | `square`（填充） | 输入区停止按钮 |
+| 停止 | `Icons.stop_rounded` | `circleStop` | 输入区停止按钮 |
 | 复制 | `Icons.copy_outlined` | `copy` | 消息操作 |
 | 附件 | `Icons.attach_file` | `paperclip` | 输入区工具栏 |
 | 展开/收起 | `Icons.expand_more` / `chevron_right` | `chevron-down` / `chevron-right` | 思考区、分组、折叠卡 |

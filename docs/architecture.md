@@ -13,9 +13,10 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | 层级 | 选型与当前锁定基线 |
 | --- | --- |
 | 客户端 | Flutter 3.50.1 Stable / Dart 3.14.0 |
-| 对话富文本 | `flutter_markdown_plus` 1.0.12（社区维护）、`markdown` 7.3.1；网页链接由 `url_launcher` 6.3.3 打开 |
+| 对话富文本 | `flutter_markdown_plus` 1.0.12（社区维护）、`markdown`（^7.3.0，锁文件 7.3.1）；网页链接由 `url_launcher`（^6.3.2，锁文件 6.3.3）打开 |
 | UI | Material Design 3、官方 `material_ui` 包（^1.1.0，锁文件 1.11.1） |
 | 图标 | I4 混合体系：官方 `flutter_svg`（^2.5.1）渲染 7 个核心 SVG；`lucide_icons_flutter`（^4.0.5，MIT，IconData）承载全部通用图标，锁文件已同步 |
+| 文件与剪贴板 | `desktop_drop`（^0.8.4）、`file_selector`（^1.1.0）、`pasteboard`（^0.6.2） |
 | 状态 | `flutter_riverpod`（^3.5.0） |
 | 路由 | `go_router`（^18.1.4） |
 | 通信 | `http`（^1.6.0）、`web_socket_channel`（^3.0.3） |
@@ -102,11 +103,11 @@ qingluan/
     client/             # Flutter 工程
       lib/
       test/
-      integration_test/
       pubspec.yaml
     runtime/            # 青鸾内置 Node.js / TypeScript 运行时
       src/
       test/
+      spikes/
       package.json
       tsconfig.json
   assets/              # 品牌标识、图标、设计资料及动画资产（按实际收录）
@@ -114,8 +115,9 @@ qingluan/
   scripts/
   .github/
   AGENTS.md
-  README.md
   LICENSE
+  mise.toml
+  README.md
 ```
 
 ### Client：按功能组织（Feature-first）
@@ -123,17 +125,17 @@ qingluan/
 ```text
 lib/
   main.dart
-  app/                  # 应用装配、路由与主题
+  app/                  # 应用装配、路由、主题、颜色扩展、设计令牌与 I4 图标入口
   core/
     app_version.dart    # 与 pubspec 同步的版本号，启动时传给 Runtime
-    runtime/            # 进程启动与包内资源定位、HTTP/WS 客户端、连接状态与事件路由
+    runtime/            # 进程启动与路径解析、HTTP/WS 客户端、连接状态与事件路由
     storage/            # 本地外观偏好存储
   features/
-    chat/               # 工作台、启动页、输入区与附件/@/命令补全、消息时间线与气泡、工具调用卡、事件归约与命令操作
+    chat/               # 工作台与状态横幅、启动页、对话舞台、输入区与提交/@/命令补全浮层、消息时间线与气泡、工具调用卡、事件归约与详情合并
     workspace/          # 工作区管理、添加对话框与可信确认横幅
-    session/            # 侧栏、会话草稿与操作、会话状态
-    inspector/          # 文件/Git 变更/上下文检视与上下文文件预览
-    settings/           # 外观、服务商与模型、权限与工作区信任、助手与扩展、诊断
+    session/            # 侧栏分组与操作弹窗、会话草稿与状态管理
+    inspector/          # 文件树/Git 变更/上下文检视与上下文文件预览
+    settings/           # 外观、服务商与模型及编辑弹窗、权限与工作区信任、助手与编辑弹窗、扩展与包安装弹窗、诊断
   l10n/                 # app_zh.arb 与 gen-l10n 生成产物
 ```
 
@@ -145,12 +147,14 @@ src/
   server.ts             # Fastify + WS 装配与数据库初始化
   server-hooks.ts       # 错误映射、鉴权钩子与系统路由
   config.ts             # 环境变量、数据目录与默认路径解析
-  agent/                # Pi SDK 集成：会话生命周期、事件流、审批闸门、命令目录、附件与历史映射、分叉、上下文与助手配置解析
-  resources/            # Pi 技能/扩展/扩展包发现、本地安装卸载、启停与资源重载
-  workspace/            # 工作区绑定、目录验证、可信策略与路由
+  fs-utils.ts           # 目录检查、有界文件读取与二进制探测工具
+  request-schemas.ts    # 跨路由复用的可空字段 JSON Schema 定义
+  agent/                # Pi SDK 集成：会话协调/执行/管理/分叉、运行时注册与事件流、审批闸门与工具风险、命令目录、附件与历史映射、上下文与助手路由
+  resources/            # Pi 技能/扩展/扩展包发现、本地安装卸载、启停、技能标识解析与资源重载
+  workspace/            # 工作区绑定、目录验证、可信策略、请求校验与路由
   files/                # 工作区文件列表、路径越界防护与文本预览
   git/                  # 以本轮开始前的快照分组，提供工作区 Git 差异预览
-  settings/             # 内置/兼容服务商配置、API Key 管理、连接探针、模型启用、审批策略与设置
+  settings/             # 内置/兼容服务商配置管理、API Key 管理、连接探针、模型启停、审批策略、请求校验与设置路由
   database/             # node:sqlite 连接、迁移与 workspace/session/settings/assistant 存储
   transport/            # Bearer/Origin 鉴权、事件类型定义与 WebSocket 广播中心
 ```

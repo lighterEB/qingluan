@@ -52,7 +52,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `GET /api/sessions` → `{ sessions: SessionSummaryDto[] }`
 - `POST /api/sessions/submit`（`{ text, workspaceId?, assistantId?, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；助手默认模型/思考深度在无显式选择时生效并写入会话快照；空消息返回 `400 empty_message`，无效权限策略返回 `400 invalid_policy`，助手不存在返回 `400 assistant_not_found`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
 - `GET /api/sessions/:id` → `SessionDetailDto`（`{ session, messages, pendingApprovals }`）
-- `PATCH /api/sessions/:id`（`{ title?, archived?, approvalPolicy?: "always" | "high_risk" | "full_access" }`）→ `{ session }`（非法策略返回 `400 invalid_policy`；忙碌返回 `409 session_busy`；策略变更作用于后续轮次，推送 `session.updated`）
+- `PATCH /api/sessions/:id`（`{ title?, archived?, approvalPolicy?: "always" | "high_risk" | "full_access" }`）→ `{ session }`（空标题返回 `400 invalid_title`，无效策略（含 `null`）返回 `400 invalid_policy`，忙碌返回 `409 session_busy`；策略变更作用于后续轮次，并同时推送 `session.updated` 与 `context.updated`）
 - `DELETE /api/sessions/:id` → `204`（移除索引与 JSONL，不删除工作区目录文件）
 - `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验同首条消息。每轮接受时确定有效工具权限；与本轮同时发生的设置变更不影响已接受任务。分叉或延续产生的新会话不继承 `full_access`。）
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
@@ -66,10 +66,10 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 
 ### 助手与资源管理（4B-3 首批）
 - `GET /api/assistants` → `{ assistants: AssistantDto[] }`（内置默认助手始终存在且不可删除、不可重命名；名称非空且唯一）
-- `POST /api/assistants`（`{ name, description?, icon?, systemPrompt?, modelProvider?, modelId?, thinkingLevel?, skillIds?: string[] }`）→ `201 { assistant }`（空名称 `400 invalid_assistant_name`，重名 `409 assistant_name_taken`）
-- `PATCH /api/assistants/:id` → `{ assistant }`（内置助手改名 `400 builtin_assistant_immutable`）
-- `POST /api/assistants/:id/duplicate` → `201 { assistant }`（自动生成不重名副本）
-- `DELETE /api/assistants/:id` → `204`（内置助手 `400 builtin_assistant_immutable`；绑定该助手的会话回落到默认助手，历史与草稿不受影响）
+- `POST /api/assistants`（`{ name, description?, icon?, systemPrompt?, modelProvider?, modelId?, thinkingLevel?, skillIds?: string[] }`）→ `201 { assistant }`（空名称或超过 40 个字符返回 `400 invalid_assistant_name`，重名返回 `409 assistant_name_taken`）
+- `PATCH /api/assistants/:id` → `{ assistant }`（不存在返回 `404 assistant_not_found`，内置助手改名返回 `400 builtin_assistant_immutable`，名称为空或超过 40 个字符返回 `400 invalid_assistant_name`，重名返回 `409 assistant_name_taken`）
+- `POST /api/assistants/:id/duplicate` → `201 { assistant }`（不存在返回 `404 assistant_not_found`；自动生成不重名副本）
+- `DELETE /api/assistants/:id` → `204`（不存在返回 `404 assistant_not_found`，内置助手 `400 builtin_assistant_immutable`；绑定该助手的会话回落到默认助手，历史与草稿不受影响）
 - `GET /api/assistants/resources?workspaceId=` → `{ resources: SkillCandidateDto[] }`（仅返回当前作用域实际发现的技能，受项目可信状态约束）
   - `id` 为不透明标识。工作区技能绑定到发现路径；旧版工作区技能标识不再生效，需在助手设置中重新选择。用户级技能标识保持不变。同名资源不替代原选择。
 - `GET /api/resources?workspaceId=` → `{ resources: { skills, extensions, packages, diagnostics } }`（来源、作用范围、配置启用状态与真实加载诊断；同时返回配置停用的技能与扩展，`enabled` 为 `false`。启停不改变已打开的会话运行时；可在任务空闲后通过 `/reload` 使现有会话按新配置重建。）
@@ -82,7 +82,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`（存在使用该服务商的任务时，修改连接配置或删除服务商返回 `409 provider_busy`）
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`（存在使用该服务商的任务时返回 `409 provider_busy`）
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
-- `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`）
+- `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`；`PATCH /api/models/:providerId/:modelId` 仅支持 `{ enabled: boolean }` 启停模型，不支持修改模型其他属性）
 - `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`，设置为 `full_access` 返回 `400 invalid_policy`。）
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`
 
@@ -112,8 +112,8 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 
 ### 重连与状态再同步
 
-- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅与「重新连接」「重启运行环境」入口。
-- 每次重连成功后，Client 重新拉取 `/api/workspaces`、`/api/sessions`、`/api/providers`、`/api/models`、`/api/settings`、`/api/diagnostics` 与当前选中会话详情，以 Runtime 真实状态为准，不丢失本地未发送草稿，也不重复启动已运行任务。
+- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅并提供「重新连接」入口（「重启运行环境」位于设置「状态与诊断」面板）。
+- 每次重连成功后，Client 重新拉取 `/api/workspaces`、`/api/sessions`、`/api/providers`、`/api/models`、`/api/settings`、`/api/diagnostics`、`/api/assistants`、`/api/assistants/resources`、`/api/resources` 与当前选中会话详情，以 Runtime 真实状态为准，不丢失本地未发送草稿，也不重复启动已运行任务。
 
 ## 契约同步约束
 
