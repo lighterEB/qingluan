@@ -244,9 +244,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selectModel => '选择模型';
 
   @override
-  String get thinkingLevel => '思考深度';
-
-  @override
   String get thinkingOff => '关闭思考';
 
   @override
@@ -781,9 +778,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assistantDuplicate => '复制';
 
   @override
-  String get assistantDelete => '删除';
-
-  @override
   String get assistantName => '名称';
 
   @override
@@ -824,12 +818,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assistantDeleteDesc => '绑定该助手的会话将改用默认助手，历史与草稿不受影响。';
-
-  @override
-  String get assistantSave => '保存';
-
-  @override
-  String get assistantCancel => '取消';
 
   @override
   String get assistantEmpty => '暂无助手';
@@ -888,17 +876,56 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resourceEmpty => '暂无资源';
 
   @override
-  String get resourceEnabled => '已启用';
-
-  @override
-  String get resourceDisabled => '已停用';
-
-  @override
   String get resourceLoadError => '加载失败';
 
   @override
   String get resourceConfirm => '确认';
 
   @override
-  String get resourceCancel => '取消';
+  String get workspacePathRequired => '请输入工作区目录路径';
+
+  @override
+  String get providerRequiredFields => '请填写服务商标识与服务地址';
+
+  @override
+  String deleteProviderConfirm(String name) {
+    return '删除服务商「$name」？';
+  }
+
+  @override
+  String get modelParamsRequired => '请填写有效的模型参数';
+
+  @override
+  String get modelProviderLabel => '所属服务商';
+
+  @override
+  String get providerConfigured => '已配置';
+
+  @override
+  String get providerNotConfigured => '未配置';
+
+  @override
+  String providerSummaryMeta(String id, int count) {
+    return 'ID: $id · $count 个模型';
+  }
+
+  @override
+  String providerLastCheck(String message, int latencyMs) {
+    return '上次检查：$message (${latencyMs}ms)';
+  }
+
+  @override
+  String get noMatchingModels => '暂无匹配的模型';
+
+  @override
+  String modelSummaryMeta(
+    String providerId,
+    String modelId,
+    int contextWindow,
+  ) {
+    return '$providerId · $modelId · 上下文 $contextWindow';
+  }
+
+  @override
+  String get noWorkspaces => '暂无工作区';
 }

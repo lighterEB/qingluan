@@ -4,28 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
-import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'settings_models.dart';
 import 'settings_provider.dart';
 
 /// 运行环境状态与诊断面板。
 class DiagnosticsPane extends ConsumerWidget {
   const DiagnosticsPane({super.key});
 
-  String _connLabel(AppLocalizations l10n, RuntimeConnectionPhase phase) {
-    return switch (phase) {
-      RuntimeConnectionPhase.connected => l10n.connConnected,
-      RuntimeConnectionPhase.starting => l10n.connConnecting,
-      RuntimeConnectionPhase.reconnecting => l10n.connReconnecting,
-      RuntimeConnectionPhase.error => l10n.connDisconnected,
-    };
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
+    final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
     final diagnostics = ref.watch(
       settingsBundleProvider.select((b) => b.diagnostics),
@@ -52,7 +43,7 @@ class DiagnosticsPane extends ConsumerWidget {
             children: [
               _InfoRow(
                 label: l10n.connStatusLabel,
-                value: _connLabel(l10n, runtimeState.phase),
+                value: runtimeConnectionLabel(l10n, runtimeState.phase),
               ),
               _InfoRow(label: l10n.runModeLabel, value: l10n.runModeLocal),
               _InfoRow(
@@ -111,7 +102,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
+    final surfaces = context.surfaces;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(

@@ -63,6 +63,47 @@ SessionChatState reduceChatSessionEvent(
   final type = event['type'] as String?;
   switch (type) {
     case 'message.start':
+    case 'message.delta':
+    case 'message.complete':
+      return _reduceMessageEvent(current, type!, event);
+    case 'tool.start':
+      return _appendToolCall(current, event);
+    case 'tool.update':
+      return _updateToolCall(
+        current,
+        event['toolCallId'] as String? ?? '',
+        (call) => call.copyWith(output: event['output'] as String? ?? ''),
+      );
+    case 'tool.end':
+      final isError = event['isError'] as bool? ?? false;
+      return _updateToolCall(
+        current,
+        event['toolCallId'] as String? ?? '',
+        (call) => call.copyWith(
+          output: event['output'] as String? ?? '',
+          isError: isError,
+          truncated: event['truncated'] as bool? ?? false,
+          status: isError ? 'failed' : 'completed',
+        ),
+      );
+    case 'approval.requested':
+    case 'approval.resolved':
+    case 'session.retry':
+      return _reduceApprovalAndRetryEvent(current, type!, event);
+    case 'session.compaction':
+      return _reduceCompactionEvent(current, event);
+    default:
+      return current;
+  }
+}
+
+SessionChatState _reduceMessageEvent(
+  SessionChatState current,
+  String type,
+  Map<String, dynamic> event,
+) {
+  switch (type) {
+    case 'message.start':
       final msg = TimelineMessageItem.fromJson(
         event['message'] as Map<String, dynamic>,
       );
@@ -113,26 +154,17 @@ SessionChatState reduceChatSessionEvent(
       final next = [...current.messages];
       next[idx] = merged;
       return current.copyWith(messages: next, contextOverflow: overflow);
-    case 'tool.start':
-      return _appendToolCall(current, event);
-    case 'tool.update':
-      return _updateToolCall(
-        current,
-        event['toolCallId'] as String? ?? '',
-        (call) => call.copyWith(output: event['output'] as String? ?? ''),
-      );
-    case 'tool.end':
-      final isError = event['isError'] as bool? ?? false;
-      return _updateToolCall(
-        current,
-        event['toolCallId'] as String? ?? '',
-        (call) => call.copyWith(
-          output: event['output'] as String? ?? '',
-          isError: isError,
-          truncated: event['truncated'] as bool? ?? false,
-          status: isError ? 'failed' : 'completed',
-        ),
-      );
+    default:
+      return current;
+  }
+}
+
+SessionChatState _reduceApprovalAndRetryEvent(
+  SessionChatState current,
+  String type,
+  Map<String, dynamic> event,
+) {
+  switch (type) {
     case 'approval.requested':
       final item = PendingApprovalItem.fromJson(
         event['approval'] as Map<String, dynamic>,
@@ -160,8 +192,6 @@ SessionChatState reduceChatSessionEvent(
         return current.copyWith(retryNotice: '请求失败，正在第 $attempt/$max 次重试…');
       }
       return current.copyWith(clearRetry: true);
-    case 'session.compaction':
-      return _reduceCompactionEvent(current, event);
     default:
       return current;
   }

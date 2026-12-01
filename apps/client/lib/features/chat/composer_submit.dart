@@ -1,0 +1,91 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/runtime/runtime_providers.dart';
+import '../session/session_composer_drafts.dart';
+import '../session/session_models.dart';
+import '../settings/settings_models.dart';
+import '../settings/settings_provider.dart';
+import 'chat_provider.dart';
+import 'composer_actions.dart';
+import 'composer_triggers.dart';
+import 'timeline_scroll_state.dart';
+
+bool canSubmitComposerInput({
+  required bool canEdit,
+  required bool connected,
+  required SessionSummary? session,
+  required ModelItem? model,
+  required String text,
+  required DraftState input,
+}) =>
+    canEdit &&
+    connected &&
+    !(session?.status.isBusy ?? false) &&
+    model != null &&
+    (model.supportsImages ||
+        !input.attachments.any((attachment) => attachment.kind == 'image')) &&
+    (text.trim().isNotEmpty ||
+        input.fileRefs.isNotEmpty ||
+        input.attachments.isNotEmpty);
+
+Future<void> submitComposerMessage({
+  required WidgetRef ref,
+  required SessionSummary? session,
+  required DraftState input,
+  required String text,
+  required bool canEdit,
+  required Future<void> Function(Future<void> Function()) runInputAction,
+  required VoidCallback onSubmittedForCurrentSession,
+}) async {
+  final bundle = ref.read(settingsBundleProvider);
+  final model = resolveComposerModel(
+    input,
+    bundle.availableModels,
+    bundle.settings,
+  );
+  final connected = ref.read(runtimeControllerProvider).isConnected;
+  if (model == null ||
+      !canSubmitComposerInput(
+        canEdit: canEdit,
+        connected: connected,
+        session: session,
+        model: model,
+        text: text,
+        input: input,
+      )) {
+    return;
+  }
+  final thinkingLevel = effectiveComposerThinkingLevel(
+    model,
+    input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
+  );
+  final sessionId = session?.id;
+  final chat = ref.read(chatProvider.notifier);
+  final sessionDrafts = ref.read(sessionComposerDraftsProvider);
+  final scroll = ref.read(timelineScrollCommandProvider.notifier);
+  await runInputAction(() async {
+    if (sessionId == null) {
+      await chat.submitDraft(thinkingLevel: thinkingLevel);
+    } else {
+      await chat.sendMessage(
+        sessionId,
+        input.text,
+        modelProvider: input.modelProvider,
+        modelId: input.modelId,
+        thinkingLevel: thinkingLevel,
+        attachments: input.attachments,
+        fileRefs: input.fileRefs,
+      );
+      if (identical(sessionDrafts[sessionId], input)) {
+        sessionDrafts[sessionId] = input.copyWith(
+          text: '',
+          attachments: const [],
+          fileRefs: const [],
+        );
+      }
+    }
+    if (sessionId != null) scroll.trigger(sessionId);
+    onSubmittedForCurrentSession();
+  });
+}

@@ -95,7 +95,6 @@
   "configureProviders": "配置模型服务商",
   "selectWorkspace": "选择工作区",
   "selectModel": "选择模型",
-  "thinkingLevel": "思考深度",
   "thinkingOff": "关闭思考",
   "thinkingMinimal": "极简思考",
   "thinkingLow": "轻度思考",
@@ -297,7 +296,6 @@
   "assistantNew": "新建助手",
   "assistantEdit": "编辑助手",
   "assistantDuplicate": "复制",
-  "assistantDelete": "删除",
   "assistantName": "名称",
   "assistantNameRequired": "助手名称不能为空",
   "assistantDescription": "简介",
@@ -312,8 +310,6 @@
   "assistantDefaultLabel": "默认助手",
   "assistantDeleteTitle": "删除助手",
   "assistantDeleteDesc": "绑定该助手的会话将改用默认助手，历史与草稿不受影响。",
-  "assistantSave": "保存",
-  "assistantCancel": "取消",
   "assistantEmpty": "暂无助手",
   "resourceSkills": "技能",
   "resourceExtensions": "扩展",
@@ -337,9 +333,58 @@
   "resourceRemoveTitle": "卸载扩展包",
   "resourceRemoveDesc": "仅移除配置引用，不删除本地来源目录与会话历史。",
   "resourceEmpty": "暂无资源",
-  "resourceEnabled": "已启用",
-  "resourceDisabled": "已停用",
   "resourceLoadError": "加载失败",
   "resourceConfirm": "确认",
-  "resourceCancel": "取消"
+  "workspacePathRequired": "请输入工作区目录路径",
+  "providerRequiredFields": "请填写服务商标识与服务地址",
+  "deleteProviderConfirm": "删除服务商「{name}」？",
+  "@deleteProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "modelParamsRequired": "请填写有效的模型参数",
+  "modelProviderLabel": "所属服务商",
+  "providerConfigured": "已配置",
+  "providerNotConfigured": "未配置",
+  "providerSummaryMeta": "ID: {id} · {count} 个模型",
+  "@providerSummaryMeta": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerLastCheck": "上次检查：{message} ({latencyMs}ms)",
+  "@providerLastCheck": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "latencyMs": {
+        "type": "int"
+      }
+    }
+  },
+  "noMatchingModels": "暂无匹配的模型",
+  "modelSummaryMeta": "{providerId} · {modelId} · 上下文 {contextWindow}",
+  "@modelSummaryMeta": {
+    "placeholders": {
+      "providerId": {
+        "type": "String"
+      },
+      "modelId": {
+        "type": "String"
+      },
+      "contextWindow": {
+        "type": "int"
+      }
+    }
+  },
+  "noWorkspaces": "暂无工作区"
 }

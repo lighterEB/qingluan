@@ -20,22 +20,10 @@ class ModelsPane extends ConsumerStatefulWidget {
 class _ModelsPaneState extends ConsumerState<ModelsPane> {
   String? _providerFilter;
 
-  String _thinkingLabel(AppLocalizations l10n, String level) {
-    return switch (level) {
-      'off' => l10n.thinkingOff,
-      'minimal' => l10n.thinkingMinimal,
-      'low' => l10n.thinkingLow,
-      'medium' => l10n.thinkingMedium,
-      'high' => l10n.thinkingHigh,
-      'xhigh' => l10n.thinkingXHigh,
-      _ => level,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
+    final surfaces = context.surfaces;
     final bundle = ref.watch(settingsBundleProvider);
     final notifier = ref.read(settingsBundleProvider.notifier);
 
@@ -79,13 +67,11 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
           ],
         ),
         const SizedBox(height: 16),
-        _buildDefaultsCard(
-          l10n,
-          surfaces,
-          bundle,
-          notifier,
-          defaultModelValue,
-          defaultModelUnavailable,
+        _ModelDefaultsCard(
+          bundle: bundle,
+          notifier: notifier,
+          defaultModelValue: defaultModelValue,
+          defaultModelUnavailable: defaultModelUnavailable,
         ),
         const SizedBox(height: 16),
         _buildFilterBar(l10n, bundle.providers),
@@ -95,27 +81,58 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
               child: Text(
-                '暂无匹配的模型',
+                l10n.noMatchingModels,
                 style: TextStyle(color: surfaces.inkMuted),
               ),
             ),
           )
         else
           ...filteredModels.map(
-            (model) => _buildModelRow(surfaces, notifier, model),
+            (model) => _ModelRow(notifier: notifier, model: model),
           ),
       ],
     );
   }
 
-  Widget _buildDefaultsCard(
-    AppLocalizations l10n,
-    QingluanSurfaceColors surfaces,
-    SettingsBundle bundle,
-    SettingsBundleNotifier notifier,
-    String defaultModelValue,
-    bool defaultModelUnavailable,
-  ) {
+  Widget _buildFilterBar(AppLocalizations l10n, List<ProviderItem> providers) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        ChoiceChip(
+          label: Text(l10n.allProviders),
+          selected: _providerFilter == null,
+          onSelected: (_) => setState(() => _providerFilter = null),
+        ),
+        ...providers.map(
+          (p) => ChoiceChip(
+            label: Text(p.name),
+            selected: _providerFilter == p.id,
+            onSelected: (_) => setState(() => _providerFilter = p.id),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ModelDefaultsCard extends StatelessWidget {
+  const _ModelDefaultsCard({
+    required this.bundle,
+    required this.notifier,
+    required this.defaultModelValue,
+    required this.defaultModelUnavailable,
+  });
+
+  final SettingsBundle bundle;
+  final SettingsBundleNotifier notifier;
+  final String defaultModelValue;
+  final bool defaultModelUnavailable;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
     final unavailableModel = defaultModelUnavailable
         ? bundle.models
               .where((model) => model.key == defaultModelValue)
@@ -195,7 +212,7 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
                 .map(
                   (level) => DropdownMenuItem<String>(
                     value: level,
-                    child: Text(_thinkingLabel(l10n, level)),
+                    child: Text(thinkingLevelLabel(l10n, level)),
                   ),
                 )
                 .toList(growable: false),
@@ -209,33 +226,18 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
       ),
     );
   }
+}
 
-  Widget _buildFilterBar(AppLocalizations l10n, List<ProviderItem> providers) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        ChoiceChip(
-          label: Text(l10n.allProviders),
-          selected: _providerFilter == null,
-          onSelected: (_) => setState(() => _providerFilter = null),
-        ),
-        ...providers.map(
-          (p) => ChoiceChip(
-            label: Text(p.name),
-            selected: _providerFilter == p.id,
-            onSelected: (_) => setState(() => _providerFilter = p.id),
-          ),
-        ),
-      ],
-    );
-  }
+class _ModelRow extends StatelessWidget {
+  const _ModelRow({required this.notifier, required this.model});
 
-  Widget _buildModelRow(
-    QingluanSurfaceColors surfaces,
-    SettingsBundleNotifier notifier,
-    ModelItem model,
-  ) {
+  final SettingsBundleNotifier notifier;
+  final ModelItem model;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -256,7 +258,11 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${model.providerId} · ${model.modelId} · 上下文 ${model.contextWindow}',
+                  l10n.modelSummaryMeta(
+                    model.providerId,
+                    model.modelId,
+                    model.contextWindow,
+                  ),
                   style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
                 ),
               ],

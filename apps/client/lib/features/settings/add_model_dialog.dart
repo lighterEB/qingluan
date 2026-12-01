@@ -67,7 +67,9 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
     final ctx = int.tryParse(_contextController.text.trim()) ?? 0;
     final maxTok = int.tryParse(_maxTokensController.text.trim()) ?? 0;
     if (modelId.isEmpty || ctx <= 0 || maxTok <= 0) {
-      setState(() => _errorText = '请填写有效的模型参数');
+      setState(
+        () => _errorText = AppLocalizations.of(context)!.modelParamsRequired,
+      );
       return;
     }
     setState(() {
@@ -126,7 +128,7 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
       children: [
         DropdownButtonFormField<String>(
           initialValue: _selectedProviderId,
-          decoration: const InputDecoration(labelText: '所属服务商'),
+          decoration: InputDecoration(labelText: l10n.modelProviderLabel),
           items: widget.customProviders
               .map(
                 (p) =>

@@ -38,9 +38,10 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
     final path = _pathController.text.trim();
     if (path.isEmpty) {
-      setState(() => _error = '请输入工作区目录路径');
+      setState(() => _error = l10n.workspacePathRequired);
       return;
     }
     setState(() {

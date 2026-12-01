@@ -550,12 +550,6 @@ abstract class AppLocalizations {
   /// **'选择模型'**
   String get selectModel;
 
-  /// No description provided for @thinkingLevel.
-  ///
-  /// In zh, this message translates to:
-  /// **'思考深度'**
-  String get thinkingLevel;
-
   /// No description provided for @thinkingOff.
   ///
   /// In zh, this message translates to:
@@ -1600,12 +1594,6 @@ abstract class AppLocalizations {
   /// **'复制'**
   String get assistantDuplicate;
 
-  /// No description provided for @assistantDelete.
-  ///
-  /// In zh, this message translates to:
-  /// **'删除'**
-  String get assistantDelete;
-
   /// No description provided for @assistantName.
   ///
   /// In zh, this message translates to:
@@ -1689,18 +1677,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'绑定该助手的会话将改用默认助手，历史与草稿不受影响。'**
   String get assistantDeleteDesc;
-
-  /// No description provided for @assistantSave.
-  ///
-  /// In zh, this message translates to:
-  /// **'保存'**
-  String get assistantSave;
-
-  /// No description provided for @assistantCancel.
-  ///
-  /// In zh, this message translates to:
-  /// **'取消'**
-  String get assistantCancel;
 
   /// No description provided for @assistantEmpty.
   ///
@@ -1810,18 +1786,6 @@ abstract class AppLocalizations {
   /// **'暂无资源'**
   String get resourceEmpty;
 
-  /// No description provided for @resourceEnabled.
-  ///
-  /// In zh, this message translates to:
-  /// **'已启用'**
-  String get resourceEnabled;
-
-  /// No description provided for @resourceDisabled.
-  ///
-  /// In zh, this message translates to:
-  /// **'已停用'**
-  String get resourceDisabled;
-
   /// No description provided for @resourceLoadError.
   ///
   /// In zh, this message translates to:
@@ -1834,11 +1798,77 @@ abstract class AppLocalizations {
   /// **'确认'**
   String get resourceConfirm;
 
-  /// No description provided for @resourceCancel.
+  /// No description provided for @workspacePathRequired.
   ///
   /// In zh, this message translates to:
-  /// **'取消'**
-  String get resourceCancel;
+  /// **'请输入工作区目录路径'**
+  String get workspacePathRequired;
+
+  /// No description provided for @providerRequiredFields.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写服务商标识与服务地址'**
+  String get providerRequiredFields;
+
+  /// No description provided for @deleteProviderConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除服务商「{name}」？'**
+  String deleteProviderConfirm(String name);
+
+  /// No description provided for @modelParamsRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写有效的模型参数'**
+  String get modelParamsRequired;
+
+  /// No description provided for @modelProviderLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'所属服务商'**
+  String get modelProviderLabel;
+
+  /// No description provided for @providerConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置'**
+  String get providerConfigured;
+
+  /// No description provided for @providerNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置'**
+  String get providerNotConfigured;
+
+  /// No description provided for @providerSummaryMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'ID: {id} · {count} 个模型'**
+  String providerSummaryMeta(String id, int count);
+
+  /// No description provided for @providerLastCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次检查：{message} ({latencyMs}ms)'**
+  String providerLastCheck(String message, int latencyMs);
+
+  /// No description provided for @noMatchingModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配的模型'**
+  String get noMatchingModels;
+
+  /// No description provided for @modelSummaryMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'{providerId} · {modelId} · 上下文 {contextWindow}'**
+  String modelSummaryMeta(String providerId, String modelId, int contextWindow);
+
+  /// No description provided for @noWorkspaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无工作区'**
+  String get noWorkspaces;
 }
 
 class _AppLocalizationsDelegate

@@ -27,7 +27,7 @@ class _QingluanAppState extends ConsumerState<QingluanApp> {
     final appearance = ref.watch(appearanceProvider);
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: '青鸾',
+      onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
       locale: const Locale('zh', 'CN'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: [

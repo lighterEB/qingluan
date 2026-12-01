@@ -1,4 +1,76 @@
+import '../session/session_models.dart';
+import 'attachment_models.dart';
+import 'chat_event_reducer.dart';
 import 'chat_models.dart';
+
+SessionChatState mergeSessionDetailState(
+  Map<String, dynamic> data, {
+  required SessionSummary session,
+  required SessionChatState existing,
+  Set<String> resolvedApprovalIds = const {},
+}) {
+  final messages = (data['messages'] as List<dynamic>? ?? const [])
+      .map((e) => TimelineMessageItem.fromJson(e as Map<String, dynamic>))
+      .toList(growable: false);
+  final approvals = (data['pendingApprovals'] as List<dynamic>? ?? const [])
+      .map((e) => PendingApprovalItem.fromJson(e as Map<String, dynamic>))
+      .where((approval) => !resolvedApprovalIds.contains(approval.approvalId))
+      .toList(growable: false);
+  final busy = session.status.isBusy;
+  final resolvedMessages = busy
+      ? mergeBusyTimelineMessages(messages, existing.messages)
+      : messages;
+  final resolvedApprovals = busy
+      ? mergePendingApprovals(approvals, existing.pendingApprovals)
+      : approvals;
+  return SessionChatState(
+    messages: resolvedMessages,
+    pendingApprovals: resolvedApprovals,
+    retryNotice: busy ? existing.retryNotice : null,
+    compacting: existing.compacting,
+    compactionError: existing.compactionError,
+    contextOverflow:
+        existing.contextOverflow ||
+        isContextOverflowErrorMessage(session.errorMessage) ||
+        resolvedMessages.any(
+          (m) => isContextOverflowErrorMessage(m.errorMessage),
+        ),
+    loading: false,
+  );
+}
+
+({String text, List<ComposerAttachment> attachments})? buildRetryUserPayload(
+  List<TimelineMessageItem> messages,
+) {
+  for (var i = messages.length - 1; i >= 0; i--) {
+    final msg = messages[i];
+    final hasImage = msg.attachments.any(
+      (attachment) =>
+          attachment.kind == 'image' && attachment.imageBytes != null,
+    );
+    if (msg.role != 'user' || (msg.text.trim().isEmpty && !hasImage)) {
+      continue;
+    }
+    final attachments = <ComposerAttachment>[];
+    for (var index = 0; index < msg.attachments.length; index++) {
+      final attachment = msg.attachments[index];
+      final imageBytes = attachment.kind == 'image'
+          ? attachment.imageBytes
+          : null;
+      if (imageBytes == null) continue;
+      attachments.add(
+        ComposerAttachment.fromBytes(
+          id: '${msg.id}-$index',
+          name: attachment.name,
+          mimeType: attachment.mimeType,
+          bytes: imageBytes,
+        ),
+      );
+    }
+    return (text: msg.text, attachments: attachments);
+  }
+  return null;
+}
 
 List<TimelineMessageItem> mergeBusyTimelineMessages(
   List<TimelineMessageItem> serverMessages,

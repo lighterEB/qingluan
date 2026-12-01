@@ -1,3 +1,37 @@
+import '../../core/runtime/runtime_models.dart';
+import '../../l10n/generated/app_localizations.dart';
+
+const providerApiOptions = <String>[
+  'openai-completions',
+  'openai-responses',
+  'anthropic-messages',
+  'google-generative-ai',
+];
+
+String runtimeConnectionLabel(
+  AppLocalizations l10n,
+  RuntimeConnectionPhase phase,
+) {
+  return switch (phase) {
+    RuntimeConnectionPhase.connected => l10n.connConnected,
+    RuntimeConnectionPhase.starting => l10n.connConnecting,
+    RuntimeConnectionPhase.reconnecting => l10n.connReconnecting,
+    RuntimeConnectionPhase.error => l10n.connDisconnected,
+  };
+}
+
+String thinkingLevelLabel(AppLocalizations l10n, String level) {
+  return switch (level) {
+    'off' => l10n.thinkingOff,
+    'minimal' => l10n.thinkingMinimal,
+    'low' => l10n.thinkingLow,
+    'medium' => l10n.thinkingMedium,
+    'high' => l10n.thinkingHigh,
+    'xhigh' => l10n.thinkingXHigh,
+    _ => level,
+  };
+}
+
 class ProviderCheckInfo {
   const ProviderCheckInfo({
     required this.ok,

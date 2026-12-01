@@ -199,13 +199,6 @@ class SessionsNotifier extends Notifier<SessionsState> {
     state = state.copyWith(draft: state.draft.copyWith(fileRefs: fileRefs));
   }
 
-  void clearDraftExtras() {
-    if (state.draft.attachments.isEmpty && state.draft.fileRefs.isEmpty) return;
-    state = state.copyWith(
-      draft: state.draft.copyWith(attachments: const [], fileRefs: const []),
-    );
-  }
-
   void acceptSubmittedDraft(
     DraftState submittedDraft,
     String? submittedSelectedSessionId,

@@ -294,35 +294,3 @@ class _AttachmentFormat {
   final String kind;
   final String mimeType;
 }
-
-class CommandMenuItem {
-  const CommandMenuItem({
-    required this.name,
-    required this.command,
-    required this.description,
-    required this.source,
-    required this.available,
-    this.scope,
-    this.argHint,
-  });
-
-  final String name;
-  final String command;
-  final String description;
-  final String source;
-  final String? scope;
-  final String? argHint;
-  final bool available;
-
-  factory CommandMenuItem.fromJson(Map<String, dynamic> json) {
-    return CommandMenuItem(
-      name: json['name'] as String? ?? '',
-      command: json['command'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      source: json['source'] as String? ?? '',
-      scope: json['scope'] as String?,
-      argHint: json['argHint'] as String?,
-      available: json['available'] as bool? ?? false,
-    );
-  }
-}

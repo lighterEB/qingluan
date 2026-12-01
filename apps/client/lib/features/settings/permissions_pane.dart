@@ -16,7 +16,7 @@ class PermissionsPane extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
+    final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
     final settings = ref.watch(
       settingsBundleProvider.select((b) => b.settings),
@@ -34,19 +34,17 @@ class PermissionsPane extends ConsumerWidget {
         ),
         const SizedBox(height: 20),
         _ApprovalPolicyCard(
-          surfaces: surfaces,
           policy: settings.approvalPolicy,
           onChanged: (next) => notifier.updateAppSettings(approvalPolicy: next),
         ),
         const SizedBox(height: 16),
         _ResourcePolicyCard(
-          surfaces: surfaces,
           policy: settings.projectResourcePolicy,
           onChanged: (next) =>
               notifier.updateAppSettings(projectResourcePolicy: next),
         ),
         const SizedBox(height: 16),
-        _WorkspaceTrustCard(surfaces: surfaces, workspaces: workspaces),
+        _WorkspaceTrustCard(workspaces: workspaces),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
@@ -79,19 +77,15 @@ class PermissionsPane extends ConsumerWidget {
 }
 
 class _ApprovalPolicyCard extends StatelessWidget {
-  const _ApprovalPolicyCard({
-    required this.surfaces,
-    required this.policy,
-    required this.onChanged,
-  });
+  const _ApprovalPolicyCard({required this.policy, required this.onChanged});
 
-  final QingluanSurfaceColors surfaces;
   final String policy;
   final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
     return Material(
       color: surfaces.subtle,
       shape: RoundedRectangleBorder(
@@ -141,19 +135,15 @@ class _ApprovalPolicyCard extends StatelessWidget {
 }
 
 class _ResourcePolicyCard extends StatelessWidget {
-  const _ResourcePolicyCard({
-    required this.surfaces,
-    required this.policy,
-    required this.onChanged,
-  });
+  const _ResourcePolicyCard({required this.policy, required this.onChanged});
 
-  final QingluanSurfaceColors surfaces;
   final String policy;
   final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
     return Material(
       color: surfaces.subtle,
       shape: RoundedRectangleBorder(
@@ -203,9 +193,8 @@ class _ResourcePolicyCard extends StatelessWidget {
 }
 
 class _WorkspaceTrustCard extends ConsumerWidget {
-  const _WorkspaceTrustCard({required this.surfaces, required this.workspaces});
+  const _WorkspaceTrustCard({required this.workspaces});
 
-  final QingluanSurfaceColors surfaces;
   final List<WorkspaceItem> workspaces;
 
   Future<void> _applyDecision(
@@ -229,6 +218,7 @@ class _WorkspaceTrustCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
     return Material(
       color: surfaces.subtle,
       shape: RoundedRectangleBorder(
@@ -248,7 +238,7 @@ class _WorkspaceTrustCard extends ConsumerWidget {
             const SizedBox(height: 10),
             if (workspaces.isEmpty)
               Text(
-                '暂无工作区',
+                l10n.noWorkspaces,
                 style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
               )
             else

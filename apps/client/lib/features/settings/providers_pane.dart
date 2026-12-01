@@ -164,7 +164,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
+    final surfaces = context.surfaces;
     final providers = ref.watch(
       settingsBundleProvider.select((b) => b.providers),
     );
@@ -302,7 +302,9 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
-                      item.configured ? '已配置' : '未配置',
+                      item.configured
+                          ? l10n.providerConfigured
+                          : l10n.providerNotConfigured,
                       style: TextStyle(
                         fontSize: 12,
                         color: item.configured

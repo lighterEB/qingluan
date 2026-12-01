@@ -1,69 +1,75 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
+import '../session/session_provider.dart';
 import '../settings/settings_models.dart';
-import '../workspace/workspace_models.dart';
+import '../settings/settings_provider.dart';
+import '../workspace/workspace_provider.dart';
+import 'chat_provider.dart';
 import 'composer_attachments.dart';
 import 'composer_permission_menu.dart';
 import 'composer_triggers.dart';
 
-class ComposerActions extends StatelessWidget {
+class ComposerActions extends ConsumerWidget {
   const ComposerActions({
     super.key,
     required this.session,
+    required this.input,
     required this.enabled,
-    required this.permissionEnabled,
-    required this.draft,
-    required this.approvalPolicy,
-    required this.workspaces,
-    required this.availableModels,
+    required this.connected,
     required this.activeModel,
     required this.unavailableModelLabel,
-    required this.thinkingLevel,
-    required this.assistantId,
-    required this.onAssistant,
-    required this.onModel,
-    required this.onThinking,
-    required this.onApprovalPolicy,
+    required this.onUpdateSessionInput,
+    required this.onRunInputAction,
     required this.onPick,
-    required this.onStop,
     required this.onSubmit,
   });
 
   final SessionSummary? session;
+  final DraftState input;
   final bool enabled;
-  final bool permissionEnabled;
-  final DraftState draft;
-  final String approvalPolicy;
-  final List<WorkspaceItem> workspaces;
-  final List<ModelItem> availableModels;
+  final bool connected;
   final ModelItem? activeModel;
   final String? unavailableModelLabel;
-  final String thinkingLevel;
-  final String? assistantId;
-  final ValueChanged<String?> onAssistant;
-  final ValueChanged<ModelItem> onModel;
-  final ValueChanged<String> onThinking;
-  final ValueChanged<String> onApprovalPolicy;
+  final void Function(DraftState Function(DraftState)) onUpdateSessionInput;
+  final Future<void> Function(Future<void> Function()) onRunInputAction;
   final VoidCallback? onPick;
-  final VoidCallback? onStop;
   final VoidCallback? onSubmit;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final session = this.session;
     final activeModel = this.activeModel;
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final draft = ref.watch(sessionsProvider.select((s) => s.draft));
+    final workspaces = ref.watch(workspacesProvider);
+    final bundle = ref.watch(settingsBundleProvider);
+    final settings = bundle.settings;
+    final sessions = ref.read(sessionsProvider.notifier);
+    final chat = ref.read(chatProvider.notifier);
+    final approvalPolicy = session == null
+        ? input.approvalPolicy ?? settings.approvalPolicy
+        : session.approvalPolicy ?? settings.approvalPolicy;
+    final thinkingLevel = activeModel == null
+        ? input.thinkingLevel ?? settings.defaultThinkingLevel
+        : effectiveComposerThinkingLevel(
+            activeModel,
+            input.thinkingLevel ?? settings.defaultThinkingLevel,
+          );
     final isBusy = session != null && session.status.isBusy;
     final isStopping =
         session != null && session.status == SessionRunStatus.stopping;
+    final permissionEnabled =
+        enabled && !isBusy && (session == null || connected);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -78,7 +84,21 @@ class ComposerActions extends StatelessWidget {
                 key: ValueKey((session?.id, draft.workspaceId)),
                 selected: approvalPolicy,
                 enabled: permissionEnabled,
-                onSelected: onApprovalPolicy,
+                onSelected: (policy) {
+                  if (policy == approvalPolicy) return;
+                  if (session == null) {
+                    sessions.updateDraftApprovalPolicy(policy);
+                  } else {
+                    unawaited(
+                      onRunInputAction(
+                        () => sessions.updateSessionApprovalPolicy(
+                          session.id,
+                          policy,
+                        ),
+                      ),
+                    );
+                  }
+                },
               ),
               ComposerWorkspaceTrigger(
                 session: session,
@@ -88,17 +108,34 @@ class ComposerActions extends StatelessWidget {
               ),
               if (session == null)
                 ComposerAssistantTrigger(
-                  assistantId: assistantId,
+                  assistantId: draft.assistantId,
                   enabled: enabled,
-                  onSelected: onAssistant,
+                  onSelected: (assistantId) {
+                    sessions.updateDraftAssistant(assistantId);
+                    sessions.updateDraftModel(null, null);
+                  },
                 ),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 180),
                 child: ComposerModelTrigger(
-                  available: enabled ? availableModels : const [],
+                  available: enabled ? bundle.availableModels : const [],
                   active: activeModel,
                   unavailableLabel: unavailableModelLabel,
-                  onSelected: onModel,
+                  onSelected: (model) {
+                    if (session == null) {
+                      sessions.updateDraftModel(
+                        model.providerId,
+                        model.modelId,
+                      );
+                    } else {
+                      onUpdateSessionInput(
+                        (input) => input.copyWith(
+                          modelProvider: model.providerId,
+                          modelId: model.modelId,
+                        ),
+                      );
+                    }
+                  },
                 ),
               ),
               if (activeModel != null &&
@@ -108,7 +145,15 @@ class ComposerActions extends StatelessWidget {
                   activeModel: activeModel,
                   enabled: enabled,
                   currentLevel: thinkingLevel,
-                  onSelected: onThinking,
+                  onSelected: (level) {
+                    if (session == null) {
+                      sessions.updateDraftThinking(level);
+                    } else {
+                      onUpdateSessionInput(
+                        (input) => input.copyWith(thinkingLevel: level),
+                      );
+                    }
+                  },
                 ),
             ],
           ),
@@ -116,7 +161,11 @@ class ComposerActions extends StatelessWidget {
         const SizedBox(width: 8),
         IconButton.filled(
           key: const Key('composer_primary_action'),
-          onPressed: isBusy ? (isStopping ? null : onStop) : onSubmit,
+          onPressed: isBusy
+              ? (isStopping || !connected
+                    ? null
+                    : () => chat.stopSession(session.id))
+              : onSubmit,
           tooltip: isBusy
               ? (isStopping ? l10n.stopping : l10n.stopExecution)
               : l10n.send,

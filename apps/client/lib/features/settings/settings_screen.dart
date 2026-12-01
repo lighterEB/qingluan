@@ -15,6 +15,7 @@ import 'models_pane.dart';
 import 'permissions_pane.dart';
 import 'providers_pane.dart';
 import 'resources_pane.dart';
+import 'settings_models.dart';
 
 class _SettingsSectionItem {
   const _SettingsSectionItem({
@@ -32,7 +33,7 @@ class _SettingsSectionItem {
   final String keywords;
 }
 
-/// 独立设置工作台页面（隐藏主对话侧栏，仅展示 4A 已落地设置分类）。
+/// 独立设置工作台页面（隐藏主对话侧栏，包含应用、Agent、自定义、系统四组设置）。
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.initialSection = 'appearance'});
 
@@ -131,7 +132,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
+    final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
     final sections = _buildSections(l10n);
     final lowerQuery = _query.trim().toLowerCase();
@@ -172,12 +173,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     RuntimeConnectionState runtimeState,
     _SettingsSectionItem activeItem,
   ) {
-    final connLabel = switch (runtimeState.phase) {
-      RuntimeConnectionPhase.connected => l10n.connConnected,
-      RuntimeConnectionPhase.starting => l10n.connConnecting,
-      RuntimeConnectionPhase.reconnecting => l10n.connReconnecting,
-      RuntimeConnectionPhase.error => l10n.connDisconnected,
-    };
+    final connLabel = runtimeConnectionLabel(l10n, runtimeState.phase);
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 16),

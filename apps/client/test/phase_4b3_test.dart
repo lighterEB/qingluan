@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('编辑助手').last);
     await tester.pumpAndSettle();
-    expect(find.text('p1 / m1（不可用）'), findsOneWidget);
+    expect(find.text('p1 / m1 · 不可用'), findsOneWidget);
     final unavailable = find.widgetWithText(InputChip, '不可用的技能');
     expect(unavailable, findsOneWidget);
     final demo = find.widgetWithText(FilterChip, 'demo');

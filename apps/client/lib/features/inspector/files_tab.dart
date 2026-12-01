@@ -39,9 +39,7 @@ class _FilesTabState extends ConsumerState<FilesTab> {
     final surfaces = context.surfaces;
     final state = ref.watch(inspectorProvider);
     final sessionsState = ref.watch(sessionsProvider);
-    final workspaceId =
-        sessionsState.selectedSession?.workspaceId ??
-        sessionsState.draft.workspaceId;
+    final workspaceId = sessionsState.activeWorkspaceId;
 
     if (workspaceId == null) {
       return Center(

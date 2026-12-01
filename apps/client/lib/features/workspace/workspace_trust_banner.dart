@@ -37,9 +37,7 @@ class _WorkspaceTrustBannerState extends ConsumerState<WorkspaceTrustBanner> {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final sessionsState = ref.watch(sessionsProvider);
-    final targetId =
-        sessionsState.selectedSession?.workspaceId ??
-        sessionsState.draft.workspaceId;
+    final targetId = sessionsState.activeWorkspaceId;
     if (targetId == null) return const SizedBox.shrink();
 
     final workspaces = ref.watch(workspacesProvider);

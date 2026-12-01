@@ -5,13 +5,6 @@ import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
-const _supportedProviderApis = <String>[
-  'openai-completions',
-  'openai-responses',
-  'anthropic-messages',
-  'google-generative-ai',
-];
-
 /// 添加兼容模型服务商弹窗。
 Future<String?> showAddCustomProviderDialog(
   BuildContext context,
@@ -37,7 +30,7 @@ class _AddCustomProviderDialogState
   final _nameController = TextEditingController();
   final _baseUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
-  String _selectedApi = _supportedProviderApis.first;
+  String _selectedApi = providerApiOptions.first;
   String? _errorText;
   bool _saving = false;
 
@@ -55,7 +48,9 @@ class _AddCustomProviderDialogState
     final name = _nameController.text.trim();
     final baseUrl = _baseUrlController.text.trim();
     if (id.isEmpty || baseUrl.isEmpty) {
-      setState(() => _errorText = '请填写服务商标识与服务地址');
+      setState(
+        () => _errorText = AppLocalizations.of(context)!.providerRequiredFields,
+      );
       return;
     }
     setState(() {
@@ -128,7 +123,7 @@ class _AddCustomProviderDialogState
         DropdownButtonFormField<String>(
           initialValue: _selectedApi,
           decoration: InputDecoration(labelText: l10n.providerApiTypeLabel),
-          items: _supportedProviderApis
+          items: providerApiOptions
               .map(
                 (api) => DropdownMenuItem<String>(value: api, child: Text(api)),
               )
@@ -175,7 +170,7 @@ Future<bool> showDeleteProviderDialog(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('${l10n.deleteProvider}「${provider.name}」？'),
+      title: Text(l10n.deleteProviderConfirm(provider.name)),
       content: Text(l10n.deleteProviderDesc),
       actions: [
         TextButton(

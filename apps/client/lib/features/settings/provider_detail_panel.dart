@@ -6,13 +6,6 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 
-const providerApiOptions = <String>[
-  'openai-completions',
-  'openai-responses',
-  'anthropic-messages',
-  'google-generative-ai',
-];
-
 /// 模型服务商右侧详情面板。
 class ProviderDetailPanel extends StatelessWidget {
   const ProviderDetailPanel({
@@ -63,7 +56,7 @@ class ProviderDetailPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = Theme.of(context).extension<QingluanSurfaceColors>()!;
+    final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
@@ -82,7 +75,7 @@ class ProviderDetailPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'ID: ${provider.id} · ${provider.modelCount} 个模型',
+                    l10n.providerSummaryMeta(provider.id, provider.modelCount),
                     style: TextStyle(
                       fontSize: 12.5,
                       color: surfaces.inkSecondary,
@@ -271,7 +264,10 @@ class ProviderDetailPanel extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '上次检查：${provider.lastCheck!.message} (${provider.lastCheck!.latencyMs}ms)',
+              l10n.providerLastCheck(
+                provider.lastCheck!.message,
+                provider.lastCheck!.latencyMs,
+              ),
               style: const TextStyle(fontSize: 12),
             ),
           ),

@@ -30,7 +30,6 @@ class MessageTimeline extends ConsumerStatefulWidget {
 class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   final _scrollController = ScrollController();
   bool _followBottom = true;
-  bool _showBackToBottom = false;
   TimelineScrollCommandNotifier? _scrollCommandNotifier;
 
   @override
@@ -53,7 +52,6 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     final newLast = widget.chatState.messages.lastOrNull;
     if (oldWidget.sessionId != widget.sessionId) {
       _followBottom = true;
-      _showBackToBottom = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
     } else if (_followBottom &&
         (oldWidget.chatState.messages.length !=
@@ -103,10 +101,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   void _handleBackToBottom(String sessionId) {
     if (sessionId != widget.sessionId) return;
-    setState(() {
-      _followBottom = true;
-      _showBackToBottom = false;
-    });
+    _followBottom = true;
     ref.read(timelineAwayFromBottomProvider.notifier).setAwayFromBottom(false);
     _scrollToBottom();
   }
@@ -131,11 +126,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         .read(sessionsProvider.notifier)
         .saveScrollOffset(widget.sessionId, pos.pixels);
     final awayFromBottom = !atBottom && pos.maxScrollExtent > 120;
-    if (_followBottom != atBottom || _showBackToBottom != awayFromBottom) {
-      setState(() {
-        _followBottom = atBottom;
-        _showBackToBottom = awayFromBottom;
-      });
+    _followBottom = atBottom;
+    if (ref.read(timelineAwayFromBottomProvider) != awayFromBottom) {
       // 同步给工作台，用于输入区上方的渐变淡出层
       ref
           .read(timelineAwayFromBottomProvider.notifier)

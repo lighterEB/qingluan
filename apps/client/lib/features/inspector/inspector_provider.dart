@@ -97,9 +97,9 @@ class InspectorNotifier extends Notifier<InspectorState> {
   }
 
   Future<void> refreshActiveTab() async {
-    final session = ref.read(sessionsProvider).selectedSession;
-    final draftWs = ref.read(sessionsProvider).draft.workspaceId;
-    final workspaceId = session?.workspaceId ?? draftWs;
+    final sessionsState = ref.read(sessionsProvider);
+    final session = sessionsState.selectedSession;
+    final workspaceId = sessionsState.activeWorkspaceId;
 
     switch (state.tab) {
       case InspectorTab.changes:

@@ -12,7 +12,6 @@ import '../workspace/workspace_provider.dart';
 import 'attachment_models.dart';
 import 'chat_detail_merge.dart';
 import 'chat_event_reducer.dart';
-import 'chat_models.dart';
 
 class ChatState {
   const ChatState({this.bySession = const {}});
@@ -80,17 +79,14 @@ class ChatNotifier extends Notifier<ChatState> {
           );
       if (status == SessionRunStatus.failed &&
           isContextOverflowErrorMessage(errMsg)) {
-        _putSessionState(
+        _updateSessionState(
           sessionId,
-          state.forSession(sessionId).copyWith(contextOverflow: true),
+          (chat) => chat.copyWith(contextOverflow: true),
         );
       }
       if (!status.isBusy) {
         unawaited(loadSession(sessionId));
-        if (ref.read(sessionsProvider).inspectorOpen &&
-            ref.read(sessionsProvider).selectedSessionId == sessionId) {
-          unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
-        }
+        _refreshInspectorIfActive(sessionId);
       }
       return;
     }
@@ -102,11 +98,7 @@ class ChatNotifier extends Notifier<ChatState> {
 
     if (type == 'context.updated') {
       final sessionId = event['sessionId'] as String?;
-      if (sessionId != null &&
-          ref.read(sessionsProvider).inspectorOpen &&
-          ref.read(sessionsProvider).selectedSessionId == sessionId) {
-        unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
-      }
+      if (sessionId != null) _refreshInspectorIfActive(sessionId);
       return;
     }
 
@@ -134,11 +126,22 @@ class ChatNotifier extends Notifier<ChatState> {
         event['aborted'] != true &&
         (event['errorMessage'] as String?) == null) {
       unawaited(loadSession(sessionId));
-      if (ref.read(sessionsProvider).inspectorOpen &&
-          ref.read(sessionsProvider).selectedSessionId == sessionId) {
-        unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
-      }
+      _refreshInspectorIfActive(sessionId);
     }
+  }
+
+  void _refreshInspectorIfActive(String sessionId) {
+    final sessions = ref.read(sessionsProvider);
+    if (sessions.inspectorOpen && sessions.selectedSessionId == sessionId) {
+      unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
+    }
+  }
+
+  void _updateSessionState(
+    String sessionId,
+    SessionChatState Function(SessionChatState) update,
+  ) {
+    _putSessionState(sessionId, update(state.forSession(sessionId)));
   }
 
   void _putSessionState(String sessionId, SessionChatState next) {
@@ -150,63 +153,29 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> loadSession(String sessionId) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
-    _putSessionState(
-      sessionId,
-      state.forSession(sessionId).copyWith(loading: true),
-    );
+    _updateSessionState(sessionId, (chat) => chat.copyWith(loading: true));
     try {
       final data = await api.getJson('/api/sessions/$sessionId');
       _applyDetailPayload(data);
     } catch (_) {
-      _putSessionState(
-        sessionId,
-        state.forSession(sessionId).copyWith(loading: false),
-      );
+      _updateSessionState(sessionId, (chat) => chat.copyWith(loading: false));
     }
   }
 
-  void _applyDetailPayload(Map<String, dynamic> data) {
+  SessionSummary _applyDetailPayload(Map<String, dynamic> data) {
     final session = SessionSummary.fromJson(
       data['session'] as Map<String, dynamic>,
     );
-    final messages = (data['messages'] as List<dynamic>? ?? const [])
-        .map((e) => TimelineMessageItem.fromJson(e as Map<String, dynamic>))
-        .toList(growable: false);
-    final approvals = (data['pendingApprovals'] as List<dynamic>? ?? const [])
-        .map((e) => PendingApprovalItem.fromJson(e as Map<String, dynamic>))
-        .where(
-          (approval) =>
-              !(_resolvedApprovalIds[session.id]?.contains(
-                    approval.approvalId,
-                  ) ??
-                  false),
-        )
-        .toList(growable: false);
-    final existing = state.forSession(session.id);
-    final busy = session.status.isBusy;
-    final resolvedMessages = busy
-        ? mergeBusyTimelineMessages(messages, existing.messages)
-        : messages;
-    final resolvedApprovals = busy
-        ? mergePendingApprovals(approvals, existing.pendingApprovals)
-        : approvals;
     _putSessionState(
       session.id,
-      SessionChatState(
-        messages: resolvedMessages,
-        pendingApprovals: resolvedApprovals,
-        retryNotice: busy ? existing.retryNotice : null,
-        compacting: existing.compacting,
-        compactionError: existing.compactionError,
-        contextOverflow:
-            existing.contextOverflow ||
-            isContextOverflowErrorMessage(session.errorMessage) ||
-            resolvedMessages.any(
-              (m) => isContextOverflowErrorMessage(m.errorMessage),
-            ),
-        loading: false,
+      mergeSessionDetailState(
+        data,
+        session: session,
+        existing: state.forSession(session.id),
+        resolvedApprovalIds: _resolvedApprovalIds[session.id] ?? const {},
       ),
     );
+    return session;
   }
 
   Future<String> submitDraft({
@@ -235,10 +204,7 @@ class ChatNotifier extends Notifier<ChatState> {
       'thinkingLevel': ?submissionThinkingLevel,
       if (draft.approvalPolicy != null) 'approvalPolicy': draft.approvalPolicy,
     });
-    _applyDetailPayload(data);
-    final session = SessionSummary.fromJson(
-      data['session'] as Map<String, dynamic>,
-    );
+    final session = _applyDetailPayload(data);
     ref
         .read(sessionsProvider.notifier)
         .acceptSubmittedDraft(draft, sessionsState.selectedSessionId, session);
@@ -267,84 +233,54 @@ class ChatNotifier extends Notifier<ChatState> {
         'attachments': attachments.map((item) => item.toJson()).toList(),
       if (fileRefs != null && fileRefs.isNotEmpty) 'fileRefs': fileRefs,
     });
-    _putSessionState(
+    _updateSessionState(
       sessionId,
-      state
-          .forSession(sessionId)
-          .copyWith(clearCompactionError: true, contextOverflow: false),
+      (chat) =>
+          chat.copyWith(clearCompactionError: true, contextOverflow: false),
     );
   }
 
   Future<void> compactSession(String sessionId, {String? instructions}) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    _putSessionState(
+    _updateSessionState(
       sessionId,
-      state
-          .forSession(sessionId)
-          .copyWith(compacting: true, clearCompactionError: true),
+      (chat) => chat.copyWith(compacting: true, clearCompactionError: true),
     );
     try {
       await api.postJson('/api/sessions/$sessionId/compact', {
         if (instructions != null && instructions.trim().isNotEmpty)
           'instructions': instructions.trim(),
       }, const Duration(seconds: 60));
-      _putSessionState(
+      _updateSessionState(
         sessionId,
-        state
-            .forSession(sessionId)
-            .copyWith(
-              compacting: false,
-              clearCompactionError: true,
-              contextOverflow: false,
-            ),
+        (chat) => chat.copyWith(
+          compacting: false,
+          clearCompactionError: true,
+          contextOverflow: false,
+        ),
       );
       await loadSession(sessionId);
       if (ref.read(sessionsProvider).selectedSessionId == sessionId) {
         await ref.read(inspectorProvider.notifier).loadContext(sessionId);
       }
     } catch (error) {
-      _putSessionState(
+      _updateSessionState(
         sessionId,
-        state
-            .forSession(sessionId)
-            .copyWith(compacting: false, compactionError: '$error'),
+        (chat) => chat.copyWith(compacting: false, compactionError: '$error'),
       );
       rethrow;
     }
   }
 
   Future<void> retryLastUserMessage(String sessionId) async {
-    final messages = state.forSession(sessionId).messages;
-    for (var i = messages.length - 1; i >= 0; i--) {
-      final msg = messages[i];
-      if (msg.role == 'user' &&
-          (msg.text.trim().isNotEmpty ||
-              msg.attachments.any(
-                (attachment) =>
-                    attachment.kind == 'image' && attachment.imageBytes != null,
-              ))) {
-        final attachments = <ComposerAttachment>[];
-        for (var index = 0; index < msg.attachments.length; index++) {
-          final attachment = msg.attachments[index];
-          final imageBytes = attachment.kind == 'image'
-              ? attachment.imageBytes
-              : null;
-          if (imageBytes != null) {
-            attachments.add(
-              ComposerAttachment.fromBytes(
-                id: '${msg.id}-$index',
-                name: attachment.name,
-                mimeType: attachment.mimeType,
-                bytes: imageBytes,
-              ),
-            );
-          }
-        }
-        await sendMessage(sessionId, msg.text, attachments: attachments);
-        return;
-      }
-    }
+    final payload = buildRetryUserPayload(state.forSession(sessionId).messages);
+    if (payload == null) return;
+    await sendMessage(
+      sessionId,
+      payload.text,
+      attachments: payload.attachments,
+    );
   }
 
   Future<void> stopSession(String sessionId) async {
@@ -373,35 +309,26 @@ class ChatNotifier extends Notifier<ChatState> {
     });
   }
 
-  Future<String> forkSession(String sessionId) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError(runtimeNotConnectedMessage);
-    final data = await api.postJson('/api/sessions/$sessionId/fork', {});
-    _applyDetailPayload(data);
-    final forked = SessionSummary.fromJson(
-      data['session'] as Map<String, dynamic>,
-    );
-    final notifier = ref.read(sessionsProvider.notifier);
-    await notifier.refresh();
-    notifier.selectSession(forked.id);
-    return forked.id;
-  }
+  Future<String> forkSession(String sessionId) =>
+      _openDerivedSession('/api/sessions/$sessionId/fork');
 
   Future<String> continueInWorkspace(
     String sessionId,
     String workspaceId, {
     bool archiveSource = false,
-  }) async {
+  }) => _openDerivedSession('/api/sessions/$sessionId/continue-in-workspace', {
+    'workspaceId': workspaceId,
+    'archiveSource': archiveSource,
+  });
+
+  Future<String> _openDerivedSession(
+    String path, [
+    Map<String, Object?> body = const {},
+  ]) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    final data = await api.postJson(
-      '/api/sessions/$sessionId/continue-in-workspace',
-      {'workspaceId': workspaceId, 'archiveSource': archiveSource},
-    );
-    _applyDetailPayload(data);
-    final created = SessionSummary.fromJson(
-      data['session'] as Map<String, dynamic>,
-    );
+    final data = await api.postJson(path, body);
+    final created = _applyDetailPayload(data);
     final notifier = ref.read(sessionsProvider.notifier);
     await notifier.refresh();
     notifier.selectSession(created.id);

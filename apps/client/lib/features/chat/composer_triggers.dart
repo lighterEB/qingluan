@@ -228,16 +228,6 @@ class ComposerThinkingTrigger extends StatelessWidget {
   final String currentLevel;
   final ValueChanged<String> onSelected;
 
-  String _levelLabel(AppLocalizations l10n, String level) => switch (level) {
-    'off' => l10n.thinkingOff,
-    'minimal' => l10n.thinkingMinimal,
-    'low' => l10n.thinkingLow,
-    'medium' => l10n.thinkingMedium,
-    'high' => l10n.thinkingHigh,
-    'xhigh' => l10n.thinkingXHigh,
-    _ => level,
-  };
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -250,7 +240,7 @@ class ComposerThinkingTrigger extends StatelessWidget {
             : null,
         icon: const Icon(LucideIcons.brain, size: 14),
         label: Text(
-          _levelLabel(l10n, effective),
+          thinkingLevelLabel(l10n, effective),
           style: const TextStyle(fontSize: 12),
         ),
         style: TextButton.styleFrom(
@@ -262,7 +252,7 @@ class ComposerThinkingTrigger extends StatelessWidget {
         for (final level in activeModel.thinkingLevels)
           MenuItemButton(
             onPressed: () => onSelected(level),
-            child: Text(_levelLabel(l10n, level)),
+            child: Text(thinkingLevelLabel(l10n, level)),
           ),
       ],
     );

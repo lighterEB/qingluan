@@ -10,19 +10,16 @@ import '../session/session_composer_drafts.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../session/sidebar_dialogs.dart';
-import '../settings/settings_models.dart';
 import '../settings/settings_provider.dart';
-import '../workspace/workspace_models.dart';
 import '../workspace/workspace_provider.dart';
-import 'attachment_models.dart';
-import 'chat_provider.dart';
+import 'chat_models.dart';
 import 'composer_actions.dart';
 import 'composer_attachments.dart';
 import 'composer_commands.dart';
 import 'composer_draft_editor.dart';
+import 'composer_submit.dart';
 import 'composer_suggestions.dart';
 import 'composer_triggers.dart';
-import 'timeline_scroll_state.dart';
 
 class ChatComposer extends ConsumerStatefulWidget {
   const ChatComposer({super.key, this.selectedSession});
@@ -121,19 +118,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     );
   }
 
-  bool _canSubmit(ModelItem? model) =>
-      _canEdit &&
-      ref.read(runtimeControllerProvider).isConnected &&
-      !(widget.selectedSession?.status.isBusy ?? false) &&
-      model != null &&
-      (model.supportsImages ||
-          !_input.attachments.any(
-            (attachment) => attachment.kind == 'image',
-          )) &&
-      (_textController.text.trim().isNotEmpty ||
-          _input.fileRefs.isNotEmpty ||
-          _input.attachments.isNotEmpty);
-
   KeyEventResult _handleKey(KeyEvent event) {
     if (event is! KeyDownEvent ||
         (event.logicalKey != LogicalKeyboardKey.enter &&
@@ -186,50 +170,21 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       await _runCommand(command, arguments);
       return;
     }
-    final bundle = ref.read(settingsBundleProvider);
-    final model = resolveComposerModel(
-      input,
-      bundle.availableModels,
-      bundle.settings,
-    );
-    if (model == null || !_canSubmit(model)) {
-      return;
-    }
-    final thinkingLevel = effectiveComposerThinkingLevel(
-      model,
-      input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
-    );
     final sessionId = _sessionId;
-    final chat = ref.read(chatProvider.notifier);
-    final sessionDrafts = _sessionDrafts;
-    final scroll = ref.read(timelineScrollCommandProvider.notifier);
-    await _runInputAction(() async {
-      if (sessionId == null) {
-        await chat.submitDraft(thinkingLevel: thinkingLevel);
-      } else {
-        await chat.sendMessage(
-          sessionId,
-          input.text,
-          modelProvider: input.modelProvider,
-          modelId: input.modelId,
-          thinkingLevel: thinkingLevel,
-          attachments: input.attachments,
-          fileRefs: input.fileRefs,
-        );
-        if (identical(sessionDrafts[sessionId], input)) {
-          sessionDrafts[sessionId] = input.copyWith(
-            text: '',
-            attachments: const [],
-            fileRefs: const [],
-          );
+    await submitComposerMessage(
+      ref: ref,
+      session: widget.selectedSession,
+      input: input,
+      text: _textController.text,
+      canEdit: _canEdit,
+      runInputAction: _runInputAction,
+      onSubmittedForCurrentSession: () {
+        if (mounted && sessionId == _sessionId) {
+          _restoreText();
+          _focusNode.unfocus();
         }
-      }
-      if (sessionId != null) scroll.trigger(sessionId);
-      if (mounted && sessionId == _sessionId) {
-        _restoreText();
-        _focusNode.unfocus();
-      }
-    });
+      },
+    );
   }
 
   Future<void> _runInputAction(Future<void> Function() action) async {
@@ -278,9 +233,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       );
     }
     final input = _input;
-    final approvalPolicy = session == null
-        ? input.approvalPolicy ?? bundle.settings.approvalPolicy
-        : session.approvalPolicy ?? bundle.settings.approvalPolicy;
     final model = resolveComposerModel(
       input,
       bundle.availableModels,
@@ -292,12 +244,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       bundle.availableModels,
       bundle.settings,
     );
-    final thinkingLevel = model == null
-        ? input.thinkingLevel ?? bundle.settings.defaultThinkingLevel
-        : effectiveComposerThinkingLevel(
-            model,
-            input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
-          );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: ChatComposer.maxWidth),
       child: ComposerSuggestions(
@@ -343,94 +289,31 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                 connected &&
                 unavailableModelLabel == null,
             showUnavailableModel: connected && unavailableModelLabel != null,
-            actions: _buildActions(
+            actions: ComposerActions(
               session: session,
+              input: input,
+              enabled: _canEdit,
               connected: connected,
-              model: model,
-              draft: draft,
-              workspaces: workspaces,
-              availableModels: bundle.availableModels,
+              activeModel: model,
               unavailableModelLabel: unavailableModelLabel,
-              thinkingLevel: thinkingLevel,
-              approvalPolicy: approvalPolicy,
+              onUpdateSessionInput: _changeInput,
+              onRunInputAction: _runInputAction,
               onPick: onPick,
+              onSubmit:
+                  canSubmitComposerInput(
+                    canEdit: _canEdit,
+                    connected: connected,
+                    session: session,
+                    model: model,
+                    text: _textController.text,
+                    input: input,
+                  )
+                  ? _submit
+                  : null,
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildActions({
-    required SessionSummary? session,
-    required bool connected,
-    required ModelItem? model,
-    required DraftState draft,
-    required List<WorkspaceItem> workspaces,
-    required List<ModelItem> availableModels,
-    required String? unavailableModelLabel,
-    required String thinkingLevel,
-    required String approvalPolicy,
-    required VoidCallback? onPick,
-  }) {
-    final sessions = ref.read(sessionsProvider.notifier);
-    final chat = ref.read(chatProvider.notifier);
-    return ComposerActions(
-      session: session,
-      enabled: _canEdit,
-      permissionEnabled:
-          _canEdit &&
-          !(session?.status.isBusy ?? false) &&
-          (session == null || connected),
-      draft: draft,
-      workspaces: workspaces,
-      availableModels: availableModels,
-      activeModel: model,
-      unavailableModelLabel: unavailableModelLabel,
-      thinkingLevel: thinkingLevel,
-      approvalPolicy: approvalPolicy,
-      assistantId: draft.assistantId,
-      onAssistant: (assistantId) {
-        if (session != null) return;
-        sessions.updateDraftAssistant(assistantId);
-        sessions.updateDraftModel(null, null);
-      },
-      onModel: (model) {
-        if (session == null) {
-          sessions.updateDraftModel(model.providerId, model.modelId);
-        } else {
-          _changeInput(
-            (input) => input.copyWith(
-              modelProvider: model.providerId,
-              modelId: model.modelId,
-            ),
-          );
-        }
-      },
-      onThinking: (level) {
-        if (session == null) {
-          sessions.updateDraftThinking(level);
-        } else {
-          _changeInput((input) => input.copyWith(thinkingLevel: level));
-        }
-      },
-      onApprovalPolicy: (policy) {
-        if (policy == approvalPolicy) return;
-        if (session == null) {
-          sessions.updateDraftApprovalPolicy(policy);
-        } else {
-          unawaited(
-            _runInputAction(
-              () => sessions.updateSessionApprovalPolicy(session.id, policy),
-            ),
-          );
-        }
-      },
-      onPick: onPick,
-      onStop: connected && session != null
-          ? () => chat.stopSession(session.id)
-          : null,
-      onSubmit: _canSubmit(model) ? _submit : null,
     );
   }
 }

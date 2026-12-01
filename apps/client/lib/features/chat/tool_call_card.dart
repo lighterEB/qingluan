@@ -282,7 +282,8 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
               '${item.toolName}: ${const JsonEncoder.withIndent('  ').convert(item.input)}',
               style: TextStyle(
                 fontSize: 11.5,
-                fontFamily: 'monospace',
+                fontFamily: QingluanFonts.mono,
+                fontFamilyFallback: QingluanFonts.monoFallback,
                 color: surfaces.ink,
               ),
             ),
