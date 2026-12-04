@@ -68,6 +68,9 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
       StreamController<Map<String, dynamic>>.broadcast();
   Timer? _reconnectTimer;
   bool _disposed = false;
+  bool _exiting = false;
+
+  bool get _isClosing => _disposed || _exiting;
 
   Stream<Map<String, dynamic>> get events => _eventBus.stream;
 
@@ -90,22 +93,24 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
   }
 
   Future<void> startAndConnect() async {
-    if (_disposed) return;
+    if (_isClosing) return;
     state = const RuntimeConnectionState(
       phase: RuntimeConnectionPhase.starting,
     );
     try {
       final manager = ref.read(runtimeProcessManagerProvider);
       await _exitSub?.cancel();
+      if (_isClosing) return;
       _exitSub = manager.unexpectedExits.listen(_onUnexpectedExit);
       final endpoint = manager.endpoint ?? await manager.start();
       await _attachWs(endpoint);
+      if (_isClosing) return;
       state = RuntimeConnectionState(
         phase: RuntimeConnectionPhase.connected,
         endpoint: endpoint,
       );
     } catch (error) {
-      if (_disposed) return;
+      if (_isClosing) return;
       state = RuntimeConnectionState(
         phase: RuntimeConnectionPhase.error,
         errorMessage: error.toString(),
@@ -114,6 +119,7 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
   }
 
   Future<void> reconnect() async {
+    if (_isClosing) return;
     _reconnectTimer?.cancel();
     final manager = ref.read(runtimeProcessManagerProvider);
     final endpoint = manager.endpoint;
@@ -133,6 +139,7 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
         api.close();
       }
       await _attachWs(endpoint);
+      if (_isClosing) return;
       state = RuntimeConnectionState(
         phase: RuntimeConnectionPhase.connected,
         endpoint: endpoint,
@@ -150,6 +157,12 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
     await startAndConnect();
   }
 
+  Future<void> shutdownForAppExit() async {
+    _exiting = true;
+    _reconnectTimer?.cancel();
+    await ref.read(runtimeProcessManagerProvider).shutdown();
+  }
+
   void setExternalEndpointForTest(RuntimeEndpoint endpoint) {
     state = RuntimeConnectionState(
       phase: RuntimeConnectionPhase.connected,
@@ -165,6 +178,7 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
 
   Future<void> _attachWs(RuntimeEndpoint endpoint) async {
     await _cleanupWs();
+    if (_isClosing) return;
     final ws = RuntimeWsClient(endpoint);
     _wsClient = ws;
     _wsSub = ws.events.listen(_eventBus.add);
@@ -173,7 +187,7 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
   }
 
   void _onUnexpectedExit(int? code) {
-    if (_disposed) return;
+    if (_isClosing) return;
     state = RuntimeConnectionState(
       phase: RuntimeConnectionPhase.error,
       errorMessage: '运行环境意外退出（退出码 ${code ?? -1}）',
@@ -181,13 +195,11 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
   }
 
   void _scheduleReconnect() {
-    if (_disposed) return;
+    if (_isClosing) return;
     state = state.copyWith(phase: RuntimeConnectionPhase.reconnecting);
     _reconnectTimer?.cancel();
     _reconnectTimer = Timer(const Duration(seconds: 2), () {
-      if (!_disposed) {
-        unawaited(reconnect());
-      }
+      unawaited(reconnect());
     });
   }
 

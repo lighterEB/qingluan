@@ -153,7 +153,9 @@ void main() {
   final nodePath =
       Platform.environment['QINGLUAN_NODE_PATH'] ??
       Platform.environment['QINGLUAN_SPIKE_NODE'];
-  final runtimeEntry = File('../runtime/dist/main.js');
+  final runtimeEntry = File(
+    Platform.environment['QINGLUAN_RUNTIME_ENTRY'] ?? '../runtime/dist/main.js',
+  );
   final skipReason = (nodePath == null || nodePath.isEmpty)
       ? '需要设置 QINGLUAN_NODE_PATH (Node >= 26) 运行双进程 E2E 测试'
       : (!runtimeEntry.existsSync()
@@ -166,6 +168,27 @@ void main() {
     timeout: const Timeout(Duration(seconds: 45)),
     () => _runE2eScenario(nodePath!, runtimeEntry.absolute.path),
   );
+
+  test('启动和退出重叠时 Runtime 不会留在后台', skip: skipReason, () async {
+    final dataDir = await Directory.systemTemp.createTemp('qingluan-exit-');
+    addTearDown(() => dataDir.delete(recursive: true));
+    final manager = RuntimeProcessManager(
+      nodeExecutableOverride: nodePath,
+      runtimeEntryOverride: runtimeEntry.absolute.path,
+      dataDirOverride: dataDir.path,
+    );
+    addTearDown(manager.dispose);
+
+    final startup = manager.start();
+    final shutdown = manager.shutdown();
+    final endpoint = await startup;
+    await shutdown;
+    expect(manager.endpoint, isNull);
+    await expectLater(
+      Socket.connect(endpoint.host, endpoint.port),
+      throwsA(isA<SocketException>()),
+    );
+  });
 }
 
 Future<void> _runE2eScenario(String nodePath, String entryPath) async {

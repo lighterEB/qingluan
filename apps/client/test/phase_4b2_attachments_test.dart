@@ -23,8 +23,8 @@ void _registerAttachmentTests() {
     final container = await pumpPhase4b2Workbench(tester, fake);
     final dir = Directory.systemTemp.createTempSync('qingluan-4b2-');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final image = File('${dir.path}/preview.png');
-    final text = File('${dir.path}/notes.md');
+    final image = File.fromUri(dir.uri.resolve('preview.png'));
+    final text = File.fromUri(dir.uri.resolve('notes.md'));
     image.writeAsBytesSync(phase4b2PngBytes);
     text.writeAsStringSync('notes from file');
     final channel = const MethodChannel('plugins.flutter.io/file_selector');

@@ -31,7 +31,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。各阶段的验证范围和待验收项见[开发进度](progress.md)。
+Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。Windows 的 CMake 安装步骤在 Profile／Release 目录中放置目标架构的官方 `node.exe`、生产 Runtime 和桌面依赖；Windows 安装程序、签名及整包实机验收待完成。各阶段的验证范围和待验收项见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 

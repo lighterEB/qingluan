@@ -21,6 +21,7 @@ class RuntimeProcessManager {
   final String? dataDirOverride;
 
   Process? _process;
+  Future<RuntimeEndpoint>? _starting;
   RuntimeEndpoint? _endpoint;
   final List<String> _stderrTail = <String>[];
   StreamSubscription<String>? _stderrSub;
@@ -38,7 +39,11 @@ class RuntimeProcessManager {
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
-  Future<RuntimeEndpoint> start() async {
+  Future<RuntimeEndpoint> start() => _starting ??= _start().whenComplete(() {
+    _starting = null;
+  });
+
+  Future<RuntimeEndpoint> _start() async {
     _stopping = false;
     _stderrTail.clear();
     final token = generateToken();
@@ -123,6 +128,14 @@ class RuntimeProcessManager {
 
   Future<void> shutdown() async {
     _stopping = true;
+    final starting = _starting;
+    if (starting != null) {
+      try {
+        await starting;
+      } catch (_) {
+        // Startup already reports its failure and cleans up the child.
+      }
+    }
     final process = _process;
     final endpoint = _endpoint;
     _endpoint = null;

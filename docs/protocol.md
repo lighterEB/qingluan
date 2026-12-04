@@ -6,6 +6,7 @@
 
 - 桌面 Client 自动拉起内置 Node.js 26 Runtime 子进程（`apps/runtime/dist/main.js`），不要求用户单独安装 Node.js 或手动启动服务。
 - macOS Release 构建通过 `scripts/bundle-macos-runtime.sh` 将对应主程序架构的 Node.js 26 与生产 Runtime 打包至 `.app/Contents/Resources/node/node` 与 `.app/Contents/Resources/runtime/dist/main.js`，最低系统为 macOS 13.5。Client 优先从包内加载，开发态回退仓库路径，并补齐 GUI 进程的 `PATH`。
+- Windows Profile／Release 构建将 Node.js 26 放在 `qingluan.exe` 同目录、生产 Runtime 放在同级的 `runtime/`；Client 可直接启动 `node.exe` 并加载 `runtime/dist/main.js`。Debug 使用开发环境的 Node.js 和仓库构建产物。
 - 启动时 Client 通过环境变量传递随机生成的一次性凭据与配置：
   - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
@@ -16,7 +17,7 @@
   {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.7.0"}
   ```
 - Client 收到 `ready` 后连接 WebSocket `/ws`。重连前通过 `GET /api/health` 检查已有 Runtime。
-- 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后升级 `SIGTERM`/`SIGKILL`）；非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
+- 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 主窗口触发应用退出时，Client 先完成此流程；若 Runtime 正在启动，先等待启动完成或失败，避免留下子进程。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
 
 ## 安全与鉴权边界
 

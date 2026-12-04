@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期：2026-11-30。当前阶段：**阶段 4B-3 首批已完成，余项暂停；对话工作台专项及依赖升级已通过回归**。当前 Pi SDK 为 1.7.0，外观页与输入框调整、实机验收范围见下文。
+更新日期：2026-12-04。当前阶段：**阶段 4B-3 首批已完成，余项暂停；已加入阶段 4C 的 Windows 桌面工程，原生构建与窗口验收待完成**。当前 Pi SDK 为 1.7.0。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
@@ -40,16 +40,16 @@
 
 ### 明确未验证 / 待后续补验项
 - **macOS Release 实窗口 GUI 巡检与公证分发**：macOS Release 独立打包、签名校验与脱仓运行时启动已验证，待补 Finder 双击实窗口 GUI 视觉巡检及公证分发验证。
-- **Windows 与 Linux 桌面构建与打包**：尚未在 Windows/Linux 桌面环境中验证安装包打包及内置 Node.js 二进制打包。
+- **Windows 与 Linux 桌面构建与打包**：Windows 后续加入工程并验证 Runtime 打包，完整应用和安装程序仍待验收；Linux 工程尚未加入。
 - **外部真实 LLM 服务商与系统钥匙串安全存储**：当前验证基于本地模拟 SSE 服务商完成；真实远程服务商模型响应差异与 OS 原生安全凭据存储（macOS Keychain 等）待补。
-- **阶段 4B 剩余子阶段（4B-3 后续与 4B-4）与阶段 4C 能力**：会话内切换助手、扩展包 npm/Git 来源与版本固定、扩展命令与交互请求、包内资源细粒度启停与关联助手引用清理的界面联动、全局命令面板与快捷键录制、数据管理（归档清理）、脱敏诊断复制、会话内查找、Windows/Linux 最小窗口约束及三平台分发验收仍待完成。macOS 已设置 `1024×768` 最小窗口。
+- **阶段 4B 剩余子阶段（4B-3 后续与 4B-4）与阶段 4C 能力**：会话内切换助手、扩展包 npm/Git 来源与版本固定、扩展命令与交互请求、包内资源细粒度启停与关联助手引用清理的界面联动、全局命令面板与快捷键录制、数据管理（归档清理）、脱敏诊断复制、会话内查找、Linux 最小窗口约束及三平台分发验收仍待完成。macOS 已设置 `1024×768` 最小窗口；Windows 已设置，待原生验收。
 - **视觉性能与无障碍验收**：局部模糊待性能实测，菜单与弹层阴影、屏幕阅读器、系统缩放和三平台视觉巡检仍需专项验收。
 
 ### 已确认的后续决策
 
 - **Markdown 与代码块渲染**（`P01-07`）：当时选择 `flutter_markdown` 并按 M3 主题定制代码块。原包停维后已迁移至社区维护的 `flutter_markdown_plus`，见下方依赖升级记录。
 - **关闭窗口时的任务处理**（`P08-14`）：有任务运行时先提示用户选择继续运行后退出或停止任务后退出；窗口关闭、连接断开、主动停止和应用退出仍按不同事件处理，待生命周期专项实现。
-- **Windows / Linux 平台工程**：本轮不添加空白工程，留待阶段 4C 连同构建与打包一并实现和验收。
+- **Windows / Linux 平台工程**：在阶段 4C 推进。Windows 已加入工程和打包规则；Linux 尚未加入。
 
 ### 工程清理复验
 
@@ -109,6 +109,13 @@
 - **硬编码与冗余清理**：Runtime 抽取 `fs-utils.ts`、`request-schemas.ts` 与 `SETTINGS_KEYS`，`PI_SDK_VERSION` 改从已安装的 `@earendil-works/pi-coding-agent` 包元数据读取，补充超时/截断/长度/默认令牌等具名常量，合并历史内容提取并清理未用导出与死方法；Client 清理未用/重复 ARB 键并迁移界面可见中文至 `app_zh.arb`，`tool_call_card.dart` 改用 `QingluanFonts.mono`，统一 `context.surfaces`、`activeWorkspaceId`、`providerApiOptions`、`runtimeConnectionLabel` 与 `thinkingLevelLabel`，移除未用状态字段与重复测试桩。
 - **文档与代码对齐**：以现有代码为准同步 `docs/architecture.md`、`docs/protocol.md`、`docs/design-system.md`、`docs/handoff/README.md`、`docs/handoff/component-specs.md`、`docs/handoff/icon-mapping.md` 与本页（修订已升级的 `disabled` 权限旧描述及设计令牌/布局实测数值）。
 - **验证与未复验范围**：在 Linux/WSL2 环境（Node.js `26.12.1`、Flutter `3.50.1` / Dart `3.14.0`）实测 Runtime `format:check`、`lint`、`typecheck`、`build`、`npm test`（**41/41**，含新增 40 字符上限助手更新拒绝与复制截断唯一性用例）、`npm run test:spikes`（**26/26**）全部通过；Client `flutter gen-l10n`、`dart format --output=none --set-exit-if-changed lib test`（98 文件）、`flutter analyze --no-pub`（0 问题）、`flutter test --no-pub --reporter expanded`（**45/45**，含真实 Dart ↔ Node 双进程 E2E）全部通过。本轮未重新执行 macOS 构建/签名/实窗口 GUI 巡检及 Windows/Linux 打包。
+
+### Windows 桌面工程（2026-12-04）
+
+- 使用锁定版本 Flutter 生成 Win32 工程，集成品牌图标、青鸾标题和按 DPI 计算的 1024×768 最小内容区。正常关闭窗口时等待 Runtime 退出；有任务运行时的退出确认仍待实现。
+- Profile／Release 安装步骤按目标架构校验官方 Node.js 归档，在 `qingluan.exe` 同目录放置 `node.exe`、生产 Runtime 和桌面依赖。已单独执行 CMake 打包脚本，生成 x64 与 ARM64 Runtime。x64 包内 Node 与 Runtime 脱离仓库通过 Dart ↔ Node 测试；首次并行验证有一次等待就绪超时，单独复跑通过，整包冷启动仍待验收。ARM64 核对二进制架构，未执行。
+- Windows 客户端格式、静态分析与 **47/47** 测试通过，包括附件选择、包内路径和启动与退出重叠时的子进程清理。Runtime 格式、静态检查、构建及 **26/26** 项预研测试通过；集成测试 **37/41** 通过，4 项因本机不允许创建符号链接失败，未跳过或放宽断言。
+- 本机仍未安装 Visual Studio C++ 工具链，也未启用开发人员模式。`flutter build windows --release` 在插件符号链接检查处停止；原生编译、真实窗口尺寸和交互、完整目录脱仓启动、签名与安装程序均未验收。构建步骤见[客户端 README](../apps/client/README.md)。
 
 ## 待完成与下一阶段
 
