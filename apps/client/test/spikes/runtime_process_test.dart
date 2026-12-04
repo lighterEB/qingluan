@@ -107,15 +107,16 @@ void main() {
           .create(recursive: true);
       expect(findDevelopmentRuntimeEntry(cwd), entry.path);
 
-      final installs = '${root.path}/.local/share/mise/installs/node';
-      await File('$installs/26.7.0/bin/node').create(recursive: true);
-      final newest = File('$installs/26.13.1/bin/node');
+      final installs = root.uri.resolve('.local/share/mise/installs/node/');
+      await File.fromUri(installs.resolve('26.7.0/bin/node'))
+          .create(recursive: true);
+      final newest = File.fromUri(installs.resolve('26.13.1/bin/node'));
       await newest.create(recursive: true);
-      await File('$installs/26.14.0/bin/npm').create(recursive: true);
-      await File('$installs/27.0.0/bin/node').create(recursive: true);
-      final actual = await findMiseNodeExecutable(root.path);
-      expect(actual, isNotNull);
-      expect(File(actual!).uri, newest.uri);
+      await File.fromUri(installs.resolve('26.14.0/bin/npm'))
+          .create(recursive: true);
+      await File.fromUri(installs.resolve('27.0.0/bin/node'))
+          .create(recursive: true);
+      expect(await findMiseNodeExecutable(root.path), newest.path);
     },
   );
 

@@ -83,7 +83,6 @@ class ContextRecoveryCard extends ConsumerWidget {
                     ? () => ref
                           .read(chatProvider.notifier)
                           .compactSession(session.id)
-                          .catchError((_) {})
                     : null,
                 child: Text(l10n.compactContext),
               ),

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/features/chat/attachment_models.dart';
@@ -11,6 +11,23 @@ import 'package:qingluan/features/session/session_provider.dart';
 import 'package:qingluan/features/settings/settings_provider.dart';
 
 import 'phase_4b2_test_support.dart';
+
+class _AttachmentFileSelector extends FileSelectorPlatform {
+  _AttachmentFileSelector(this.files);
+
+  List<XFile> files;
+  int openFilesCount = 0;
+
+  @override
+  Future<List<XFile>> openFiles({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async {
+    openFilesCount += 1;
+    return files;
+  }
+}
 
 void main() {
   _registerAttachmentTests();
@@ -27,18 +44,12 @@ void _registerAttachmentTests() {
     final text = File.fromUri(dir.uri.resolve('notes.md'));
     image.writeAsBytesSync(phase4b2PngBytes);
     text.writeAsStringSync('notes from file');
-    final channel = const MethodChannel('plugins.flutter.io/file_selector');
-    final binaryMessenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    var selectedPaths = [image.path, text.path];
-    var usedMultipleSelection = false;
-    binaryMessenger.setMockMethodCallHandler(channel, (call) async {
-      usedMultipleSelection =
-          call.method == 'openFile' &&
-          (call.arguments as Map)['multiple'] == true;
-      return selectedPaths;
-    });
-    addTearDown(() => binaryMessenger.setMockMethodCallHandler(channel, null));
+    final imageFile = XFile(image.path);
+    final textFile = XFile(text.path);
+    final originalSelector = FileSelectorPlatform.instance;
+    final selector = _AttachmentFileSelector([imageFile, textFile]);
+    FileSelectorPlatform.instance = selector;
+    addTearDown(() => FileSelectorPlatform.instance = originalSelector);
 
     await showPhase4b2Suggestions(tester, '@');
     await tester.tap(find.text('demo-repo').last);
@@ -49,14 +60,14 @@ void _registerAttachmentTests() {
     await tester.pumpAndSettle();
 
     await pickPhase4b2Files(tester);
-    expect(usedMultipleSelection, isTrue);
+    expect(selector.openFilesCount, 1);
     expect(find.text('preview.png'), findsOneWidget);
     expect(find.text('notes.md'), findsOneWidget);
 
     await tester.tap(find.byTooltip('移除 notes.md'));
     await tester.pumpAndSettle();
     expect(find.text('notes.md'), findsNothing);
-    selectedPaths = [text.path];
+    selector.files = [textFile];
     await pickPhase4b2Files(tester);
 
     await tester.enterText(find.byType(TextField).last, '请总结');
@@ -80,7 +91,7 @@ void _registerAttachmentTests() {
     fake.supportsImages = false;
     await container.read(settingsBundleProvider.notifier).refreshAll();
     await tester.pumpAndSettle();
-    selectedPaths = [image.path];
+    selector.files = [imageFile];
     await pickPhase4b2Files(tester);
     expect(find.text('当前模型不支持图片输入'), findsOneWidget);
     final sendButton = tester.widget<IconButton>(find.byType(IconButton).last);

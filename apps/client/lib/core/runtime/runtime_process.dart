@@ -9,6 +9,9 @@ import '../app_version.dart';
 import 'runtime_models.dart';
 import 'runtime_process_paths.dart';
 
+const _runtimeReadyTimeout = Duration(seconds: 20);
+const _windowsRuntimeReadyTimeout = Duration(minutes: 2);
+
 class RuntimeProcessManager {
   RuntimeProcessManager({
     this.nodeExecutableOverride,
@@ -59,6 +62,8 @@ class RuntimeProcessManager {
       'QINGLUAN_PORT': '0',
       'QINGLUAN_LOG_LEVEL': 'warn',
       'QINGLUAN_APP_VERSION': appVersion,
+      // Keep stdin open so Runtime can detect the death of its owning process.
+      'QINGLUAN_CLIENT_STDIN': '1',
     };
     var workingDirectory = File(entryPath).parent.parent.path;
     if (dataDirOverride case final dataDir?) {
@@ -68,6 +73,7 @@ class RuntimeProcessManager {
       env['QINGLUAN_DATA_DIR'] = directory.path;
     }
 
+    if (_stopping) throw StateError('已取消启动运行时。');
     final process = await Process.start(
       nodePath,
       [entryPath],
@@ -97,12 +103,16 @@ class RuntimeProcessManager {
     final lines = StreamIterator(
       process.stdout.transform(utf8.decoder).transform(const LineSplitter()),
     );
+    final readyTimeout = Platform.isWindows
+        ? _windowsRuntimeReadyTimeout
+        : _runtimeReadyTimeout;
     try {
-      while (await lines.moveNext().timeout(const Duration(seconds: 20))) {
+      if (_stopping) throw StateError('已取消启动运行时。');
+      while (await lines.moveNext().timeout(readyTimeout)) {
         final raw = lines.current.trim();
         if (raw.isEmpty) continue;
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
-        if (decoded['type'] == 'ready') {
+        if (!_stopping && decoded['type'] == 'ready') {
           final endpoint = RuntimeEndpoint(
             host: decoded['host'] as String? ?? '127.0.0.1',
             port: decoded['port'] as int,
@@ -130,6 +140,7 @@ class RuntimeProcessManager {
     _stopping = true;
     final starting = _starting;
     if (starting != null) {
+      if (_endpoint == null) await _forceKillProcess();
       try {
         await starting;
       } catch (_) {

@@ -59,9 +59,10 @@ Future<void> executeComposerCommand({
         await sessions.renameSession(session.id, arguments);
       }
     case '/compact':
-      await ref
+      final compacted = await ref
           .read(chatProvider.notifier)
           .compactSession(session.id, instructions: arguments);
+      if (!compacted) return;
   }
   clearCommand();
 }

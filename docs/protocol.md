@@ -12,12 +12,13 @@
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
   - `QINGLUAN_DATA_DIR` / `QINGLUAN_LOG_LEVEL`：运行数据目录与日志级别（默认输出至 stderr）。
   - `QINGLUAN_APP_VERSION`：Client 的应用版本，供握手和诊断报告。
+  - `QINGLUAN_CLIENT_STDIN=1`：Client 持有子进程的专用 stdin 管道，不通过它发送命令。管道关闭表示启动 Runtime 的 Client 已退出；Runtime 自行清理并退出，超时则结束进程。HTTP 或 WebSocket 断开不触发此流程。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json
   {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.7.0"}
   ```
-- Client 收到 `ready` 后连接 WebSocket `/ws`。重连前通过 `GET /api/health` 检查已有 Runtime。
-- 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 主窗口触发应用退出时，Client 先完成此流程；若 Runtime 正在启动，先等待启动完成或失败，避免留下子进程。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
+- Client 收到 `ready` 后连接 WebSocket `/ws`。Windows 为冷启动最多等待 2 分钟，其他平台为 20 秒。重连前通过 `GET /api/health` 检查已有 Runtime。
+- 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 主窗口触发应用退出时，Client 先完成此流程；若 Runtime 尚未就绪，取消启动并清理子进程，不等待就绪超时。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
 
 ## 安全与鉴权边界
 

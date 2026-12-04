@@ -179,15 +179,10 @@ void main() {
     );
     addTearDown(manager.dispose);
 
-    final startup = manager.start();
-    final shutdown = manager.shutdown();
-    final endpoint = await startup;
-    await shutdown;
+    final startup = expectLater(manager.start(), throwsStateError);
+    await manager.shutdown();
+    await startup;
     expect(manager.endpoint, isNull);
-    await expectLater(
-      Socket.connect(endpoint.host, endpoint.port),
-      throwsA(isA<SocketException>()),
-    );
   });
 }
 

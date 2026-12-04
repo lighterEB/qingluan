@@ -240,37 +240,38 @@ class ChatNotifier extends Notifier<ChatState> {
     );
   }
 
-  Future<void> compactSession(String sessionId, {String? instructions}) async {
+  Future<bool> compactSession(String sessionId, {String? instructions}) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError(runtimeNotConnectedMessage);
     _updateSessionState(
       sessionId,
       (chat) => chat.copyWith(compacting: true, clearCompactionError: true),
     );
     try {
+      if (api == null) throw StateError(runtimeNotConnectedMessage);
       await api.postJson('/api/sessions/$sessionId/compact', {
         if (instructions != null && instructions.trim().isNotEmpty)
           'instructions': instructions.trim(),
       }, const Duration(seconds: 60));
-      _updateSessionState(
-        sessionId,
-        (chat) => chat.copyWith(
-          compacting: false,
-          clearCompactionError: true,
-          contextOverflow: false,
-        ),
-      );
-      await loadSession(sessionId);
-      if (ref.read(sessionsProvider).selectedSessionId == sessionId) {
-        await ref.read(inspectorProvider.notifier).loadContext(sessionId);
-      }
     } catch (error) {
       _updateSessionState(
         sessionId,
         (chat) => chat.copyWith(compacting: false, compactionError: '$error'),
       );
-      rethrow;
+      return false;
     }
+    _updateSessionState(
+      sessionId,
+      (chat) => chat.copyWith(
+        compacting: false,
+        clearCompactionError: true,
+        contextOverflow: false,
+      ),
+    );
+    await loadSession(sessionId);
+    if (ref.read(sessionsProvider).selectedSessionId == sessionId) {
+      await ref.read(inspectorProvider.notifier).loadContext(sessionId);
+    }
+    return true;
   }
 
   Future<void> retryLastUserMessage(String sessionId) async {

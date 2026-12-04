@@ -14,6 +14,7 @@ import 'package:qingluan/features/chat/chat_models.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
 import 'package:qingluan/features/chat/message_bubble.dart';
 import 'package:qingluan/features/chat/message_timeline.dart';
+import 'package:qingluan/features/chat/workbench_screen.dart';
 import 'package:qingluan/features/inspector/inspector_panel.dart';
 import 'package:qingluan/features/inspector/inspector_provider.dart';
 import 'package:qingluan/features/session/session_provider.dart';
@@ -37,6 +38,7 @@ class _Phase4b1FakeApi {
   String? lastTrustDecision;
   String? lastCompactInstructions;
   int compactCount = 0;
+  bool failCompaction = false;
 
   MockClient buildClient() {
     return MockClient((req) async {
@@ -60,6 +62,15 @@ class _Phase4b1FakeApi {
         compactCount += 1;
         final body = jsonDecode(req.body) as Map<String, dynamic>;
         lastCompactInstructions = body['instructions'] as String?;
+        if (failCompaction) {
+          return http.Response(
+            jsonEncode({
+              'error': 'compaction_failed',
+              'message': 'Nothing to compact (session too small)',
+            }),
+            400,
+          );
+        }
         return _json({
           'compaction': {
             'summary': '已压缩摘要',
@@ -370,5 +381,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.compactCount, 1);
     expect(fake.lastCompactInstructions, '保留接口契约');
+  });
+
+  testWidgets('低高度窗口从检视器压缩失败时只在时间线提示', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1264, 581);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final fake = _Phase4b1FakeApi()..failCompaction = true;
+    final container = _createContainer(fake);
+    addTearDown(container.dispose);
+    final sessions = container.read(sessionsProvider.notifier);
+    await sessions.refresh();
+    sessions.selectSession('sess-1');
+    sessions.setInspectorOpen(true);
+    container.read(inspectorProvider.notifier).setTab(InspectorTab.context);
+    await container.read(inspectorProvider.notifier).loadContext('sess-1');
+
+    await tester.pumpWidget(_wrapApp(container, const WorkbenchScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('手动压缩上下文'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('开始压缩'));
+    await tester.pumpAndSettle();
+
+    expect(fake.compactCount, 1);
+    expect(find.text('Nothing to compact (session too small)'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byTooltip('发送').hitTestable(), findsOneWidget);
   });
 }

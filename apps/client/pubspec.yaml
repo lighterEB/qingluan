@@ -27,6 +27,7 @@ dependencies:
   web_socket_channel: ^3.0.3
 
 dev_dependencies:
+  file_selector_platform_interface: ^2.7.0
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter

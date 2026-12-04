@@ -1,6 +1,6 @@
 # 青鸾桌面客户端
 
-Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动时自动拉起内置 Runtime，通过本地 HTTP / WebSocket 通信。仓库包含 macOS 与 Windows 桌面工程；Windows 原生构建与窗口验收待完成，Linux 工程尚未加入。
+Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动时自动拉起内置 Runtime，通过本地 HTTP / WebSocket 通信。仓库包含 macOS 与 Windows 桌面工程。Windows x64 已验证原生构建、启动与退出，桌面交互仍有待验收项；Linux 工程尚未加入。
 
 ## macOS 开发
 
@@ -44,7 +44,7 @@ Release 构建在 `apps/client` 执行：
 mise exec -- flutter build windows --release
 ```
 
-x64 产物位于 `build/windows/x64/runner/Release/`。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。不需要用户另装 Node.js 或 Pi。首次构建需要下载归档；签名、安装程序和干净系统上的启动验证尚未完成。
+x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。不需要用户另装 Node.js 或 Pi。首次构建需要下载归档；签名、安装程序和干净系统上的启动验证尚未完成。
 
 ## 验证
 
