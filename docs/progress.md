@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期：2026-12-04。当前阶段：**阶段 4B-3 首批已完成，余项暂停；阶段 4C 的 Windows x64 原生构建、启动和退出已验证，部分宿主交互待验收**。当前 Pi SDK 为 1.7.0。
+更新日期：2026-12-05。当前阶段：**阶段 4B-3 首批已完成，余项暂停；阶段 4C 的 Windows x64 原生构建、安装、覆盖升级、卸载与启动退出已在本机验证，干净系统、宿主交互与 macOS/Linux 待验收**。当前 Pi SDK 为 1.8.0。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
@@ -21,6 +21,7 @@
 | **视觉规范首轮落地（P0/P1 部分）** | 建立 `app/tokens.dart`（间距/圆角/阴影/动效/字体栈具名常量）；`theme.dart` 补全 L2 表面令牌至 23 项并接入字体栈与排版阶梯；引入 `flutter_svg ^2.5.1`，新增 `app/icons.dart` 语义入口并注册 7 个 I4 SVG 资产，替换发送、新建会话、工作区、工具审批等高频图标；输入区改双层细边框 + `QingluanElevation.md`；状态芯片补图标与状态色，`design-system.md` 差距状态同步更新。 | 格式、静态检查与 25 项测试通过；当时受 SPM 环境限制，后续构建复验见下 |
 | **视觉规范第二轮落地（可见改造）** | 引入 `lucide_icons_flutter ^4.0.5`（MIT、IconData）全量替换 78 处通用图标，零残留 Material Icons；37 处散落圆角收敛到 `QingluanRadius`；5 处 InkWell 接入 hover/pressed 令牌；发射台按 v5.9 重做（品牌头 + 3 条快捷提示，点击填入草稿并同步输入框，新增 ARB 文案与 widget 测试）；消息区底部 96px 渐变淡出层由 `timelineAwayFromBottomProvider` 驱动，接入 `QingluanMotion`。`QingluanSurfaceColors` 拆出 `surface_colors.dart`（theme.dart 291→98 行）。`design-system.md`、`architecture.md`、`icon-mapping.md` 同步。 | 格式、静态检查与 26 项测试通过（含新增发射台交互测试）；后续构建复验见下 |
 | **阶段 4B-3 首批（助手与资源管理）** | **Runtime**：新增 `assistants` 表与 `sessions.assistant_id`（迁移 v3）；`AssistantStore` 提供助手 CRUD、内置默认助手保护、复制与名称唯一校验；`resolveAssistantDefaults` 将会话显式选择 > 助手默认 > 应用默认的模型与思考深度写入轮次快照，助手提示词经 `appendSystemPrompt` 注入，`skillIds` 通过 `skillsOverride` 过滤可用技能；新增 `/api/assistants`、`/api/resources`（技能/扩展/包发现、本地安装与卸载、启停、`/reload`）及 `resources.reloaded` 事件。<br>**Client**：设置工作台新增「自定义」分组下的助手与扩展面板（助手列表/编辑/复制/删除、技能多选、模型跟随应用默认；扩展包导入/卸载、技能与扩展启停、重载状态提示），发射台输入区新增助手选择并联动清空会话级模型覆盖。 | 格式、静态检查与 Runtime 29/29、Client 38 通过（+3 跳过） |
+| **阶段 4C（Windows 部分）** | Win32 桌面工程、按 DPI 的最小窗口、包内 Node.js 与生产 Runtime、按用户 Inno Setup 安装程序；安装、覆盖升级、卸载保留用户数据、启动与退出已在本机验证。 | 安装包未签名；干净系统、ARM64、原生拖放/粘贴/IME、物理缩放拖动及 macOS/Linux 未完成 |
 
 ## 阶段 4A / 4B-1 / 4B-2 验证结果与明确未验证项
 
@@ -39,16 +40,16 @@
 3. **代码规模与规范核查**：全仓手写 `.ts` 与 `.dart` 源文件均 `< 500` 行，类 `< 400` 行，普通函数 `< 100` 行，Flutter `build()` `< 150` 行。
 
 ### 明确未验证 / 待后续补验项
-- **macOS Release 实窗口 GUI 巡检与公证分发**：macOS Release 独立打包、签名校验与脱仓运行时启动已验证，待补 Finder 双击实窗口 GUI 视觉巡检及公证分发验证。
-- **Windows 与 Linux 桌面构建与打包**：Windows x64 整包已通过本机启动和退出验证；安装程序、签名、干净系统和 ARM64 实机仍待验收。Linux 工程尚未加入。
-- **外部真实 LLM 服务商与系统钥匙串安全存储**：当前验证基于本地模拟 SSE 服务商完成；真实远程服务商模型响应差异与 OS 原生安全凭据存储（macOS Keychain 等）待补。
+- **macOS Release 实窗口 GUI 巡检与公证分发**：macOS Release 独立打包、签名校验与脱仓运行时启动已验证，待补 Finder 双击实窗口 GUI 视觉巡检及公证分发验证；Pi SDK 1.8.0 升级和退出链路未在 macOS 复验。
+- **Windows 与 Linux 桌面构建与打包**：Windows x64 原生构建、仓库外启动/退出、按用户安装程序的安装/覆盖升级/卸载保留数据已在本机验证；安装包签名、干净系统、ARM64、原生拖放/系统粘贴/IME 和物理缩放拖动仍待验收。Linux 工程尚未加入。
+- **外部真实 LLM 服务商与系统钥匙串安全存储**：当前验证基于本地模拟 SSE 服务商完成；真实远程服务商模型响应差异与 OS 原生安全凭据存储（macOS Keychain、Windows Credential Manager 等）待补。Pi 1.8.0 已提供可注入 `CredentialStore` 的入口，但迁移尚未实现。
 - **阶段 4B 剩余子阶段（4B-3 后续与 4B-4）与阶段 4C 能力**：会话内切换助手、扩展包 npm/Git 来源与版本固定、扩展命令与交互请求、包内资源细粒度启停与关联助手引用清理的界面联动、全局命令面板与快捷键录制、数据管理（归档清理）、脱敏诊断复制、会话内查找、Linux 最小窗口约束及三平台分发验收仍待完成。macOS 已设置 `1024×768` 最小窗口；Windows 已核对 150% 缩放下的 Win32 最小跟踪尺寸，待物理拖动验收。
 - **视觉性能与无障碍验收**：局部模糊待性能实测，菜单与弹层阴影、屏幕阅读器、系统缩放和三平台视觉巡检仍需专项验收。
 
 ### 已确认的后续决策
 
 - **Markdown 与代码块渲染**（`P01-07`）：当时选择 `flutter_markdown` 并按 M3 主题定制代码块。原包停维后已迁移至社区维护的 `flutter_markdown_plus`，见下方依赖升级记录。
-- **关闭窗口时的任务处理**（`P08-14`）：有任务运行时先提示用户选择继续运行后退出或停止任务后退出；窗口关闭、连接断开、主动停止和应用退出仍按不同事件处理，待生命周期专项实现。
+- **关闭窗口时的任务处理**（`P08-14`）：原决策为有任务运行时提示「继续运行后退出」或「停止任务后退出」。该选项与不引入守护进程、Runtime 随 Client 退出的架构约束冲突，且尚未实现；当前收到退出请求即关闭 Runtime 和任务。建议改为「返回应用 / 停止任务并退出」，默认返回应用，待确认后实现并补三平台验证。
 - **Windows / Linux 平台工程**：在阶段 4C 推进。Windows 已加入工程和打包规则；Linux 尚未加入。
 
 ### 工程清理复验
@@ -115,14 +116,39 @@
 - 使用锁定版本 Flutter 生成 Win32 工程，集成品牌图标、青鸾标题和按 DPI 计算的 1024×768 最小内容区。正常关闭窗口时等待 Runtime 退出；有任务运行时的退出确认仍待实现。
 - Profile／Release 安装步骤按目标架构校验官方 Node.js 归档，在 `qingluan.exe` 同目录放置 `node.exe`、生产 Runtime 和桌面依赖。已单独执行 CMake 打包脚本，生成 x64 与 ARM64 Runtime。x64 包内 Node 与 Runtime 脱离仓库通过 Dart ↔ Node 测试；首次并行验证有一次等待就绪超时，单独复跑通过，整包冷启动仍待验收。ARM64 核对二进制架构，未执行。
 - Windows 客户端格式、静态分析与 **47/47** 测试通过，包括附件选择、包内路径和启动与退出重叠时的子进程清理。Runtime 格式、静态检查、构建及 **26/26** 项预研测试通过；集成测试 **37/41** 通过，4 项因本机不允许创建符号链接失败，未跳过或放宽断言。
-- 本机仍未安装 Visual Studio C++ 工具链，也未启用开发人员模式。`flutter build windows --release` 在插件符号链接检查处停止；原生编译、真实窗口尺寸和交互、完整目录脱仓启动、签名与安装程序均未验收。构建步骤见[客户端 README](../apps/client/README.md)。
+- 当时本机仍未安装 Visual Studio C++ 工具链，也未启用开发人员模式，`flutter build windows --release` 在插件符号链接检查处停止；原生编译、真实窗口尺寸和交互、完整目录脱仓启动、签名与安装程序均未验收。构建步骤见[客户端 README](../apps/client/README.md)。后续已在工具链就绪后完成原生构建和安装程序验证，见下方 2026-12-05 记录。
 
 ### Windows 启动、退出与压缩反馈复验（2026-12-04）
 
-- Windows x64 Debug／Release 原生构建通过。Release 在开发机和脱离仓库的完整目录中均能启动内置 `node.exe`。实测一次 Runtime 在应用启动约 42 秒后才开始监听，重建后另一次超过 60 秒未就绪。Windows 就绪等待上限调整为 2 分钟，其他平台不变。修正后用本机现有数据启动，约 33 秒就绪；在就绪前关窗也能取消启动并清理进程。冷启动较慢的原因仍待定位，未覆盖未安装开发工具的干净系统。
+- Windows x64 Debug／Release 原生构建通过。Release 在开发机和脱离仓库的完整目录中均能启动内置 `node.exe`。实测一次 Runtime 在应用启动约 42 秒后才开始监听，重建后另一次超过 60 秒未就绪。Windows 就绪等待上限调整为 2 分钟，其他平台不变。修正后用本机现有数据启动，约 33 秒就绪；在就绪前关窗也能取消启动并清理进程。冷启动较慢的原因当时未定位，未覆盖未安装开发工具的干净系统；2026-12-05 的分段测量见下。
 - 原 Release 收到 `WM_CLOSE` 能正常停止 Runtime，但强制结束客户端会留下 Node；`flutter run` 的 `q` 走进程终止而非正常关窗。保留 HTTP 优雅关闭，并以 Client 专用 stdin 管道关闭作为异常退出兜底。原生复测关窗、强制结束及 `flutter run` 按 `q`，均确认所属 Node 进程退出。
 - 附件测试改用官方文件选择平台接口替身，mise 路径按原生分隔符构造。手动压缩失败只保留会话时间线恢复卡；1264×581 的组件测试验证不重复弹出底部提示，发送按钮仍可命中。
 - Runtime 格式、静态检查、构建、集成测试 **42/42**（含符号链接与父进程管道关闭用例）及预研 **26/26** 通过；Client 格式、静态分析和测试 **48/48** 通过。150% 缩放下，原生 `WM_GETMINMAXINFO` 回报 1558×1208 px 最小外框（含边框与标题栏）。屏幕锁定，未操作资源管理器物理拖放、系统图片粘贴、微软拼音候选确认或鼠标拖动窗口；未复验 macOS。
+
+### Pi SDK 1.8.0 与依赖安全（2026-12-05）
+
+- Runtime 升级至 [Pi SDK 1.8.0](https://github.com/earendil-works/pi/releases/tag/v1.8.0)（2026-12-03 发布）。已核对破坏性变更：本仓库的 `SessionManager.open` 均显式传入 `sessionsDir`；未使用 `getShellConfig()`，未依赖 OpenRouter 图片 API 重命名；MCP 未启用。
+- `npm audit` 由升级前的 1 high / 3 critical 降为 **0**。Pi 1.8.0 仍固定 `minimatch` 11.0.9，另以 `overrides` 固定到 11.0.10，修复 GHSA-3924-r96c-gp9w；打包产物已确认使用 11.0.10。
+- 修复测试子进程继承外部 `QINGLUAN_CLIENT_STDIN=1` 导致的就绪握手误失败；在青鸾自身会话内运行 Runtime 测试时不再被父进程管道标记干扰。
+- Runtime `format:check`、`lint`、`typecheck`、`build` 通过，集成测试 **42/42**、预研 **26/26**；Client 格式与静态分析通过，测试 **48/48**；使用打包后的 `node.exe` 与 `runtime/dist/main.js` 复跑双进程 E2E **2/2**。macOS 未在本轮复验。
+- 剩余的 `flutter pub outdated` 仅为常规版本更新（`desktop_drop` 0.9.2、`go_router` 18.1.5、`material_ui` 1.12.0 等），未发现安全公告；暂不在发布前升级。
+
+### Windows x64 安装程序与冷启动分段（2026-12-05）
+
+- 新增 `apps/client/windows/installer/qingluan.iss` 与 `scripts/build-windows-installer.ps1`，使用 Inno Setup 7.1.1 生成按用户安装程序（无需管理员）。产物 `Qingluan-<version>-x64-setup.exe` 约 53.3 MB，安装到 `%LOCALAPPDATA%\Programs\Qingluan`，创建开始菜单「青鸾」快捷方式；用户数据仍在 `%APPDATA%\Qingluan`，卸载不删除。安装包当前未签名。
+- 本机实测：1.0.0 静默安装成功；1.0.1 覆盖安装后注册版本为 1.0.1、仅保留一个卸载项；卸载后安装目录、快捷方式和卸载项均移除，测试数据目录中的标记文件与 SQLite 保留，现有 `%APPDATA%\Qingluan` 文件数 12 → 12 未变。安装版使用包内 `node.exe`，关窗后 Runtime 约 0.4–0.5 秒退出。
+- 冷启动分段（150% 缩放、已安装目录）：首次运行窗口约 1.9 秒出现、node 进程约 0.7 秒启动，Runtime 从 spawn 到监听 **16.9 秒**；同一安装随后两次为 **2.45–2.6 秒**。覆盖升级文件后的首次运行 Runtime 启动 **17.8 秒**。窗口均在 2.4 秒内出现，慢点集中在 Runtime 进程首次加载，判断与系统或安全软件扫描、文件缓存有关；尚未在干净系统或关闭安全软件条件下复测。
+- 窗口缩放：150% DPI 下请求 1024×768 物理像素时，原生最小外框为 1558×1208、客户区 1536×1152（1024×768 逻辑像素），与既有规范一致；1800×1208 物理窗口下布局完整，截图核对无溢出。
+- 系统剪贴板 Ctrl+V 已在原生窗口通过合成键盘事件验证，中文「青鸾粘贴验收」与 ASCII 均正确进入草稿；未用真实键盘手工复验。原生拖放、微软拼音 IME、鼠标物理拖动窗口仍需人工验收。
+- 未完成：安装包签名、SmartScreen、干净 Windows、ARM64；macOS 退出链路未复验。
+
+### 对外分发门槛（未完成）
+
+- **退出策略**：当前 `AppLifecycleListener.onExitRequested` 仅在 Windows 接入，收到退出请求即关闭 Runtime，不检查运行中的任务。需确认「返回应用 / 停止任务并退出」两选项，并明确不存在后台继续运行或守护进程。
+- **安装与签名**：Windows 安装/覆盖升级/卸载保留数据已在开发机验证，待代码签名、干净系统、ARM64；macOS 公证与 Linux 安装包未完成。
+- **系统凭据存储**：Pi 1.8.0 的 `ModelRuntime.create` 接受 `CredentialStore`，可用 `AuthStorage.fromStorage` 接入系统凭据；当前仍为明文 `agent/auth.json`。Windows Credential Manager 单条通用凭据约 2560 字节，需按服务商分条或采用 DPAPI 加密文件，待选型与三平台验证。
+- **真实远程服务商**：尚未完成真实远程服务商端到端验收，需要可用的端点与凭据。
+- **平台交互与无障碍**：Windows 原生拖放、粘贴、IME、物理缩放/拖动、干净系统；macOS/Linux 实窗口与退出；屏幕阅读器、系统缩放和性能测量。
 
 ## 待完成与下一阶段
 
@@ -130,7 +156,7 @@
 | --- | --- |
 | **阶段 4B-3（余项暂停）** | 首批已交付助手管理与资源目录、本地导入、卸载、启停和重载。剩余：会话内切换助手、编辑后重建会话运行时、扩展包 npm/Git 来源、包内资源细粒度启停与关联助手引用清理。扩展命令、交互请求和包版本固定按功能基线列为 v1.1 建议。 |
 | **阶段 4B-4** | 全局命令面板、快捷键录制与冲突检测、数据管理（归档清理）、脱敏诊断摘要复制、会话内查找。 |
-| **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、OS 安全凭据存储、真实服务商端到端验收及无障碍/性能验收。 |
+| **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、安装程序签名与干净系统验证、OS 安全凭据存储、真实服务商端到端验收、退出策略及无障碍/性能验收。 |
 
 ## 维护方式
 

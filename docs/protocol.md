@@ -15,7 +15,7 @@
   - `QINGLUAN_CLIENT_STDIN=1`：Client 持有子进程的专用 stdin 管道，不通过它发送命令。管道关闭表示启动 Runtime 的 Client 已退出；Runtime 自行清理并退出，超时则结束进程。HTTP 或 WebSocket 断开不触发此流程。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json
-  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.7.0"}
+  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.8.0"}
   ```
 - Client 收到 `ready` 后连接 WebSocket `/ws`。Windows 为冷启动最多等待 2 分钟，其他平台为 20 秒。重连前通过 `GET /api/health` 检查已有 Runtime。
 - 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 主窗口触发应用退出时，Client 先完成此流程；若 Runtime 尚未就绪，取消启动并清理子进程，不等待就绪超时。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。

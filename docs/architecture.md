@@ -25,13 +25,13 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
 | HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
-| Agent | `@earendil-works/pi-coding-agent` 1.7.0 官方 SDK |
+| Agent | `@earendil-works/pi-coding-agent` 1.8.0 官方 SDK |
 | 数据库 | SQLite、`node:sqlite`（`DatabaseSync`）、参数化原生 SQL |
 | 日志 | Fastify / Pino |
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。Windows 的 CMake 安装步骤在 Profile／Release 目录中放置目标架构的官方 `node.exe`、生产 Runtime 和桌面依赖；Windows x64 已验证整包在本机脱离仓库启动；安装程序、签名、干净系统测试和 ARM64 实机验证待完成。各阶段的验证范围和待验收项见[开发进度](progress.md)。
+Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。Windows 的 CMake 安装步骤在 Profile／Release 目录中放置目标架构的官方 `node.exe`、生产 Runtime 和桌面依赖；Windows x64 已验证整包在本机脱离仓库启动，并使用 Inno Setup 生成按用户安装程序（`%LOCALAPPDATA%\Programs\Qingluan`），安装、覆盖升级和卸载保留 `%APPDATA%\Qingluan` 用户数据已在本机验证。签名、干净系统测试和 ARM64 实机验证待完成。各阶段的验证范围和待验收项见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 

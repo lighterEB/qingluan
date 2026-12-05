@@ -44,7 +44,17 @@ Release 构建在 `apps/client` 执行：
 mise exec -- flutter build windows --release
 ```
 
-x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。不需要用户另装 Node.js 或 Pi。首次构建需要下载归档；签名、安装程序和干净系统上的启动验证尚未完成。
+x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。不需要用户另装 Node.js 或 Pi。首次构建需要下载归档。安装程序见下节；签名和干净系统上的启动验证尚未完成。
+
+## Windows 安装程序
+
+先构建 Release，再在仓库根目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
+```
+
+需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，约 53 MB。安装程序按当前用户安装到 `%LOCALAPPDATA%\Programs\Qingluan`，创建开始菜单快捷方式；用户数据保存在 `%APPDATA%\Qingluan`，覆盖升级和卸载不会删除。安装包尚未签名，Windows SmartScreen 会提示。可用 `-Version` 指定其他版本号验证覆盖升级。
 
 ## 验证
 
