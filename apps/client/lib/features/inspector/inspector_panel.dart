@@ -12,7 +12,10 @@ import 'files_tab.dart';
 import 'inspector_provider.dart';
 
 class InspectorPanel extends ConsumerWidget {
-  const InspectorPanel({super.key});
+  const InspectorPanel({super.key, this.width});
+
+  /// 由工作台传入实际可用宽度；独立渲染时使用用户保存的宽度。
+  final double? width;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +24,7 @@ class InspectorPanel extends ConsumerWidget {
     final state = ref.watch(inspectorProvider);
 
     return SizedBox(
-      width: state.width,
+      width: width ?? state.width,
       child: Material(
         color: surfaces.sheet,
         child: Column(

@@ -18,8 +18,8 @@ namespace {
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 constexpr int kDpiBaseline = 96;
-constexpr int kMinimumClientWidth = 1024;
-constexpr int kMinimumClientHeight = 768;
+constexpr int kMinimumClientWidth = 900;
+constexpr int kMinimumClientHeight = 600;
 
 /// Registry key for app theme preference.
 ///

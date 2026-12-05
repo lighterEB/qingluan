@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -25,6 +28,8 @@ class WorkbenchScreen extends ConsumerWidget {
   static const _inspectorResizeHandleWidth = 4.0;
   static const _minimumStageWidth = 500.0;
   static const _minimumInspectorWidth = 300.0;
+  static const _maximumOverlayInspectorWidth = 420.0;
+  static const _overlayInset = 12.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,24 +77,27 @@ class WorkbenchScreen extends ConsumerWidget {
         sidebarWidth -
         _inspectorResizeHandleWidth -
         _minimumStageWidth;
-    final showInspector =
+    final showDockedInspector =
         sessionsState.inspectorOpen &&
         maxInspectorWidth >= _minimumInspectorWidth;
+    final showInspectorOverlay =
+        sessionsState.inspectorOpen && !showDockedInspector;
     final renderedInspectorWidth = inspectorState.width < maxInspectorWidth
         ? inspectorState.width
         : maxInspectorWidth;
+    final stageWidth = availableWidth - sidebarWidth;
+    final overlayInspectorWidth = math.min(
+      inspectorState.width,
+      math.min(_maximumOverlayInspectorWidth, stageWidth - _overlayInset * 2),
+    );
     final canOpenInspector =
         maxInspectorWidth + sidebarWidth >= _minimumInspectorWidth;
 
     void toggleInspector() {
       final sessions = ref.read(sessionsProvider.notifier);
-      if (!showInspector && maxInspectorWidth < _minimumInspectorWidth) {
-        sessions.toggleSidebar();
-      }
-      sessions.setInspectorOpen(!showInspector);
-      if (!showInspector) {
-        ref.read(inspectorProvider.notifier).refreshActiveTab();
-      }
+      final open = !sessionsState.inspectorOpen;
+      sessions.setInspectorOpen(open);
+      if (open) ref.read(inspectorProvider.notifier).refreshActiveTab();
     }
 
     return Row(
@@ -104,11 +112,12 @@ class WorkbenchScreen extends ConsumerWidget {
             sessionsState,
             chatState,
             session,
-            showInspector: showInspector,
+            showInspectorOverlay: showInspectorOverlay,
+            overlayInspectorWidth: overlayInspectorWidth,
             onToggleInspector: canOpenInspector ? toggleInspector : null,
           ),
         ),
-        if (showInspector) ...[
+        if (showDockedInspector) ...[
           GestureDetector(
             behavior: HitTestBehavior.translucent,
             onHorizontalDragUpdate: (details) {
@@ -125,8 +134,9 @@ class WorkbenchScreen extends ConsumerWidget {
             ),
           ),
           SizedBox(
+            key: const Key('inspector_docked'),
             width: renderedInspectorWidth,
-            child: const InspectorPanel(),
+            child: InspectorPanel(width: renderedInspectorWidth),
           ),
         ],
       ],
@@ -141,37 +151,53 @@ class WorkbenchScreen extends ConsumerWidget {
     SessionsState sessionsState,
     ChatState chatState,
     SessionSummary? session, {
-    required bool showInspector,
+    required bool showInspectorOverlay,
+    required double overlayInspectorWidth,
     required VoidCallback? onToggleInspector,
   }) {
-    return Container(
-      color: context.surfaces.sheet,
-      child: Column(
-        children: [
-          _buildTopBar(
-            context,
-            ref,
-            l10n,
-            sessionsState,
-            session,
-            showInspector: showInspector,
-            onToggleInspector: onToggleInspector,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Container(
+          color: context.surfaces.sheet,
+          child: Column(
+            children: [
+              _buildTopBar(
+                context,
+                ref,
+                l10n,
+                sessionsState,
+                session,
+                onToggleInspector: onToggleInspector,
+              ),
+              RuntimeStatusBanner(runtimeState: runtimeState),
+              const WorkspaceTrustBanner(),
+              if (session != null && session.workspaceMissing)
+                MissingWorkspaceBanner(session: session),
+              Expanded(
+                child: session == null
+                    ? const LaunchPad()
+                    : ConversationStage(
+                        session: session,
+                        chatState: chatState.forSession(session.id),
+                        connected: runtimeState.isConnected,
+                      ),
+              ),
+            ],
           ),
-          RuntimeStatusBanner(runtimeState: runtimeState),
-          const WorkspaceTrustBanner(),
-          if (session != null && session.workspaceMissing)
-            MissingWorkspaceBanner(session: session),
-          Expanded(
-            child: session == null
-                ? const LaunchPad()
-                : ConversationStage(
-                    session: session,
-                    chatState: chatState.forSession(session.id),
-                    connected: runtimeState.isConnected,
-                  ),
+        ),
+        if (showInspectorOverlay)
+          Positioned(
+            top: 44 + _overlayInset,
+            right: _overlayInset,
+            bottom: _overlayInset,
+            width: overlayInspectorWidth,
+            child: _InspectorOverlay(
+              key: const Key('inspector_overlay'),
+              width: overlayInspectorWidth,
+            ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -181,7 +207,6 @@ class WorkbenchScreen extends ConsumerWidget {
     AppLocalizations l10n,
     SessionsState sessionsState,
     SessionSummary? session, {
-    required bool showInspector,
     required VoidCallback? onToggleInspector,
   }) {
     final surfaces = context.surfaces;
@@ -227,11 +252,36 @@ class WorkbenchScreen extends ConsumerWidget {
           IconButton(
             iconSize: 18,
             tooltip: l10n.toggleInspector,
-            isSelected: showInspector,
+            isSelected: sessionsState.inspectorOpen,
             icon: const Icon(LucideIcons.panelRight),
             onPressed: onToggleInspector,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _InspectorOverlay extends StatelessWidget {
+  const _InspectorOverlay({super.key, required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    return Material(
+      elevation: 16,
+      color: surfaces.sheet,
+      surfaceTintColor: Colors.transparent,
+      borderRadius: BorderRadius.circular(QingluanRadius.xl),
+      clipBehavior: Clip.antiAlias,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(QingluanRadius.xl),
+          border: Border.all(color: surfaces.border),
+        ),
+        child: InspectorPanel(width: width),
       ),
     );
   }
