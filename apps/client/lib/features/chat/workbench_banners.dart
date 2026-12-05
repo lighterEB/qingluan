@@ -9,6 +9,7 @@ import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
+import '../session/session_status_style.dart';
 import '../session/sidebar_dialogs.dart';
 import '../workspace/workspace_provider.dart';
 
@@ -119,46 +120,8 @@ class SessionStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
-    final (label, color, icon) = switch (status) {
-      SessionRunStatus.running => (
-        l10n.statusRunning,
-        scheme.primary,
-        LucideIcons.play,
-      ),
-      SessionRunStatus.waitingApproval => (
-        l10n.statusWaitingApproval,
-        scheme.tertiary,
-        LucideIcons.bellRing,
-      ),
-      SessionRunStatus.stopping => (
-        l10n.statusStopping,
-        scheme.primary,
-        LucideIcons.circleStop,
-      ),
-      SessionRunStatus.stopped => (
-        l10n.statusStopped,
-        surfaces.inkMuted,
-        LucideIcons.circleStop,
-      ),
-      SessionRunStatus.completed => (
-        l10n.statusCompleted,
-        surfaces.success,
-        LucideIcons.circleCheck,
-      ),
-      SessionRunStatus.failed => (
-        l10n.statusFailed,
-        scheme.error,
-        LucideIcons.circleAlert,
-      ),
-      SessionRunStatus.idle => (
-        l10n.statusIdle,
-        surfaces.inkMuted,
-        LucideIcons.messageSquare,
-      ),
-    };
+    final (:label, :color, :icon) = sessionStatusStyle(context, status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(

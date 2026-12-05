@@ -1,14 +1,13 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
-import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'provider_detail_panel.dart';
 import 'provider_dialogs.dart';
+import 'provider_navigation.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
@@ -164,16 +163,14 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final providers = ref.watch(
-      settingsBundleProvider.select((b) => b.providers),
-    );
+    final source = ref.watch(settingsBundleProvider.select((b) => b.providers));
+    final providers = [
+      ...source.where((provider) => provider.configured),
+      ...source.where((provider) => !provider.configured),
+    ];
     _syncSelection(providers);
 
-    final selected = providers
-        .where((p) => p.id == _selectedId)
-        .cast<ProviderItem?>()
-        .firstWhere((p) => p != null, orElse: () => null);
+    final selected = providers.where((p) => p.id == _selectedId).firstOrNull;
     final connected = ref.watch(
       runtimeControllerProvider.select((state) => state.isConnected),
     );
@@ -190,143 +187,79 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
 
     return Row(
       children: [
-        _buildProviderList(
-          l10n,
-          surfaces,
-          providers,
-          canAdd: connected && !_busy,
+        ProviderNavigation(
+          providers: providers,
+          selectedId: _selectedId,
+          onSelect: _selectProvider,
+          onAdd: connected && !_busy ? _handleAddProvider : null,
         ),
         Expanded(
           child: selected == null
               ? Center(child: Text(l10n.noProviders))
-              : ProviderDetailPanel(
-                  provider: selected,
-                  nameController: _nameController,
-                  baseUrlController: _baseUrlController,
-                  apiKeyController: _apiKeyController,
-                  selectedApi: _selectedApi,
-                  dirty: _dirty,
-                  busy: _busy || !connected,
-                  providerInUse: providerInUse,
-                  feedback: _feedback,
-                  feedbackIsError: _feedbackIsError,
-                  onToggleEnabled: (enabled) => _runBusy(
-                    () => ref
-                        .read(settingsBundleProvider.notifier)
-                        .updateProvider(selected.id, enabled: enabled),
+              : Align(
+                  alignment: Alignment.topLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: settingsContentMaxWidth,
+                    ),
+                    child: ProviderDetailPanel(
+                      provider: selected,
+                      nameController: _nameController,
+                      baseUrlController: _baseUrlController,
+                      apiKeyController: _apiKeyController,
+                      selectedApi: _selectedApi,
+                      dirty: _dirty,
+                      busy: _busy || !connected,
+                      providerInUse: providerInUse,
+                      feedback: _feedback,
+                      feedbackIsError: _feedbackIsError,
+                      onToggleEnabled: (enabled) => _runBusy(
+                        () => ref
+                            .read(settingsBundleProvider.notifier)
+                            .updateProvider(selected.id, enabled: enabled),
+                      ),
+                      onNameChanged: () => setState(() => _dirty = true),
+                      onBaseUrlChanged: () => setState(() => _dirty = true),
+                      onApiChanged: (api) => setState(() {
+                        _selectedApi = api;
+                        _dirty = true;
+                      }),
+                      onSaveCustom: () => _runBusy(
+                        () => ref
+                            .read(settingsBundleProvider.notifier)
+                            .updateProvider(
+                              selected.id,
+                              name: _nameController.text.trim(),
+                              apiType: _selectedApi,
+                              baseUrl: _baseUrlController.text.trim(),
+                            ),
+                        successMessage: l10n.providerSettingsSaved,
+                        onDone: () => _dirty = false,
+                      ),
+                      onSaveApiKey: () {
+                        final key = _apiKeyController.text.trim();
+                        if (key.isEmpty) return;
+                        _runBusy(
+                          () => ref
+                              .read(settingsBundleProvider.notifier)
+                              .setApiKey(selected.id, key),
+                          successMessage: l10n.providerApiKeySaved,
+                          onDone: _apiKeyController.clear,
+                        );
+                      },
+                      onRemoveApiKey: () => _runBusy(
+                        () => ref
+                            .read(settingsBundleProvider.notifier)
+                            .removeApiKey(selected.id),
+                        successMessage: l10n.providerApiKeyRemoved,
+                      ),
+                      onCheckConnection: () => _checkConnection(selected),
+                      onDeleteProvider: () => _deleteCustomProvider(selected),
+                    ),
                   ),
-                  onNameChanged: () => setState(() => _dirty = true),
-                  onBaseUrlChanged: () => setState(() => _dirty = true),
-                  onApiChanged: (api) => setState(() {
-                    _selectedApi = api;
-                    _dirty = true;
-                  }),
-                  onSaveCustom: () => _runBusy(
-                    () => ref
-                        .read(settingsBundleProvider.notifier)
-                        .updateProvider(
-                          selected.id,
-                          name: _nameController.text.trim(),
-                          apiType: _selectedApi,
-                          baseUrl: _baseUrlController.text.trim(),
-                        ),
-                    successMessage: l10n.providerSettingsSaved,
-                    onDone: () => _dirty = false,
-                  ),
-                  onSaveApiKey: () {
-                    final key = _apiKeyController.text.trim();
-                    if (key.isEmpty) return;
-                    _runBusy(
-                      () => ref
-                          .read(settingsBundleProvider.notifier)
-                          .setApiKey(selected.id, key),
-                      successMessage: l10n.providerApiKeySaved,
-                      onDone: _apiKeyController.clear,
-                    );
-                  },
-                  onRemoveApiKey: () => _runBusy(
-                    () => ref
-                        .read(settingsBundleProvider.notifier)
-                        .removeApiKey(selected.id),
-                    successMessage: l10n.providerApiKeyRemoved,
-                  ),
-                  onCheckConnection: () => _checkConnection(selected),
-                  onDeleteProvider: () => _deleteCustomProvider(selected),
                 ),
         ),
       ],
-    );
-  }
-
-  Widget _buildProviderList(
-    AppLocalizations l10n,
-    QingluanSurfaceColors surfaces,
-    List<ProviderItem> providers, {
-    required bool canAdd,
-  }) {
-    return Container(
-      width: 248,
-      decoration: BoxDecoration(
-        border: Border(right: BorderSide(color: surfaces.border)),
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.tonalIcon(
-                onPressed: canAdd ? _handleAddProvider : null,
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: Text(l10n.addCustomProvider),
-              ),
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              itemCount: providers.length,
-              itemBuilder: (context, index) {
-                final item = providers[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: ListTile(
-                    selected: item.id == _selectedId,
-                    selectedTileColor: surfaces.selected,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(QingluanRadius.lg),
-                    ),
-                    title: Text(
-                      item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      item.configured
-                          ? l10n.providerConfigured
-                          : l10n.providerNotConfigured,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: item.configured
-                            ? surfaces.success
-                            : surfaces.inkMuted,
-                      ),
-                    ),
-                    trailing: item.enabled
-                        ? null
-                        : Icon(
-                            LucideIcons.circlePause,
-                            size: 16,
-                            color: surfaces.inkMuted,
-                          ),
-                    onTap: () => _selectProvider(item),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

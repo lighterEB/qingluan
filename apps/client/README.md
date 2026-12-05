@@ -46,6 +46,17 @@ mise exec -- flutter build windows --release
 
 x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。不需要用户另装 Node.js 或 Pi。首次构建需要下载归档。安装程序见下节；签名和干净系统上的启动验证尚未完成。
 
+### 排查 Windows 启动慢
+
+在 `apps/client` 用 PowerShell 执行以下命令，并等到应用显示连接成功。排查时只需提供日志中以 `client.startup` 和 `runtime.startup` 开头的计时行。
+
+```powershell
+$env:QINGLUAN_STARTUP_TRACE = '1'
+Start-Process .\build\windows\x64\runner\Release\qingluan.exe `
+  -RedirectStandardError "$env:TEMP\qingluan-startup.log"
+Remove-Item Env:QINGLUAN_STARTUP_TRACE
+```
+
 ## Windows 安装程序
 
 先构建 Release，再在仓库根目录执行：

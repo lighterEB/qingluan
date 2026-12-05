@@ -2,7 +2,16 @@ import type { buildRuntimeServer } from './server.js';
 
 const SHUTDOWN_TIMEOUT_MS = 8_000;
 
+function traceStartup(stage: string): void {
+  if (process.env.QINGLUAN_STARTUP_TRACE !== '1') return;
+  const { user, system } = process.cpuUsage();
+  process.stderr.write(
+    `runtime.startup ${stage} elapsedMs=${Math.round(performance.now())} cpuMs=${Math.round((user + system) / 1_000)}\n`,
+  );
+}
+
 async function main(): Promise<void> {
+  traceStartup('entry');
   let closing = false;
   let initializing: ReturnType<typeof buildRuntimeServer> | null = null;
 
@@ -38,7 +47,9 @@ async function main(): Promise<void> {
   }
 
   const { loadRuntimeConfig } = await import('./config.js');
+  traceStartup('config-imported');
   const { buildRuntimeServer: createServer } = await import('./server.js');
+  traceStartup('server-imported');
   if (closing) return;
 
   const config = loadRuntimeConfig();
@@ -46,6 +57,7 @@ async function main(): Promise<void> {
     onShutdownRequest: () => void shutdown('HTTP_SHUTDOWN'),
   });
   const server = await initializing;
+  traceStartup('server-created');
   if (closing) return;
 
   const address = await server.app.listen({
@@ -54,6 +66,7 @@ async function main(): Promise<void> {
   });
   if (closing) return;
   const port = Number(new URL(address).port);
+  traceStartup('listening');
   process.stdout.write(
     `${JSON.stringify({
       type: 'ready',

@@ -712,6 +712,12 @@ abstract class AppLocalizations {
   /// **'已拒绝'**
   String get toolStatusDenied;
 
+  /// No description provided for @completedToolCalls.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成 {count} 次工具调用'**
+  String completedToolCalls(int count);
+
   /// No description provided for @toolOutputTruncated.
   ///
   /// In zh, this message translates to:
@@ -1515,6 +1521,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'全部服务商'**
   String get allProviders;
+
+  /// No description provided for @searchProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索服务商'**
+  String get searchProviders;
+
+  /// No description provided for @noMatchingProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配的服务商'**
+  String get noMatchingProviders;
+
+  /// No description provided for @searchModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模型名称或 ID'**
+  String get searchModels;
+
+  /// No description provided for @enabledModelsOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅已启用'**
+  String get enabledModelsOnly;
+
+  /// No description provided for @allFilterItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get allFilterItems;
 
   /// No description provided for @deleteProviderDesc.
   ///

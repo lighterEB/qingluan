@@ -49,6 +49,9 @@ class RuntimeProcessManager {
   Future<RuntimeEndpoint> _start() async {
     _stopping = false;
     _stderrTail.clear();
+    final trace = Platform.environment['QINGLUAN_STARTUP_TRACE'] == '1'
+        ? (Stopwatch()..start())
+        : null;
     final token = generateToken();
     final nodePath = await _resolveNodeExecutable();
     final entryPath = _resolveRuntimeEntry();
@@ -82,6 +85,7 @@ class RuntimeProcessManager {
       workingDirectory: workingDirectory,
     );
     _process = process;
+    _traceStartup(trace, 'spawned');
 
     _stderrSub = process.stderr
         .transform(utf8.decoder)
@@ -89,6 +93,9 @@ class RuntimeProcessManager {
         .listen((line) {
           _stderrTail.add(line);
           if (_stderrTail.length > 40) _stderrTail.removeAt(0);
+          if (trace != null && line.startsWith('runtime.startup ')) {
+            stderr.writeln(line);
+          }
         });
 
     unawaited(
@@ -122,6 +129,7 @@ class RuntimeProcessManager {
             pid: decoded['pid'] as int? ?? process.pid,
           );
           _endpoint = endpoint;
+          _traceStartup(trace, 'handshake');
           return endpoint;
         }
       }
@@ -134,6 +142,13 @@ class RuntimeProcessManager {
     } finally {
       await lines.cancel();
     }
+  }
+
+  void _traceStartup(Stopwatch? trace, String stage) {
+    if (trace == null) return;
+    stderr.writeln(
+      'client.startup $stage elapsedMs=${trace.elapsedMilliseconds}',
+    );
   }
 
   Future<void> shutdown() async {

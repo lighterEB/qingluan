@@ -9,6 +9,7 @@ import '../chat/chat_provider.dart';
 import '../workspace/workspace_models.dart';
 import 'session_models.dart';
 import 'session_provider.dart';
+import 'session_status_style.dart';
 import 'sidebar_dialogs.dart';
 
 class SidebarSessionTile extends ConsumerWidget {
@@ -50,7 +51,7 @@ class SidebarSessionTile extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           child: Row(
             children: [
-              _StatusDot(
+              _SessionStatusIcon(
                 status: session.status,
                 missing: session.workspaceMissing,
               ),
@@ -144,39 +145,24 @@ class SidebarSessionTile extends ConsumerWidget {
   }
 }
 
-class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.status, required this.missing});
+class _SessionStatusIcon extends StatelessWidget {
+  const _SessionStatusIcon({required this.status, required this.missing});
 
   final SessionRunStatus status;
   final bool missing;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final surfaces = context.surfaces;
-    Color? color;
-    if (missing) {
-      color = scheme.tertiary;
-    } else {
-      color = switch (status) {
-        SessionRunStatus.running || SessionRunStatus.stopping => scheme.primary,
-        SessionRunStatus.waitingApproval => scheme.tertiary,
-        SessionRunStatus.failed => scheme.error,
-        SessionRunStatus.completed => surfaces.success,
-        SessionRunStatus.stopped || SessionRunStatus.idle => null,
-      };
-    }
-    if (color == null) {
-      return Icon(
-        LucideIcons.messageSquare,
-        size: 13,
-        color: surfaces.inkMuted,
-      );
-    }
-    return Container(
-      width: 7,
-      height: 7,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    final (:label, :color, :icon) = missing
+        ? (
+            label: AppLocalizations.of(context)!.missingWorkspaceNotice,
+            color: Theme.of(context).colorScheme.tertiary,
+            icon: LucideIcons.folderX,
+          )
+        : sessionStatusStyle(context, status);
+    return Tooltip(
+      message: label,
+      child: Icon(icon, size: 14, color: color),
     );
   }
 }

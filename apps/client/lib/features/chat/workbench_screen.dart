@@ -228,26 +228,26 @@ class WorkbenchScreen extends ConsumerWidget {
                   ref.read(sessionsProvider.notifier).toggleSidebar(),
             ),
           Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    session?.title ?? l10n.newChat,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: surfaces.ink,
-                    ),
+            child: session == null
+                ? const SizedBox.shrink()
+                : Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          session.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: surfaces.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SessionStatusChip(status: session.status),
+                    ],
                   ),
-                ),
-                if (session != null) ...[
-                  const SizedBox(width: 8),
-                  SessionStatusChip(status: session.status),
-                ],
-              ],
-            ),
           ),
           IconButton(
             iconSize: 18,

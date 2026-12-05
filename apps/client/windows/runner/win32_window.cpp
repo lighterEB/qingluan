@@ -3,6 +3,8 @@
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
+#include <algorithm>
+
 #include "resource.h"
 
 namespace {
@@ -131,27 +133,32 @@ Win32Window::~Win32Window() {
   Destroy();
 }
 
-bool Win32Window::Create(const std::wstring& title,
-                         const Point& origin,
-                         const Size& size) {
+bool Win32Window::Create(const std::wstring& title, const Size& size) {
   Destroy();
 
   const wchar_t* window_class =
       WindowClassRegistrar::GetInstance()->GetWindowClass();
 
-  const POINT target_point = {static_cast<LONG>(origin.x),
-                              static_cast<LONG>(origin.y)};
-  HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
-  UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
-  const double scale_factor = static_cast<double>(dpi) / kDpiBaseline;
-  const RECT bounds = ScaleClientBounds(size.width, size.height, dpi,
-                                        WS_OVERLAPPEDWINDOW, 0);
+  const HMONITOR monitor = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+  MONITORINFO monitor_info{};
+  monitor_info.cbSize = sizeof(monitor_info);
+  if (!GetMonitorInfo(monitor, &monitor_info)) {
+    return false;
+  }
+  const RECT work_area = monitor_info.rcWork;
+  const LONG work_width = work_area.right - work_area.left;
+  const LONG work_height = work_area.bottom - work_area.top;
+  const RECT bounds = ScaleClientBounds(
+      size.width, size.height, FlutterDesktopGetDpiForMonitor(monitor),
+      WS_OVERLAPPEDWINDOW, 0);
+  const LONG width = std::min(bounds.right - bounds.left, work_width);
+  const LONG height = std::min(bounds.bottom - bounds.top, work_height);
+  const LONG left = work_area.left + (work_width - width) / 2;
+  const LONG top = work_area.top + (work_height - height) / 2;
 
-  HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      bounds.right - bounds.left, bounds.bottom - bounds.top, nullptr, nullptr,
-      GetModuleHandle(nullptr), this);
+  HWND window = CreateWindow(window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
+                             left, top, width, height, nullptr, nullptr,
+                             GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;

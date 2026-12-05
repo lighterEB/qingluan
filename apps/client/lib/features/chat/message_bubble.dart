@@ -9,7 +9,7 @@ import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_composer_drafts.dart';
 import 'chat_models.dart';
-import 'tool_call_card.dart';
+import 'tool_call_group.dart';
 import 'message_image.dart';
 import 'message_markdown.dart';
 
@@ -294,7 +294,7 @@ class _AssistantMessageBlockState
         if (msg.text.isNotEmpty) MessageMarkdown(text: msg.text),
         for (final attachment in msg.attachments)
           _TimelineAttachmentDisplay(attachment: attachment),
-        for (final call in msg.toolCalls) ToolCallAccordion(call: call),
+        if (msg.toolCalls.isNotEmpty) ToolCalls(calls: msg.toolCalls),
         if (msg.errorMessage != null && msg.errorMessage!.isNotEmpty) ...[
           const SizedBox(height: 6),
           Container(

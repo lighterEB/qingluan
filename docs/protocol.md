@@ -12,6 +12,7 @@
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
   - `QINGLUAN_DATA_DIR` / `QINGLUAN_LOG_LEVEL`：运行数据目录与日志级别（默认输出至 stderr）。
   - `QINGLUAN_APP_VERSION`：Client 的应用版本，供握手和诊断报告。
+  - `QINGLUAN_STARTUP_TRACE=1`：显式启用启动计时。Runtime 将入口、模块加载、服务初始化和监听阶段的耗时写到 stderr，Client 一并记录子进程启动和就绪握手；不改动 stdout 契约，不记录凭据、路径或会话内容。
   - `QINGLUAN_CLIENT_STDIN=1`：Client 持有子进程的专用 stdin 管道，不通过它发送命令。管道关闭表示启动 Runtime 的 Client 已退出；Runtime 自行清理并退出，超时则结束进程。HTTP 或 WebSocket 断开不触发此流程。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json

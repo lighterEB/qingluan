@@ -303,9 +303,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildPane(String id) {
-    return switch (id) {
-      'appearance' => const AppearancePane(),
-      'providers' => const ProvidersPane(),
+    if (id == 'appearance') return const AppearancePane();
+    if (id == 'providers') return const ProvidersPane();
+    final pane = switch (id) {
       'models' => const ModelsPane(),
       'permissions' => const PermissionsPane(),
       'assistants' => const AssistantsPane(),
@@ -313,5 +313,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'diagnostics' => const DiagnosticsPane(),
       _ => const AppearancePane(),
     };
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: settingsContentMaxWidth),
+        child: pane,
+      ),
+    );
   }
 }

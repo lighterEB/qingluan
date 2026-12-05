@@ -12,12 +12,6 @@
 // rendering and input handling
 class Win32Window {
  public:
-  struct Point {
-    unsigned int x;
-    unsigned int y;
-    Point(unsigned int x, unsigned int y) : x(x), y(y) {}
-  };
-
   struct Size {
     unsigned int width;
     unsigned int height;
@@ -28,12 +22,10 @@ class Win32Window {
   Win32Window();
   virtual ~Win32Window();
 
-  // Creates a win32 window with |title| that is positioned and sized using
-  // |origin| and client |size|. The origin selects a monitor and the logical
-  // size is scaled to its DPI before adding the title bar and borders. The
-  // window is invisible until
-  // |Show| is called. Returns true if the window was created successfully.
-  bool Create(const std::wstring& title, const Point& origin, const Size& size);
+  // Creates a hidden window centered in the primary monitor's work area.
+  // The logical client |size| is scaled to the monitor's DPI and limited to
+  // the available space. Call |Show| to make the window visible.
+  bool Create(const std::wstring& title, const Size& size);
 
   // Show the current window. Returns true if the window was successfully shown.
   bool Show();

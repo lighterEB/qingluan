@@ -325,6 +325,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolStatusDenied => '已拒绝';
 
   @override
+  String completedToolCalls(int count) {
+    return '已完成 $count 次工具调用';
+  }
+
+  @override
   String get toolOutputTruncated => '工具输出已截断。';
 
   @override
@@ -737,6 +742,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get allProviders => '全部服务商';
+
+  @override
+  String get searchProviders => '搜索服务商';
+
+  @override
+  String get noMatchingProviders => '暂无匹配的服务商';
+
+  @override
+  String get searchModels => '搜索模型名称或 ID';
+
+  @override
+  String get enabledModelsOnly => '仅已启用';
+
+  @override
+  String get allFilterItems => '全部';
 
   @override
   String get deleteProviderDesc => '将同时移除该服务商下的自定义模型与已保存凭据。';

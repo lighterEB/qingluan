@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
 import 'package:qingluan/features/inspector/inspector_panel.dart';
 import 'package:qingluan/features/inspector/inspector_provider.dart';
 import 'package:qingluan/features/session/session_provider.dart';
+import 'package:qingluan/features/session/sidebar_session_tile.dart';
 
 import 'workbench/workbench_test_support.dart';
 
@@ -16,6 +18,8 @@ void main() {
       size: const Size(1440, 900),
     );
     expect(find.text('选择工作区或直接开始自由对话'), findsOneWidget);
+    // 侧栏入口和发射台标题各有一次；顶栏不再重复。
+    expect(find.text('新建对话'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
 
     await container
@@ -30,6 +34,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('侧栏在未选中会话时区分执行中与已完成，并随事件更新', (tester) async {
+    final fake = FakeRuntimeState();
+    final active = {
+      'id': 'work-session',
+      'title': '项目任务',
+      'workspaceId': 'ws-1',
+      'status': 'running',
+    };
+    fake.sessions.addAll([
+      active,
+      {'id': 'free-session', 'title': '你好', 'status': 'completed'},
+    ]);
+    final container = await pumpWorkbench(
+      tester,
+      fake,
+      size: const Size(900, 600),
+    );
+    final sidebar = find.byType(SidebarSessionTile);
+    Finder indicator(String text, IconData icon) => find.descendant(
+      of: find.descendant(of: sidebar, matching: find.byTooltip(text)),
+      matching: find.byIcon(icon),
+    );
+    expect(indicator('执行中', LucideIcons.play), findsOneWidget);
+    expect(indicator('已完成', LucideIcons.circleCheck), findsOneWidget);
+
+    active['status'] = 'completed';
+    container.read(runtimeControllerProvider.notifier).emitEventForTest({
+      'type': 'session.status',
+      'sessionId': 'work-session',
+      'status': 'completed',
+    });
+    await tester.pumpAndSettle();
+    expect(indicator('执行中', LucideIcons.play), findsNothing);
+    expect(indicator('已完成', LucideIcons.circleCheck), findsNWidgets(2));
   });
 
   testWidgets('检视器窄窗以浮窗保留，宽窗恢复停靠并保留宽度', (tester) async {

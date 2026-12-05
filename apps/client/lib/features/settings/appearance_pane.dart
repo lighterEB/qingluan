@@ -28,7 +28,7 @@ class AppearancePane extends ConsumerWidget {
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
+        constraints: const BoxConstraints(maxWidth: settingsContentMaxWidth),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
           children: [

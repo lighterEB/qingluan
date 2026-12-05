@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+const settingsContentMaxWidth = 720.0;
+
 /// 派生样式令牌：间距、圆角、阴影、动效。
 ///
 /// 颜色由 ColorScheme 与 QingluanSurfaceColors 管理，本文件只放与主题无关的
