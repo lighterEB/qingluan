@@ -69,6 +69,7 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
   Timer? _reconnectTimer;
   bool _disposed = false;
   bool _exiting = false;
+  bool _interrupting = false;
 
   bool get _isClosing => _disposed || _exiting;
 
@@ -149,15 +150,63 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
     }
   }
 
-  Future<void> restartRuntime() async {
-    _reconnectTimer?.cancel();
-    await _cleanupWs();
-    final manager = ref.read(runtimeProcessManagerProvider);
-    await manager.shutdown();
+  Future<bool> requestInterruption({
+    required bool restart,
+    required RuntimeApiClient? connectedApi,
+    required Future<bool> Function(int? activeTasks) confirm,
+  }) async {
+    if (_interrupting || _isClosing) return false;
+    _interrupting = true;
+    try {
+      final activeTasks = await _loadActiveTaskCount(connectedApi);
+      if (activeTasks != 0 && !await confirm(activeTasks)) return false;
+      if (_disposed) return false;
+      if (!restart) {
+        await _shutdownForAppExit();
+        return true;
+      }
+      _reconnectTimer?.cancel();
+      await _cleanupWs();
+      await ref.read(runtimeProcessManagerProvider).shutdown();
+    } finally {
+      _interrupting = false;
+    }
+    // The replacement process can take time to start; allow an exit to cancel it.
     await startAndConnect();
+    return true;
   }
 
-  Future<void> shutdownForAppExit() async {
+  Future<int?> _loadActiveTaskCount(RuntimeApiClient? connectedApi) async {
+    if (connectedApi != null) return _readActiveTaskCount(connectedApi);
+
+    // The WebSocket may have disconnected while the process is still running.
+    final endpoint = ref.read(runtimeProcessManagerProvider).endpoint;
+    if (endpoint == null) return 0;
+    final api = RuntimeApiClient(endpoint);
+    try {
+      return await _readActiveTaskCount(api);
+    } finally {
+      api.close();
+    }
+  }
+
+  Future<int?> _readActiveTaskCount(RuntimeApiClient api) async {
+    try {
+      final data = await api.getJson(
+        '/api/diagnostics',
+        timeout: const Duration(seconds: 3),
+      );
+      final diagnostics = data['diagnostics'];
+      return diagnostics is Map<String, dynamic>
+          ? diagnostics['activeTasks'] as int?
+          : null;
+    } catch (_) {
+      // An unreachable Runtime does not imply that its tasks have stopped.
+      return null;
+    }
+  }
+
+  Future<void> _shutdownForAppExit() async {
     _exiting = true;
     _reconnectTimer?.cancel();
     await ref.read(runtimeProcessManagerProvider).shutdown();

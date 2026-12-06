@@ -16,10 +16,13 @@ class RuntimeApiClient {
     if (hasBody) 'Content-Type': 'application/json',
   };
 
-  Future<Map<String, dynamic>> getJson(String path) async {
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     final response = await _client
         .get(endpoint.baseUri.resolve(path), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(timeout);
     return _decodeMap(response);
   }
 

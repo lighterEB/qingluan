@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,9 +22,14 @@ import 'conversation_stage.dart';
 import 'launch_pad.dart';
 import 'workbench_banners.dart';
 
-class WorkbenchScreen extends ConsumerWidget {
+class WorkbenchScreen extends ConsumerStatefulWidget {
   const WorkbenchScreen({super.key});
 
+  @override
+  ConsumerState<WorkbenchScreen> createState() => _WorkbenchScreenState();
+}
+
+class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   static const _sidebarWidth = 252.0;
   static const _inspectorResizeHandleWidth = 4.0;
   static const _minimumStageWidth = 500.0;
@@ -31,8 +37,30 @@ class WorkbenchScreen extends ConsumerWidget {
   static const _maximumOverlayInspectorWidth = 420.0;
   static const _overlayInset = 12.0;
 
+  final _inspectorToggleFocus = FocusNode();
+  FocusNode? _focusBeforeInspector;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _inspectorToggleFocus.dispose();
+    super.dispose();
+  }
+
+  void _closeInspector() {
+    ref.read(sessionsProvider.notifier).setInspectorOpen(false);
+    final previous = _focusBeforeInspector;
+    _focusBeforeInspector = null;
+    if (previous != null &&
+        previous.context?.mounted == true &&
+        previous.canRequestFocus) {
+      previous.requestFocus();
+    } else {
+      _inspectorToggleFocus.requestFocus();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
@@ -94,13 +122,16 @@ class WorkbenchScreen extends ConsumerWidget {
         maxInspectorWidth + sidebarWidth >= _minimumInspectorWidth;
 
     void toggleInspector() {
-      final sessions = ref.read(sessionsProvider.notifier);
-      final open = !sessionsState.inspectorOpen;
-      sessions.setInspectorOpen(open);
-      if (open) ref.read(inspectorProvider.notifier).refreshActiveTab();
+      if (sessionsState.inspectorOpen) {
+        _closeInspector();
+        return;
+      }
+      _focusBeforeInspector = FocusManager.instance.primaryFocus;
+      ref.read(sessionsProvider.notifier).setInspectorOpen(true);
+      ref.read(inspectorProvider.notifier).refreshActiveTab();
     }
 
-    return Row(
+    final columns = Row(
       children: [
         if (!sessionsState.sidebarCollapsed) const WorkbenchSidebar(),
         Expanded(
@@ -112,35 +143,58 @@ class WorkbenchScreen extends ConsumerWidget {
             sessionsState,
             chatState,
             session,
-            showInspectorOverlay: showInspectorOverlay,
-            overlayInspectorWidth: overlayInspectorWidth,
+            inspectorOverlay: showInspectorOverlay
+                ? Positioned(
+                    top: _overlayInset,
+                    right: _overlayInset,
+                    bottom: _overlayInset,
+                    width: overlayInspectorWidth,
+                    child: _InspectorOverlay(
+                      key: const Key('inspector_overlay'),
+                      width: overlayInspectorWidth,
+                      onClose: _closeInspector,
+                    ),
+                  )
+                : null,
             onToggleInspector: canOpenInspector ? toggleInspector : null,
           ),
         ),
-        if (showDockedInspector) ...[
-          GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragUpdate: (details) {
-              ref
-                  .read(inspectorProvider.notifier)
-                  .setWidth(renderedInspectorWidth - details.delta.dx);
-            },
-            child: MouseRegion(
-              cursor: SystemMouseCursors.resizeColumn,
-              child: Container(
-                width: _inspectorResizeHandleWidth,
-                color: surfaces.border,
-              ),
-            ),
-          ),
-          SizedBox(
-            key: const Key('inspector_docked'),
-            width: renderedInspectorWidth,
-            child: InspectorPanel(width: renderedInspectorWidth),
-          ),
-        ],
+        if (showDockedInspector)
+          ..._buildDockedInspector(renderedInspectorWidth, surfaces.border),
       ],
     );
+    return CallbackShortcuts(
+      bindings: {
+        if (showInspectorOverlay)
+          const SingleActivator(LogicalKeyboardKey.escape): _closeInspector,
+      },
+      child: columns,
+    );
+  }
+
+  List<Widget> _buildDockedInspector(double width, Color dividerColor) {
+    return [
+      GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragUpdate: (details) {
+          ref
+              .read(inspectorProvider.notifier)
+              .setWidth(width - details.delta.dx);
+        },
+        child: MouseRegion(
+          cursor: SystemMouseCursors.resizeColumn,
+          child: Container(
+            width: _inspectorResizeHandleWidth,
+            color: dividerColor,
+          ),
+        ),
+      ),
+      SizedBox(
+        key: const Key('inspector_docked'),
+        width: width,
+        child: InspectorPanel(width: width, onClose: _closeInspector),
+      ),
+    ];
   }
 
   Widget _buildMainStage(
@@ -151,53 +205,37 @@ class WorkbenchScreen extends ConsumerWidget {
     SessionsState sessionsState,
     ChatState chatState,
     SessionSummary? session, {
-    required bool showInspectorOverlay,
-    required double overlayInspectorWidth,
+    required Widget? inspectorOverlay,
     required VoidCallback? onToggleInspector,
   }) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Container(
-          color: context.surfaces.sheet,
-          child: Column(
-            children: [
-              _buildTopBar(
-                context,
-                ref,
-                l10n,
-                sessionsState,
-                session,
-                onToggleInspector: onToggleInspector,
-              ),
-              RuntimeStatusBanner(runtimeState: runtimeState),
-              const WorkspaceTrustBanner(),
-              if (session != null && session.workspaceMissing)
-                MissingWorkspaceBanner(session: session),
-              Expanded(
-                child: session == null
-                    ? const LaunchPad()
-                    : ConversationStage(
-                        session: session,
-                        chatState: chatState.forSession(session.id),
-                        connected: runtimeState.isConnected,
-                      ),
-              ),
-            ],
+    return ColoredBox(
+      color: context.surfaces.sheet,
+      child: Column(
+        children: [
+          _buildTopBar(
+            context,
+            ref,
+            l10n,
+            sessionsState,
+            session,
+            onToggleInspector: onToggleInspector,
           ),
-        ),
-        if (showInspectorOverlay)
-          Positioned(
-            top: 44 + _overlayInset,
-            right: _overlayInset,
-            bottom: _overlayInset,
-            width: overlayInspectorWidth,
-            child: _InspectorOverlay(
-              key: const Key('inspector_overlay'),
-              width: overlayInspectorWidth,
-            ),
+          RuntimeStatusBanner(runtimeState: runtimeState),
+          const WorkspaceTrustBanner(),
+          if (session != null && session.workspaceMissing)
+            MissingWorkspaceBanner(session: session),
+          Expanded(
+            child: session == null
+                ? LaunchPad(inspectorOverlay: inspectorOverlay)
+                : ConversationStage(
+                    session: session,
+                    chatState: chatState.forSession(session.id),
+                    connected: runtimeState.isConnected,
+                    inspectorOverlay: inspectorOverlay,
+                  ),
           ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -252,6 +290,7 @@ class WorkbenchScreen extends ConsumerWidget {
           IconButton(
             iconSize: 18,
             tooltip: l10n.toggleInspector,
+            focusNode: _inspectorToggleFocus,
             isSelected: sessionsState.inspectorOpen,
             icon: const Icon(LucideIcons.panelRight),
             onPressed: onToggleInspector,
@@ -263,9 +302,14 @@ class WorkbenchScreen extends ConsumerWidget {
 }
 
 class _InspectorOverlay extends StatelessWidget {
-  const _InspectorOverlay({super.key, required this.width});
+  const _InspectorOverlay({
+    super.key,
+    required this.width,
+    required this.onClose,
+  });
 
   final double width;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +325,13 @@ class _InspectorOverlay extends StatelessWidget {
           borderRadius: BorderRadius.circular(QingluanRadius.xl),
           border: Border.all(color: surfaces.border),
         ),
-        child: InspectorPanel(width: width),
+        child: FocusScope(
+          child: InspectorPanel(
+            width: width,
+            focusCloseButton: true,
+            onClose: onClose,
+          ),
+        ),
       ),
     );
   }

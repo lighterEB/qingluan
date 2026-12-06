@@ -4,17 +4,34 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
+import '../../core/runtime/runtime_interruption_dialog.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
 /// 运行环境状态与诊断面板。
-class DiagnosticsPane extends ConsumerWidget {
+class DiagnosticsPane extends ConsumerStatefulWidget {
   const DiagnosticsPane({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DiagnosticsPane> createState() => _DiagnosticsPaneState();
+}
+
+class _DiagnosticsPaneState extends ConsumerState<DiagnosticsPane> {
+  bool _restarting = false;
+
+  Future<void> _restartRuntime() async {
+    setState(() => _restarting = true);
+    try {
+      await interruptRuntime(context, ref, RuntimeInterruption.restart);
+    } finally {
+      if (mounted) setState(() => _restarting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
@@ -76,14 +93,16 @@ class DiagnosticsPane extends ConsumerWidget {
           runSpacing: 8,
           children: [
             FilledButton.tonalIcon(
-              onPressed: () =>
-                  ref.read(runtimeControllerProvider.notifier).reconnect(),
+              onPressed: _restarting
+                  ? null
+                  : () => ref
+                        .read(runtimeControllerProvider.notifier)
+                        .reconnect(),
               icon: const Icon(LucideIcons.refreshCw, size: 18),
               label: Text(l10n.reconnect),
             ),
             OutlinedButton.icon(
-              onPressed: () =>
-                  ref.read(runtimeControllerProvider.notifier).restartRuntime(),
+              onPressed: _restarting ? null : _restartRuntime,
               icon: const Icon(LucideIcons.rotateCcw, size: 18),
               label: Text(l10n.restartRuntime),
             ),

@@ -13,7 +13,9 @@ import 'settings_provider.dart';
 
 /// 模型服务商配置面板：左列表右详情，支持内置开关、兼容服务商增删改、API Key 与连接检查。
 class ProvidersPane extends ConsumerStatefulWidget {
-  const ProvidersPane({super.key});
+  const ProvidersPane({super.key, this.onUnsavedChanges});
+
+  final ValueChanged<bool>? onUnsavedChanges;
 
   @override
   ConsumerState<ProvidersPane> createState() => _ProvidersPaneState();
@@ -31,6 +33,16 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   String? _feedback;
   bool _feedbackIsError = false;
 
+  bool get _hasUnsavedChanges => _dirty || _apiKeyController.text.isNotEmpty;
+
+  void _notifyUnsavedChanges() =>
+      widget.onUnsavedChanges?.call(_hasUnsavedChanges);
+
+  void _markEdited() {
+    setState(() => _dirty = true);
+    _notifyUnsavedChanges();
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -43,6 +55,9 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
     if (providers.isEmpty) {
       _selectedId = null;
       _loadedProviderId = null;
+      _apiKeyController.clear();
+      _dirty = false;
+      _notifyUnsavedChanges();
       return;
     }
     final targetId =
@@ -60,12 +75,13 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
           : providerApiOptions.first;
       _apiKeyController.clear();
       _dirty = false;
+      _notifyUnsavedChanges();
     }
   }
 
   Future<void> _selectProvider(ProviderItem next) async {
     if (_selectedId == next.id) return;
-    if (_dirty) {
+    if (_hasUnsavedChanges) {
       final discard = await showDiscardProviderChangesDialog(context);
       if (!discard || !mounted) return;
     }
@@ -77,6 +93,10 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   }
 
   Future<void> _handleAddProvider() async {
+    if (_hasUnsavedChanges) {
+      final discard = await showDiscardProviderChangesDialog(context);
+      if (!discard || !mounted) return;
+    }
     final addedId = await showAddCustomProviderDialog(context, ref);
     if (addedId != null && mounted) {
       setState(() {
@@ -218,12 +238,13 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                             .read(settingsBundleProvider.notifier)
                             .updateProvider(selected.id, enabled: enabled),
                       ),
-                      onNameChanged: () => setState(() => _dirty = true),
-                      onBaseUrlChanged: () => setState(() => _dirty = true),
-                      onApiChanged: (api) => setState(() {
+                      onNameChanged: _markEdited,
+                      onBaseUrlChanged: _markEdited,
+                      onApiKeyChanged: _notifyUnsavedChanges,
+                      onApiChanged: (api) {
                         _selectedApi = api;
-                        _dirty = true;
-                      }),
+                        _markEdited();
+                      },
                       onSaveCustom: () => _runBusy(
                         () => ref
                             .read(settingsBundleProvider.notifier)
@@ -234,7 +255,10 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                               baseUrl: _baseUrlController.text.trim(),
                             ),
                         successMessage: l10n.providerSettingsSaved,
-                        onDone: () => _dirty = false,
+                        onDone: () {
+                          _dirty = false;
+                          _notifyUnsavedChanges();
+                        },
                       ),
                       onSaveApiKey: () {
                         final key = _apiKeyController.text.trim();
@@ -244,7 +268,10 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                               .read(settingsBundleProvider.notifier)
                               .setApiKey(selected.id, key),
                           successMessage: l10n.providerApiKeySaved,
-                          onDone: _apiKeyController.clear,
+                          onDone: () {
+                            _apiKeyController.clear();
+                            _notifyUnsavedChanges();
+                          },
                         );
                       },
                       onRemoveApiKey: () => _runBusy(

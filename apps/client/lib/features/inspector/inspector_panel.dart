@@ -12,10 +12,17 @@ import 'files_tab.dart';
 import 'inspector_provider.dart';
 
 class InspectorPanel extends ConsumerWidget {
-  const InspectorPanel({super.key, this.width});
+  const InspectorPanel({
+    super.key,
+    this.width,
+    this.focusCloseButton = false,
+    this.onClose,
+  });
 
   /// 由工作台传入实际可用宽度；独立渲染时使用用户保存的宽度。
   final double? width;
+  final bool focusCloseButton;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,10 +78,13 @@ class InspectorPanel extends ConsumerWidget {
                   IconButton(
                     iconSize: 18,
                     tooltip: l10n.close,
+                    autofocus: focusCloseButton,
                     icon: const Icon(LucideIcons.x),
-                    onPressed: () => ref
-                        .read(sessionsProvider.notifier)
-                        .setInspectorOpen(false),
+                    onPressed:
+                        onClose ??
+                        () => ref
+                            .read(sessionsProvider.notifier)
+                            .setInspectorOpen(false),
                   ),
                 ],
               ),

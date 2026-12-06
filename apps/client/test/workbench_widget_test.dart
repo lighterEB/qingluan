@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,6 +71,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(indicator('执行中', LucideIcons.play), findsNothing);
     expect(indicator('已完成', LucideIcons.circleCheck), findsNWidgets(2));
+  });
+
+  testWidgets('窄窗浮窗不遮挡停止按钮，Esc 关闭并把焦点还给打开按钮', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.add({'id': 'running', 'title': '进行中的任务', 'status': 'running'});
+    await pumpWorkbench(tester, fake, size: const Size(900, 600));
+    await tester.tap(find.text('进行中的任务'));
+    await tester.pumpAndSettle();
+
+    final toggle = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == '切换检视器',
+    );
+    final toggleFocus = tester.widget<IconButton>(toggle).focusNode!;
+    toggleFocus.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    final action = find.byKey(const Key('composer_primary_action'));
+    expect(tester.widget<IconButton>(action).onPressed, isNotNull);
+    expect(action.hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('inspector_overlay')), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(const Key('inspector_overlay'))).bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const Key('conversation_composer_dock'))).top,
+      ),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('inspector_overlay')), findsNothing);
+    expect(toggleFocus.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('折叠侧栏和设置往返保留可见搜索条件，并可清空无结果筛选', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.addAll([
+        {'id': 'keep', 'title': '保留对话'},
+        {'id': 'hide', 'title': '被隐藏对话'},
+      ]);
+    await pumpWorkbench(tester, fake, size: const Size(900, 600));
+    final search = find.widgetWithText(TextField, '搜索对话');
+    await tester.enterText(search, '保留');
+    await tester.pumpAndSettle();
+    expect(find.text('被隐藏对话'), findsNothing);
+
+    await tester.tap(find.byTooltip('收起侧栏'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('展开侧栏'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, '保留');
+
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('返回对话'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, '保留');
+    expect(find.text('被隐藏对话'), findsNothing);
+
+    await tester.enterText(search, '不存在的对话');
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的会话'), findsOneWidget);
+    await tester.tap(find.byTooltip('清除对话搜索'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+    expect(find.text('被隐藏对话'), findsOneWidget);
   });
 
   testWidgets('检视器窄窗以浮窗保留，宽窗恢复停靠并保留宽度', (tester) async {

@@ -13,10 +13,25 @@ import 'composer.dart';
 /// 快捷提示点击后填入草稿文本（复用 sessionsProvider 的 draft 机制），
 /// ChatComposer 会监听草稿文本变化并同步到输入框。
 class LaunchPad extends ConsumerWidget {
-  const LaunchPad({super.key});
+  const LaunchPad({super.key, this.inspectorOverlay});
+
+  final Widget? inspectorOverlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (inspectorOverlay case final overlay?) {
+      return Column(
+        children: [
+          Expanded(
+            child: Stack(fit: StackFit.expand, children: [overlay]),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: ChatComposer(),
+          ),
+        ],
+      );
+    }
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final isDark = Theme.of(context).brightness == Brightness.dark;

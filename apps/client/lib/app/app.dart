@@ -1,9 +1,9 @@
-import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/runtime/runtime_interruption_dialog.dart';
 import '../core/runtime/runtime_providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'router.dart';
@@ -18,24 +18,33 @@ class QingluanApp extends ConsumerStatefulWidget {
 
 class _QingluanAppState extends ConsumerState<QingluanApp> {
   late final _router = createQingluanRouter();
-  AppLifecycleListener? _exitListener;
+  late final AppLifecycleListener _exitListener;
+  Future<AppExitResponse>? _pendingExit;
 
   @override
   void initState() {
     super.initState();
-    if (Platform.isWindows) {
-      _exitListener = AppLifecycleListener(onExitRequested: _onExitRequested);
-    }
+    _exitListener = AppLifecycleListener(onExitRequested: _onExitRequested);
   }
 
-  Future<AppExitResponse> _onExitRequested() async {
-    await ref.read(runtimeControllerProvider.notifier).shutdownForAppExit();
-    return AppExitResponse.exit;
+  Future<AppExitResponse> _onExitRequested() => _pendingExit ??=
+      _confirmAndExit().whenComplete(() => _pendingExit = null);
+
+  Future<AppExitResponse> _confirmAndExit() async {
+    final dialogContext =
+        _router.routerDelegate.navigatorKey.currentState?.overlay?.context;
+    if (dialogContext == null) return AppExitResponse.cancel;
+    final exiting = await interruptRuntime(
+      dialogContext,
+      ref,
+      RuntimeInterruption.exit,
+    );
+    return exiting ? AppExitResponse.exit : AppExitResponse.cancel;
   }
 
   @override
   void dispose() {
-    _exitListener?.dispose();
+    _exitListener.dispose();
     _router.dispose();
     super.dispose();
   }

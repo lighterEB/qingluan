@@ -24,6 +24,8 @@ class FakeRuntimeState {
   Map<String, dynamic>? lastSubmitBody;
   Map<String, dynamic>? lastMessageBody;
   bool hasModels = true;
+  int? activeTasks = 0;
+  int diagnosticsRequests = 0;
   final List<Map<String, dynamic>> sessions = [];
   final Map<String, List<Map<String, dynamic>>> messagesBySession = {};
   final List<Map<String, dynamic>> workspaces = [
@@ -65,11 +67,12 @@ class FakeRuntimeState {
       });
     }
     if (path == '/api/diagnostics') {
+      diagnosticsRequests += 1;
       return _jsonResponse({
         'diagnostics': {
           'connected': true,
           'runMode': 'local',
-          'activeTasks': 0,
+          'activeTasks': activeTasks,
           'availableModels': hasModels ? 1 : 0,
           'appVersion': '1.0.0-dev',
           'piVersion': '1.6.1',
