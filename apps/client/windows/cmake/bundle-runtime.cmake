@@ -48,6 +48,9 @@ execute_process(
   COMMAND "${BUILD_NODE}" "${NPM_CLI}" ci --omit=dev --ignore-scripts --no-audit --no-fund
     --os=win32 "--cpu=${NODE_ARCH}"
   WORKING_DIRECTORY "${RUNTIME_STAGE}" COMMAND_ERROR_IS_FATAL ANY)
+execute_process(
+  COMMAND "${BUILD_NODE}" "${CMAKE_CURRENT_LIST_DIR}/select-pi-sdk-bundle.mjs"
+  WORKING_DIRECTORY "${RUNTIME_STAGE}" COMMAND_ERROR_IS_FATAL ANY)
 
 file(REMOVE_RECURSE "${OUTPUT_DIR}/runtime")
 file(INSTALL DESTINATION "${OUTPUT_DIR}" TYPE FILE
