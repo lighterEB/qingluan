@@ -70,3 +70,113 @@ jobs:
           test -f ../runtime/dist/main.js
           export QINGLUAN_NODE_PATH="$node_path" QINGLUAN_SPIKE_NODE="$node_path"
           flutter test --no-pub --reporter expanded
+
+  desktop:
+    name: Desktop (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            runner: macos-26
+            archive: stable/macos/flutter_macos_arm64_3.50.1-stable.zip
+            sha256: 872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715
+          - platform: windows
+            runner: windows-2025
+            archive: stable/windows/flutter_windows_3.50.1-stable.zip
+            sha256: 33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check platform source
+        id: platform
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          $present = Test-Path "apps/client/$env:PLATFORM"
+          if (-not $present -and $env:PLATFORM -ne 'windows') {
+            throw "Missing $env:PLATFORM project"
+          }
+          "present=$($present.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          if (-not $present) { Write-Output 'Windows project not yet on this branch; native checks deferred.' }
+
+      - name: Install locked Node.js
+        if: steps.platform.outputs.present == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: mise.toml
+          cache: npm
+          cache-dependency-path: apps/runtime/package-lock.json
+
+      - name: Build and test Runtime
+        if: steps.platform.outputs.present == 'true'
+        working-directory: apps/runtime
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci
+          npm run build
+          npm test
+          npm run test:spikes
+
+      - name: Install locked Flutter SDK
+        if: steps.platform.outputs.present == 'true'
+        env:
+          FLUTTER_ARCHIVE: ${{ matrix.archive }}
+          FLUTTER_SHA256: ${{ matrix.sha256 }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $archive = Join-Path $env:RUNNER_TEMP 'flutter.zip'
+          Invoke-WebRequest -Uri "https://storage.googleapis.com/flutter_infra_release/releases/$env:FLUTTER_ARCHIVE" -OutFile $archive
+          if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant() -ne $env:FLUTTER_SHA256) {
+            throw 'Flutter archive checksum mismatch'
+          }
+          tar -xf $archive -C $env:RUNNER_TEMP
+          (Join-Path $env:RUNNER_TEMP 'flutter/bin') >> $env:GITHUB_PATH
+
+      - name: Test Client and build native Release
+        if: steps.platform.outputs.present == 'true'
+        working-directory: apps/client
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:QINGLUAN_NODE_PATH = (Get-Command node).Source
+          $env:QINGLUAN_SPIKE_NODE = $env:QINGLUAN_NODE_PATH
+          flutter --version
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub --reporter expanded --concurrency=2
+          flutter build $env:PLATFORM --release --no-pub
+
+      - name: Verify packaged Runtime
+        if: steps.platform.outputs.present == 'true'
+        working-directory: apps/client
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:PLATFORM -eq 'windows') {
+            $bundle = 'build/windows/x64/runner/Release'
+            $node = Join-Path $bundle 'node.exe'
+            $entry = Join-Path $bundle 'runtime/dist/main.js'
+          } else {
+            $bundle = 'build/macos/Build/Products/Release/qingluan.app/Contents/Resources'
+            $node = Join-Path $bundle 'node/node'
+            $entry = Join-Path $bundle 'runtime/dist/main.js'
+          }
+          if (-not (Test-Path $node) -or -not (Test-Path $entry)) {
+            throw 'Packaged Node.js or Runtime entry is missing'
+          }
+          $expected = (Get-Content ../runtime/package.json -Raw | ConvertFrom-Json).engines.node
+          $actual = & $node -p 'process.versions.node'
+          if ($actual -ne $expected) { throw "Packaged Node.js mismatch: $actual != $expected" }
+          $env:QINGLUAN_NODE_PATH = (Resolve-Path $node).Path
+          $env:QINGLUAN_RUNTIME_ENTRY = (Resolve-Path $entry).Path
+          flutter test --no-pub --reporter expanded test/runtime_e2e_test.dart
