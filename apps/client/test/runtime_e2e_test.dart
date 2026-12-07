@@ -153,7 +153,9 @@ void main() {
   final nodePath =
       Platform.environment['QINGLUAN_NODE_PATH'] ??
       Platform.environment['QINGLUAN_SPIKE_NODE'];
-  final runtimeEntry = File('../runtime/dist/main.js');
+  final runtimeEntry = File(
+    Platform.environment['QINGLUAN_RUNTIME_ENTRY'] ?? '../runtime/dist/main.js',
+  );
   final skipReason = (nodePath == null || nodePath.isEmpty)
       ? '需要设置 QINGLUAN_NODE_PATH (Node >= 26) 运行双进程 E2E 测试'
       : (!runtimeEntry.existsSync()
