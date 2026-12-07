@@ -61,6 +61,7 @@ abstract final class QingluanElevation {
 abstract final class QingluanMotion {
   static const Duration fast = Duration(milliseconds: 110);
   static const Duration standard = Duration(milliseconds: 160);
+  static const Duration startup = Duration(milliseconds: 650);
   static const Curve easing = Cubic(0.2, 0, 0, 1);
 }
 

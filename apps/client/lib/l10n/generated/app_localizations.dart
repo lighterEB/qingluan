@@ -334,6 +334,36 @@ abstract class AppLocalizations {
   /// **'正在启动本地运行环境…'**
   String get runtimeStartingBanner;
 
+  /// No description provided for @startupConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接本地运行环境…'**
+  String get startupConnecting;
+
+  /// No description provided for @startupOpening.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在打开工作台…'**
+  String get startupOpening;
+
+  /// No description provided for @startupConnectionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能连接本地运行环境'**
+  String get startupConnectionFailed;
+
+  /// No description provided for @startupErrorDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'错误详情'**
+  String get startupErrorDetails;
+
+  /// No description provided for @startupRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get startupRetry;
+
   /// No description provided for @runtimeErrorBanner.
   ///
   /// In zh, this message translates to:

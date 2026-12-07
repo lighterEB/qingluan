@@ -47,6 +47,11 @@
   "missingWorkspaceNotice": "原工作区目录已不存在，仅支持只读查看历史。",
   "runtimeDisconnectedBanner": "本地连接中断，当前无法发送消息或提交审批，草稿已保留。",
   "runtimeStartingBanner": "正在启动本地运行环境…",
+  "startupConnecting": "正在连接本地运行环境…",
+  "startupOpening": "正在打开工作台…",
+  "startupConnectionFailed": "未能连接本地运行环境",
+  "startupErrorDetails": "错误详情",
+  "startupRetry": "重试",
   "runtimeErrorBanner": "运行环境异常：{message}",
   "@runtimeErrorBanner": {
     "placeholders": {

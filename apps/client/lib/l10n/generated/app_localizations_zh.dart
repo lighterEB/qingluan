@@ -132,6 +132,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get runtimeStartingBanner => '正在启动本地运行环境…';
 
   @override
+  String get startupConnecting => '正在连接本地运行环境…';
+
+  @override
+  String get startupOpening => '正在打开工作台…';
+
+  @override
+  String get startupConnectionFailed => '未能连接本地运行环境';
+
+  @override
+  String get startupErrorDetails => '错误详情';
+
+  @override
+  String get startupRetry => '重试';
+
+  @override
   String runtimeErrorBanner(String message) {
     return '运行环境异常：$message';
   }

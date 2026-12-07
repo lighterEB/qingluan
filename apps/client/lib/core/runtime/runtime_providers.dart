@@ -80,6 +80,7 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
     ref.onDispose(() {
       _disposed = true;
       _reconnectTimer?.cancel();
+      unawaited(_exitSub?.cancel());
       unawaited(_cleanupWs());
       unawaited(_eventBus.close());
     });
@@ -100,9 +101,7 @@ class RuntimeController extends Notifier<RuntimeConnectionState> {
     );
     try {
       final manager = ref.read(runtimeProcessManagerProvider);
-      await _exitSub?.cancel();
-      if (_isClosing) return;
-      _exitSub = manager.unexpectedExits.listen(_onUnexpectedExit);
+      _exitSub ??= manager.unexpectedExits.listen(_onUnexpectedExit);
       final endpoint = manager.endpoint ?? await manager.start();
       await _attachWs(endpoint);
       if (_isClosing) return;
