@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,10 +27,10 @@ void test('runtime reports the exact pinned and installed Pi SDK version', async
   ) as { version: string };
   assert.equal(
     manifest.dependencies['@earendil-works/pi-coding-agent'],
-    '1.7.0',
+    '1.8.0',
   );
   assert.equal(installed.version, PI_SDK_VERSION);
-  assert.equal(PI_SDK_VERSION, '1.7.0');
+  assert.equal(PI_SDK_VERSION, '1.8.0');
 });
 
 void test(
@@ -77,6 +78,8 @@ void test(
         QINGLUAN_DATA_DIR: dataDir,
         QINGLUAN_PORT: '0',
         QINGLUAN_LOG_LEVEL: 'error',
+        // 不继承外部青鸾会话的受管管道标记，否则 stdin 忽略会触发提前退出。
+        QINGLUAN_CLIENT_STDIN: '0',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -136,5 +139,43 @@ void test(
       child.once('exit', (code) => resolve(code));
     });
     assert.equal(exitCode, 0);
+  },
+);
+
+void test(
+  'managed Runtime exits when its Client stdin pipe closes',
+  timeout,
+  async (t) => {
+    const dataDir = await mkdtemp(join(tmpdir(), 'qingluan-client-pipe-'));
+    const child = spawn(
+      process.execPath,
+      [join(process.cwd(), 'dist', 'main.js')],
+      {
+        env: {
+          ...process.env,
+          QINGLUAN_RUNTIME_TOKEN: 'test-client-pipe-token',
+          QINGLUAN_CLIENT_STDIN: '1',
+          QINGLUAN_DATA_DIR: dataDir,
+          QINGLUAN_PORT: '0',
+        },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    );
+    const exit = once(child, 'exit');
+    const lines = createInterface({ input: child.stdout });
+    t.after(async () => {
+      lines.close();
+      child.kill();
+      await exit;
+      await rm(dataDir, { recursive: true, force: true });
+    });
+
+    const [line] = await once(lines, 'line', {
+      signal: AbortSignal.timeout(10_000),
+    });
+    const ready = JSON.parse(String(line)) as { type: string };
+    assert.equal(ready.type, 'ready');
+    child.stdin.end();
+    assert.deepEqual(await exit, [0, null]);
   },
 );

@@ -1,6 +1,6 @@
 # 青鸾桌面客户端
 
-Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动时自动拉起内置 Runtime，通过本地 HTTP / WebSocket 通信。当前只有 macOS 工程可运行，Windows/Linux 平台工程与构建验收留待阶段 4C。
+Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动页自动拉起内置 Runtime，通过本地 HTTP / WebSocket 建立连接；首次连通后预载工作区和会话列表再进入工作台；启动或列表加载失败可在原页重试。仓库包含 macOS 与 Windows 桌面工程。Windows x64 已验证原生构建、启动与退出，桌面交互仍有待验收项；Linux 工程尚未加入。
 
 ## macOS 开发
 
@@ -23,8 +23,52 @@ flutter run -d macos
 
 安装 Runtime 依赖后，在 `apps/client` 执行 `flutter build macos --release`。产物为 `build/macos/Build/Products/Release/qingluan.app`，最低系统版本为 macOS 13.5。构建需要获取与主程序架构对应的官方 Node.js 归档并校验 SHA-256，已校验的二进制会保存在本地构建缓存。
 
+## Windows 开发与构建
+
+准备 Flutter 3.50.1、mise 和 [Visual Studio 的 C++ 桌面开发工具链](https://docs.flutter.dev/platform-integration/windows/setup)（包括 MSVC、CMake 和 Windows SDK）。在 Windows 设置中启用开发人员模式，允许 Flutter 为插件创建符号链接。用 `flutter doctor -v` 确认 Visual Studio 检查通过。
+
+在仓库根目录执行：
+
+```powershell
+mise install
+mise exec -- npm --prefix apps/runtime ci
+mise exec -- npm --prefix apps/runtime run build
+cd apps/client
+flutter pub get --enforce-lockfile
+mise exec -- flutter run -d windows
+```
+
+Release 构建在 `apps/client` 执行：
+
+```powershell
+mise exec -- flutter build windows --release
+```
+
+x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。Windows 发布构建复用锁定版本 Pi SDK 随附的合并入口，以减少首次启动打开的文件数；不改动源码目录的依赖。不需要用户另装 Node.js 或 Pi。首次构建需要下载归档。安装程序见下节；签名和干净系统上的启动验证尚未完成。
+
+### 排查 Windows 启动慢
+
+在 `apps/client` 用 PowerShell 执行以下命令，并等到应用显示连接成功。排查时只需提供日志中以 `client.startup` 和 `runtime.startup` 开头的计时行。
+
+```powershell
+$env:QINGLUAN_STARTUP_TRACE = '1'
+Start-Process .\build\windows\x64\runner\Release\qingluan.exe `
+  -RedirectStandardError "$env:TEMP\qingluan-startup.log"
+Remove-Item Env:QINGLUAN_STARTUP_TRACE
+```
+
+## Windows 安装程序
+
+先构建 Release，再在仓库根目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
+```
+
+需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，约 53 MB。安装程序按当前用户安装到 `%LOCALAPPDATA%\Programs\Qingluan`，创建开始菜单快捷方式；用户数据保存在 `%APPDATA%\Qingluan`，覆盖升级和卸载不会删除。安装包尚未签名，Windows SmartScreen 会提示。可用 `-Version` 指定其他版本号验证覆盖升级。
+
 ## 验证
 
-在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。
+在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。
 
 开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。

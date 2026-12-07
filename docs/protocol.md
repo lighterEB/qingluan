@@ -6,17 +6,20 @@
 
 - 桌面 Client 自动拉起内置 Node.js 26 Runtime 子进程（`apps/runtime/dist/main.js`），不要求用户单独安装 Node.js 或手动启动服务。
 - macOS Release 构建通过 `scripts/bundle-macos-runtime.sh` 将对应主程序架构的 Node.js 26 与生产 Runtime 打包至 `.app/Contents/Resources/node/node` 与 `.app/Contents/Resources/runtime/dist/main.js`，最低系统为 macOS 13.5。Client 优先从包内加载，开发态回退仓库路径，并补齐 GUI 进程的 `PATH`。
+- Windows Profile／Release 构建将 Node.js 26 放在 `qingluan.exe` 同目录、生产 Runtime 放在同级的 `runtime/`；Client 可直接启动 `node.exe` 并加载 `runtime/dist/main.js`。Debug 使用开发环境的 Node.js 和仓库构建产物。
 - 启动时 Client 通过环境变量传递随机生成的一次性凭据与配置：
   - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
   - `QINGLUAN_DATA_DIR` / `QINGLUAN_LOG_LEVEL`：运行数据目录与日志级别（默认输出至 stderr）。
   - `QINGLUAN_APP_VERSION`：Client 的应用版本，供握手和诊断报告。
+  - `QINGLUAN_STARTUP_TRACE=1`：显式启用启动计时。Runtime 将入口、模块加载、服务初始化和监听阶段的耗时写到 stderr，Client 一并记录子进程启动和就绪握手；不改动 stdout 契约，不记录凭据、路径或会话内容。
+  - `QINGLUAN_CLIENT_STDIN=1`：Client 持有子进程的专用 stdin 管道，不通过它发送命令。管道关闭表示启动 Runtime 的 Client 已退出；Runtime 自行清理并退出，超时则结束进程。HTTP 或 WebSocket 断开不触发此流程。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json
-  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.7.0"}
+  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.8.0"}
   ```
-- Client 收到 `ready` 后连接 WebSocket `/ws`。重连前通过 `GET /api/health` 检查已有 Runtime。
-- 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后升级 `SIGTERM`/`SIGKILL`）；非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
+- Client 收到 `ready` 后连接 WebSocket `/ws`。初次启动时，WebSocket 连通后 Client 并行请求 `GET /api/workspaces` 和 `GET /api/sessions`，两份列表都载入后才进入工作台。列表失败可在启动页重新请求，不重启 Runtime；旧会话正文仍按需获取。启动页不改变握手或超时。Windows 为冷启动最多等待 2 分钟，其他平台为 20 秒。进入工作台后的重连保留当前页面，通过 `GET /api/health` 检查已有 Runtime。
+- 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 和 macOS 正常退出、或由诊断页触发重启前，Client 重新请求 `/api/diagnostics` 核对活跃任务，不使用缓存计数。WebSocket 断开但本地子进程仍在时，尝试使用已有地址和凭据查询。状态未知或存在活跃任务时，需用户明确确认后才关闭 Runtime；若 Runtime 尚未就绪（含重启后的新进程），可取消启动并清理子进程，不等待就绪超时。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
 
 ## 安全与鉴权边界
 

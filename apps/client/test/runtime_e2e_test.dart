@@ -168,6 +168,22 @@ void main() {
     timeout: const Timeout(Duration(seconds: 45)),
     () => _runE2eScenario(nodePath!, runtimeEntry.absolute.path),
   );
+
+  test('启动和退出重叠时 Runtime 不会留在后台', skip: skipReason, () async {
+    final dataDir = await Directory.systemTemp.createTemp('qingluan-exit-');
+    addTearDown(() => dataDir.delete(recursive: true));
+    final manager = RuntimeProcessManager(
+      nodeExecutableOverride: nodePath,
+      runtimeEntryOverride: runtimeEntry.absolute.path,
+      dataDirOverride: dataDir.path,
+    );
+    addTearDown(manager.dispose);
+
+    final startup = expectLater(manager.start(), throwsStateError);
+    await manager.shutdown();
+    await startup;
+    expect(manager.endpoint, isNull);
+  });
 }
 
 Future<void> _runE2eScenario(String nodePath, String entryPath) async {

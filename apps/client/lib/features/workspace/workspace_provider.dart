@@ -15,18 +15,13 @@ final workspacesProvider =
 
 class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
   @override
-  List<WorkspaceItem> build() {
-    final api = ref.watch(runtimeApiProvider);
-    if (api != null) {
-      Future.microtask(refresh);
-    }
-    return const [];
-  }
+  List<WorkspaceItem> build() => const [];
 
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
     final data = await api.getJson('/api/workspaces');
+    if (!ref.mounted || ref.read(runtimeApiProvider) != api) return;
     final raw = (data['workspaces'] as List<dynamic>? ?? const []);
     state = raw
         .map((e) => WorkspaceItem.fromJson(e as Map<String, dynamic>))

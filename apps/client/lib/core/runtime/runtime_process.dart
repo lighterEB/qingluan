@@ -9,6 +9,9 @@ import '../app_version.dart';
 import 'runtime_models.dart';
 import 'runtime_process_paths.dart';
 
+const _runtimeReadyTimeout = Duration(seconds: 20);
+const _windowsRuntimeReadyTimeout = Duration(minutes: 2);
+
 class RuntimeProcessManager {
   RuntimeProcessManager({
     this.nodeExecutableOverride,
@@ -21,6 +24,7 @@ class RuntimeProcessManager {
   final String? dataDirOverride;
 
   Process? _process;
+  Future<RuntimeEndpoint>? _starting;
   RuntimeEndpoint? _endpoint;
   final List<String> _stderrTail = <String>[];
   StreamSubscription<String>? _stderrSub;
@@ -38,9 +42,16 @@ class RuntimeProcessManager {
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
-  Future<RuntimeEndpoint> start() async {
+  Future<RuntimeEndpoint> start() => _starting ??= _start().whenComplete(() {
+    _starting = null;
+  });
+
+  Future<RuntimeEndpoint> _start() async {
     _stopping = false;
     _stderrTail.clear();
+    final trace = Platform.environment['QINGLUAN_STARTUP_TRACE'] == '1'
+        ? (Stopwatch()..start())
+        : null;
     final token = generateToken();
     final nodePath = await _resolveNodeExecutable();
     final entryPath = _resolveRuntimeEntry();
@@ -54,6 +65,8 @@ class RuntimeProcessManager {
       'QINGLUAN_PORT': '0',
       'QINGLUAN_LOG_LEVEL': 'warn',
       'QINGLUAN_APP_VERSION': appVersion,
+      // Keep stdin open so Runtime can detect the death of its owning process.
+      'QINGLUAN_CLIENT_STDIN': '1',
     };
     var workingDirectory = File(entryPath).parent.parent.path;
     if (dataDirOverride case final dataDir?) {
@@ -63,6 +76,7 @@ class RuntimeProcessManager {
       env['QINGLUAN_DATA_DIR'] = directory.path;
     }
 
+    if (_stopping) throw StateError('已取消启动运行时。');
     final process = await Process.start(
       nodePath,
       [entryPath],
@@ -71,6 +85,7 @@ class RuntimeProcessManager {
       workingDirectory: workingDirectory,
     );
     _process = process;
+    _traceStartup(trace, 'spawned');
 
     _stderrSub = process.stderr
         .transform(utf8.decoder)
@@ -78,6 +93,9 @@ class RuntimeProcessManager {
         .listen((line) {
           _stderrTail.add(line);
           if (_stderrTail.length > 40) _stderrTail.removeAt(0);
+          if (trace != null && line.startsWith('runtime.startup ')) {
+            stderr.writeln(line);
+          }
         });
 
     unawaited(
@@ -92,12 +110,16 @@ class RuntimeProcessManager {
     final lines = StreamIterator(
       process.stdout.transform(utf8.decoder).transform(const LineSplitter()),
     );
+    final readyTimeout = Platform.isWindows
+        ? _windowsRuntimeReadyTimeout
+        : _runtimeReadyTimeout;
     try {
-      while (await lines.moveNext().timeout(const Duration(seconds: 20))) {
+      if (_stopping) throw StateError('已取消启动运行时。');
+      while (await lines.moveNext().timeout(readyTimeout)) {
         final raw = lines.current.trim();
         if (raw.isEmpty) continue;
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
-        if (decoded['type'] == 'ready') {
+        if (!_stopping && decoded['type'] == 'ready') {
           final endpoint = RuntimeEndpoint(
             host: decoded['host'] as String? ?? '127.0.0.1',
             port: decoded['port'] as int,
@@ -107,6 +129,7 @@ class RuntimeProcessManager {
             pid: decoded['pid'] as int? ?? process.pid,
           );
           _endpoint = endpoint;
+          _traceStartup(trace, 'handshake');
           return endpoint;
         }
       }
@@ -121,8 +144,24 @@ class RuntimeProcessManager {
     }
   }
 
+  void _traceStartup(Stopwatch? trace, String stage) {
+    if (trace == null) return;
+    stderr.writeln(
+      'client.startup $stage elapsedMs=${trace.elapsedMilliseconds}',
+    );
+  }
+
   Future<void> shutdown() async {
     _stopping = true;
+    final starting = _starting;
+    if (starting != null) {
+      if (_endpoint == null) await _forceKillProcess();
+      try {
+        await starting;
+      } catch (_) {
+        // Startup already reports its failure and cleans up the child.
+      }
+    }
     final process = _process;
     final endpoint = _endpoint;
     _endpoint = null;

@@ -73,13 +73,13 @@ class ComposerActions extends ConsumerWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        ComposerAttachmentButton(onPick: onPick),
         Expanded(
           child: Wrap(
             spacing: 6,
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              ComposerAttachmentButton(onPick: onPick),
               ComposerPermissionTrigger(
                 key: ValueKey((session?.id, draft.workspaceId)),
                 selected: approvalPolicy,

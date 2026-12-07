@@ -24,8 +24,16 @@ class WorkbenchSidebar extends ConsumerStatefulWidget {
 }
 
 class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
-  final _searchController = TextEditingController();
+  late final TextEditingController _searchController;
   bool _archivedExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(
+      text: ref.read(sessionsProvider).searchQuery,
+    );
+  }
 
   @override
   void dispose() {
@@ -77,6 +85,12 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
     final sessionsState = ref.watch(sessionsProvider);
     final workspaces = ref.watch(workspacesProvider);
     final query = sessionsState.searchQuery.trim().toLowerCase();
+    ref.listen(sessionsProvider.select((state) => state.searchQuery), (
+      _,
+      text,
+    ) {
+      if (_searchController.text != text) _searchController.text = text;
+    });
 
     final visible = sessionsState.sessions
         .where((s) => query.isEmpty || s.title.toLowerCase().contains(query))
@@ -102,18 +116,33 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
       child: Column(
         children: [
           _buildHeader(context, l10n, surfaces),
-          _buildTopControls(context, l10n, surfaces),
+          _buildTopControls(
+            l10n,
+            surfaces,
+            sessionsState.searchQuery.isNotEmpty,
+          ),
           Expanded(
-            child: _buildSessionList(
-              l10n,
-              sessionsState,
-              workspaces,
-              connected,
-              pending,
-              active,
-              freeChats,
-              archived,
-            ),
+            child: query.isNotEmpty && visible.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Text(
+                      l10n.noMatchingChats,
+                      style: TextStyle(color: surfaces.inkMuted),
+                    ),
+                  )
+                : _buildSessionList(
+                    l10n,
+                    sessionsState,
+                    workspaces,
+                    connected,
+                    pending,
+                    active,
+                    freeChats,
+                    archived,
+                  ),
           ),
           SidebarFooter(showErrorDot: !connected),
         ],
@@ -253,9 +282,9 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
   }
 
   Widget _buildTopControls(
-    BuildContext context,
     AppLocalizations l10n,
     QingluanSurfaceColors surfaces,
+    bool hasQuery,
   ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
@@ -286,6 +315,16 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
             decoration: InputDecoration(
               hintText: l10n.searchChats,
               prefixIcon: const Icon(LucideIcons.search, size: 16),
+              suffixIcon: hasQuery
+                  ? IconButton(
+                      iconSize: 16,
+                      tooltip: l10n.clearChatSearch,
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () => ref
+                          .read(sessionsProvider.notifier)
+                          .setSearchQuery(''),
+                    )
+                  : null,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 8,

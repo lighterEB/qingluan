@@ -45,6 +45,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchChats => '搜索对话';
 
   @override
+  String get clearChatSearch => '清除对话搜索';
+
+  @override
+  String get noMatchingChats => '没有匹配的会话';
+
+  @override
   String get pendingSection => '待处理';
 
   @override
@@ -126,6 +132,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get runtimeStartingBanner => '正在启动本地运行环境…';
 
   @override
+  String get startupConnecting => '正在连接本地运行环境…';
+
+  @override
+  String get startupLoadingSessions => '正在加载会话…';
+
+  @override
+  String get startupSessionLoadFailed => '会话列表加载失败';
+
+  @override
+  String get startupConnectionFailed => '未能连接本地运行环境';
+
+  @override
+  String get startupErrorDetails => '错误详情';
+
+  @override
+  String get startupRetry => '重试';
+
+  @override
   String runtimeErrorBanner(String message) {
     return '运行环境异常：$message';
   }
@@ -135,6 +159,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get restartRuntime => '重启运行环境';
+
+  @override
+  String get exitDuringRunTitle => '停止任务并退出？';
+
+  @override
+  String get restartDuringRunTitle => '停止任务并重启运行环境？';
+
+  @override
+  String get runtimeInterruptionActive => '有任务正在执行或等待审批。停止后不会自动继续。';
+
+  @override
+  String get runtimeInterruptionUnknown => '无法确认任务状态。继续可能会停止正在执行的任务。';
+
+  @override
+  String get returnToApp => '返回应用';
+
+  @override
+  String get stopAndExit => '停止任务并退出';
+
+  @override
+  String get stopAndRestart => '停止任务并重启';
 
   @override
   String get launchSubtitle => '选择工作区或直接开始自由对话';
@@ -325,6 +370,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolStatusDenied => '已拒绝';
 
   @override
+  String completedToolCalls(int count) {
+    return '已完成 $count 次工具调用';
+  }
+
+  @override
   String get toolOutputTruncated => '工具输出已截断。';
 
   @override
@@ -504,7 +554,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unsavedChangesTitle => '放弃未保存的修改？';
 
   @override
-  String get unsavedChangesDesc => '当前服务商配置尚未保存，切换将丢失修改。';
+  String get unsavedChangesDesc => '离开后，未保存的服务商设置和密钥输入将丢失。';
 
   @override
   String get discard => '放弃';
@@ -737,6 +787,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get allProviders => '全部服务商';
+
+  @override
+  String get searchProviders => '搜索服务商';
+
+  @override
+  String get noMatchingProviders => '暂无匹配的服务商';
+
+  @override
+  String get searchModels => '搜索模型名称或 ID';
+
+  @override
+  String get enabledModelsOnly => '仅已启用';
+
+  @override
+  String get allFilterItems => '全部';
 
   @override
   String get deleteProviderDesc => '将同时移除该服务商下的自定义模型与已保存凭据。';

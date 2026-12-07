@@ -23,6 +23,7 @@ class ProviderDetailPanel extends StatelessWidget {
     required this.onToggleEnabled,
     required this.onNameChanged,
     required this.onBaseUrlChanged,
+    required this.onApiKeyChanged,
     required this.onApiChanged,
     required this.onSaveCustom,
     required this.onSaveApiKey,
@@ -44,6 +45,7 @@ class ProviderDetailPanel extends StatelessWidget {
   final ValueChanged<bool> onToggleEnabled;
   final VoidCallback onNameChanged;
   final VoidCallback onBaseUrlChanged;
+  final VoidCallback onApiKeyChanged;
   final ValueChanged<String> onApiChanged;
   final VoidCallback onSaveCustom;
   final VoidCallback onSaveApiKey;
@@ -217,6 +219,7 @@ class ProviderDetailPanel extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: apiKeyController,
+                  onChanged: (_) => onApiKeyChanged(),
                   obscureText: true,
                   readOnly: settingsLocked,
                   decoration: InputDecoration(

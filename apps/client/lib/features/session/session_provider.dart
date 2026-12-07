@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/runtime/runtime_models.dart';
@@ -74,21 +72,14 @@ class SessionsNotifier extends Notifier<SessionsState> {
   final _sessionStatusRevisions = <String, int>{};
 
   @override
-  SessionsState build() {
-    ref.listen(runtimeApiProvider, (previous, next) {
-      if (next != null) unawaited(refresh());
-    });
-    if (ref.read(runtimeApiProvider) != null) {
-      Future.microtask(refresh);
-    }
-    return const SessionsState();
-  }
+  SessionsState build() => const SessionsState();
 
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
     final revisionsAtStart = Map<String, int>.from(_sessionStatusRevisions);
     final data = await api.getJson('/api/sessions');
+    if (!ref.mounted || ref.read(runtimeApiProvider) != api) return;
     final raw = data['sessions'] as List<dynamic>? ?? const [];
     final list = raw
         .map((e) => SessionSummary.fromJson(e as Map<String, dynamic>))

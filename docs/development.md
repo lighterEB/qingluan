@@ -273,7 +273,7 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 提交 pubspec.lock 和 package-lock.json；CI 使用 npm ci。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
-开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。对 `main` 的拉取请求、推送及手动触发会在 Linux runner 上检查 Runtime 和 Client：按 `mise.toml` 锁定 Node.js，用已校验的官方归档安装锁定 Flutter，检查两端格式和静态分析，运行 Runtime 集成与预研测试、Flutter 测试及 Dart ↔ Node 双进程用例。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，并检查 Runtime 入口已生成；测试只使用本地模型替身，不读取模型密钥。升级 Flutter 时同步更新归档版本与校验值。
+开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。对 `main` 的拉取请求、推送及手动触发会在 Linux runner 上检查 Runtime 和 Client：按 `mise.toml` 锁定 Node.js，用已校验的官方归档安装锁定 Flutter，检查两端格式和静态分析，运行 Runtime 集成与预研测试、Flutter 测试及 Dart ↔ Node 双进程用例。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，并检查 Runtime 入口已生成；测试只使用本地模型替身，不读取模型密钥。升级 Flutter 时同步更新归档版本与校验值。Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
 
 CI 另外在 macOS 与 Windows 原生 runner 上执行 Runtime 和 Client 测试、Release 构建、包内 Node.js 版本检查及包内 Runtime 双进程测试；Windows 平台工程尚不存在的分支显式跳过 Windows 原生步骤。不生成安装程序、不做分发签名、不上传产物、不自动发布；Linux CI 不代表 Linux 桌面平台已交付。私有仓库的原生 runner 消耗 Actions 分钟额度。
 

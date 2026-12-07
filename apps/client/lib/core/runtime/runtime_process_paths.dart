@@ -47,17 +47,20 @@ Map<String, String> buildRuntimeEnvironment(
 }
 
 Future<String?> findMiseNodeExecutable(String home) async {
-  final installs = Directory('$home/.local/share/mise/installs/node');
+  final installs = Directory.fromUri(
+    Directory(home).uri.resolve('.local/share/mise/installs/node/'),
+  );
   if (!await installs.exists()) return null;
 
   final versionPattern = RegExp(r'^26\.(\d+)(?:\.(\d+))?$');
   final candidates = <({String path, int minor, int patch})>[];
   await for (final install in installs.list()) {
-    final name = install.uri.pathSegments.where((part) => part.isNotEmpty).last;
+    final installUri = install.uri;
+    final name = installUri.pathSegments.where((part) => part.isNotEmpty).last;
     final version = versionPattern.firstMatch(name);
     if (version == null) continue;
 
-    final node = File('${install.path}/bin/node');
+    final node = File.fromUri(installUri.resolve('bin/node'));
     if (await node.exists()) {
       candidates.add((
         path: node.path,

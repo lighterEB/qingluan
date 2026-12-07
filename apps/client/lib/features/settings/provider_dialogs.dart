@@ -197,6 +197,7 @@ Future<bool> showDiscardProviderChangesDialog(BuildContext context) async {
       content: Text(l10n.unsavedChangesDesc),
       actions: [
         TextButton(
+          autofocus: true,
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(l10n.cancel),
         ),

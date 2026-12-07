@@ -145,17 +145,10 @@ class _ManualCompactButton extends ConsumerWidget {
       context: context,
       builder: (_) => const _CompactInstructionsDialog(),
     );
-    if (instructions == null) return;
-    try {
-      await ref
-          .read(chatProvider.notifier)
-          .compactSession(session.id, instructions: instructions);
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
-      }
-    }
+    if (!context.mounted || instructions == null) return;
+    await ref
+        .read(chatProvider.notifier)
+        .compactSession(session.id, instructions: instructions);
   }
 
   @override

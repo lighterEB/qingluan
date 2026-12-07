@@ -160,6 +160,18 @@ abstract class AppLocalizations {
   /// **'搜索对话'**
   String get searchChats;
 
+  /// No description provided for @clearChatSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除对话搜索'**
+  String get clearChatSearch;
+
+  /// No description provided for @noMatchingChats.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的会话'**
+  String get noMatchingChats;
+
   /// No description provided for @pendingSection.
   ///
   /// In zh, this message translates to:
@@ -322,6 +334,42 @@ abstract class AppLocalizations {
   /// **'正在启动本地运行环境…'**
   String get runtimeStartingBanner;
 
+  /// No description provided for @startupConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在连接本地运行环境…'**
+  String get startupConnecting;
+
+  /// No description provided for @startupLoadingSessions.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载会话…'**
+  String get startupLoadingSessions;
+
+  /// No description provided for @startupSessionLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话列表加载失败'**
+  String get startupSessionLoadFailed;
+
+  /// No description provided for @startupConnectionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能连接本地运行环境'**
+  String get startupConnectionFailed;
+
+  /// No description provided for @startupErrorDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'错误详情'**
+  String get startupErrorDetails;
+
+  /// No description provided for @startupRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get startupRetry;
+
   /// No description provided for @runtimeErrorBanner.
   ///
   /// In zh, this message translates to:
@@ -339,6 +387,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'重启运行环境'**
   String get restartRuntime;
+
+  /// No description provided for @exitDuringRunTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止任务并退出？'**
+  String get exitDuringRunTitle;
+
+  /// No description provided for @restartDuringRunTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止任务并重启运行环境？'**
+  String get restartDuringRunTitle;
+
+  /// No description provided for @runtimeInterruptionActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'有任务正在执行或等待审批。停止后不会自动继续。'**
+  String get runtimeInterruptionActive;
+
+  /// No description provided for @runtimeInterruptionUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法确认任务状态。继续可能会停止正在执行的任务。'**
+  String get runtimeInterruptionUnknown;
+
+  /// No description provided for @returnToApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回应用'**
+  String get returnToApp;
+
+  /// No description provided for @stopAndExit.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止任务并退出'**
+  String get stopAndExit;
+
+  /// No description provided for @stopAndRestart.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止任务并重启'**
+  String get stopAndRestart;
 
   /// No description provided for @launchSubtitle.
   ///
@@ -712,6 +802,12 @@ abstract class AppLocalizations {
   /// **'已拒绝'**
   String get toolStatusDenied;
 
+  /// No description provided for @completedToolCalls.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成 {count} 次工具调用'**
+  String completedToolCalls(int count);
+
   /// No description provided for @toolOutputTruncated.
   ///
   /// In zh, this message translates to:
@@ -1069,7 +1165,7 @@ abstract class AppLocalizations {
   /// No description provided for @unsavedChangesDesc.
   ///
   /// In zh, this message translates to:
-  /// **'当前服务商配置尚未保存，切换将丢失修改。'**
+  /// **'离开后，未保存的服务商设置和密钥输入将丢失。'**
   String get unsavedChangesDesc;
 
   /// No description provided for @discard.
@@ -1515,6 +1611,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'全部服务商'**
   String get allProviders;
+
+  /// No description provided for @searchProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索服务商'**
+  String get searchProviders;
+
+  /// No description provided for @noMatchingProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配的服务商'**
+  String get noMatchingProviders;
+
+  /// No description provided for @searchModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模型名称或 ID'**
+  String get searchModels;
+
+  /// No description provided for @enabledModelsOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅已启用'**
+  String get enabledModelsOnly;
+
+  /// No description provided for @allFilterItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get allFilterItems;
 
   /// No description provided for @deleteProviderDesc.
   ///

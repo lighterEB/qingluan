@@ -6,6 +6,7 @@ import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'add_model_dialog.dart';
+import 'model_filters.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
@@ -19,6 +20,9 @@ class ModelsPane extends ConsumerStatefulWidget {
 
 class _ModelsPaneState extends ConsumerState<ModelsPane> {
   String? _providerFilter;
+  bool _configuredOnly = false;
+  bool _enabledOnly = false;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +31,24 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
     final bundle = ref.watch(settingsBundleProvider);
     final notifier = ref.read(settingsBundleProvider.notifier);
 
+    final providers = _configuredOnly
+        ? bundle.providers.where((provider) => provider.configured).toList()
+        : bundle.providers;
+    final providerIds = providers.map((provider) => provider.id).toSet();
+    final selectedProvider = providerIds.contains(_providerFilter)
+        ? _providerFilter
+        : null;
     final filteredModels = bundle.models
-        .where(
-          (m) => _providerFilter == null || m.providerId == _providerFilter,
-        )
+        .where((model) {
+          if (_configuredOnly && !providerIds.contains(model.providerId)) {
+            return false;
+          }
+          return (selectedProvider == null ||
+                  model.providerId == selectedProvider) &&
+              (!_enabledOnly || model.enabled) &&
+              (model.name.toLowerCase().contains(_query) ||
+                  model.modelId.toLowerCase().contains(_query));
+        })
         .toList(growable: false);
 
     final defaultModelValue =
@@ -74,7 +92,25 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
           defaultModelUnavailable: defaultModelUnavailable,
         ),
         const SizedBox(height: 16),
-        _buildFilterBar(l10n, bundle.providers),
+        ModelFilters(
+          providers: providers,
+          selectedProvider: selectedProvider,
+          configuredOnly: _configuredOnly,
+          enabledOnly: _enabledOnly,
+          onSelectProvider: (value) => setState(() => _providerFilter = value),
+          onConfiguredOnly: (value) => setState(() {
+            _configuredOnly = value;
+            if (value &&
+                !bundle.providers.any(
+                  (p) => p.id == _providerFilter && p.configured,
+                )) {
+              _providerFilter = null;
+            }
+          }),
+          onEnabledOnly: (value) => setState(() => _enabledOnly = value),
+          onQuery: (value) =>
+              setState(() => _query = value.trim().toLowerCase()),
+        ),
         const SizedBox(height: 12),
         if (filteredModels.isEmpty)
           Padding(
@@ -90,27 +126,6 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
           ...filteredModels.map(
             (model) => _ModelRow(notifier: notifier, model: model),
           ),
-      ],
-    );
-  }
-
-  Widget _buildFilterBar(AppLocalizations l10n, List<ProviderItem> providers) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        ChoiceChip(
-          label: Text(l10n.allProviders),
-          selected: _providerFilter == null,
-          onSelected: (_) => setState(() => _providerFilter = null),
-        ),
-        ...providers.map(
-          (p) => ChoiceChip(
-            label: Text(p.name),
-            selected: _providerFilter == p.id,
-            onSelected: (_) => setState(() => _providerFilter = p.id),
-          ),
-        ),
       ],
     );
   }
@@ -148,9 +163,10 @@ class _ModelDefaultsCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(QingluanRadius.xl),
         border: Border.all(color: surfaces.border),
       ),
-      child: Column(
-        children: [
-          DropdownButtonFormField<String>(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final modelPicker = DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: defaultModelValue,
             decoration: InputDecoration(labelText: l10n.defaultModelLabel),
             items: [
@@ -164,12 +180,18 @@ class _ModelDefaultsCard extends StatelessWidget {
                   enabled: false,
                   child: Text(
                     '$unavailableLabel · ${l10n.unavailableModelSuffix}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ...bundle.availableModels.map(
                 (m) => DropdownMenuItem<String>(
                   value: m.key,
-                  child: Text('${m.name} (${m.providerId})'),
+                  child: Text(
+                    '${m.name} (${m.providerId})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],
@@ -188,19 +210,9 @@ class _ModelDefaultsCard extends StatelessWidget {
                 );
               }
             },
-          ),
-          if (defaultModelUnavailable) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                l10n.modelUnavailableNotice,
-                style: TextStyle(color: surfaces.inkSecondary),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
+          );
+          final thinkingPicker = DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue:
                 allModelThinkingLevels.contains(
                   bundle.settings.defaultThinkingLevel,
@@ -221,8 +233,33 @@ class _ModelDefaultsCard extends StatelessWidget {
                 notifier.updateAppSettings(defaultThinkingLevel: value);
               }
             },
-          ),
-        ],
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (constraints.maxWidth >= 420)
+                Row(
+                  children: [
+                    Expanded(flex: 3, child: modelPicker),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 2, child: thinkingPicker),
+                  ],
+                )
+              else ...[
+                modelPicker,
+                const SizedBox(height: 12),
+                thinkingPicker,
+              ],
+              if (defaultModelUnavailable) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.modelUnavailableNotice,
+                  style: TextStyle(color: surfaces.inkSecondary),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

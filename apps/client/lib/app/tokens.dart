@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+const settingsContentMaxWidth = 720.0;
+
 /// 派生样式令牌：间距、圆角、阴影、动效。
 ///
 /// 颜色由 ColorScheme 与 QingluanSurfaceColors 管理，本文件只放与主题无关的
@@ -59,6 +61,7 @@ abstract final class QingluanElevation {
 abstract final class QingluanMotion {
   static const Duration fast = Duration(milliseconds: 110);
   static const Duration standard = Duration(milliseconds: 160);
+  static const Duration startup = Duration(milliseconds: 650);
   static const Curve easing = Cubic(0.2, 0, 0, 1);
 }
 

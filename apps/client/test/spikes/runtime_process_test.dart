@@ -55,6 +55,20 @@ void main() {
     ]);
   });
 
+  test('Windows Release resolves Runtime next to the app executable', () {
+    final bundle = Platform.isWindows
+        ? r'C:\Program Files\Qingluan'
+        : 'C:/Program Files/Qingluan';
+    final paths = resolveBundledPathsForExecutable(
+      '$bundle${Platform.pathSeparator}qingluan.exe',
+      isMacOS: false,
+      isWindows: true,
+    );
+
+    expect(paths.nodeExecutables, ['$bundle\\node.exe']);
+    expect(paths.runtimeEntries, ['$bundle\\runtime\\dist\\main.js']);
+  });
+
   test('macOS runtime PATH retains order and appends missing locations', () {
     const nodeDir = '/Applications/青鸾.app/Contents/Resources/node';
     final environment = buildRuntimeEnvironment(
@@ -93,12 +107,15 @@ void main() {
           .create(recursive: true);
       expect(findDevelopmentRuntimeEntry(cwd), entry.path);
 
-      final installs = '${root.path}/.local/share/mise/installs/node';
-      await File('$installs/26.7.0/bin/node').create(recursive: true);
-      final newest = File('$installs/26.13.1/bin/node');
+      final installs = root.uri.resolve('.local/share/mise/installs/node/');
+      await File.fromUri(installs.resolve('26.7.0/bin/node'))
+          .create(recursive: true);
+      final newest = File.fromUri(installs.resolve('26.13.1/bin/node'));
       await newest.create(recursive: true);
-      await File('$installs/26.14.0/bin/npm').create(recursive: true);
-      await File('$installs/27.0.0/bin/node').create(recursive: true);
+      await File.fromUri(installs.resolve('26.14.0/bin/npm'))
+          .create(recursive: true);
+      await File.fromUri(installs.resolve('27.0.0/bin/node'))
+          .create(recursive: true);
       expect(await findMiseNodeExecutable(root.path), newest.path);
     },
   );

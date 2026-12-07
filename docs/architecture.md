@@ -25,13 +25,13 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
 | HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
-| Agent | `@earendil-works/pi-coding-agent` 1.7.0 官方 SDK |
+| Agent | `@earendil-works/pi-coding-agent` 1.8.0 官方 SDK |
 | 数据库 | SQLite、`node:sqlite`（`DatabaseSync`）、参数化原生 SQL |
 | 日志 | Fastify / Pino |
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
 | 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
 
-Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。各阶段的验证范围和待验收项见[开发进度](progress.md)。
+Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。Windows 的 CMake 安装步骤在 Profile／Release 目录中放置目标架构的官方 `node.exe`、生产 Runtime 和桌面依赖；仅在发布暂存目录让 Pi SDK 的包根入口指向同版本随附的合并产物，减少冷启动时触发实时扫描的文件。开发态及 macOS 不改写依赖，Runtime 仍由 `tsc` 编译。Windows x64 已验证整包在本机脱离仓库启动，并使用 Inno Setup 生成按用户安装程序（`%LOCALAPPDATA%\Programs\Qingluan`），安装、覆盖升级和卸载保留 `%APPDATA%\Qingluan` 用户数据已在本机验证。签名、干净系统测试和 ARM64 实机验证待完成。各阶段的验证范围和待验收项见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 
@@ -64,7 +64,7 @@ flowchart TB
 
 ### 产品形态与运行模式
 
-- 桌面本地模式：青鸾默认直接进入本地工作台，自动启动并连接自身内置 Runtime，通过 loopback HTTP / WebSocket 通信；使用本机工作区。不要求用户自行安装或配置 Node.js、Pi CLI、独立 Agent 服务、本地服务地址或端口。
+- 桌面本地模式：青鸾先显示启动页并自动启动、通过 loopback HTTP / WebSocket 连接自身内置 Runtime，连接成功并载入工作区与会话列表后进入本地工作台；使用本机工作区。不要求用户自行安装或配置 Node.js、Pi CLI、独立 Agent 服务、本地服务地址或端口。
 - 安装与升级：桌面端统一安装包分发客户端、对应平台的 Node.js 运行环境、编译后的 Runtime 及其必要依赖。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。
 - 远程协作模式（后续方向）：如后续开发，其他设备上的青鸾通过用户显式授权的 HTTPS / WSS 连接同一套 Runtime API；移动端优先考虑远程协作，不要求在移动设备本地运行 Pi。首版不提供远程监听、配对、远程管理界面或移动端客户端。
 - 首版仅实现本地业务协议，不为后续远程访问增加抽象或接口。不引入外部 Pi CLI 包装、TUI 输出解析、多 Agent 适配框架或额外进程桥接框架。
@@ -77,7 +77,7 @@ flowchart TB
 | Runtime（Node.js / TypeScript） | API、连接管理、项目与会话索引、Pi 会话生命周期、事件转发、业务持久化、设置及凭据管理 |
 | Pi SDK（Runtime 进程内部依赖） | 模型调用、Agent Loop、上下文管理、压缩、工具执行、原生会话、分支、Skills、Extensions 与原生资源管理；审批等按实际需求扩展，MCP 优先验证 SDK 的内置扩展及接入能力 |
 
-桌面客户端负责自动启动 Runtime、确认其就绪、建立本地连接及管理进程退出；使用 Dart 和平台已有的进程能力，按实际需要实现启动参数与连接凭据交接。Runtime 异常时反馈真实状态，提供必要的恢复操作，不以假数据冒充正常运行。关闭窗口、客户端断连、主动停止 Agent 任务和应用退出不是同一事件；不得因 UI 销毁或网络中断而误停 Agent。窗口关闭与后台任务的具体产品行为、打包方式及退出时的任务处理策略在实现前确定，并同步更新相关规范，不预先引入守护进程或复杂调度系统。
+桌面客户端负责自动启动 Runtime、确认其就绪、建立本地连接及管理进程退出；使用 Dart 和平台已有的进程能力，按实际需要实现启动参数与连接凭据交接。Runtime 异常时反馈真实状态，提供必要的恢复操作，不以假数据冒充正常运行。关闭窗口、客户端断连、主动停止 Agent 任务和应用退出不是同一事件；不得因 UI 销毁或网络中断而误停 Agent。Runtime 通过 Client 持有的专用子进程管道感知 Client 被强制结束，并自行清理退出。正常退出和重启前核对活跃任务，必要时由用户确认停止；应用退出后不保留后台任务，不引入守护进程。具体交互见[产品设计](design.md)，连接与关闭流程见[通信协议](protocol.md)。
 
 Pi 原生历史是 Agent 会话的事实来源；SQLite 保存项目、应用设置、会话索引及其他青鸾自身业务数据，不复制一份完整 Pi 会话历史。v5.9 原型采用统一会话模型，工作区可选，未绑定工作区的会话在桌面界面中称为「自由对话」。首条提交前的临时草稿由 Client 管理；自由对话显式「在工作区中继续」时由 Runtime 负责会话历史延续及工作目录绑定，只有成功后更新索引并建立目标会话。具体 Pi SDK 能力及迁移方案已通过预研验证方向，正式索引契约待实现验收。凭据由 Runtime 管理，不暴露给客户端、日志或普通导出。UI 不直接执行 Agent 或访问 Runtime 数据库。
 
@@ -125,13 +125,13 @@ qingluan/
 ```text
 lib/
   main.dart
-  app/                  # 应用装配、路由、主题、颜色扩展、设计令牌与 I4 图标入口
+  app/                  # 应用装配、启动页、路由、主题、颜色扩展、设计令牌与 I4 图标入口
   core/
     app_version.dart    # 与 pubspec 同步的版本号，启动时传给 Runtime
     runtime/            # 进程启动与路径解析、HTTP/WS 客户端、连接状态与事件路由
     storage/            # 本地外观偏好存储
   features/
-    chat/               # 工作台与状态横幅、启动页、对话舞台、输入区与提交/@/命令补全浮层、消息时间线与气泡、工具调用卡、事件归约与详情合并
+    chat/               # 工作台与状态横幅、新建对话发射台、对话舞台、输入区与提交/@/命令补全浮层、消息时间线与气泡、工具调用卡、事件归约与详情合并
     workspace/          # 工作区管理、添加对话框与可信确认横幅
     session/            # 侧栏分组与操作弹窗、会话草稿与状态管理
     inspector/          # 文件树/Git 变更/上下文检视与上下文文件预览

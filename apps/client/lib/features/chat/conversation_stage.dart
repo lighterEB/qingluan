@@ -17,11 +17,13 @@ class ConversationStage extends ConsumerWidget {
     required this.session,
     required this.chatState,
     required this.connected,
+    this.inspectorOverlay,
   });
 
   final SessionSummary session;
   final SessionChatState chatState;
   final bool connected;
+  final Widget? inspectorOverlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,6 +83,7 @@ class ConversationStage extends ConsumerWidget {
                     ),
                   ),
                 ),
+              ?inspectorOverlay,
             ],
           ),
         ),

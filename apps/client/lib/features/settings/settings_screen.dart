@@ -13,6 +13,7 @@ import 'assistants_pane.dart';
 import 'diagnostics_pane.dart';
 import 'models_pane.dart';
 import 'permissions_pane.dart';
+import 'provider_dialogs.dart';
 import 'providers_pane.dart';
 import 'resources_pane.dart';
 import 'settings_models.dart';
@@ -59,13 +60,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       : 'appearance';
   final _searchController = TextEditingController();
   String _query = '';
+  bool _unsavedProviderChanges = false;
+
+  Future<bool> _canLeaveSection() async {
+    if (!_unsavedProviderChanges) return true;
+    return showDiscardProviderChangesDialog(context);
+  }
+
+  Future<void> _selectSection(String id) async {
+    if (id == _selectedId || !await _canLeaveSection() || !mounted) return;
+    setState(() {
+      _unsavedProviderChanges = false;
+      _selectedId = id;
+    });
+  }
+
+  Future<void> _returnToChat() async {
+    if (await _canLeaveSection() && mounted) context.go('/');
+  }
 
   @override
   void didUpdateWidget(covariant SettingsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialSection != widget.initialSection &&
         _validIds.contains(widget.initialSection)) {
-      _selectedId = widget.initialSection;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _selectSection(widget.initialSection);
+      });
     }
   }
 
@@ -184,7 +205,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: Row(
         children: [
           TextButton.icon(
-            onPressed: () => context.go('/'),
+            onPressed: _returnToChat,
             icon: const Icon(LucideIcons.arrowLeft, size: 18),
             label: Text(l10n.backToChat),
           ),
@@ -288,8 +309,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ),
                                 leading: Icon(item.icon, size: 18),
                                 title: Text(item.title),
-                                onTap: () =>
-                                    setState(() => _selectedId = item.id),
+                                onTap: () => _selectSection(item.id),
                               ),
                             ),
                         ],
@@ -303,9 +323,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildPane(String id) {
-    return switch (id) {
-      'appearance' => const AppearancePane(),
-      'providers' => const ProvidersPane(),
+    if (id == 'appearance') return const AppearancePane();
+    if (id == 'providers') {
+      return ProvidersPane(
+        onUnsavedChanges: (pending) => _unsavedProviderChanges = pending,
+      );
+    }
+    final pane = switch (id) {
       'models' => const ModelsPane(),
       'permissions' => const PermissionsPane(),
       'assistants' => const AssistantsPane(),
@@ -313,5 +337,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'diagnostics' => const DiagnosticsPane(),
       _ => const AppearancePane(),
     };
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: settingsContentMaxWidth),
+        child: pane,
+      ),
+    );
   }
 }
