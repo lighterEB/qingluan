@@ -64,9 +64,26 @@ void main() {
 
     final runtime = container.read(runtimeControllerProvider.notifier);
     runtime.setExternalEndpointForTest(testEndpoint);
+    final workbench = find.byType(WorkbenchScreen);
+    for (var frame = 0; frame < 8 && workbench.evaluate().isEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(workbench, findsOneWidget);
+    expect(
+      ModalRoute.of(tester.element(workbench))?.transitionDuration,
+      Duration.zero,
+    );
+    expect(
+      find.ancestor(
+        of: workbench,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ScaleTransition || widget is FadeTransition,
+        ),
+      ),
+      findsNothing,
+    );
     await tester.pumpAndSettle();
     expect(find.byType(StartupScreen), findsNothing);
-    expect(find.byType(WorkbenchScreen), findsOneWidget);
 
     await runtime.startAndConnect();
     await tester.pumpAndSettle();
