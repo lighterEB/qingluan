@@ -135,7 +135,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupConnecting => '正在连接本地运行环境…';
 
   @override
-  String get startupOpening => '正在打开工作台…';
+  String get startupLoadingSessions => '正在加载会话…';
+
+  @override
+  String get startupSessionLoadFailed => '会话列表加载失败';
 
   @override
   String get startupConnectionFailed => '未能连接本地运行环境';

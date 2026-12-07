@@ -340,11 +340,17 @@ abstract class AppLocalizations {
   /// **'正在连接本地运行环境…'**
   String get startupConnecting;
 
-  /// No description provided for @startupOpening.
+  /// No description provided for @startupLoadingSessions.
   ///
   /// In zh, this message translates to:
-  /// **'正在打开工作台…'**
-  String get startupOpening;
+  /// **'正在加载会话…'**
+  String get startupLoadingSessions;
+
+  /// No description provided for @startupSessionLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话列表加载失败'**
+  String get startupSessionLoadFailed;
 
   /// No description provided for @startupConnectionFailed.
   ///

@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/runtime/runtime_api_client.dart';
 import '../core/runtime/runtime_models.dart';
 import '../core/runtime/runtime_providers.dart';
+import '../features/session/session_provider.dart';
+import '../features/workspace/workspace_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'theme.dart';
 import 'tokens.dart';
@@ -17,18 +22,41 @@ class StartupScreen extends ConsumerStatefulWidget {
 }
 
 class _StartupScreenState extends ConsumerState<StartupScreen> {
+  RuntimeApiClient? _loadingApi;
+  String? _sessionLoadError;
+
   @override
   void initState() {
     super.initState();
     ref.listenManual(runtimeControllerProvider, (previous, next) {
       if (!next.isConnected || previous?.isConnected == true) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && ref.read(runtimeControllerProvider).isConnected) {
-          widget.onReady();
-        }
+        if (mounted) unawaited(_loadSessions());
       });
     }, fireImmediately: true);
   }
+
+  Future<void> _loadSessions() async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null || _loadingApi == api) return;
+    _loadingApi = api;
+    if (_sessionLoadError != null) setState(() => _sessionLoadError = null);
+    try {
+      await Future.wait([
+        ref.read(workspacesProvider.notifier).refresh(),
+        ref.read(sessionsProvider.notifier).refresh(),
+      ]);
+    } catch (error) {
+      if (_isCurrent(api)) setState(() => _sessionLoadError = error.toString());
+      return;
+    } finally {
+      if (_loadingApi == api) _loadingApi = null;
+    }
+    if (_isCurrent(api)) widget.onReady();
+  }
+
+  bool _isCurrent(RuntimeApiClient api) =>
+      mounted && ref.read(runtimeApiProvider) == api;
 
   @override
   Widget build(BuildContext context) {
@@ -37,12 +65,17 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
     final surfaces = context.surfaces;
     final runtime = ref.watch(runtimeControllerProvider);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    final failed = runtime.phase == RuntimeConnectionPhase.error;
-    final error = runtime.errorMessage;
+    final sessionLoadFailed = runtime.isConnected && _sessionLoadError != null;
+    final failed =
+        sessionLoadFailed || runtime.phase == RuntimeConnectionPhase.error;
+    final error = sessionLoadFailed ? _sessionLoadError : runtime.errorMessage;
     final message = switch (runtime.phase) {
       RuntimeConnectionPhase.starting => l10n.runtimeStartingBanner,
       RuntimeConnectionPhase.reconnecting => l10n.startupConnecting,
-      RuntimeConnectionPhase.connected => l10n.startupOpening,
+      RuntimeConnectionPhase.connected =>
+        sessionLoadFailed
+            ? l10n.startupSessionLoadFailed
+            : l10n.startupLoadingSessions,
       RuntimeConnectionPhase.error => l10n.startupConnectionFailed,
     };
     final logo = Image.asset(
@@ -98,9 +131,11 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
                 const SizedBox(height: QingluanSpacing.lg),
                 if (failed) ...[
                   FilledButton(
-                    onPressed: () => ref
-                        .read(runtimeControllerProvider.notifier)
-                        .reconnect(),
+                    onPressed: sessionLoadFailed
+                        ? _loadSessions
+                        : () => ref
+                              .read(runtimeControllerProvider.notifier)
+                              .reconnect(),
                     child: Text(l10n.startupRetry),
                   ),
                   if (error != null && error.isNotEmpty)

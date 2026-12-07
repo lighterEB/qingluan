@@ -18,7 +18,7 @@
   ```json
   {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.8.0"}
   ```
-- Client 收到 `ready` 后连接 WebSocket `/ws`。初次启动时，WebSocket 连接成功才从启动页进入工作台；启动页不改变握手或超时。Windows 为冷启动最多等待 2 分钟，其他平台为 20 秒。进入工作台后的重连保留当前页面，通过 `GET /api/health` 检查已有 Runtime。
+- Client 收到 `ready` 后连接 WebSocket `/ws`。初次启动时，WebSocket 连通后 Client 并行请求 `GET /api/workspaces` 和 `GET /api/sessions`，两份列表都载入后才进入工作台。列表失败可在启动页重新请求，不重启 Runtime；旧会话正文仍按需获取。启动页不改变握手或超时。Windows 为冷启动最多等待 2 分钟，其他平台为 20 秒。进入工作台后的重连保留当前页面，通过 `GET /api/health` 检查已有 Runtime。
 - 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 和 macOS 正常退出、或由诊断页触发重启前，Client 重新请求 `/api/diagnostics` 核对活跃任务，不使用缓存计数。WebSocket 断开但本地子进程仍在时，尝试使用已有地址和凭据查询。状态未知或存在活跃任务时，需用户明确确认后才关闭 Runtime；若 Runtime 尚未就绪（含重启后的新进程），可取消启动并清理子进程，不等待就绪超时。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
 
 ## 安全与鉴权边界

@@ -3,9 +3,12 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/app.dart';
 import 'package:qingluan/app/startup_screen.dart';
+import 'package:qingluan/core/runtime/runtime_api_client.dart';
 import 'package:qingluan/core/runtime/runtime_models.dart';
 import 'package:qingluan/core/runtime/runtime_process.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
@@ -38,12 +41,19 @@ Future<ProviderContainer> _showApp(
   WidgetTester tester,
   _StartupRuntime runtime, {
   bool autoStart = false,
+  http.Client? client,
 }) async {
+  final mockClient = client ?? FakeRuntimeState().buildClient();
   final container = ProviderContainer(
     overrides: [
       runtimeAutoStartProvider.overrideWithValue(autoStart),
       runtimeProcessManagerProvider.overrideWithValue(runtime),
-      runtimeApiProvider.overrideWithValue(null),
+      runtimeApiProvider.overrideWith((ref) {
+        final state = ref.watch(runtimeControllerProvider);
+        return state.isConnected
+            ? RuntimeApiClient(testEndpoint, client: mockClient)
+            : null;
+      }),
       appearanceStorageProvider.overrideWithValue(MemoryAppearanceStorage()),
     ],
   );
@@ -89,6 +99,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(WorkbenchScreen), findsOneWidget);
     expect(find.byType(StartupScreen), findsNothing);
+  });
+
+  testWidgets('工作区与会话列表都就绪后才显示工作台，不预读正文', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.add({
+        'id': 'existing',
+        'title': '启动前已有的会话',
+        'workspaceId': 'ws-1',
+      });
+    final workspacesLoaded = Completer<void>();
+    final sessionsLoaded = Completer<void>();
+    final requests = <String>[];
+    final delegate = fake.buildClient();
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      requests.add(path);
+      if (path == '/api/workspaces') await workspacesLoaded.future;
+      if (path == '/api/sessions') await sessionsLoaded.future;
+      return delegate.get(request.url, headers: request.headers);
+    });
+    final container = await _showApp(tester, _StartupRuntime(), client: client);
+    container
+        .read(runtimeControllerProvider.notifier)
+        .setExternalEndpointForTest(testEndpoint);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('正在加载会话…'), findsOneWidget);
+    expect(find.byType(WorkbenchScreen), findsNothing);
+    expect(requests, unorderedEquals(['/api/sessions', '/api/workspaces']));
+
+    sessionsLoaded.complete();
+    await tester.pump();
+    expect(find.byType(WorkbenchScreen), findsNothing);
+    workspacesLoaded.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkbenchScreen), findsOneWidget);
+    expect(find.text('demo-repo'), findsOneWidget);
+    expect(find.text('启动前已有的会话'), findsOneWidget);
+    expect(requests.where((path) => path == '/api/sessions'), hasLength(1));
+    expect(requests.where((path) => path == '/api/workspaces'), hasLength(1));
+    expect(
+      requests.where((path) => path.startsWith('/api/sessions/')),
+      isEmpty,
+    );
+  });
+
+  testWidgets('会话列表加载失败留在启动页，重试不重启已连接的进程', (tester) async {
+    final runtime = _StartupRuntime();
+    final delegate = FakeRuntimeState().buildClient();
+    var sessionRequests = 0;
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/sessions' && ++sessionRequests == 1) {
+        return http.Response(
+          '{"error":"test","message":"test list load failure"}',
+          500,
+        );
+      }
+      return delegate.get(request.url, headers: request.headers);
+    });
+    final container = await _showApp(tester, runtime, client: client);
+    container
+        .read(runtimeControllerProvider.notifier)
+        .setExternalEndpointForTest(testEndpoint);
+    await tester.pumpAndSettle();
+    expect(find.text('会话列表加载失败'), findsOneWidget);
+    expect(find.byType(WorkbenchScreen), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, '重试'));
+    await tester.pumpAndSettle();
+    expect(sessionRequests, 2);
+    expect(runtime.starts, 0);
+    expect(find.byType(WorkbenchScreen), findsOneWidget);
   });
 
   testWidgets('启动失败停止等待动画，可重试和查看错误详情', (tester) async {
