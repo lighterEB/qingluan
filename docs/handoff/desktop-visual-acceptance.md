@@ -83,3 +83,5 @@
 最终整改覆盖主动停止、真实审批上下文、顶栏、Git 检视器、输入框、Markdown 与设置。独立核查截图、执行 25 项关键回归、静态分析及格式检查均通过。Windows Release 的 316 项输入哈希和归档哈希匹配。最新证据位于 `apps/client/build/visual-qa/rectify-20261208/`，包括四尺寸深浅主题渲染、六帧 Runtime 走查和 `Qingluan-Windows-x64-Release-rectified.zip`。最终交付测试结果及未验证范围见[开发进度](../progress.md)。
 
 Windows PR #2 已合入 main（`3546e3c`）。视觉专项全部 78 个文件已提交为 `3539641`（`feat/desktop-visual-acceptance`）；采用完整专项提交保留 Client、Runtime、协议和测试的原子一致性。接入最新 main 无冲突。构建及截图保留本地，未纳入提交。最终合并取决于集成验证和 CI，不将本专项通过等同于正式发布通过。
+
+接入 main 后独立复跑：Client 81/81、Runtime 47/47、预研 26/26、Runtime 工作台走查 1/1；格式、静态分析、类型检查与 Runtime 构建全部通过。使用锁定工具链，工作台走查使用独立临时数据及回环模型。新证据保存在本地 `apps/client/build/visual-qa/integrated-20261208/`。跨平台 CI 待 PR 实际检查。
