@@ -71,4 +71,9 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 
 在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。
 
+两项独立走查需显式运行，不进入默认 `flutter test`：
+
+- `flutter test --no-pub tool/visual_qa_capture_test.dart`：使用模拟会话与 API 响应渲染深浅主题对照帧。尺寸、图标及系统字体配置见[设计 QA 清单](../../docs/handoff/design-qa-checklist.md#可重复的截图复验)。
+- `flutter test --no-pub --concurrency=1 tool/runtime_workbench_test.dart`：设定 `QINGLUAN_NODE_PATH`、`QINGLUAN_RUNTIME_ENTRY` 和指向新空目录的 `PI_CODING_AGENT_DIR`。使用临时工作区、真实 Flutter 工作台、Node/Pi、HTTP/WS 和 Git，仅用回环 SSE 模拟模型。覆盖新建、添加工作区、流式输出、审批拒绝和允许、磁盘写入、Git 统计、文件预览、切换工作区和恢复旧会话、保留草稿、续聊和停止；可用 `QINGLUAN_QA_OUTPUT_DIR` 保存各检查点。这个走查不是原生窗口或第三方模型服务商验收。
+
 开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。

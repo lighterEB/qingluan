@@ -81,6 +81,11 @@ class TimelineMessageItem {
   final List<TimelineAttachmentItem> attachments;
   final List<String> fileRefs;
 
+  bool get isAborted => stopReason == 'aborted';
+  bool get hasError =>
+      stopReason == 'error' ||
+      (!isAborted && errorMessage != null && errorMessage!.isNotEmpty);
+
   factory TimelineMessageItem.fromJson(Map<String, dynamic> json) {
     final calls = (json['toolCalls'] as List<dynamic>? ?? const [])
         .map((e) => ToolCallItem.fromJson(e as Map<String, dynamic>))
@@ -181,6 +186,8 @@ class PendingApprovalItem {
     required this.input,
     required this.summary,
     required this.isHighRisk,
+    this.cwd,
+    this.approvalPolicy,
     required this.createdAt,
   });
 
@@ -191,6 +198,8 @@ class PendingApprovalItem {
   final Map<String, dynamic> input;
   final String summary;
   final bool isHighRisk;
+  final String? cwd;
+  final String? approvalPolicy;
   final String createdAt;
 
   factory PendingApprovalItem.fromJson(Map<String, dynamic> json) {
@@ -202,6 +211,8 @@ class PendingApprovalItem {
       input: (json['input'] as Map<String, dynamic>?) ?? const {},
       summary: json['summary'] as String? ?? '',
       isHighRisk: json['isHighRisk'] as bool? ?? true,
+      cwd: json['cwd'] as String?,
+      approvalPolicy: json['approvalPolicy'] as String?,
       createdAt: json['createdAt'] as String? ?? '',
     );
   }

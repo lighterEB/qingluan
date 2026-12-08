@@ -12,7 +12,60 @@ import 'package:qingluan/features/session/sidebar_session_tile.dart';
 import 'workbench/workbench_test_support.dart';
 
 void main() {
-  testWidgets('1280x800 / 1024x768 / 900x600 浅色与深色主题渲染无溢出异常', (tester) async {
+  _registerWorkbenchLayoutTests();
+  _registerSessionStatusTest();
+  _registerInspectorFocusTest();
+  _registerSessionSearchTest();
+  _registerInspectorDockingTest();
+}
+
+void _registerWorkbenchLayoutTests() {
+  testWidgets('设置外观宽窗居中展开，窄窗可搜索并切换主题', (tester) async {
+    await pumpWorkbench(tester, FakeRuntimeState());
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+
+    final title = find.text('外观').last;
+    final theme = find.byType(SegmentedButton<ThemeMode>);
+    final left = tester.getTopLeft(title).dx;
+    final right = tester.getTopRight(theme).dx;
+    // The 224px settings rail splits content from navigation. The 860px
+    // appearance column is centred in the remaining framed surface.
+    expect(right - left, closeTo(860, 1));
+    expect((left + right) / 2, closeTo((8 + 224 + 1280 - 8) / 2, 1));
+
+    tester.view.physicalSize = const Size(900, 600);
+    await tester.pumpAndSettle();
+    final diagnostics = find.widgetWithText(ListTile, '状态与诊断');
+    final navigation = find.ancestor(
+      of: diagnostics,
+      matching: find.byType(ListView),
+    );
+    expect(
+      tester.getRect(diagnostics).bottom,
+      lessThanOrEqualTo(tester.getRect(navigation).bottom),
+    );
+    await tester.tap(diagnostics);
+    await tester.pumpAndSettle();
+    expect(find.text('设置 / 状态与诊断'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, '外观'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: theme, matching: find.text('深色')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SegmentedButton<ThemeMode>>(theme).selected, {
+      ThemeMode.dark,
+    });
+    final search = find.widgetWithText(TextField, '搜索设置');
+    await tester.enterText(search, '模型服务商');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, '模型').hitTestable(), findsNothing);
+    await tester.tap(find.widgetWithText(ListTile, '模型服务商'));
+    await tester.pumpAndSettle();
+    expect(find.text('设置 / 模型服务商'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('四种桌面尺寸下深浅主题均无布局溢出', (tester) async {
     final container = await pumpWorkbench(
       tester,
       FakeRuntimeState(),
@@ -23,20 +76,25 @@ void main() {
     expect(find.text('新建对话'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
 
-    await container
-        .read(appearanceProvider.notifier)
-        .update(const AppearanceSettings(themeMode: ThemeMode.dark));
-    for (final size in const [
-      Size(1280, 800),
-      Size(1024, 768),
-      Size(900, 600),
-    ]) {
-      tester.view.physicalSize = size;
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+    for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+      await container
+          .read(appearanceProvider.notifier)
+          .update(AppearanceSettings(themeMode: theme));
+      for (final size in const [
+        Size(1440, 900),
+        Size(1280, 800),
+        Size(1024, 768),
+        Size(900, 600),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
     }
   });
+}
 
+void _registerSessionStatusTest() {
   testWidgets('侧栏在未选中会话时区分执行中与已完成，并随事件更新', (tester) async {
     final fake = FakeRuntimeState();
     final active = {
@@ -72,7 +130,9 @@ void main() {
     expect(indicator('执行中', LucideIcons.play), findsNothing);
     expect(indicator('已完成', LucideIcons.circleCheck), findsNWidgets(2));
   });
+}
 
+void _registerInspectorFocusTest() {
   testWidgets('窄窗浮窗不遮挡停止按钮，Esc 关闭并把焦点还给打开按钮', (tester) async {
     final fake = FakeRuntimeState()
       ..sessions.add({'id': 'running', 'title': '进行中的任务', 'status': 'running'});
@@ -105,7 +165,9 @@ void main() {
     expect(find.byKey(const Key('inspector_overlay')), findsNothing);
     expect(toggleFocus.hasPrimaryFocus, isTrue);
   });
+}
 
+void _registerSessionSearchTest() {
   testWidgets('折叠侧栏和设置往返保留可见搜索条件，并可清空无结果筛选', (tester) async {
     final fake = FakeRuntimeState()
       ..sessions.addAll([
@@ -139,7 +201,9 @@ void main() {
     expect(tester.widget<TextField>(search).controller!.text, isEmpty);
     expect(find.text('被隐藏对话'), findsOneWidget);
   });
+}
 
+void _registerInspectorDockingTest() {
   testWidgets('检视器窄窗以浮窗保留，宽窗恢复停靠并保留宽度', (tester) async {
     final container = await pumpWorkbench(
       tester,
@@ -149,6 +213,8 @@ void main() {
     final sessions = container.read(sessionsProvider.notifier);
     final inspector = container.read(inspectorProvider.notifier);
     sessions.setInspectorOpen(true);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(InspectorPanel)).width, 400);
     inspector.setWidth(620);
     await tester.pumpAndSettle();
 
@@ -181,7 +247,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('inspector_docked')), findsOneWidget);
     expect(find.byKey(const Key('inspector_overlay')), findsNothing);
-    expect(tester.getSize(find.byType(InspectorPanel)).width, 520);
+    // 1024 - 两侧留白 16 - 分隔拖拽区 4 - 主面板最小宽度 500。
+    expect(tester.getSize(find.byType(InspectorPanel)).width, 504);
     expect(container.read(inspectorProvider).width, 620);
 
     await tester.tap(find.byTooltip('展开侧栏'));

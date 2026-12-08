@@ -35,6 +35,7 @@ class LaunchPad extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inset = conversationContentInset(MediaQuery.sizeOf(context).width);
     final prompts = [
       l10n.launchPrompt1,
       l10n.launchPrompt2,
@@ -43,9 +44,11 @@ class LaunchPad extends ConsumerWidget {
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
+        padding: EdgeInsets.fromLTRB(inset, 24, inset, 48),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: ChatComposer.maxWidth),
+          constraints: const BoxConstraints(
+            maxWidth: ChatComposer.launchMaxWidth,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

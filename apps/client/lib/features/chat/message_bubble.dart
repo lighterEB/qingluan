@@ -9,9 +9,10 @@ import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_composer_drafts.dart';
 import 'chat_models.dart';
-import 'tool_call_group.dart';
 import 'message_image.dart';
 import 'message_markdown.dart';
+import 'timeline_notices.dart';
+import 'tool_call_group.dart';
 
 class MessageBubble extends ConsumerWidget {
   const MessageBubble({
@@ -46,6 +47,14 @@ class MessageBubble extends ConsumerWidget {
   }
 }
 
+final _messageActionStyle = IconButton.styleFrom(
+  minimumSize: const Size.square(24),
+  maximumSize: const Size.square(24),
+  padding: EdgeInsets.zero,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  visualDensity: VisualDensity.standard,
+);
+
 IconButton _quoteButton(
   AppLocalizations l10n,
   QingluanSurfaceColors surfaces,
@@ -53,7 +62,7 @@ IconButton _quoteButton(
 ) => IconButton(
   iconSize: 14,
   padding: EdgeInsets.zero,
-  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+  style: _messageActionStyle,
   tooltip: l10n.quoteMessage,
   icon: Icon(LucideIcons.quote, color: surfaces.inkMuted),
   onPressed: onPressed,
@@ -78,64 +87,66 @@ class _UserMessageBubble extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * ratio),
             child: Container(
+              key: const Key('user_message_bubble'),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: surfaces.subtle,
                 borderRadius: BorderRadius.circular(QingluanRadius.bubble),
                 border: Border.all(color: surfaces.border),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final attachment in message.attachments)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _TimelineAttachmentDisplay(attachment: attachment),
-                    ),
-                  for (final fileRef in message.fileRefs)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: _FileReferenceLabel(path: fileRef),
-                    ),
-                  if (displayText.isNotEmpty)
-                    SelectableText(
-                      displayText,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: surfaces.ink),
-                    ),
-                  if (displayText.isNotEmpty)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (onQuote != null)
-                            _quoteButton(l10n, surfaces, onQuote),
-                          IconButton(
-                            iconSize: 14,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 22,
-                              minHeight: 22,
-                            ),
-                            tooltip: l10n.copy,
-                            icon: Icon(
-                              LucideIcons.copy,
-                              color: surfaces.inkMuted,
-                            ),
-                            onPressed: () {
-                              Clipboard.setData(
-                                ClipboardData(text: displayText),
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(l10n.copied)),
-                              );
-                            },
-                          ),
-                        ],
+              child: IntrinsicWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final attachment in message.attachments)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _TimelineAttachmentDisplay(
+                          attachment: attachment,
+                        ),
                       ),
-                    ),
-                ],
+                    for (final fileRef in message.fileRefs)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: _FileReferenceLabel(path: fileRef),
+                      ),
+                    if (displayText.isNotEmpty)
+                      SelectableText(
+                        displayText,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: surfaces.ink),
+                      ),
+                    if (displayText.isNotEmpty)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (onQuote != null)
+                              _quoteButton(l10n, surfaces, onQuote),
+                            IconButton(
+                              iconSize: 14,
+                              padding: EdgeInsets.zero,
+                              style: _messageActionStyle,
+                              tooltip: l10n.copy,
+                              icon: Icon(
+                                LucideIcons.copy,
+                                color: surfaces.inkMuted,
+                              ),
+                              onPressed: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: displayText),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(l10n.copied)),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -235,7 +246,6 @@ class _AssistantMessageBlockState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
     final allowThinking = ref.watch(
       appearanceProvider.select((a) => a.showThinking),
     );
@@ -295,19 +305,9 @@ class _AssistantMessageBlockState
         for (final attachment in msg.attachments)
           _TimelineAttachmentDisplay(attachment: attachment),
         if (msg.toolCalls.isNotEmpty) ToolCalls(calls: msg.toolCalls),
-        if (msg.errorMessage != null && msg.errorMessage!.isNotEmpty) ...[
+        if (msg.isAborted || msg.hasError) ...[
           const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: scheme.errorContainer,
-              borderRadius: BorderRadius.circular(QingluanRadius.md),
-            ),
-            child: Text(
-              msg.errorMessage!,
-              style: TextStyle(fontSize: 12.5, color: scheme.onErrorContainer),
-            ),
-          ),
+          MessageOutcomeBanner(message: msg),
         ],
         if (msg.text.isNotEmpty)
           Align(
@@ -319,10 +319,7 @@ class _AssistantMessageBlockState
                   IconButton(
                     iconSize: 14,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 24,
-                      minHeight: 24,
-                    ),
+                    style: _messageActionStyle,
                     tooltip: l10n.copy,
                     icon: Icon(LucideIcons.copy, color: surfaces.inkMuted),
                     onPressed: () {

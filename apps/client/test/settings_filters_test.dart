@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/theme.dart';
+import 'package:qingluan/app/tokens.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/settings/provider_navigation.dart';
 import 'package:qingluan/features/settings/settings_models.dart';
@@ -70,6 +71,14 @@ Future<void> _showSettings(WidgetTester tester, String section) async {
 }
 
 void main() {
+  test('模型与服务商标题使用青鸾的中英文字体栈', () {
+    for (final brightness in Brightness.values) {
+      final headline = buildQingluanTheme(brightness).textTheme.headlineSmall!;
+      expect(headline.fontFamily, QingluanFonts.sans);
+      expect(headline.fontFamilyFallback, QingluanFonts.sansFallback);
+    }
+  });
+
   testWidgets('900×600 模型页按可搜索的服务商、模型 ID 和启用状态筛选', (tester) async {
     await _showSettings(tester, 'models');
     expect(find.byType(ChoiceChip), findsNothing);

@@ -10,6 +10,7 @@ import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../settings/assistants_provider.dart';
 import '../settings/settings_models.dart';
+import '../workspace/add_workspace_dialog.dart';
 import '../workspace/workspace_models.dart';
 
 String effectiveComposerThinkingLevel(ModelItem model, String requested) {
@@ -73,6 +74,11 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
     }
 
     return MenuAnchor(
+      style: MenuStyle(
+        side: WidgetStatePropertyAll(
+          BorderSide(color: context.surfaces.border),
+        ),
+      ),
       builder: (context, controller, child) => TextButton.icon(
         onPressed: enabled
             ? () => controller.isOpen ? controller.close() : controller.open()
@@ -94,16 +100,36 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
       ),
       menuChildren: [
         MenuItemButton(
+          leadingIcon: const Icon(LucideIcons.messageSquare, size: 16),
+          trailingIcon: targetWsId == null
+              ? const Icon(LucideIcons.check, size: 16)
+              : null,
           onPressed: () =>
               ref.read(sessionsProvider.notifier).updateDraftWorkspace(null),
           child: Text(l10n.freeChat),
         ),
         for (final ws in workspaces.where((w) => w.exists))
           MenuItemButton(
+            leadingIcon: const Icon(LucideIcons.folder, size: 16),
+            trailingIcon: targetWsId == ws.id
+                ? const Icon(LucideIcons.check, size: 16)
+                : null,
             onPressed: () =>
                 ref.read(sessionsProvider.notifier).updateDraftWorkspace(ws.id),
             child: Text(ws.name),
           ),
+        MenuItemButton(
+          leadingIcon: const Icon(LucideIcons.plus, size: 16),
+          onPressed: () async {
+            final workspace = await showAddWorkspaceDialog(context, ref);
+            if (context.mounted && workspace != null) {
+              ref
+                  .read(sessionsProvider.notifier)
+                  .updateDraftWorkspace(workspace.id);
+            }
+          },
+          child: Text(l10n.addWorkspace),
+        ),
       ],
     );
   }

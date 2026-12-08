@@ -1,3 +1,17 @@
+class GitChangeEntry {
+  const GitChangeEntry({
+    required this.path,
+    required this.badge,
+    required this.staged,
+    required this.untracked,
+  });
+
+  final String path;
+  final String badge;
+  final bool staged;
+  final bool untracked;
+}
+
 class GitChangedFileItem {
   const GitChangedFileItem({
     required this.path,
@@ -13,8 +27,59 @@ class GitChangedFileItem {
   final bool untracked;
   final bool staged;
 
+  bool get hasStagedChange =>
+      !untracked &&
+      (staged || (indexStatus.trim().isNotEmpty && indexStatus != '?'));
+
+  bool get hasUnstagedChange =>
+      untracked || (workTreeStatus.trim().isNotEmpty && workTreeStatus != ' ');
+
+  String get stagedBadge =>
+      indexStatus.trim().isNotEmpty && indexStatus != '?' ? indexStatus : 'M';
+
+  String get unstagedBadge => untracked
+      ? 'U'
+      : (workTreeStatus.trim().isNotEmpty ? workTreeStatus : 'M');
+
   String get badge =>
       untracked ? 'U' : (workTreeStatus != ' ' ? workTreeStatus : indexStatus);
+
+  List<GitChangeEntry> expandEntries() {
+    if (hasStagedChange && hasUnstagedChange) {
+      return [
+        GitChangeEntry(
+          path: path,
+          badge: stagedBadge,
+          staged: true,
+          untracked: false,
+        ),
+        GitChangeEntry(
+          path: path,
+          badge: unstagedBadge,
+          staged: false,
+          untracked: false,
+        ),
+      ];
+    }
+    if (hasStagedChange) {
+      return [
+        GitChangeEntry(
+          path: path,
+          badge: stagedBadge,
+          staged: true,
+          untracked: false,
+        ),
+      ];
+    }
+    return [
+      GitChangeEntry(
+        path: path,
+        badge: unstagedBadge,
+        staged: false,
+        untracked: untracked,
+      ),
+    ];
+  }
 
   factory GitChangedFileItem.fromJson(Map<String, dynamic> json) {
     return GitChangedFileItem(
@@ -40,6 +105,21 @@ class GitStatusData {
   final List<GitChangedFileItem> turnChanges;
   final List<GitChangedFileItem> workspaceChanges;
 
+  int get totalChangedFileCount => {
+    for (final item in turnChanges) item.path,
+    for (final item in workspaceChanges) item.path,
+  }.length;
+
+  bool containsDiffTarget(String path, bool staged) {
+    for (final item in [...turnChanges, ...workspaceChanges]) {
+      if (item.path != path) continue;
+      if (item.expandEntries().any((entry) => entry.staged == staged)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   factory GitStatusData.fromJson(Map<String, dynamic> json) {
     return GitStatusData(
       isGitRepo: json['isGitRepo'] as bool? ?? false,
@@ -61,6 +141,7 @@ class GitDiffData {
     required this.additions,
     required this.deletions,
     required this.truncated,
+    this.staged = false,
   });
 
   final String path;
@@ -68,14 +149,19 @@ class GitDiffData {
   final int additions;
   final int deletions;
   final bool truncated;
+  final bool staged;
 
-  factory GitDiffData.fromJson(Map<String, dynamic> json) {
+  factory GitDiffData.fromJson(
+    Map<String, dynamic> json, {
+    bool staged = false,
+  }) {
     return GitDiffData(
       path: json['path'] as String? ?? '',
       diff: json['diff'] as String? ?? '',
       additions: json['additions'] as int? ?? 0,
       deletions: json['deletions'] as int? ?? 0,
       truncated: json['truncated'] as bool? ?? false,
+      staged: json['staged'] as bool? ?? staged,
     );
   }
 }

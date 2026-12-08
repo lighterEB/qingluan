@@ -72,8 +72,7 @@ class ProviderDetailPanel extends StatelessWidget {
                 children: [
                   Text(
                     provider.name,
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -254,13 +253,13 @@ class ProviderDetailPanel extends StatelessWidget {
       children: [
         OutlinedButton.icon(
           onPressed: busy ? null : onCheckConnection,
-          icon: const Icon(LucideIcons.network, size: 18),
+          icon: const Icon(LucideIcons.network, size: 16),
           label: Text(l10n.checkConnection),
         ),
         if (provider.isCustom)
           TextButton.icon(
             onPressed: settingsLocked ? null : onDeleteProvider,
-            icon: const Icon(LucideIcons.trash2, size: 18),
+            icon: const Icon(LucideIcons.trash2, size: 16),
             label: Text(l10n.deleteProvider),
           ),
         if (provider.lastCheck != null)

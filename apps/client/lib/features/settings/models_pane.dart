@@ -71,15 +71,14 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
             Expanded(
               child: Text(
                 l10n.settingsModels,
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
             if (bundle.providers.any((p) => p.isCustom))
               FilledButton.tonalIcon(
                 onPressed: () =>
                     showAddCustomModelDialog(context, ref, bundle.providers),
-                icon: const Icon(LucideIcons.plus, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text(l10n.addCustomModel),
               ),
           ],
@@ -165,8 +164,11 @@ class _ModelDefaultsCard extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final dropdownStyle = Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontSize: 13, color: surfaces.ink);
           final modelPicker = DropdownButtonFormField<String>(
             isExpanded: true,
+            style: dropdownStyle,
             initialValue: defaultModelValue,
             decoration: InputDecoration(labelText: l10n.defaultModelLabel),
             items: [
@@ -213,6 +215,7 @@ class _ModelDefaultsCard extends StatelessWidget {
           );
           final thinkingPicker = DropdownButtonFormField<String>(
             isExpanded: true,
+            style: dropdownStyle,
             initialValue:
                 allModelThinkingLevels.contains(
                   bundle.settings.defaultThinkingLevel,

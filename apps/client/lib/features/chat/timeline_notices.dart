@@ -1,12 +1,133 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
+import 'chat_models.dart';
 import 'chat_provider.dart';
+
+/// 助手消息终态提示：区分用户主动停止（中性）与执行失败（错误），不通过英文错误文本判断。
+class MessageOutcomeBanner extends StatefulWidget {
+  const MessageOutcomeBanner({super.key, required this.message});
+
+  final TimelineMessageItem message;
+
+  @override
+  State<MessageOutcomeBanner> createState() => _MessageOutcomeBannerState();
+}
+
+class _MessageOutcomeBannerState extends State<MessageOutcomeBanner> {
+  bool _showDiagnostics = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final msg = widget.message;
+    final diagnostic = msg.errorMessage?.trim();
+    final hasDiagnostic = diagnostic != null && diagnostic.isNotEmpty;
+
+    if (msg.isAborted) {
+      return Container(
+        key: const Key('message_stopped_banner'),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: surfaces.subtle,
+          borderRadius: BorderRadius.circular(QingluanRadius.md),
+          border: Border.all(color: surfaces.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(LucideIcons.square, size: 12, color: surfaces.inkMuted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.messageStoppedNotice,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: surfaces.inkSecondary,
+                    ),
+                  ),
+                ),
+                if (hasDiagnostic)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: surfaces.inkMuted,
+                    ),
+                    onPressed: () =>
+                        setState(() => _showDiagnostics = !_showDiagnostics),
+                    child: Text(
+                      _showDiagnostics
+                          ? l10n.hideDiagnosticDetails
+                          : l10n.diagnosticDetails,
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+              ],
+            ),
+            if (hasDiagnostic && _showDiagnostics) ...[
+              const SizedBox(height: 6),
+              SelectableText(
+                diagnostic,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontFamily: QingluanFonts.mono,
+                  fontFamilyFallback: QingluanFonts.monoFallback,
+                  color: surfaces.inkMuted,
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('message_error_banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
+        border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              LucideIcons.circleAlert,
+              size: 14,
+              color: scheme.onErrorContainer,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: SelectableText(
+              hasDiagnostic ? diagnostic : l10n.statusFailed,
+              style: TextStyle(fontSize: 12.5, color: scheme.onErrorContainer),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class CompactionStatusLine extends StatelessWidget {
   const CompactionStatusLine({super.key, required this.text});

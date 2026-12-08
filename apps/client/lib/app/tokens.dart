@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 const settingsContentMaxWidth = 720.0;
+const conversationContentMaxWidth = 760.0;
+
+double conversationContentInset(double windowWidth) =>
+    windowWidth <= 1040 ? QingluanSpacing.lg : QingluanSpacing.xxl;
 
 /// 派生样式令牌：间距、圆角、阴影、动效。
 ///
@@ -44,6 +48,37 @@ abstract final class QingluanElevation {
   static const List<BoxShadow> mdDark = [
     BoxShadow(offset: Offset(0, 8), blurRadius: 24, color: Color(0x70000000)),
     BoxShadow(offset: Offset(0, 2), blurRadius: 6, color: Color(0x47000000)),
+  ];
+
+  /// 悬浮输入区专属阴影：对齐 v5.9 原型（柔和外圈过渡环 + 克制低透明度投影）。
+  static const List<BoxShadow> composer = [
+    BoxShadow(
+      offset: Offset.zero,
+      blurRadius: 0,
+      spreadRadius: 3,
+      color: Color(0x59E1E6E8),
+    ),
+    BoxShadow(
+      offset: Offset(0, 6),
+      blurRadius: 18,
+      spreadRadius: -2,
+      color: Color(0x120F191C),
+    ),
+  ];
+
+  static const List<BoxShadow> composerDark = [
+    BoxShadow(
+      offset: Offset.zero,
+      blurRadius: 0,
+      spreadRadius: 3,
+      color: Color(0x66273033),
+    ),
+    BoxShadow(
+      offset: Offset(0, 8),
+      blurRadius: 22,
+      spreadRadius: -2,
+      color: Color(0x3D000000),
+    ),
   ];
 
   static const List<BoxShadow> popover = [

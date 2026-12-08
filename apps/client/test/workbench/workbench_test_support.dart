@@ -126,6 +126,18 @@ class FakeRuntimeState {
   }
 
   http.Response _handlePost(String path, String rawBody) {
+    if (path == '/api/workspaces') {
+      final body = jsonDecode(rawBody) as Map<String, dynamic>;
+      final workspace = {
+        'id': 'ws-${workspaces.length + 1}',
+        'name': body['name'],
+        'path': body['path'],
+        'exists': true,
+        'createdAt': '2026-01-01T00:00:00Z',
+      };
+      workspaces.add(workspace);
+      return _jsonResponse({'workspace': workspace});
+    }
     if (path == '/api/sessions/submit') {
       submitCount += 1;
       final body = jsonDecode(rawBody) as Map<String, dynamic>;
@@ -266,6 +278,7 @@ Future<ProviderContainer> pumpWorkbench(
   FakeRuntimeState fake, {
   Size size = const Size(1280, 800),
   List<Override> overrides = const [],
+  Key? captureBoundaryKey,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -286,8 +299,14 @@ Future<ProviderContainer> pumpWorkbench(
   );
   addTearDown(container.dispose);
 
+  final app = UncontrolledProviderScope(
+    container: container,
+    child: const QingluanApp(),
+  );
   await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const QingluanApp()),
+    captureBoundaryKey == null
+        ? app
+        : RepaintBoundary(key: captureBoundaryKey, child: app),
   );
   container
       .read(runtimeControllerProvider.notifier)

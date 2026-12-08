@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_composer_drafts.dart';
@@ -24,7 +25,7 @@ import 'composer_triggers.dart';
 class ChatComposer extends ConsumerStatefulWidget {
   const ChatComposer({super.key, this.selectedSession});
 
-  static const maxWidth = 680.0;
+  static const launchMaxWidth = 680.0;
 
   final SessionSummary? selectedSession;
 
@@ -245,7 +246,11 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       bundle.settings,
     );
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: ChatComposer.maxWidth),
+      constraints: BoxConstraints(
+        maxWidth: session == null
+            ? ChatComposer.launchMaxWidth
+            : conversationContentMaxWidth,
+      ),
       child: ComposerSuggestions(
         controller: _textController,
         focusNode: _focusNode,

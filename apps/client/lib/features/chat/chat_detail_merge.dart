@@ -7,6 +7,7 @@ SessionChatState mergeSessionDetailState(
   Map<String, dynamic> data, {
   required SessionSummary session,
   required SessionChatState existing,
+  Set<String>? approvalIdsAtRequest,
   Set<String> resolvedApprovalIds = const {},
 }) {
   final messages = (data['messages'] as List<dynamic>? ?? const [])
@@ -20,20 +21,54 @@ SessionChatState mergeSessionDetailState(
   final resolvedMessages = busy
       ? mergeBusyTimelineMessages(messages, existing.messages)
       : messages;
-  final resolvedApprovals = busy
-      ? mergePendingApprovals(approvals, existing.pendingApprovals)
-      : approvals;
+  // GET covers approvals already known when the request started. Only WS
+  // approvals that arrived during the request can supplement that snapshot.
+  final localApprovals = approvalIdsAtRequest == null
+      ? (busy ? existing.pendingApprovals : const <PendingApprovalItem>[])
+      : existing.pendingApprovals.where(
+          (approval) => !approvalIdsAtRequest.contains(approval.approvalId),
+        );
+  final resolvedApprovals = mergePendingApprovals(
+    approvals,
+    localApprovals.where(
+      (approval) => !resolvedApprovalIds.contains(approval.approvalId),
+    ),
+  );
+  final pendingToolIds = {
+    for (final item in resolvedApprovals)
+      if (item.toolCallId.isNotEmpty) item.toolCallId,
+  };
+  final syncedMessages = pendingToolIds.isEmpty
+      ? resolvedMessages
+      : resolvedMessages
+            .map(
+              (msg) => msg.toolCalls.isEmpty
+                  ? msg
+                  : msg.copyWith(
+                      toolCalls: msg.toolCalls
+                          .map(
+                            (call) =>
+                                call.status == 'running' &&
+                                    pendingToolIds.contains(call.id)
+                                ? call.copyWith(status: 'pending_approval')
+                                : call,
+                          )
+                          .toList(growable: false),
+                    ),
+            )
+            .toList(growable: false);
   return SessionChatState(
-    messages: resolvedMessages,
+    messages: syncedMessages,
     pendingApprovals: resolvedApprovals,
     retryNotice: busy ? existing.retryNotice : null,
     compacting: existing.compacting,
     compactionError: existing.compactionError,
     contextOverflow:
         existing.contextOverflow ||
-        isContextOverflowErrorMessage(session.errorMessage) ||
-        resolvedMessages.any(
-          (m) => isContextOverflowErrorMessage(m.errorMessage),
+        (session.status == SessionRunStatus.failed &&
+            isContextOverflowErrorMessage(session.errorMessage)) ||
+        syncedMessages.any(
+          (m) => !m.isAborted && isContextOverflowErrorMessage(m.errorMessage),
         ),
     loading: false,
   );
@@ -106,7 +141,7 @@ List<TimelineMessageItem> mergeBusyTimelineMessages(
 
 List<PendingApprovalItem> mergePendingApprovals(
   List<PendingApprovalItem> serverApprovals,
-  List<PendingApprovalItem> localApprovals,
+  Iterable<PendingApprovalItem> localApprovals,
 ) {
   final merged = [...serverApprovals];
   final knownIds = merged.map((item) => item.approvalId).toSet();
@@ -152,12 +187,26 @@ List<ToolCallItem> _mergeToolCalls(
       merged.add(server);
     } else {
       final local = merged[index];
-      final localIsTerminal = local.status != 'running';
-      final serverIsTerminal = server.status != 'running';
+      final localIsTerminal = !isActiveToolCallStatus(local.status);
+      final serverIsTerminal = !isActiveToolCallStatus(server.status);
       if (!localIsTerminal && serverIsTerminal) {
         merged[index] = server.copyWith(output: server.output ?? local.output);
-      } else if (!localIsTerminal && local.output == null) {
+      } else if (localIsTerminal &&
+          (local.status == 'denied' || local.status == 'cancelled') &&
+          local.output == null &&
+          server.output != null) {
+        merged[index] = local.copyWith(
+          output: server.output,
+          isError: server.isError,
+          truncated: server.truncated,
+        );
+      } else if (local.status == 'running' &&
+          server.status == 'pending_approval') {
         merged[index] = server;
+      } else if (!localIsTerminal && local.output == null) {
+        merged[index] = server.status == 'running'
+            ? server.copyWith(status: local.status)
+            : server;
       }
     }
   }

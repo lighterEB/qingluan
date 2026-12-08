@@ -109,43 +109,51 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
 
     return Container(
       width: 252,
-      decoration: BoxDecoration(
-        color: surfaces.chrome,
-        border: Border(right: BorderSide(color: surfaces.border)),
-      ),
-      child: Column(
-        children: [
-          _buildHeader(context, l10n, surfaces),
-          _buildTopControls(
-            l10n,
-            surfaces,
-            sessionsState.searchQuery.isNotEmpty,
+      color: surfaces.chrome,
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            minimumSize: const Size.square(26),
+            maximumSize: const Size.square(26),
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          Expanded(
-            child: query.isNotEmpty && visible.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+        ),
+        child: Column(
+          children: [
+            _buildHeader(context, l10n, surfaces),
+            _buildTopControls(
+              l10n,
+              surfaces,
+              sessionsState.searchQuery.isNotEmpty,
+            ),
+            Expanded(
+              child: query.isNotEmpty && visible.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        l10n.noMatchingChats,
+                        style: TextStyle(color: surfaces.inkMuted),
+                      ),
+                    )
+                  : _buildSessionList(
+                      l10n,
+                      sessionsState,
+                      workspaces,
+                      connected,
+                      pending,
+                      active,
+                      freeChats,
+                      archived,
                     ),
-                    child: Text(
-                      l10n.noMatchingChats,
-                      style: TextStyle(color: surfaces.inkMuted),
-                    ),
-                  )
-                : _buildSessionList(
-                    l10n,
-                    sessionsState,
-                    workspaces,
-                    connected,
-                    pending,
-                    active,
-                    freeChats,
-                    archived,
-                  ),
-          ),
-          SidebarFooter(showErrorDot: !connected),
-        ],
+            ),
+            SidebarFooter(showErrorDot: !connected),
+          ],
+        ),
       ),
     );
   }
@@ -272,7 +280,10 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
           IconButton(
             iconSize: 18,
             tooltip: l10n.collapseSidebar,
-            icon: Icon(LucideIcons.chevronLeft, color: surfaces.inkSecondary),
+            icon: Icon(
+              LucideIcons.panelLeftClose,
+              color: surfaces.inkSecondary,
+            ),
             onPressed: () =>
                 ref.read(sessionsProvider.notifier).toggleSidebar(),
           ),
@@ -302,19 +313,38 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
             label: Text(l10n.newChat),
             style: OutlinedButton.styleFrom(
               alignment: Alignment.centerLeft,
-              minimumSize: const Size.fromHeight(34),
-              side: BorderSide(color: surfaces.borderStrong),
+              minimumSize: const Size.fromHeight(32),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(QingluanRadius.md),
+              ),
+              foregroundColor: surfaces.ink,
+              side: BorderSide(color: surfaces.border),
               backgroundColor: surfaces.sheet,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 5),
           TextField(
             controller: _searchController,
+            style: TextStyle(fontSize: 12.5, color: surfaces.ink),
             onChanged: (v) =>
                 ref.read(sessionsProvider.notifier).setSearchQuery(v),
             decoration: InputDecoration(
               hintText: l10n.searchChats,
-              prefixIcon: const Icon(LucideIcons.search, size: 16),
+              prefixIcon: Icon(
+                LucideIcons.search,
+                size: 14,
+                color: surfaces.inkMuted,
+              ),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 28,
+                minHeight: 30,
+              ),
+              suffixIconConstraints: const BoxConstraints(
+                minWidth: 28,
+                minHeight: 30,
+              ),
               suffixIcon: hasQuery
                   ? IconButton(
                       iconSize: 16,
@@ -328,17 +358,17 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 8,
-                vertical: 8,
+                vertical: 5,
               ),
               filled: true,
-              fillColor: surfaces.sheet,
+              fillColor: surfaces.hover,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(QingluanRadius.sm),
                 borderSide: BorderSide(color: surfaces.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QingluanRadius.sm),
-                borderSide: BorderSide(color: surfaces.border),
+                borderRadius: BorderRadius.circular(QingluanRadius.md),
+                borderSide: BorderSide.none,
               ),
             ),
           ),

@@ -45,8 +45,7 @@ class _DiagnosticsPaneState extends ConsumerState<DiagnosticsPane> {
       children: [
         Text(
           l10n.settingsDiagnostics,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 20),
         Container(
@@ -98,12 +97,12 @@ class _DiagnosticsPaneState extends ConsumerState<DiagnosticsPane> {
                   : () => ref
                         .read(runtimeControllerProvider.notifier)
                         .reconnect(),
-              icon: const Icon(LucideIcons.refreshCw, size: 18),
+              icon: const Icon(LucideIcons.refreshCw, size: 16),
               label: Text(l10n.reconnect),
             ),
             OutlinedButton.icon(
               onPressed: _restarting ? null : _restartRuntime,
-              icon: const Icon(LucideIcons.rotateCcw, size: 18),
+              icon: const Icon(LucideIcons.rotateCcw, size: 16),
               label: Text(l10n.restartRuntime),
             ),
           ],

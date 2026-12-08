@@ -471,6 +471,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeModeLabel => '主题';
 
   @override
+  String get themeModeDesc => '选择浅色、深色或跟随系统';
+
+  @override
   String get themeSystem => '跟随系统';
 
   @override
@@ -487,6 +490,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fontSizeLabel => '对话字号';
+
+  @override
+  String get fontSizeDesc => '调整对话正文的字号';
 
   @override
   String get fontSizeSmall => '较小 (13)';
@@ -993,4 +999,103 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noWorkspaces => '暂无工作区';
+
+  @override
+  String get messageStoppedNotice => '已停止生成';
+
+  @override
+  String get diagnosticDetails => '诊断信息';
+
+  @override
+  String get hideDiagnosticDetails => '收起诊断信息';
+
+  @override
+  String get toolStatusCancelled => '已取消';
+
+  @override
+  String approvalCardTitle(String toolName) {
+    return '工具审批 · $toolName';
+  }
+
+  @override
+  String get approvalWorkingDirectory => '工作目录';
+
+  @override
+  String get approvalCopyCommand => '复制命令';
+
+  @override
+  String get approvalCopyParams => '复制参数';
+
+  @override
+  String get approvalShowFullParams => '查看完整参数';
+
+  @override
+  String get approvalHideFullParams => '收起完整参数';
+
+  @override
+  String get approvalPolicyNoteAlways => '当前策略：每次询问。';
+
+  @override
+  String get approvalPolicyNoteHighRisk => '当前策略：自动审批（该操作触发确认）。';
+
+  @override
+  String get approvalPermissionBoundary => '工具以当前应用进程权限运行，审批不等同于操作系统沙箱。';
+
+  @override
+  String get approvalHighRiskBadge => '高风险';
+
+  @override
+  String get approvalSubmitting => '提交中…';
+
+  @override
+  String get approvalPathLabel => '目标路径';
+
+  @override
+  String get approvalContentPreview => '写入内容';
+
+  @override
+  String get workspaceMissingShort => '目录不可用';
+
+  @override
+  String topBarChangesCount(int count) {
+    return '变更 $count';
+  }
+
+  @override
+  String topBarChangesTooltip(int turn, int other) {
+    return '查看变更对比（本轮 $turn，其他 $other）';
+  }
+
+  @override
+  String get gitAreaStaged => '暂存区';
+
+  @override
+  String get gitAreaWorktree => '工作区';
+
+  @override
+  String get gitAreaUntracked => '未跟踪';
+
+  @override
+  String get gitStatusAdded => '已新增';
+
+  @override
+  String get gitStatusModified => '已修改';
+
+  @override
+  String get gitStatusDeleted => '已删除';
+
+  @override
+  String get gitStatusRenamed => '已重命名';
+
+  @override
+  String get gitStatusCopied => '已复制';
+
+  @override
+  String get gitDiffEmpty => '暂无文本差异';
+
+  @override
+  String get gitDiffTruncated => '差异内容较大，仅展示前 128 KiB。';
+
+  @override
+  String get gitCopyDiff => '复制差异';
 }

@@ -265,9 +265,6 @@ Future<void> showPhase4b2Suggestions(WidgetTester tester, String text) async {
 }
 
 Future<void> pickPhase4b2Files(WidgetTester tester) async {
-  await tester.runAsync(() async {
-    await tester.tap(find.byTooltip('添加附件'));
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-  });
+  await tester.tap(find.byTooltip('添加附件'));
   await tester.pumpAndSettle();
 }

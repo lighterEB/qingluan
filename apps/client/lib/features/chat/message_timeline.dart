@@ -2,14 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
+import 'approval_request_card.dart';
 import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 import 'message_bubble.dart';
 import 'timeline_notices.dart';
 import 'timeline_scroll_state.dart';
-import 'tool_call_card.dart';
 
 class MessageTimeline extends ConsumerStatefulWidget {
   const MessageTimeline({
@@ -56,8 +57,9 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     } else if (_followBottom &&
         (oldWidget.chatState.messages.length !=
                 widget.chatState.messages.length ||
-            oldWidget.chatState.messages.lastOrNull?.text !=
-                widget.chatState.messages.lastOrNull?.text ||
+            oldLast?.text != newLast?.text ||
+            oldLast?.stopReason != newLast?.stopReason ||
+            oldLast?.errorMessage != newLast?.errorMessage ||
             _toolCallsChanged(oldLast?.toolCalls, newLast?.toolCalls) ||
             oldWidget.chatState.pendingApprovals.length !=
                 widget.chatState.pendingApprovals.length ||
@@ -184,19 +186,22 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         ),
     ];
     final itemCount = messages.length + approvals.length + notices.length;
+    final inset = conversationContentInset(MediaQuery.sizeOf(context).width);
 
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: _onMetricsChanged,
       child: ListView.separated(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+        padding: EdgeInsets.fromLTRB(inset, 20, inset, 12),
         itemCount: itemCount,
         separatorBuilder: (_, _) => const SizedBox(height: 18),
         itemBuilder: (context, index) {
           if (index < messages.length) {
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
+                constraints: const BoxConstraints(
+                  maxWidth: conversationContentMaxWidth,
+                ),
                 child: MessageBubble(
                   message: messages[index],
                   sessionId: widget.sessionId,
@@ -212,9 +217,12 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           if (approvalIndex < approvals.length) {
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
+                constraints: const BoxConstraints(
+                  maxWidth: conversationContentMaxWidth,
+                ),
                 child: ApprovalRequestCard(
                   approval: approvals[approvalIndex],
+                  session: session?.id == widget.sessionId ? session : null,
                   enabled: widget.connected,
                 ),
               ),
@@ -223,7 +231,9 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           final noticeIndex = approvalIndex - approvals.length;
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
+              constraints: const BoxConstraints(
+                maxWidth: conversationContentMaxWidth,
+              ),
               child: notices[noticeIndex],
             ),
           );

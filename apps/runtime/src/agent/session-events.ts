@@ -40,6 +40,8 @@ export interface SessionEventBridgeCallbacks {
   readonly onUserMessagePersisted: (
     metadata: MessageAttachmentMetadata,
   ) => void;
+  readonly onAssistantAborted?: (message: object) => void;
+  readonly hasPendingApproval?: (toolCallId: string) => boolean;
 }
 
 interface BridgeState {
@@ -49,7 +51,13 @@ interface BridgeState {
   activeRole: 'user' | 'assistant' | null;
   activeMessageMetadata?: MessageAttachmentMetadata;
   lastAssistantStopReason?: string;
+  lastAssistantRawStopReason?: string;
+  lastAssistantRawMessage?: object;
   lastAssistantError?: string;
+}
+
+function isNormalAssistantStopReason(reason: string | undefined): boolean {
+  return reason === 'stop' || reason === 'length' || reason === 'toolUse';
 }
 
 function handleMessageLifecycleEvent(
@@ -142,12 +150,20 @@ function handleMessageEnd(
   if (msg.role !== 'user' && msg.role !== 'assistant') return;
   const messageId =
     state.activeMessageId ?? `msg-${sessionId}-${++state.msgSeq}`;
-  const stopReason =
+  const rawStopReason =
     typeof msg.stopReason === 'string' ? msg.stopReason : undefined;
   const errorMessage =
     typeof msg.errorMessage === 'string' ? msg.errorMessage : undefined;
+  const stopReason =
+    msg.role === 'assistant' &&
+    callbacks.getStatus() === 'stopping' &&
+    !isNormalAssistantStopReason(rawStopReason)
+      ? 'aborted'
+      : rawStopReason;
   if (msg.role === 'assistant') {
     state.lastAssistantStopReason = stopReason;
+    state.lastAssistantRawStopReason = rawStopReason;
+    state.lastAssistantRawMessage = event.message;
     state.lastAssistantError = errorMessage;
   }
   callbacks.onMessagePersisted(event.message, messageId);
@@ -220,8 +236,11 @@ function handleToolAndRetryEvent(
   event: AgentSessionEvent,
   wsHub: WsHub,
   state: BridgeState,
+  callbacks: SessionEventBridgeCallbacks,
 ): void {
   if (event.type === 'tool_execution_start') {
+    const waitingApproval =
+      callbacks.hasPendingApproval?.(event.toolCallId) ?? false;
     wsHub.broadcast({
       type: 'tool.start',
       sessionId,
@@ -230,7 +249,7 @@ function handleToolAndRetryEvent(
         id: event.toolCallId,
         name: event.toolName,
         input: (event.args ?? {}) as Record<string, unknown>,
-        status: 'running',
+        status: waitingApproval ? 'pending_approval' : 'running',
       },
     });
   } else if (event.type === 'tool_execution_update') {
@@ -330,6 +349,8 @@ export function attachSessionEventBridge(
     if (event.type === 'agent_start') {
       state.lastAssistantMessageId = null;
       state.lastAssistantStopReason = undefined;
+      state.lastAssistantRawStopReason = undefined;
+      state.lastAssistantRawMessage = undefined;
       state.lastAssistantError = undefined;
       if (callbacks.getStatus() !== 'stopping') {
         callbacks.setStatus('running');
@@ -342,6 +363,13 @@ export function attachSessionEventBridge(
       let finalError: string | undefined;
       if (event.aborted) {
         finalStatus = 'stopped';
+        if (
+          state.lastAssistantRawMessage &&
+          state.lastAssistantRawStopReason !== 'aborted' &&
+          !isNormalAssistantStopReason(state.lastAssistantRawStopReason)
+        ) {
+          callbacks.onAssistantAborted?.(state.lastAssistantRawMessage);
+        }
       } else if (state.lastAssistantStopReason === 'error') {
         finalStatus = 'failed';
         finalError = state.lastAssistantError || '执行失败';
@@ -355,7 +383,7 @@ export function attachSessionEventBridge(
     if (
       !handleMessageLifecycleEvent(sessionId, event, wsHub, state, callbacks)
     ) {
-      handleToolAndRetryEvent(sessionId, event, wsHub, state);
+      handleToolAndRetryEvent(sessionId, event, wsHub, state, callbacks);
     }
   });
 }

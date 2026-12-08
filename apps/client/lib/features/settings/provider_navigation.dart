@@ -59,19 +59,19 @@ class _ProviderNavigationState extends State<ProviderNavigation> {
               children: [
                 FilledButton.tonalIcon(
                   onPressed: widget.onAdd,
-                  icon: const Icon(LucideIcons.plus, size: 18),
+                  icon: const Icon(LucideIcons.plus, size: 16),
                   label: Text(l10n.addCustomProvider),
                 ),
                 const SizedBox(height: 8),
                 TextField(
+                  style: const TextStyle(fontSize: 13),
                   onChanged: (value) {
                     setState(() => _query = value.trim().toLowerCase());
                     if (_scroll.hasClients) _scroll.jumpTo(0);
                   },
                   decoration: InputDecoration(
-                    isDense: true,
-                    labelText: l10n.searchProviders,
-                    prefixIcon: const Icon(LucideIcons.search, size: 16),
+                    hintText: l10n.searchProviders,
+                    prefixIcon: const Icon(LucideIcons.search, size: 15),
                   ),
                 ),
               ],
@@ -97,11 +97,13 @@ class _ProviderNavigationState extends State<ProviderNavigation> {
                         final item = providers[index];
                         return ListTile(
                           dense: true,
+                          visualDensity: VisualDensity.compact,
                           selected: item.id == widget.selectedId,
                           selectedTileColor: surfaces.selected,
+                          hoverColor: surfaces.hover,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(
-                              QingluanRadius.lg,
+                              QingluanRadius.sm,
                             ),
                           ),
                           title: Text(

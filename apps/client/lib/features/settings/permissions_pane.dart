@@ -29,8 +29,7 @@ class PermissionsPane extends ConsumerWidget {
       children: [
         Text(
           l10n.settingsPermissions,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 20),
         _ApprovalPolicyCard(

@@ -173,12 +173,14 @@
   "settingsPermissions": "权限与安全",
   "settingsDiagnostics": "状态与诊断",
   "themeModeLabel": "主题",
+  "themeModeDesc": "选择浅色、深色或跟随系统",
   "themeSystem": "跟随系统",
   "themeLight": "浅色",
   "themeDark": "深色",
   "compactModeLabel": "紧凑模式",
   "compactModeDesc": "减小列表与内容间距，同屏显示更多内容",
   "fontSizeLabel": "对话字号",
+  "fontSizeDesc": "调整对话正文的字号",
   "fontSizeSmall": "较小 (13)",
   "fontSizeMedium": "标准 (14)",
   "fontSizeLarge": "较大 (15)",
@@ -410,5 +412,52 @@
       }
     }
   },
-  "noWorkspaces": "暂无工作区"
+  "noWorkspaces": "暂无工作区",
+  "messageStoppedNotice": "已停止生成",
+  "diagnosticDetails": "诊断信息",
+  "hideDiagnosticDetails": "收起诊断信息",
+  "toolStatusCancelled": "已取消",
+  "approvalCardTitle": "工具审批 · {toolName}",
+  "@approvalCardTitle": {
+    "placeholders": {
+      "toolName": { "type": "String" }
+    }
+  },
+  "approvalWorkingDirectory": "工作目录",
+  "approvalCopyCommand": "复制命令",
+  "approvalCopyParams": "复制参数",
+  "approvalShowFullParams": "查看完整参数",
+  "approvalHideFullParams": "收起完整参数",
+  "approvalPolicyNoteAlways": "当前策略：每次询问。",
+  "approvalPolicyNoteHighRisk": "当前策略：自动审批（该操作触发确认）。",
+  "approvalPermissionBoundary": "工具以当前应用进程权限运行，审批不等同于操作系统沙箱。",
+  "approvalHighRiskBadge": "高风险",
+  "approvalSubmitting": "提交中…",
+  "approvalPathLabel": "目标路径",
+  "approvalContentPreview": "写入内容",
+  "workspaceMissingShort": "目录不可用",
+  "topBarChangesCount": "变更 {count}",
+  "@topBarChangesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "topBarChangesTooltip": "查看变更对比（本轮 {turn}，其他 {other}）",
+  "@topBarChangesTooltip": {
+    "placeholders": {
+      "turn": { "type": "int" },
+      "other": { "type": "int" }
+    }
+  },
+  "gitAreaStaged": "暂存区",
+  "gitAreaWorktree": "工作区",
+  "gitAreaUntracked": "未跟踪",
+  "gitStatusAdded": "已新增",
+  "gitStatusModified": "已修改",
+  "gitStatusDeleted": "已删除",
+  "gitStatusRenamed": "已重命名",
+  "gitStatusCopied": "已复制",
+  "gitDiffEmpty": "暂无文本差异",
+  "gitDiffTruncated": "差异内容较大，仅展示前 128 KiB。",
+  "gitCopyDiff": "复制差异"
 }
