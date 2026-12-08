@@ -74,6 +74,7 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
   registerAssistantRoutes(app, {
     assistantStore: deps.assistantStore,
     resourceCatalog: deps.resourceCatalog,
+    coordinator: deps.coordinator,
   });
   registerResourceRoutes(app, {
     catalog: deps.resourceCatalog,
@@ -82,6 +83,7 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
   });
   registerCommandCatalogRoutes(app, {
     config: deps.config,
+    assistantStore: deps.assistantStore,
     workspaceStore: deps.workspaceStore,
     trustService: deps.trustService,
     getSessionSkills: (sessionId) =>

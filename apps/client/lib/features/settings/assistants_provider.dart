@@ -16,6 +16,10 @@ class AssistantsState {
   final List<SkillCandidate> skills;
   final bool loading;
 
+  AssistantItem? assistantFor(String? id) => assistants
+      .where((item) => id == null ? item.isBuiltin : item.id == id)
+      .firstOrNull;
+
   AssistantsState copyWith({
     List<AssistantItem>? assistants,
     List<SkillCandidate>? skills,
@@ -145,6 +149,11 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.delete('/api/assistants/$id');
+    final sessions = ref.read(sessionsProvider.notifier);
+    if (ref.read(sessionsProvider).draft.assistantId == id) {
+      sessions.updateDraftAssistant(null);
+    }
+    await sessions.refresh();
     await refresh();
   }
 }

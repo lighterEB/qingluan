@@ -134,10 +134,6 @@ async function queryContextFile(
   filePath: string,
 ): Promise<ContextFilePreviewDto> {
   const record = deps.getRecordOrThrow(sessionId);
-  const existing = deps.managed.get(record.id);
-  if (existing) {
-    return readLoadedContextFile(existing, deps.agentDir, filePath);
-  }
   if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
     throw new ServiceError(
       409,

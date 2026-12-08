@@ -6,6 +6,11 @@ import {
 } from '@earendil-works/pi-coding-agent';
 
 import type { RuntimeConfig } from '../config.js';
+import type { AssistantStore } from '../database/assistant-store.js';
+import {
+  resolveAssistantDefaults,
+  selectAssistantSkills,
+} from './assistant-config.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
@@ -23,6 +28,7 @@ export interface CommandCatalogItem {
 
 export interface CommandCatalogDeps {
   readonly config: RuntimeConfig;
+  readonly assistantStore: AssistantStore;
   readonly workspaceStore: WorkspaceStore;
   readonly trustService: WorkspaceTrustService;
   readonly getSessionSkills: (sessionId: string) => Promise<Skill[]>;
@@ -129,11 +135,24 @@ export function registerCommandCatalogRoutes(
   deps: CommandCatalogDeps,
 ): void {
   app.get<{
-    Querystring: { sessionId?: string; workspaceId?: string };
+    Querystring: {
+      sessionId?: string;
+      workspaceId?: string;
+      assistantId?: string;
+    };
   }>('/api/commands', async (request) => {
     const sessionId = request.query.sessionId?.trim() || undefined;
     const workspaceId = request.query.workspaceId?.trim() || undefined;
-    const skills = await loadContextSkills(deps, sessionId, workspaceId);
+    const discovered = await loadContextSkills(deps, sessionId, workspaceId);
+    const skills = sessionId
+      ? discovered
+      : selectAssistantSkills(
+          discovered,
+          resolveAssistantDefaults(
+            request.query.assistantId,
+            deps.assistantStore,
+          ).skillIds,
+        );
     return {
       commands: [
         ...builtinCommands(Boolean(sessionId)),

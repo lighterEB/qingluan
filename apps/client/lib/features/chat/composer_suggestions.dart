@@ -7,17 +7,28 @@ import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../inspector/inspector_models.dart';
 import '../session/session_models.dart';
+import '../session/session_provider.dart';
+import '../settings/assistants_provider.dart';
 import '../workspace/workspace_provider.dart';
 import 'chat_models.dart';
 import 'composer_suggestion_panel.dart';
 
-typedef _CommandContext = ({String? workspaceId, String? sessionId});
+typedef _CommandContext = ({
+  String? workspaceId,
+  String? sessionId,
+  String? assistantId,
+});
 
 final _commandCatalog = FutureProvider.autoDispose
     .family<List<CommandMenuItem>, _CommandContext>((ref, target) async {
       final api = ref.watch(runtimeApiProvider);
       final workspaceId = target.workspaceId;
       final sessionId = target.sessionId;
+      ref.watch(
+        assistantsProvider.select(
+          (state) => state.assistantFor(target.assistantId),
+        ),
+      );
       ref.watch(
         workspacesProvider.select(
           (workspaces) => workspaces
@@ -29,7 +40,11 @@ final _commandCatalog = FutureProvider.autoDispose
       if (api == null) return const [];
       final path = Uri(
         path: '/api/commands',
-        queryParameters: {'workspaceId': ?workspaceId, 'sessionId': ?sessionId},
+        queryParameters: {
+          'workspaceId': ?workspaceId,
+          'sessionId': ?sessionId,
+          if (sessionId == null) 'assistantId': ?target.assistantId,
+        },
       );
       final data = await api.getJson(path.toString());
       return [
@@ -241,6 +256,9 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
         _commandCatalog((
           workspaceId: widget.workspaceId,
           sessionId: widget.session?.id,
+          assistantId: widget.session == null
+              ? ref.watch(sessionsProvider.select((s) => s.draft.assistantId))
+              : widget.session?.assistantId,
         )),
       );
       return catalog.when(

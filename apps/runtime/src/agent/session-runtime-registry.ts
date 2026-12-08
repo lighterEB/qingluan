@@ -2,7 +2,10 @@ import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { RuntimeConfig } from '../config.js';
 import type { AssistantStore } from '../database/assistant-store.js';
-import { resolveAssistantDefaults } from './assistant-config.js';
+import {
+  resolveAssistantDefaults,
+  type AssistantDefaults,
+} from './assistant-config.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   SettingsStore,
@@ -16,6 +19,7 @@ import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { isDirectory } from '../fs-utils.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { parseStreamMessageSequence } from './session-events.js';
+import { isSessionRunBusy } from './session-execution.js';
 import { openManagedSessionEntry } from './session-runtime-factory.js';
 import type { ManagedSession } from './session-types.js';
 
@@ -26,8 +30,7 @@ export interface ManagedSessionOpenOptions {
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: ThinkingLevelSetting | null;
-  readonly assistantSystemPrompt: string;
-  readonly assistantSkillIds: readonly string[];
+  readonly assistant: AssistantDefaults;
 }
 
 interface SessionRuntimeRegistryOptions {
@@ -58,10 +61,18 @@ export class SessionRuntimeRegistry {
 
   constructor(private readonly options: SessionRuntimeRegistryOptions) {}
 
+  isOpening(sessionId: string): boolean {
+    return this.opening.has(sessionId);
+  }
+
   async ensure(record: SessionRecord): Promise<ManagedSession> {
     const opening = this.opening.get(record.id);
-    if (opening) return opening;
-    const pending = Promise.resolve().then(() => this.ensureCurrent(record));
+    if (opening) {
+      await opening;
+      // Configuration can change while a read-only context request opens a session.
+      return this.ensure(record);
+    }
+    const pending = Promise.resolve().then(() => this.ensureCurrent(record.id));
     this.opening.set(record.id, pending);
     try {
       return await pending;
@@ -72,9 +83,28 @@ export class SessionRuntimeRegistry {
     }
   }
 
-  private async ensureCurrent(record: SessionRecord): Promise<ManagedSession> {
+  private async ensureCurrent(sessionId: string): Promise<ManagedSession> {
+    const record = this.options.sessionStore.getById(sessionId);
+    if (!record) {
+      throw new ServiceError(404, 'session_not_found', '未找到指定会话');
+    }
     const existing = this.options.managed.get(record.id);
-    if (existing) return existing;
+    if (
+      existing &&
+      (existing.isPreparingPrompt || isSessionRunBusy(existing.status))
+    ) {
+      return existing;
+    }
+    const assistant = resolveAssistantDefaults(
+      record.assistantId,
+      this.options.assistantStore,
+    );
+    if (
+      existing &&
+      JSON.stringify(existing.assistant) === JSON.stringify(assistant)
+    ) {
+      return existing;
+    }
     if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
       throw new ServiceError(
         409,
@@ -83,25 +113,30 @@ export class SessionRuntimeRegistry {
       );
     }
 
+    if (existing) {
+      await existing.activePrompt;
+      await this.dispose(record.id);
+    }
+
     const sessionManager = SessionManager.open(
       record.sessionFile,
       this.options.config.sessionsDir,
-    );
-    const assistant = resolveAssistantDefaults(
-      record.assistantId,
-      this.options.assistantStore,
     );
     const managed = await this.open({
       cwd: record.cwd,
       sessionManager,
       isWorkspaceSession: record.workspaceId !== null,
-      modelProvider: record.modelProvider ?? assistant.modelProvider,
-      modelId: record.modelId ?? assistant.modelId,
-      thinkingLevel: (record.thinkingLevel ??
+      modelProvider: record.modelOverrideProvider ?? assistant.modelProvider,
+      modelId: record.modelOverrideId ?? assistant.modelId,
+      thinkingLevel: (record.thinkingOverride ??
         assistant.thinkingLevel) as ThinkingLevelSetting | null,
-      assistantSystemPrompt: assistant.systemPrompt,
-      assistantSkillIds: assistant.skillIds,
+      assistant,
     });
+    if (existing) {
+      managed.status = existing.status;
+      managed.errorMessage = existing.errorMessage;
+      managed.turnBaseline = existing.turnBaseline;
+    }
     return managed;
   }
 

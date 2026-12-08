@@ -46,6 +46,9 @@ class SessionSummary {
     required this.workspaceMissing,
     required this.pendingApprovalsCount,
     this.approvalPolicy,
+    this.modelOverrideProvider,
+    this.modelOverrideId,
+    this.thinkingOverride,
   });
 
   final String id;
@@ -65,6 +68,10 @@ class SessionSummary {
   final bool workspaceMissing;
   final int pendingApprovalsCount;
   final String? approvalPolicy;
+
+  final String? modelOverrideProvider;
+  final String? modelOverrideId;
+  final String? thinkingOverride;
 
   bool get isFreeChat => workspaceId == null;
 
@@ -87,6 +94,9 @@ class SessionSummary {
       workspaceMissing: json['workspaceMissing'] as bool? ?? false,
       pendingApprovalsCount: json['pendingApprovalsCount'] as int? ?? 0,
       approvalPolicy: json['approvalPolicy'] as String?,
+      modelOverrideProvider: json['modelOverrideProvider'] as String?,
+      modelOverrideId: json['modelOverrideId'] as String?,
+      thinkingOverride: json['thinkingOverride'] as String?,
     );
   }
 
@@ -117,6 +127,9 @@ class SessionSummary {
       pendingApprovalsCount:
           pendingApprovalsCount ?? this.pendingApprovalsCount,
       approvalPolicy: approvalPolicy,
+      modelOverrideProvider: modelOverrideProvider,
+      modelOverrideId: modelOverrideId,
+      thinkingOverride: thinkingOverride,
     );
   }
 }

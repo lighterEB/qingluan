@@ -125,9 +125,17 @@ void main() {
   for (final theme in [ThemeMode.light, ThemeMode.dark]) {
     testWidgets('capture ${theme.name} workbench states', (tester) async {
       final fake = _VisualRuntime()
+        ..assistants.add({
+          'id': 'review-assistant',
+          'name': '代码审查助手',
+          'modelProvider': 'openai',
+          'modelId': 'gpt-4o-mini',
+          'thinkingLevel': 'high',
+        })
         ..sessions.addAll([
           {
             'id': 'review',
+            'assistantId': 'builtin-default',
             'title': '重构会话状态恢复逻辑',
             'workspaceId': 'ws-1',
             'status': 'completed',
@@ -157,6 +165,8 @@ void main() {
             'modelProvider': 'openai',
             'modelId': 'gpt-4o-mini',
             'stopReason': 'stop',
+            'assistantId': 'builtin-default',
+            'assistantName': '默认助手',
             'toolCalls': [
               for (final path in [_fixtureFile, 'README.md'])
                 {
@@ -184,6 +194,7 @@ void main() {
       expect(find.text('检查会话恢复逻辑并补充测试。'), findsOneWidget);
       await _captureSizes(tester, 'conversation', theme.name);
 
+      await _captureAssistantSwitch(tester, theme.name);
       tester.view.physicalSize = _referenceSize;
       await _captureInspector(tester, theme.name);
       final runtime = container.read(runtimeControllerProvider.notifier);
@@ -232,6 +243,47 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
   expect(reachable, findsWidgets, reason: '$target must be reachable');
   await tester.tap(reachable.first);
   await tester.pumpAndSettle();
+}
+
+Future<void> _captureAssistantSwitch(WidgetTester tester, String theme) async {
+  final assistant = find.byType(ComposerAssistantTrigger);
+  tester.view.physicalSize = _windowSizes.first;
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).last, '继续检查边界条件');
+  await tester.pumpAndSettle();
+  await _tap(tester, assistant);
+  expect(
+    find.widgetWithText(MenuItemButton, '代码审查助手').hitTestable(),
+    findsOneWidget,
+  );
+  await _capture(tester, 'client-assistant-menu-900x600-$theme');
+  await _tap(tester, find.widgetWithText(MenuItemButton, '代码审查助手'));
+  expect(
+    tester.widget<ComposerAssistantTrigger>(assistant).assistantId,
+    'review-assistant',
+  );
+  expect(
+    tester.widget<TextField>(find.byType(TextField).last).controller!.text,
+    '继续检查边界条件',
+  );
+  expect(
+    tester
+        .widget<ComposerThinkingTrigger>(find.byType(ComposerThinkingTrigger))
+        .currentLevel,
+    'high',
+  );
+  await _capture(tester, 'client-assistant-selected-900x600-$theme');
+  await _tap(tester, find.byType(ComposerModelTrigger));
+  expect(
+    find.widgetWithText(MenuItemButton, '跟随助手默认').hitTestable(),
+    findsOneWidget,
+  );
+  await _capture(tester, 'client-assistant-inherit-900x600-$theme');
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await tester.pumpAndSettle();
+  tester.view.physicalSize = _referenceSize;
+  await _capture(tester, 'client-assistant-selected-1280x800-$theme');
+  expect(tester.takeException(), isNull);
 }
 
 Future<void> _captureInspector(WidgetTester tester, String theme) async {

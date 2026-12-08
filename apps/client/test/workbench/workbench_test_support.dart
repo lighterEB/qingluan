@@ -27,6 +27,12 @@ class FakeRuntimeState {
   int? activeTasks = 0;
   int diagnosticsRequests = 0;
   final List<Map<String, dynamic>> sessions = [];
+  final List<Map<String, dynamic>> assistants = [
+    {'id': 'builtin-default', 'name': '默认助手', 'isBuiltin': true},
+  ];
+  final List<Map<String, dynamic>> extraModels = [];
+  int sessionAssistantPatchCount = 0;
+  bool rejectAssistantPatch = false;
   final Map<String, List<Map<String, dynamic>>> messagesBySession = {};
   final List<Map<String, dynamic>> workspaces = [
     {
@@ -55,6 +61,12 @@ class FakeRuntimeState {
       return _jsonResponse({'workspaces': workspaces});
     }
     if (path == '/api/sessions') return _jsonResponse({'sessions': sessions});
+    if (path == '/api/assistants') {
+      return _jsonResponse({'assistants': assistants});
+    }
+    if (path == '/api/assistants/resources') {
+      return _jsonResponse({'resources': []});
+    }
     if (path == '/api/providers') return _providersResponse();
     if (path == '/api/models') return _modelsResponse();
     if (path == '/api/settings') {
@@ -151,6 +163,10 @@ class FakeRuntimeState {
         'modelProvider': 'openai',
         'modelId': 'gpt-4o-mini',
         'thinkingLevel': 'medium',
+        'assistantId': body['assistantId'] ?? 'builtin-default',
+        'modelOverrideProvider': body['modelProvider'],
+        'modelOverrideId': body['modelId'],
+        'thinkingOverride': body['thinkingLevel'],
         'approvalPolicy': body['approvalPolicy'] ?? approvalPolicy,
         'workspaceMissing': false,
         'createdAt': '2026-01-01T00:00:00Z',
@@ -194,6 +210,23 @@ class FakeRuntimeState {
   http.Response _handlePatch(String path, String rawBody) {
     final body = jsonDecode(rawBody) as Map<String, dynamic>;
     final match = RegExp(r'^/api/sessions/([^/]+)$').firstMatch(path);
+    if (match != null && body.containsKey('assistantId')) {
+      sessionAssistantPatchCount += 1;
+      if (rejectAssistantPatch) {
+        return http.Response(
+          jsonEncode({
+            'error': {'code': 'session_busy', 'message': '任务执行中'},
+          }),
+          409,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      final session = sessions.firstWhere(
+        (item) => item['id'] == match.group(1),
+      );
+      session['assistantId'] = body['assistantId'] ?? 'builtin-default';
+      return _jsonResponse({'session': session});
+    }
     if (match != null && body['approvalPolicy'] is String) {
       sessionPolicyPatchCount += 1;
       lastSessionPolicy = body['approvalPolicy'] as String;
@@ -250,6 +283,7 @@ class FakeRuntimeState {
                 'contextWindow': 128000,
                 'maxTokens': 16384,
               },
+              ...extraModels,
             ]
           : [],
     });

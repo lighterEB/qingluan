@@ -6,9 +6,9 @@ import '../session/session_composer_drafts.dart';
 import '../session/session_models.dart';
 import '../settings/settings_models.dart';
 import '../settings/settings_provider.dart';
+import '../settings/assistants_provider.dart';
 import 'chat_provider.dart';
 import 'composer_actions.dart';
-import 'composer_triggers.dart';
 import 'timeline_scroll_state.dart';
 
 bool canSubmitComposerInput({
@@ -39,8 +39,11 @@ Future<void> submitComposerMessage({
   required VoidCallback onSubmittedForCurrentSession,
 }) async {
   final bundle = ref.read(settingsBundleProvider);
+  final assistant = ref
+      .read(assistantsProvider)
+      .assistantFor(session == null ? input.assistantId : session.assistantId);
   final model = resolveComposerModel(
-    input,
+    withAssistantDefaults(input, assistant),
     bundle.availableModels,
     bundle.settings,
   );
@@ -56,24 +59,21 @@ Future<void> submitComposerMessage({
       )) {
     return;
   }
-  final thinkingLevel = effectiveComposerThinkingLevel(
-    model,
-    input.thinkingLevel ?? bundle.settings.defaultThinkingLevel,
-  );
   final sessionId = session?.id;
   final chat = ref.read(chatProvider.notifier);
   final sessionDrafts = ref.read(sessionComposerDraftsProvider);
   final scroll = ref.read(timelineScrollCommandProvider.notifier);
   await runInputAction(() async {
     if (sessionId == null) {
-      await chat.submitDraft(thinkingLevel: thinkingLevel);
+      await chat.submitDraft();
     } else {
       await chat.sendMessage(
         sessionId,
         input.text,
         modelProvider: input.modelProvider,
         modelId: input.modelId,
-        thinkingLevel: thinkingLevel,
+        thinkingLevel: input.thinkingLevel,
+        replaceSelection: true,
         attachments: input.attachments,
         fileRefs: input.fileRefs,
       );

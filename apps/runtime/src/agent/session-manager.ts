@@ -1,5 +1,8 @@
 import type { RuntimeConfig } from '../config.js';
-import type { AssistantStore } from '../database/assistant-store.js';
+import {
+  DEFAULT_ASSISTANT_ID,
+  type AssistantStore,
+} from '../database/assistant-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   ApprovalPolicy,
@@ -17,6 +20,7 @@ import {
   deleteManagedSession,
   renameManagedSession,
   updateManagedApprovalPolicy,
+  updateManagedAssistant,
   type SessionAdministrationDeps,
 } from './session-administration.js';
 import {
@@ -113,8 +117,12 @@ export class QingluanSessionCoordinator {
       },
     });
     this.execDeps = shared;
-    const assertNotBusy = (id: string) =>
+    const assertNotBusy = (id: string) => {
       assertManagedSessionNotBusy(this.execDeps, id);
+      if (this.runtimeRegistry.isOpening(id)) {
+        throw new ServiceError(409, 'session_busy', '会话正在加载，请稍后重试');
+      }
+    };
     const reservePrompt = (id: string) =>
       reserveManagedSessionPrompt(this.execDeps, id);
     const ensureManagedSession = (record: SessionRecord) =>
@@ -122,6 +130,7 @@ export class QingluanSessionCoordinator {
     this.dispatchDeps = {
       ...shared,
       openManagedEntry: (opts) => this.runtimeRegistry.open(opts),
+      disposeManagedSession: (id) => this.runtimeRegistry.dispose(id),
       ensureManagedSession,
       reservePrompt,
       isBusy: (managed) => isSessionRunBusy(managed.status),
@@ -230,6 +239,35 @@ export class QingluanSessionCoordinator {
       sessionId,
       approvalPolicy,
     );
+  }
+
+  updateSessionAssistant(
+    sessionId: string,
+    assistantId: string | null,
+  ): SessionSummaryDto {
+    return updateManagedAssistant(this.adminDeps, sessionId, assistantId);
+  }
+
+  notifyAssistantChanged(assistantId: string): void {
+    for (const record of this.sessionStore.list()) {
+      if ((record.assistantId ?? DEFAULT_ASSISTANT_ID) === assistantId) {
+        this.wsHub.broadcast({ type: 'context.updated', sessionId: record.id });
+      }
+    }
+  }
+
+  deleteAssistant(assistantId: string): void {
+    const affected = this.sessionStore
+      .list()
+      .filter((record) => record.assistantId === assistantId);
+    for (const record of affected) {
+      assertManagedSessionNotBusy(this.execDeps, record.id);
+    }
+    this.adminDeps.assistantStore.delete(assistantId);
+    for (const record of affected) {
+      this.wsHub.broadcast({ type: 'session.updated', sessionId: record.id });
+      this.wsHub.broadcast({ type: 'context.updated', sessionId: record.id });
+    }
   }
 
   async deleteSession(sessionId: string): Promise<void> {

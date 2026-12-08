@@ -68,6 +68,7 @@ function registerSessionCrudRoutes(
     Body: {
       title?: string;
       archived?: boolean;
+      assistantId?: string | null;
       approvalPolicy?: ApprovalPolicy | null;
     };
   }>(
@@ -90,6 +91,12 @@ function registerSessionCrudRoutes(
         session = await coordinator.updateSessionApprovalPolicy(
           request.params.id,
           approvalPolicy,
+        );
+      }
+      if (request.body.assistantId !== undefined) {
+        session = coordinator.updateSessionAssistant(
+          request.params.id,
+          request.body.assistantId,
         );
       }
       if (!session) {

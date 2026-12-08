@@ -17,7 +17,11 @@ import {
   ServiceError,
 } from '../settings/provider-service.js';
 import { parseApprovalPolicy } from '../settings/approval-policy.js';
-import { resolveAssistantDefaults } from './assistant-config.js';
+import {
+  resolveAssistantDefaults,
+  type AssistantDefaults,
+} from './assistant-config.js';
+import type { ManagedSessionOpenOptions } from './session-runtime-registry.js';
 import {
   resolveWorkspaceCwd,
   summarizeTitle,
@@ -36,20 +40,14 @@ export interface SessionDispatchDeps {
   readonly settingsStore: SettingsStore;
   readonly assistantStore: AssistantStore;
   readonly providerService: ProviderService;
-  readonly openManagedEntry: (options: {
-    cwd: string;
-    sessionManager: SessionManager;
-    isWorkspaceSession: boolean;
-    modelProvider: string | null;
-    modelId: string | null;
-    thinkingLevel: ThinkingLevelSetting | null;
-    assistantSystemPrompt: string;
-    assistantSkillIds: readonly string[];
-  }) => Promise<ManagedSession>;
+  readonly openManagedEntry: (
+    options: ManagedSessionOpenOptions,
+  ) => Promise<ManagedSession>;
   readonly ensureManagedSession: (
     record: SessionRecord,
   ) => Promise<ManagedSession>;
   readonly reservePrompt: (sessionId: string) => () => void;
+  readonly disposeManagedSession: (sessionId: string) => Promise<void>;
   readonly getRecordOrThrow: (sessionId: string) => SessionRecord;
   readonly isBusy: (managed: ManagedSession) => boolean;
   readonly startPrompt: (
@@ -89,6 +87,61 @@ export interface SessionSubmitInput extends SessionMessageInput {
   readonly assistantId?: string | null;
 }
 
+type TurnOverrides = Pick<
+  SessionRecord,
+  'modelOverrideProvider' | 'modelOverrideId' | 'thinkingOverride'
+>;
+
+function resolveTurnOverrides(
+  input: SessionMessageInput,
+  record?: SessionRecord,
+): TurnOverrides {
+  const modelOverrideProvider =
+    input.modelProvider === undefined
+      ? (record?.modelOverrideProvider ?? null)
+      : input.modelProvider;
+  const modelOverrideId =
+    input.modelId === undefined
+      ? (record?.modelOverrideId ?? null)
+      : input.modelId;
+  if ((modelOverrideProvider === null) !== (modelOverrideId === null)) {
+    throw new ServiceError(
+      400,
+      'invalid_model_selection',
+      '请选择完整的模型服务商和模型',
+    );
+  }
+  return {
+    modelOverrideProvider,
+    modelOverrideId,
+    thinkingOverride:
+      input.thinkingLevel === undefined
+        ? (record?.thinkingOverride ?? null)
+        : input.thinkingLevel,
+  };
+}
+
+function resolveTurnConfiguration(
+  deps: SessionDispatchDeps,
+  assistant: AssistantDefaults,
+  overrides: TurnOverrides,
+) {
+  const model = deps.providerService.resolveEffectiveModel({
+    providerId: overrides.modelOverrideProvider ?? assistant.modelProvider,
+    modelId: overrides.modelOverrideId ?? assistant.modelId,
+  });
+  const desiredThinking = (overrides.thinkingOverride ??
+    assistant.thinkingLevel ??
+    deps.settingsStore.getSnapshot()
+      .defaultThinkingLevel) as ThinkingLevelSetting;
+  return {
+    model,
+    thinkingLevel: computeThinkingLevels(model).includes(desiredThinking)
+      ? desiredThinking
+      : ('off' as const),
+  };
+}
+
 export async function dispatchNewSession(
   deps: SessionDispatchDeps,
   input: SessionSubmitInput,
@@ -111,17 +164,12 @@ export async function dispatchNewSession(
     fileRefs: input.fileRefs,
     ...(workspaceId ? { workspacePath: cwd } : {}),
   });
-  const model = deps.providerService.resolveEffectiveModel({
-    providerId: input.modelProvider ?? assistant.modelProvider,
-    modelId: input.modelId ?? assistant.modelId,
-  });
-  const desiredThinking =
-    input.thinkingLevel ??
-    assistant.thinkingLevel ??
-    deps.settingsStore.getSnapshot().defaultThinkingLevel;
-  const clampedThinking = computeThinkingLevels(model).includes(desiredThinking)
-    ? desiredThinking
-    : 'off';
+  const overrides = resolveTurnOverrides(input);
+  const { model, thinkingLevel: clampedThinking } = resolveTurnConfiguration(
+    deps,
+    assistant,
+    overrides,
+  );
   if (message.images.length > 0 && !model.input.includes('image')) {
     throw new ServiceError(
       400,
@@ -137,6 +185,8 @@ export async function dispatchNewSession(
     throw new ServiceError(500, 'session_file_error', '无法分配会话历史文件');
   }
 
+  const turnBaseline =
+    workspaceId !== null ? await captureGitBaseline(cwd) : null;
   const managed = await deps.openManagedEntry({
     cwd,
     sessionManager,
@@ -144,10 +194,13 @@ export async function dispatchNewSession(
     modelProvider: model.provider,
     modelId: model.id,
     thinkingLevel: clampedThinking,
-    assistantSystemPrompt: assistant.systemPrompt,
-    assistantSkillIds: assistant.skillIds,
+    assistant,
   });
 
+  if (!deps.assistantStore.getById(assistant.assistantId)) {
+    await deps.disposeManagedSession(sessionId);
+    throw new ServiceError(400, 'assistant_not_found', '指定的助手不可用');
+  }
   const now = new Date().toISOString();
   deps.sessionStore.create({
     id: sessionId,
@@ -159,6 +212,7 @@ export async function dispatchNewSession(
     modelProvider: model.provider,
     modelId: model.id,
     thinkingLevel: clampedThinking,
+    ...overrides,
     approvalPolicy,
     assistantId: assistant.assistantId,
     parentSessionId: null,
@@ -166,9 +220,7 @@ export async function dispatchNewSession(
     updatedAt: now,
   });
 
-  if (workspaceId !== null) {
-    managed.turnBaseline = await captureGitBaseline(cwd);
-  }
+  managed.turnBaseline = turnBaseline;
   deps.startPrompt(managed, message);
   return sessionId;
 }
@@ -223,10 +275,12 @@ export async function dispatchFollowUpMessage(
     if (deps.isBusy(managed)) {
       throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
     }
-    const model = deps.providerService.resolveEffectiveModel({
-      providerId: input.modelProvider ?? record.modelProvider,
-      modelId: input.modelId ?? record.modelId,
-    });
+    const overrides = resolveTurnOverrides(input, record);
+    const { model, thinkingLevel } = resolveTurnConfiguration(
+      deps,
+      managed.assistant,
+      overrides,
+    );
     if (message.images.length > 0 && !model.input.includes('image')) {
       throw new ServiceError(
         400,
@@ -242,27 +296,21 @@ export async function dispatchFollowUpMessage(
     ) {
       await managed.runtime.session.setModel(model);
     }
-    const desiredThinking =
-      input.thinkingLevel ??
-      (record.thinkingLevel as ThinkingLevelSetting | null) ??
-      deps.settingsStore.getSnapshot().defaultThinkingLevel;
-    managed.runtime.session.setThinkingLevel(desiredThinking as ThinkingLevel);
-    deps.sessionStore.updateModelSelection(
-      sessionId,
-      model.provider,
-      model.id,
-      managed.runtime.session.thinkingLevel,
-      new Date().toISOString(),
-    );
+    managed.runtime.session.setThinkingLevel(thinkingLevel as ThinkingLevel);
     if (record.workspaceId !== null) {
       managed.turnBaseline = await captureGitBaseline(record.cwd);
     }
     if (deps.isBusy(managed)) {
       throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
     }
-    managed.isPreparingPrompt = false;
-    managed = await deps.ensureManagedSession(deps.getRecordOrThrow(sessionId));
-    managed.isPreparingPrompt = true;
+    deps.sessionStore.updateModelSelection(
+      sessionId,
+      model.provider,
+      model.id,
+      managed.runtime.session.thinkingLevel,
+      overrides,
+      new Date().toISOString(),
+    );
     deps.startPrompt(managed, message);
   } finally {
     if (managed) managed.isPreparingPrompt = false;

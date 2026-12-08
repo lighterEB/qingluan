@@ -227,8 +227,10 @@ export async function compactSessionRecord(
   }
   deps.assertNotBusy(sessionId);
   const release = deps.reservePrompt(sessionId);
+  let managed: ManagedSession | undefined;
   try {
-    const managed = await deps.ensureManagedSession(record);
+    managed = await deps.ensureManagedSession(record);
+    managed.isPreparingPrompt = true;
     return await compactManagedSession(
       managed,
       deps.sessionStore,
@@ -236,6 +238,7 @@ export async function compactSessionRecord(
       instructions,
     );
   } finally {
+    if (managed) managed.isPreparingPrompt = false;
     release();
   }
 }

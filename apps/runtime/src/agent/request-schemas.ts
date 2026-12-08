@@ -29,6 +29,7 @@ export const updateSessionBodySchema = {
   properties: {
     title: { type: 'string' },
     archived: { type: 'boolean' },
+    assistantId: nullableStringSchema,
     approvalPolicy: nullableStringSchema,
   },
 } as const;

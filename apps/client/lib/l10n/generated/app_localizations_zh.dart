@@ -870,6 +870,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assistantFollowAppDefault => '跟随应用默认';
 
   @override
+  String get followAssistantDefault => '跟随助手默认';
+
+  @override
   String get assistantSkills => '技能';
 
   @override

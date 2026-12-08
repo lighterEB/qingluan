@@ -330,11 +330,18 @@ class _AssistantMessageBlockState
                   ),
                   if (widget.onQuote != null)
                     _quoteButton(l10n, surfaces, widget.onQuote),
-                  if (msg.modelId != null) ...[
+                  if (msg.assistantName != null || msg.modelId != null) ...[
                     const SizedBox(width: 6),
-                    Text(
-                      msg.modelId!,
-                      style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
+                    Flexible(
+                      child: Text(
+                        [msg.assistantName, msg.modelId].nonNulls.join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: surfaces.inkMuted,
+                        ),
+                      ),
                     ),
                   ],
                 ],

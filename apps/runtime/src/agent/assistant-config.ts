@@ -11,6 +11,7 @@ import { ServiceError } from '../settings/provider-service.js';
 
 export interface AssistantDefaults {
   readonly assistantId: string;
+  readonly name: string;
   readonly systemPrompt: string;
   readonly skillIds: readonly string[];
   readonly modelProvider: string | null;
@@ -29,6 +30,7 @@ export function resolveAssistantDefaults(
   }
   return {
     assistantId: assistant.id,
+    name: assistant.name,
     systemPrompt: assistant.systemPrompt,
     skillIds: assistant.skillIds,
     modelProvider: assistant.modelProvider,
