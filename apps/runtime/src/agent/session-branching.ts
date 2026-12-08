@@ -68,6 +68,9 @@ function createForkedSessionRecord(options: {
     modelProvider: options.source.modelProvider,
     modelId: options.source.modelId,
     thinkingLevel: options.source.thinkingLevel,
+    modelOverrideProvider: options.source.modelOverrideProvider,
+    modelOverrideId: options.source.modelOverrideId,
+    thinkingOverride: options.source.thinkingOverride,
     approvalPolicy:
       options.source.approvalPolicy === 'full_access'
         ? 'always'
@@ -156,6 +159,9 @@ function createContinuedWorkspaceSession(options: {
     modelProvider: options.source.modelProvider,
     modelId: options.source.modelId,
     thinkingLevel: options.source.thinkingLevel,
+    modelOverrideProvider: options.source.modelOverrideProvider,
+    modelOverrideId: options.source.modelOverrideId,
+    thinkingOverride: options.source.thinkingOverride,
     approvalPolicy:
       options.source.approvalPolicy === 'full_access'
         ? 'always'

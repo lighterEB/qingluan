@@ -41,6 +41,8 @@ export interface TimelineMessage {
   readonly timestamp: string;
   readonly modelProvider?: string;
   readonly modelId?: string;
+  readonly assistantId?: string;
+  readonly assistantName?: string;
   readonly stopReason?: string;
   readonly errorMessage?: string;
   readonly toolCalls?: TimelineToolCall[];

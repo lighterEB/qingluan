@@ -20,7 +20,10 @@ import type { ProviderService } from '../settings/provider-service.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
-import { selectAssistantSkills } from './assistant-config.js';
+import {
+  selectAssistantSkills,
+  type AssistantDefaults,
+} from './assistant-config.js';
 import {
   ABORTED_MESSAGE_METADATA_TYPE,
   APPROVAL_RESOLUTION_METADATA_TYPE,
@@ -132,8 +135,7 @@ interface OpenManagedSessionEntryOptions {
   modelProvider: string | null;
   modelId: string | null;
   thinkingLevel: ThinkingLevelSetting | null;
-  assistantSystemPrompt: string;
-  assistantSkillIds: readonly string[];
+  assistant: AssistantDefaults;
   providerService: ProviderService;
   approvalGate: ApprovalGate;
   getPolicy: () => ApprovalPolicy;
@@ -163,6 +165,10 @@ function createSessionEventBridgeCallbacks(
     setStatus: (status, err) => options.onStatusChange(managed, status, err),
     onSettled: (status, err) => options.onSettled(managed, status, err),
     getPendingMessageMetadata: () => managed.pendingMessageMetadata,
+    getTurnAssistant: () => ({
+      assistantId: managed.assistant.assistantId,
+      assistantName: managed.assistant.name,
+    }),
     onMessagePersisted: options.onMessagePersisted,
     onUserMessagePersisted: (metadata) => {
       queueMicrotask(() => {
@@ -240,8 +246,8 @@ export async function openManagedSessionEntry(
     modelProvider: options.modelProvider,
     modelId: options.modelId,
     thinkingLevel: options.thinkingLevel,
-    assistantSystemPrompt: options.assistantSystemPrompt,
-    assistantSkillIds: options.assistantSkillIds,
+    assistantSystemPrompt: options.assistant.systemPrompt,
+    assistantSkillIds: options.assistant.skillIds,
     providerService: options.providerService,
     approvalExtension,
   });
@@ -249,6 +255,7 @@ export async function openManagedSessionEntry(
   const managed: ManagedSession = {
     sessionId,
     runtime,
+    assistant: options.assistant,
     unsubscribe: () => undefined,
     status: 'idle',
     approvalPolicy: options.getPolicy(),

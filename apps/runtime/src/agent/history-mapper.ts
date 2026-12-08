@@ -13,6 +13,7 @@ import {
   extractToolCalls,
 } from './session-event-content.js';
 
+export const TURN_ASSISTANT_METADATA_TYPE = 'qingluan:turn-assistant';
 export const ABORTED_MESSAGE_METADATA_TYPE = 'qingluan:message-aborted';
 export const APPROVAL_RESOLUTION_METADATA_TYPE = 'qingluan:approval-resolution';
 
@@ -37,6 +38,7 @@ export function mapBranchEntriesToTimeline(
 }
 
 interface TimelineMappingState {
+  turnAssistant?: { assistantId: string; assistantName: string };
   readonly messages: TimelineMessage[];
   readonly messageIndexByEntryId: Map<string, number>;
   readonly messageContentByEntryId: Map<string, unknown>;
@@ -77,7 +79,18 @@ function mapCustomEntry(
   entry: Extract<SessionEntry, { type: 'custom' }>,
   state: TimelineMappingState,
 ): void {
-  if (entry.customType === ATTACHMENT_METADATA_TYPE) {
+  if (entry.customType === TURN_ASSISTANT_METADATA_TYPE) {
+    const data = entry.data as Record<string, unknown> | undefined;
+    if (
+      typeof data?.assistantId === 'string' &&
+      typeof data.assistantName === 'string'
+    ) {
+      state.turnAssistant = {
+        assistantId: data.assistantId,
+        assistantName: data.assistantName,
+      };
+    }
+  } else if (entry.customType === ATTACHMENT_METADATA_TYPE) {
     mapAttachmentMetadata(entry, state);
   } else if (entry.customType === ABORTED_MESSAGE_METADATA_TYPE) {
     mapAbortedMessageMetadata(entry, state);
@@ -198,6 +211,7 @@ function appendAssistantMessage(
   state.messages.push({
     id: state.idForEntry?.(entry.id) ?? entry.id,
     role: 'assistant',
+    ...state.turnAssistant,
     text: extractText(msg.content),
     ...(thinking ? { thinking } : {}),
     timestamp: entry.timestamp,

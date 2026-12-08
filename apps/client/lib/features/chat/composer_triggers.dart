@@ -151,20 +151,21 @@ class ComposerAssistantTrigger extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final assistants = ref.watch(assistantsProvider).assistants;
-    final current = assistants
-        .where((item) => item.id == assistantId)
-        .firstOrNull;
+    final current = ref.watch(assistantsProvider).assistantFor(assistantId);
     return MenuAnchor(
       builder: (context, controller, child) => TextButton.icon(
         onPressed: enabled
             ? () => controller.isOpen ? controller.close() : controller.open()
             : null,
         icon: const Icon(LucideIcons.bot, size: 14),
-        label: Text(
-          current?.name ?? l10n.assistantDefaultLabel,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12),
+        label: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 100),
+          child: Text(
+            current?.name ?? l10n.assistantDefaultLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         style: TextButton.styleFrom(
           visualDensity: VisualDensity.compact,
@@ -194,7 +195,7 @@ class ComposerModelTrigger extends StatelessWidget {
   final List<ModelItem> available;
   final ModelItem? active;
   final String? unavailableLabel;
-  final ValueChanged<ModelItem> onSelected;
+  final ValueChanged<ModelItem?> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -225,6 +226,10 @@ class ComposerModelTrigger extends StatelessWidget {
         ),
       ),
       menuChildren: [
+        MenuItemButton(
+          onPressed: () => onSelected(null),
+          child: Text(l10n.followAssistantDefault),
+        ),
         if (unavailableLabel != null)
           MenuItemButton(
             onPressed: null,
@@ -252,7 +257,7 @@ class ComposerThinkingTrigger extends StatelessWidget {
   final ModelItem activeModel;
   final bool enabled;
   final String currentLevel;
-  final ValueChanged<String> onSelected;
+  final ValueChanged<String?> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -275,6 +280,10 @@ class ComposerThinkingTrigger extends StatelessWidget {
         ),
       ),
       menuChildren: [
+        MenuItemButton(
+          onPressed: () => onSelected(null),
+          child: Text(l10n.followAssistantDefault),
+        ),
         for (final level in activeModel.thinkingLevels)
           MenuItemButton(
             onPressed: () => onSelected(level),

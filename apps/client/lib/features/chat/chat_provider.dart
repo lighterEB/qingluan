@@ -272,6 +272,7 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> sendMessage(
     String sessionId,
     String text, {
+    bool replaceSelection = false,
     String? modelProvider,
     String? modelId,
     String? thinkingLevel,
@@ -283,9 +284,11 @@ class ChatNotifier extends Notifier<ChatState> {
     if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.postJson('/api/sessions/$sessionId/messages', {
       'text': text,
-      'modelProvider': ?modelProvider,
-      'modelId': ?modelId,
-      'thinkingLevel': ?thinkingLevel,
+      if (replaceSelection || modelProvider != null)
+        'modelProvider': modelProvider,
+      if (replaceSelection || modelId != null) 'modelId': modelId,
+      if (replaceSelection || thinkingLevel != null)
+        'thinkingLevel': thinkingLevel,
       'approvalPolicy': ?approvalPolicy,
       if (attachments != null && attachments.isNotEmpty)
         'attachments': attachments.map((item) => item.toJson()).toList(),

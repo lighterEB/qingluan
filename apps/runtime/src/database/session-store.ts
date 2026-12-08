@@ -12,6 +12,9 @@ export interface SessionRecord {
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: string | null;
+  readonly modelOverrideProvider: string | null;
+  readonly modelOverrideId: string | null;
+  readonly thinkingOverride: string | null;
   readonly approvalPolicy: ApprovalPolicy | null;
   readonly assistantId: string | null;
   readonly parentSessionId: string | null;
@@ -29,6 +32,9 @@ interface SessionRow {
   model_provider: string | null;
   model_id: string | null;
   thinking_level: string | null;
+  model_override_provider: string | null;
+  model_override_id: string | null;
+  thinking_override: string | null;
   approval_policy: ApprovalPolicy | null;
   assistant_id: string | null;
   parent_session_id: string | null;
@@ -47,6 +53,9 @@ function mapSessionRow(row: SessionRow): SessionRecord {
     modelProvider: row.model_provider,
     modelId: row.model_id,
     thinkingLevel: row.thinking_level,
+    modelOverrideProvider: row.model_override_provider,
+    modelOverrideId: row.model_override_id,
+    thinkingOverride: row.thinking_override,
     approvalPolicy: row.approval_policy,
     assistantId: row.assistant_id,
     parentSessionId: row.parent_session_id,
@@ -88,8 +97,9 @@ export class SessionStore {
       INSERT INTO sessions (
         id, title, workspace_id, cwd, session_file, archived,
         model_provider, model_id, thinking_level, parent_session_id,
-        approval_policy, assistant_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        approval_policy, assistant_id, created_at, updated_at,
+        model_override_provider, model_override_id, thinking_override
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     stmt.run(
       record.id,
@@ -106,6 +116,9 @@ export class SessionStore {
       record.assistantId,
       record.createdAt,
       record.updatedAt,
+      record.modelOverrideProvider,
+      record.modelOverrideId,
+      record.thinkingOverride,
     );
     return record;
   }
@@ -155,13 +168,28 @@ export class SessionStore {
     modelProvider: string | null,
     modelId: string | null,
     thinkingLevel: string | null,
+    overrides: Pick<
+      SessionRecord,
+      'modelOverrideProvider' | 'modelOverrideId' | 'thinkingOverride'
+    >,
     updatedAt: string,
   ): boolean {
     const result = this.db
       .prepare(
-        'UPDATE sessions SET model_provider = ?, model_id = ?, thinking_level = ?, updated_at = ? WHERE id = ?',
+        `UPDATE sessions SET model_provider = ?, model_id = ?, thinking_level = ?,
+          model_override_provider = ?, model_override_id = ?, thinking_override = ?,
+          updated_at = ? WHERE id = ?`,
       )
-      .run(modelProvider, modelId, thinkingLevel, updatedAt, id);
+      .run(
+        modelProvider,
+        modelId,
+        thinkingLevel,
+        overrides.modelOverrideProvider,
+        overrides.modelOverrideId,
+        overrides.thinkingOverride,
+        updatedAt,
+        id,
+      );
     return Number(result.changes) > 0;
   }
 

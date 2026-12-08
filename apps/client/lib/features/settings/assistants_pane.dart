@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../session/session_provider.dart';
 import 'assistant_editor_dialog.dart';
 import 'assistant_models.dart';
 import 'assistants_provider.dart';
@@ -18,6 +19,7 @@ class AssistantsPane extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final state = ref.watch(assistantsProvider);
+    final sessions = ref.watch(sessionsProvider).sessions;
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -55,7 +57,13 @@ class AssistantsPane extends ConsumerWidget {
                 onDuplicate: () => ref
                     .read(assistantsProvider.notifier)
                     .duplicate(assistant.id),
-                onDelete: assistant.isBuiltin
+                onDelete:
+                    assistant.isBuiltin ||
+                        sessions.any(
+                          (session) =>
+                              session.assistantId == assistant.id &&
+                              session.status.isBusy,
+                        )
                     ? null
                     : () => _confirmDelete(context, ref, assistant),
               ),

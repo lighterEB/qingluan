@@ -60,6 +60,8 @@ class TimelineMessageItem {
     required this.timestamp,
     this.modelProvider,
     this.modelId,
+    this.assistantId,
+    this.assistantName,
     this.stopReason,
     this.errorMessage,
     this.toolCalls = const [],
@@ -75,6 +77,8 @@ class TimelineMessageItem {
   final String timestamp;
   final String? modelProvider;
   final String? modelId;
+  final String? assistantId;
+  final String? assistantName;
   final String? stopReason;
   final String? errorMessage;
   final List<ToolCallItem> toolCalls;
@@ -102,6 +106,8 @@ class TimelineMessageItem {
       timestamp: json['timestamp'] as String? ?? '',
       modelProvider: json['modelProvider'] as String?,
       modelId: json['modelId'] as String?,
+      assistantId: json['assistantId'] as String?,
+      assistantName: json['assistantName'] as String?,
       stopReason: json['stopReason'] as String?,
       errorMessage: json['errorMessage'] as String?,
       toolCalls: calls,
@@ -131,6 +137,8 @@ class TimelineMessageItem {
       timestamp: timestamp,
       modelProvider: modelProvider,
       modelId: modelId,
+      assistantId: assistantId,
+      assistantName: assistantName,
       stopReason: stopReason ?? this.stopReason,
       errorMessage: errorMessage ?? this.errorMessage,
       toolCalls: toolCalls ?? this.toolCalls,

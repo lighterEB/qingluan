@@ -1,5 +1,7 @@
 import { rm } from 'node:fs/promises';
 
+import type { AssistantStore } from '../database/assistant-store.js';
+import { resolveAssistantDefaults } from './assistant-config.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type { ApprovalPolicy } from '../database/settings-store.js';
 import { parseApprovalPolicy } from '../settings/approval-policy.js';
@@ -15,6 +17,7 @@ import {
 
 export interface SessionAdministrationDeps {
   readonly sessionStore: SessionStore;
+  readonly assistantStore: AssistantStore;
   readonly runtimeRegistry: SessionRuntimeRegistry;
   readonly wsHub: WsHub;
   readonly approvalGate: ApprovalGate;
@@ -90,6 +93,33 @@ export async function updateManagedApprovalPolicy(
   } finally {
     release();
   }
+}
+
+export function updateManagedAssistant(
+  deps: SessionAdministrationDeps,
+  sessionId: string,
+  assistantId: string | null,
+): SessionSummaryDto {
+  const record = deps.getRecordOrThrow(sessionId);
+  deps.assertNotBusy(sessionId);
+  if (record.archived) {
+    throw new ServiceError(409, 'session_archived', '已归档会话仅支持只读查看');
+  }
+  const assistant = resolveAssistantDefaults(assistantId, deps.assistantStore);
+  if (record.assistantId !== assistant.assistantId) {
+    deps.sessionStore.updateAssistant(
+      sessionId,
+      assistant.assistantId,
+      new Date().toISOString(),
+    );
+    deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+    deps.wsHub.broadcast({ type: 'context.updated', sessionId });
+  }
+  return toSessionSummarySync(
+    deps.getRecordOrThrow(sessionId),
+    deps.managed.get(sessionId),
+    deps.approvalGate,
+  );
 }
 
 export async function deleteManagedSession(

@@ -11,6 +11,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../settings/settings_models.dart';
+import '../settings/assistant_models.dart';
+import '../settings/assistants_provider.dart';
 import '../settings/settings_provider.dart';
 import '../workspace/workspace_provider.dart';
 import 'chat_provider.dart';
@@ -57,12 +59,17 @@ class ComposerActions extends ConsumerWidget {
     final approvalPolicy = session == null
         ? input.approvalPolicy ?? settings.approvalPolicy
         : session.approvalPolicy ?? settings.approvalPolicy;
+    final assistantId = session == null
+        ? draft.assistantId
+        : session.assistantId;
+    final assistant = ref.watch(assistantsProvider).assistantFor(assistantId);
+    final requestedThinking =
+        input.thinkingLevel ??
+        assistant?.thinkingLevel ??
+        settings.defaultThinkingLevel;
     final thinkingLevel = activeModel == null
-        ? input.thinkingLevel ?? settings.defaultThinkingLevel
-        : effectiveComposerThinkingLevel(
-            activeModel,
-            input.thinkingLevel ?? settings.defaultThinkingLevel,
-          );
+        ? requestedThinking
+        : effectiveComposerThinkingLevel(activeModel, requestedThinking);
     final isBusy = session != null && session.status.isBusy;
     final isStopping =
         session != null && session.status == SessionRunStatus.stopping;
@@ -104,15 +111,22 @@ class ComposerActions extends ConsumerWidget {
                 draft: draft,
                 workspaces: workspaces,
               ),
-              if (session == null)
-                ComposerAssistantTrigger(
-                  assistantId: draft.assistantId,
-                  enabled: enabled,
-                  onSelected: (assistantId) {
-                    sessions.updateDraftAssistant(assistantId);
-                    sessions.updateDraftModel(null, null);
-                  },
-                ),
+              ComposerAssistantTrigger(
+                assistantId: assistantId,
+                enabled: permissionEnabled,
+                onSelected: (id) {
+                  if (id == (assistant?.id ?? assistantId)) return;
+                  if (session == null) {
+                    sessions.updateDraftAssistant(id);
+                  } else {
+                    unawaited(
+                      onRunInputAction(
+                        () => sessions.updateSessionAssistant(session.id, id),
+                      ),
+                    );
+                  }
+                },
+              ),
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.sizeOf(context).width <= 1040
@@ -126,14 +140,15 @@ class ComposerActions extends ConsumerWidget {
                   onSelected: (model) {
                     if (session == null) {
                       sessions.updateDraftModel(
-                        model.providerId,
-                        model.modelId,
+                        model?.providerId,
+                        model?.modelId,
                       );
                     } else {
                       onUpdateSessionInput(
                         (input) => input.copyWith(
-                          modelProvider: model.providerId,
-                          modelId: model.modelId,
+                          modelProvider: model?.providerId,
+                          modelId: model?.modelId,
+                          clearModel: model == null,
                         ),
                       );
                     }
@@ -152,7 +167,10 @@ class ComposerActions extends ConsumerWidget {
                       sessions.updateDraftThinking(level);
                     } else {
                       onUpdateSessionInput(
-                        (input) => input.copyWith(thinkingLevel: level),
+                        (input) => input.copyWith(
+                          thinkingLevel: level,
+                          clearThinking: level == null,
+                        ),
                       );
                     }
                   },
@@ -313,6 +331,16 @@ class ComposerSurface extends StatelessWidget {
       ),
     );
   }
+}
+
+DraftState withAssistantDefaults(DraftState input, AssistantItem? assistant) {
+  if (assistant == null) return input;
+  final followsModel = input.modelProvider == null && input.modelId == null;
+  return input.copyWith(
+    modelProvider: followsModel ? assistant.modelProvider : null,
+    modelId: followsModel ? assistant.modelId : null,
+    thinkingLevel: input.thinkingLevel ?? assistant.thinkingLevel,
+  );
 }
 
 String? unavailableComposerModelLabel(

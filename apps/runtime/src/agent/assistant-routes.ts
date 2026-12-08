@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import type { QingluanSessionCoordinator } from './session-manager.js';
 
 import type { AssistantStore } from '../database/assistant-store.js';
 import type { ThinkingLevelSetting } from '../database/settings-store.js';
@@ -46,6 +47,7 @@ export function registerAssistantRoutes(
   deps: {
     assistantStore: AssistantStore;
     resourceCatalog: ResourceCatalogService;
+    coordinator: QingluanSessionCoordinator;
   },
 ): void {
   app.get('/api/assistants', async () => ({
@@ -69,6 +71,7 @@ export function registerAssistantRoutes(
         request.params.id,
         request.body,
       );
+      deps.coordinator.notifyAssistantChanged(request.params.id);
       return { assistant };
     },
   );
@@ -84,7 +87,7 @@ export function registerAssistantRoutes(
   app.delete<{ Params: { id: string } }>(
     '/api/assistants/:id',
     async (request, reply) => {
-      deps.assistantStore.delete(request.params.id);
+      deps.coordinator.deleteAssistant(request.params.id);
       return reply.code(204).send();
     },
   );

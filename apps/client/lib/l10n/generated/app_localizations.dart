@@ -1774,6 +1774,12 @@ abstract class AppLocalizations {
   /// **'跟随应用默认'**
   String get assistantFollowAppDefault;
 
+  /// No description provided for @followAssistantDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随助手默认'**
+  String get followAssistantDefault;
+
   /// No description provided for @assistantSkills.
   ///
   /// In zh, this message translates to:

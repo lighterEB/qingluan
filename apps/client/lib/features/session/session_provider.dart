@@ -245,7 +245,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
   void updateDraftModel(String? providerId, String? modelId) {
     state = state.copyWith(
       draft: (providerId == null || modelId == null)
-          ? state.draft.copyWith(clearModel: true, clearThinking: true)
+          ? state.draft.copyWith(clearModel: true)
           : state.draft.copyWith(modelProvider: providerId, modelId: modelId),
     );
   }
@@ -353,6 +353,16 @@ class SessionsNotifier extends Notifier<SessionsState> {
     if (sessionsState.inspectorOpen &&
         sessionsState.selectedSessionId == sessionId) {
       await ref.read(inspectorProvider.notifier).loadContext(sessionId);
+    }
+  }
+
+  Future<void> updateSessionAssistant(String id, String? assistantId) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    await api.patchJson('/api/sessions/$id', {'assistantId': assistantId});
+    await refresh();
+    if (state.inspectorOpen && state.selectedSessionId == id) {
+      await ref.read(inspectorProvider.notifier).loadContext(id);
     }
   }
 

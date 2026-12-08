@@ -12,6 +12,7 @@ import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../session/sidebar_dialogs.dart';
 import '../settings/settings_provider.dart';
+import '../settings/assistants_provider.dart';
 import '../workspace/workspace_provider.dart';
 import 'chat_models.dart';
 import 'composer_actions.dart';
@@ -48,9 +49,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     if (session == null) return ref.read(sessionsProvider).draft;
     return _sessionDrafts[session.id] ??
         DraftState(
-          modelProvider: session.modelProvider,
-          modelId: session.modelId,
-          thinkingLevel: session.thinkingLevel,
+          modelProvider: session.modelOverrideProvider,
+          modelId: session.modelOverrideId,
+          thinkingLevel: session.thinkingOverride,
         );
   }
 
@@ -234,13 +235,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       );
     }
     final input = _input;
+    final assistant = ref
+        .watch(assistantsProvider)
+        .assistantFor(
+          session == null ? draft.assistantId : session.assistantId,
+        );
+    final effectiveInput = withAssistantDefaults(input, assistant);
     final model = resolveComposerModel(
-      input,
+      effectiveInput,
       bundle.availableModels,
       bundle.settings,
     );
     final unavailableModelLabel = unavailableComposerModelLabel(
-      input,
+      effectiveInput,
       bundle.models,
       bundle.availableModels,
       bundle.settings,

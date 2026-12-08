@@ -36,6 +36,10 @@ export interface SessionEventBridgeCallbacks {
   readonly onSettled: (status: SessionRunStatus, errorMessage?: string) => void;
   readonly getPendingMessageMetadata: () =>
     MessageAttachmentMetadata | undefined;
+  readonly getTurnAssistant?: () => {
+    assistantId: string;
+    assistantName: string;
+  };
   readonly onMessagePersisted: (message: object, streamId: string) => void;
   readonly onUserMessagePersisted: (
     metadata: MessageAttachmentMetadata,
@@ -109,6 +113,7 @@ function handleMessageStart(
   const payload: TimelineMessage = {
     id: state.activeMessageId,
     role: msg.role,
+    ...(msg.role === 'assistant' ? callbacks.getTurnAssistant?.() : {}),
     text: extractText(msg.content),
     timestamp: new Date().toISOString(),
     modelProvider: typeof msg.provider === 'string' ? msg.provider : undefined,
@@ -185,6 +190,8 @@ function handleMessageEnd(
       stopReason,
       errorMessage,
       metadata: state.activeMessageMetadata,
+      assistant:
+        msg.role === 'assistant' ? callbacks.getTurnAssistant?.() : undefined,
     },
     wsHub,
   );
@@ -203,6 +210,7 @@ function broadcastMessageComplete(
     stopReason?: string;
     errorMessage?: string;
     metadata?: MessageAttachmentMetadata;
+    assistant?: { assistantId: string; assistantName: string };
   },
   wsHub: WsHub,
 ): void {
@@ -214,6 +222,7 @@ function broadcastMessageComplete(
     message: {
       id: messageId,
       role: msg.role as 'user' | 'assistant',
+      ...options.assistant,
       text: extractText(msg.content),
       ...(thinking ? { thinking } : {}),
       timestamp: new Date().toISOString(),

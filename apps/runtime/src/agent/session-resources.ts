@@ -19,12 +19,17 @@ export async function loadSessionSkillsById(
     readonly assistantStore: AssistantStore;
     readonly trustService: WorkspaceTrustService;
     getRecordOrThrow(sessionId: string): SessionRecord;
+    ensureManagedSession(record: SessionRecord): Promise<ManagedSession>;
   },
   sessionId: string,
 ): Promise<Skill[]> {
+  const record = deps.getRecordOrThrow(sessionId);
+  const managed = deps.managed.has(sessionId)
+    ? await deps.ensureManagedSession(record)
+    : undefined;
   return loadSessionSkills({
-    record: deps.getRecordOrThrow(sessionId),
-    managed: deps.managed.get(sessionId),
+    record,
+    managed,
     config: deps.config,
     assistantStore: deps.assistantStore,
     trustService: deps.trustService,

@@ -12,6 +12,7 @@ import type {
   TimelineMessage,
 } from '../transport/events.js';
 import type { ApprovalGate } from './approval-gate.js';
+import type { AssistantDefaults } from './assistant-config.js';
 import type { MessageAttachmentMetadata } from './message-attachment-history.js';
 
 const MAX_SESSION_TITLE_LENGTH = 36;
@@ -19,6 +20,7 @@ const MAX_SESSION_TITLE_LENGTH = 36;
 export interface ManagedSession {
   readonly sessionId: string;
   readonly runtime: AgentSessionRuntime;
+  readonly assistant: AssistantDefaults;
   unsubscribe: () => void;
   status: SessionRunStatus;
   approvalPolicy: ApprovalPolicy;

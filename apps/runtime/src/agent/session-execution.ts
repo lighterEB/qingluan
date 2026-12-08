@@ -4,6 +4,7 @@ import { ServiceError } from '../settings/provider-service.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
+import { TURN_ASSISTANT_METADATA_TYPE } from './history-mapper.js';
 import type { PreparedMessage } from './message-attachments.js';
 import type { SessionPromptReservations } from './session-dispatch.js';
 import type { ManagedSession } from './session-types.js';
@@ -132,6 +133,13 @@ export function startManagedPrompt(
   managed.approvalPolicy =
     deps.getRecordOrThrow(managed.sessionId).approvalPolicy ??
     deps.settingsStore.getSnapshot().approvalPolicy;
+  managed.runtime.session.sessionManager.appendCustomEntry(
+    TURN_ASSISTANT_METADATA_TYPE,
+    {
+      assistantId: managed.assistant.assistantId,
+      assistantName: managed.assistant.name,
+    },
+  );
   managed.pendingMessageMetadata = message.metadata ?? undefined;
   updateManagedStatus(deps.wsHub, managed, 'running');
   managed.activePrompt = managed.runtime.session

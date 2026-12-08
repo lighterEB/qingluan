@@ -80,4 +80,17 @@ export const MIGRATIONS: readonly Migration[] = [
         WHERE approval_policy = 'disabled';
     `,
   },
+  {
+    version: 5,
+    name: 'separate_session_model_overrides',
+    upSql: `
+      ALTER TABLE sessions ADD COLUMN model_override_provider TEXT;
+      ALTER TABLE sessions ADD COLUMN model_override_id TEXT;
+      ALTER TABLE sessions ADD COLUMN thinking_override TEXT;
+      UPDATE sessions SET
+        model_override_provider = model_provider,
+        model_override_id = model_id,
+        thinking_override = thinking_level;
+    `,
+  },
 ];
