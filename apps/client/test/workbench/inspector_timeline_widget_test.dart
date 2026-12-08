@@ -17,14 +17,9 @@ class _SpyTimelineScrollNotifier extends TimelineScrollCommandNotifier {
   void trigger(String sessionId) => sessions.add(sessionId);
 }
 
-ScrollController _timelineScrollController(WidgetTester tester) {
-  final listViews = find.byType(ListView);
-  for (var i = 0; i < listViews.evaluate().length; i++) {
-    final controller = tester.widget<ListView>(listViews.at(i)).controller;
-    if (controller != null) return controller;
-  }
-  fail('未找到时间线滚动控制器');
-}
+ScrollController _timelineScrollController(WidgetTester tester) => tester
+    .widget<CustomScrollView>(find.byKey(const Key('message_timeline_scroll')))
+    .controller!;
 
 void main() {
   _registerMessageLayoutTests();

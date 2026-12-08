@@ -14,6 +14,7 @@ import 'command_palette.dart';
 
 enum DesktopCommand {
   newChat,
+  findConversation,
   toggleSidebar,
   toggleInspector,
   settings,
@@ -40,6 +41,7 @@ class DesktopCommands extends ConsumerWidget {
     super.key,
     required this.child,
     this.onToggleInspector,
+    this.onFindConversation,
     this.onSelectSettings,
     this.canLeaveSettings,
     this.onFocusSettingsSearch,
@@ -47,6 +49,7 @@ class DesktopCommands extends ConsumerWidget {
 
   final Widget child;
   final VoidCallback? onToggleInspector;
+  final VoidCallback? onFindConversation;
   final Future<void> Function(String)? onSelectSettings;
   final Future<bool> Function()? canLeaveSettings;
   final VoidCallback? onFocusSettingsSearch;
@@ -70,6 +73,10 @@ class DesktopCommands extends ConsumerWidget {
     DesktopCommandIntent intent,
   ) async {
     final command = intent.command;
+    if (command == DesktopCommand.findConversation) {
+      onFindConversation?.call();
+      return;
+    }
     final section = switch (command) {
       DesktopCommand.settings => 'appearance',
       DesktopCommand.assistants => 'assistants',
@@ -152,6 +159,15 @@ class DesktopCommands extends ConsumerWidget {
               const DesktopCommandIntent(DesktopCommand.newChat),
           shortcuts.activator(DesktopShortcut.sidebar, platform):
               const DesktopCommandIntent(DesktopCommand.toggleSidebar),
+          if (onFindConversation != null)
+            SingleActivator(
+              LogicalKeyboardKey.keyF,
+              meta: platform == TargetPlatform.macOS,
+              control: platform != TargetPlatform.macOS,
+              includeRepeats: false,
+            ): const DesktopCommandIntent(
+              DesktopCommand.findConversation,
+            ),
           SingleActivator(
             LogicalKeyboardKey.comma,
             meta: platform == TargetPlatform.macOS,

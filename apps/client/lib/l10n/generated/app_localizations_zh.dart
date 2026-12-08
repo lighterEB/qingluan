@@ -471,6 +471,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paletteNewChatHint => '打开新对话并保留未发送的草稿';
 
   @override
+  String get findTitle => '在对话中查找';
+
+  @override
+  String get findPlaceholder => '查找消息正文';
+
+  @override
+  String get findPrevious => '上一条匹配消息';
+
+  @override
+  String get findNext => '下一条匹配消息';
+
+  @override
+  String get findClose => '关闭对话查找';
+
+  @override
+  String get findLoading => '正在加载消息';
+
+  @override
+  String get findLocateFailed => '无法定位该消息，请重试';
+
+  @override
+  String findMatchCount(int current, int total) {
+    return '$current/$total 条';
+  }
+
+  @override
   String get paletteSessions => '对话';
 
   @override

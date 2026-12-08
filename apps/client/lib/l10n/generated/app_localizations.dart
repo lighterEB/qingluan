@@ -1000,6 +1000,54 @@ abstract class AppLocalizations {
   /// **'打开新对话并保留未发送的草稿'**
   String get paletteNewChatHint;
 
+  /// No description provided for @findTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在对话中查找'**
+  String get findTitle;
+
+  /// No description provided for @findPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'查找消息正文'**
+  String get findPlaceholder;
+
+  /// No description provided for @findPrevious.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一条匹配消息'**
+  String get findPrevious;
+
+  /// No description provided for @findNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一条匹配消息'**
+  String get findNext;
+
+  /// No description provided for @findClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭对话查找'**
+  String get findClose;
+
+  /// No description provided for @findLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载消息'**
+  String get findLoading;
+
+  /// No description provided for @findLocateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法定位该消息，请重试'**
+  String get findLocateFailed;
+
+  /// No description provided for @findMatchCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{current}/{total} 条'**
+  String findMatchCount(int current, int total);
+
   /// No description provided for @paletteSessions.
   ///
   /// In zh, this message translates to:

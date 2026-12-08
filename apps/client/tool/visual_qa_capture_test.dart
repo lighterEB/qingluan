@@ -231,6 +231,23 @@ void main() {
       expect(find.text('检查会话恢复逻辑并补充测试。'), findsOneWidget);
       await _captureSizes(tester, 'conversation', theme.name);
 
+      for (final size in [_windowSizes.first, _referenceSize]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        await _tap(tester, find.byTooltip('在对话中查找'));
+        final input = find.byKey(const Key('conversation_find_input'));
+        await tester.enterText(input, '恢复逻辑');
+        await _capture(
+          tester,
+          'client-conversation-find-${_viewport(size)}-${theme.name}',
+        );
+        await _tap(tester, find.byTooltip('下一条匹配消息'));
+        await _capture(
+          tester,
+          'client-conversation-find-next-${_viewport(size)}-${theme.name}',
+        );
+        await _tap(tester, find.byTooltip('关闭对话查找'));
+      }
       await _captureDesktopCommands(tester, theme.name);
       await _captureAssistantSwitch(tester, theme.name);
       tester.view.physicalSize = _referenceSize;

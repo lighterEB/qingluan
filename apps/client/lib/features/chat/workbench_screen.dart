@@ -37,6 +37,9 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   static const _overlayInset = 12.0;
 
   final _inspectorToggleFocus = FocusNode();
+  final _conversationKey = GlobalKey<ConversationStageState>();
+
+  void _openFind() => _conversationKey.currentState?.openFind();
   FocusNode? _focusBeforeInspector;
 
   @override
@@ -178,6 +181,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     );
     return DesktopCommands(
       onToggleInspector: canOpenInspector ? toggleInspector : null,
+      onFindConversation: session == null ? null : _openFind,
       child: CallbackShortcuts(
         bindings: {
           if (showInspectorOverlay)
@@ -249,6 +253,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
             inspectorToggleFocus: _inspectorToggleFocus,
             onToggleInspector: onToggleInspector,
             onOpenChanges: onOpenChanges,
+            onFindConversation: session == null ? null : _openFind,
           ),
           RuntimeStatusBanner(runtimeState: runtimeState),
           const WorkspaceTrustBanner(),
@@ -258,6 +263,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
             child: session == null
                 ? LaunchPad(inspectorOverlay: inspectorOverlay)
                 : ConversationStage(
+                    key: _conversationKey,
                     session: session,
                     chatState: chatState.forSession(session.id),
                     connected: runtimeState.isConnected,

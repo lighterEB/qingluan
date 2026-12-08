@@ -98,6 +98,11 @@ class ShortcutsPane extends ConsumerWidget {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
+          title: Text(l10n.findTitle),
+          trailing: Text(platform == TargetPlatform.macOS ? '⌘ F' : 'Ctrl + F'),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
           title: Text(l10n.shortcutSend),
           trailing: const Text('Enter'),
         ),

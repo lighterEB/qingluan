@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,8 @@ import '../session/session_provider.dart';
 import 'approval_request_card.dart';
 import 'chat_event_reducer.dart';
 import 'chat_models.dart';
+import 'conversation_find.dart';
+import 'timeline_find_scroll.dart';
 import 'message_bubble.dart';
 import 'timeline_notices.dart';
 import 'timeline_scroll_state.dart';
@@ -18,11 +22,19 @@ class MessageTimeline extends ConsumerStatefulWidget {
     required this.sessionId,
     required this.chatState,
     required this.connected,
+    this.findOpen = false,
+    this.findTarget,
+    this.matchedIds = const {},
+    this.selectedMatchId,
   });
 
   final String sessionId;
   final SessionChatState chatState;
   final bool connected;
+  final bool findOpen;
+  final ConversationFindTarget? findTarget;
+  final Set<String> matchedIds;
+  final String? selectedMatchId;
 
   @override
   ConsumerState<MessageTimeline> createState() => _MessageTimelineState();
@@ -30,6 +42,8 @@ class MessageTimeline extends ConsumerStatefulWidget {
 
 class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   final _scrollController = ScrollController();
+  final _sliverKey = GlobalKey();
+  int _findGeneration = 0;
   bool _followBottom = true;
   TimelineScrollCommandNotifier? _scrollCommandNotifier;
 
@@ -52,9 +66,11 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     final oldLast = oldWidget.chatState.messages.lastOrNull;
     final newLast = widget.chatState.messages.lastOrNull;
     if (oldWidget.sessionId != widget.sessionId) {
+      _findGeneration++;
       _followBottom = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOffset());
-    } else if (_followBottom &&
+    } else if (!widget.findOpen &&
+        _followBottom &&
         (oldWidget.chatState.messages.length !=
                 widget.chatState.messages.length ||
             oldLast?.text != newLast?.text ||
@@ -70,6 +86,40 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
                 widget.chatState.contextOverflow ||
             oldWidget.chatState.compacting != widget.chatState.compacting)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    }
+    if (widget.findOpen && !oldWidget.findOpen) _followBottom = false;
+    if (widget.findTarget != oldWidget.findTarget) {
+      final generation = ++_findGeneration;
+      final target = widget.findTarget;
+      if (target != null) unawaited(_revealMatch(target, generation));
+    }
+    if (!widget.findOpen && oldWidget.findOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onScroll();
+      });
+    }
+  }
+
+  Future<void> _revealMatch(
+    ConversationFindTarget target,
+    int generation,
+  ) async {
+    bool current() =>
+        mounted && generation == _findGeneration && widget.findTarget == target;
+    final found = await revealTimelineItem(
+      sliverKey: _sliverKey,
+      controller: _scrollController,
+      targetIndex: () => widget.chatState.messages.indexWhere(
+        (message) => message.id == target.messageId,
+      ),
+      isCurrent: current,
+      topPadding: 20,
+      itemCount: widget.chatState.messages.length,
+    );
+    if (!found && mounted && current()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.findLocateFailed)),
+      );
     }
   }
 
@@ -103,7 +153,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   void _handleBackToBottom(String sessionId) {
     if (sessionId != widget.sessionId) return;
-    _followBottom = true;
+    _findGeneration++;
+    _followBottom = !widget.findOpen;
     ref.read(timelineAwayFromBottomProvider.notifier).setAwayFromBottom(false);
     _scrollToBottom();
   }
@@ -128,7 +179,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         .read(sessionsProvider.notifier)
         .saveScrollOffset(widget.sessionId, pos.pixels);
     final awayFromBottom = !atBottom && pos.maxScrollExtent > 120;
-    _followBottom = atBottom;
+    _followBottom = !widget.findOpen && atBottom;
     if (ref.read(timelineAwayFromBottomProvider) != awayFromBottom) {
       // 同步给工作台，用于输入区上方的渐变淡出层
       ref
@@ -190,54 +241,97 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: _onMetricsChanged,
-      child: ListView.separated(
+      child: CustomScrollView(
+        key: const Key('message_timeline_scroll'),
         controller: _scrollController,
-        padding: EdgeInsets.fromLTRB(inset, 20, inset, 12),
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => const SizedBox(height: 18),
-        itemBuilder: (context, index) {
-          if (index < messages.length) {
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: conversationContentMaxWidth,
-                ),
-                child: MessageBubble(
-                  message: messages[index],
-                  sessionId: widget.sessionId,
-                  canQuote:
-                      session?.id == widget.sessionId &&
-                      !(session?.archived ?? true) &&
-                      !(session?.workspaceMissing ?? true),
-                ),
-              ),
-            );
-          }
-          final approvalIndex = index - messages.length;
-          if (approvalIndex < approvals.length) {
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: conversationContentMaxWidth,
-                ),
-                child: ApprovalRequestCard(
-                  approval: approvals[approvalIndex],
-                  session: session?.id == widget.sessionId ? session : null,
-                  enabled: widget.connected,
-                ),
-              ),
-            );
-          }
-          final noticeIndex = approvalIndex - approvals.length;
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: conversationContentMaxWidth,
-              ),
-              child: notices[noticeIndex],
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(inset, 20, inset, 12),
+            sliver: SliverList.separated(
+              key: _sliverKey,
+              itemCount: itemCount,
+              separatorBuilder: (_, _) => const SizedBox(height: 18),
+              itemBuilder: (context, index) {
+                if (index < messages.length) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: conversationContentMaxWidth,
+                      ),
+                      child: _buildSearchHighlight(
+                        context,
+                        messages[index],
+                        MessageBubble(
+                          message: messages[index],
+                          sessionId: widget.sessionId,
+                          canQuote:
+                              session?.id == widget.sessionId &&
+                              !(session?.archived ?? true) &&
+                              !(session?.workspaceMissing ?? true),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final approvalIndex = index - messages.length;
+                if (approvalIndex < approvals.length) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: conversationContentMaxWidth,
+                      ),
+                      child: ApprovalRequestCard(
+                        approval: approvals[approvalIndex],
+                        session: session?.id == widget.sessionId
+                            ? session
+                            : null,
+                        enabled: widget.connected,
+                      ),
+                    ),
+                  );
+                }
+                final noticeIndex = approvalIndex - approvals.length;
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: conversationContentMaxWidth,
+                    ),
+                    child: notices[noticeIndex],
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchHighlight(
+    BuildContext context,
+    TimelineMessageItem message,
+    Widget child,
+  ) {
+    final matched = widget.matchedIds.contains(message.id);
+    final selected = message.id == widget.selectedMatchId;
+    return DecoratedBox(
+      key: ValueKey('timeline-message-${message.id}'),
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(
+            color: !matched
+                ? Colors.transparent
+                : selected
+                ? Theme.of(context).colorScheme.primary
+                : context.surfaces.borderStrong,
+            width: selected ? 3 : 1.5,
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(left: widget.findOpen ? 7 : 0),
+        child: child,
       ),
     );
   }

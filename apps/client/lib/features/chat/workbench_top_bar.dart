@@ -27,6 +27,7 @@ class WorkbenchTopBar extends ConsumerWidget {
     required this.inspectorToggleFocus,
     required this.onToggleInspector,
     required this.onOpenChanges,
+    this.onFindConversation,
   });
 
   final SessionsState sessionsState;
@@ -35,6 +36,7 @@ class WorkbenchTopBar extends ConsumerWidget {
   final FocusNode inspectorToggleFocus;
   final VoidCallback? onToggleInspector;
   final VoidCallback? onOpenChanges;
+  final VoidCallback? onFindConversation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -100,9 +102,16 @@ class WorkbenchTopBar extends ConsumerWidget {
                 iconSize: 18,
                 tooltip:
                     '${l10n.paletteTitle} (${ref.watch(appearanceProvider).shortcuts.label(DesktopShortcut.search, Theme.of(context).platform)})',
-                icon: const Icon(LucideIcons.search),
+                icon: const Icon(LucideIcons.command),
                 onPressed: () => DesktopCommands.openPalette(context),
               ),
+              if (onFindConversation != null)
+                IconButton(
+                  iconSize: 18,
+                  tooltip: l10n.findTitle,
+                  icon: const Icon(LucideIcons.search),
+                  onPressed: onFindConversation,
+                ),
               if (showChangesBtn) ...[
                 const SizedBox(width: 8),
                 _HeaderChangesButton(

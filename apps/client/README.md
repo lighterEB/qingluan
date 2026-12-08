@@ -87,3 +87,6 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 ### 全局命令面板与快捷键
 
 工作台及设置顶栏的搜索按钮或 Cmd+K（macOS）/ Ctrl+K（Windows、Linux）打开命令面板；按会话标题、工作区、常用操作搜索，不包含归档会话，也不代替输入区的 Pi `/` 菜单。上下键选择，Enter 执行，Esc 关闭。设置 → 快捷键可重新录制新建对话、搜索和侧栏切换，检测重复及保留的系统/文本编辑键，恢复默认；与外观偏好一起保存到本地 `appearance.json`，不新增 Runtime 接口。Cmd/Ctrl+, 打开设置或聚焦设置搜索。原生系统快捷键冲突与输入法仍需实机验收。
+### 会话内查找
+
+当前会话顶栏搜索按钮或 Cmd+F（macOS）/ Ctrl+F（Windows、Linux）打开查找栏。按消息匹配不区分大小写的字面关键词，包含用户展示正文及助手 Markdown 源文本，不搜索思考过程、工具参数、附件或其他会话。每条命中消息计一次，摘要高亮首个命中词，前后按钮或 Enter / Shift+Enter 循环定位，Esc 关闭并恢复焦点。使用懒加载的时间线，不另建全文索引；切换会话清理查询。原生键盘与极长会话性能仍需实机验证。
