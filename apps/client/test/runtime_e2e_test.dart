@@ -21,6 +21,28 @@ void main() {
             ? '未找到 apps/runtime/dist/main.js，请先构建 Runtime'
             : null);
 
+  final bundleRoot = runtimeEntry.absolute.parent.parent.parent;
+  final expectedBundledNode = Platform.isWindows
+      ? File.fromUri(bundleRoot.uri.resolve('node.exe'))
+      : File.fromUri(bundleRoot.uri.resolve('node/node'));
+  if (nodePath != null &&
+      File(nodePath).absolute.path == expectedBundledNode.path) {
+    test('Release 内置 npm CLI 可由包内 Node 独立启动', () async {
+      final npm = File.fromUri(
+        expectedBundledNode.parent.uri.resolve(
+          'node_modules/npm/bin/npm-cli.js',
+        ),
+      );
+      expect(npm.existsSync(), isTrue);
+      final version = await Process.run(nodePath, [npm.path, '--version']);
+      expect(version.exitCode, 0, reason: version.stderr.toString());
+      expect(
+        version.stdout.toString().trim(),
+        matches(RegExp(r'^\d+\.\d+\.\d+')),
+      );
+    });
+  }
+
   test(
     '双进程 Client <-> Runtime 全闭环 E2E',
     skip: skipReason,

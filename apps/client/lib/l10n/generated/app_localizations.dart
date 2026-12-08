@@ -1786,6 +1786,12 @@ abstract class AppLocalizations {
   /// **'技能'**
   String get assistantSkills;
 
+  /// No description provided for @assistantAllSkills.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用全部可用技能'**
+  String get assistantAllSkills;
+
   /// No description provided for @assistantSkillsEmpty.
   ///
   /// In zh, this message translates to:
@@ -1855,20 +1861,56 @@ abstract class AppLocalizations {
   /// No description provided for @resourceInstallTitle.
   ///
   /// In zh, this message translates to:
-  /// **'导入本地扩展包'**
+  /// **'导入扩展包'**
   String get resourceInstallTitle;
 
   /// No description provided for @resourceInstallHint.
   ///
   /// In zh, this message translates to:
-  /// **'填写扩展包所在目录的绝对路径，或包含 package.json 的本地路径。'**
+  /// **'填写扩展包所在目录的绝对路径。'**
   String get resourceInstallHint;
 
   /// No description provided for @resourceSource.
   ///
   /// In zh, this message translates to:
-  /// **'来源路径'**
+  /// **'来源'**
   String get resourceSource;
+
+  /// No description provided for @resourceSourceType.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源类型'**
+  String get resourceSourceType;
+
+  /// No description provided for @resourceSourceLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地目录'**
+  String get resourceSourceLocal;
+
+  /// No description provided for @resourceBrowse.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择目录'**
+  String get resourceBrowse;
+
+  /// No description provided for @resourceTrustedWorkspaceRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区级安装需要先信任当前工作区。'**
+  String get resourceTrustedWorkspaceRequired;
+
+  /// No description provided for @resourceInstallRisk.
+  ///
+  /// In zh, this message translates to:
+  /// **'扩展包可能在安装或加载时执行代码，拥有运行时进程的权限。请确认来源可信。'**
+  String get resourceInstallRisk;
+
+  /// No description provided for @resourceInstalling.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在安装…'**
+  String get resourceInstalling;
 
   /// No description provided for @resourceScope.
   ///
@@ -1921,8 +1963,26 @@ abstract class AppLocalizations {
   /// No description provided for @resourceRemoveDesc.
   ///
   /// In zh, this message translates to:
-  /// **'仅移除配置引用，不删除本地来源目录与会话历史。'**
+  /// **'卸载后将清理相关助手的技能引用，不删除本地来源目录与会话历史。'**
   String get resourceRemoveDesc;
+
+  /// No description provided for @resourceReferencingAssistants.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联助手'**
+  String get resourceReferencingAssistants;
+
+  /// No description provided for @resourcePendingReload.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置已保存，重载后应用到已打开的会话。'**
+  String get resourcePendingReload;
+
+  /// No description provided for @resourcePackageMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装目录不存在'**
+  String get resourcePackageMissing;
 
   /// No description provided for @resourceEmpty.
   ///

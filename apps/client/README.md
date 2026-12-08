@@ -21,7 +21,7 @@ flutter run -d macos
 
 ## macOS Release
 
-安装 Runtime 依赖后，在 `apps/client` 执行 `flutter build macos --release`。产物为 `build/macos/Build/Products/Release/qingluan.app`，最低系统版本为 macOS 13.5。构建需要获取与主程序架构对应的官方 Node.js 归档并校验 SHA-256，已校验的二进制会保存在本地构建缓存。
+安装 Runtime 依赖后，在 `apps/client` 执行 `flutter build macos --release`。产物为 `build/macos/Build/Products/Release/qingluan.app`，最低系统版本为 macOS 13.5。构建需要获取与主程序架构对应的官方 Node.js 归档并校验 SHA-256，已校验的二进制会保存在本地构建缓存。发布包同时携带构建工具链对应版本的 npm。
 
 ## Windows 开发与构建
 
@@ -44,7 +44,7 @@ Release 构建在 `apps/client` 执行：
 mise exec -- flutter build windows --release
 ```
 
-x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。Windows 发布构建复用锁定版本 Pi SDK 随附的合并入口，以减少首次启动打开的文件数；不改动源码目录的依赖。不需要用户另装 Node.js 或 Pi。首次构建需要下载归档。安装程序见下节；签名和干净系统上的启动验证尚未完成。
+x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`npm.cmd`、`node_modules/npm/`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。Windows 发布构建复用锁定版本 Pi SDK 随附的合并入口，以减少首次启动打开的文件数；不改动源码目录的依赖。不需要用户另装 Node.js、npm 或 Pi；Git 来源需要可用的系统 Git。首次构建需要下载归档。安装程序见下节；签名和干净系统上的启动验证尚未完成。
 
 ### 排查 Windows 启动慢
 
@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 
 ## 验证
 
-在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。
+在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。macOS/Windows 发布目录的 E2E 同时检查包内 Node 是否能启动所携带的 npm CLI。
 
 两项独立走查需显式运行，不进入默认 `flutter test`：
 
@@ -81,3 +81,6 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 - `flutter test --no-pub --concurrency=1 tool/runtime_workbench_test.dart`：设定 `QINGLUAN_NODE_PATH`、`QINGLUAN_RUNTIME_ENTRY` 和指向新空目录的 `PI_CODING_AGENT_DIR`。使用临时工作区、真实 Flutter 工作台、Node/Pi、HTTP/WS 和 Git，仅用回环 SSE 模拟模型。覆盖新建、添加工作区、流式输出、审批拒绝和允许、磁盘写入、Git 统计、文件预览、切换工作区和恢复旧会话、保留草稿、续聊和停止；可用 `QINGLUAN_QA_OUTPUT_DIR` 保存各检查点。这个走查不是原生窗口或第三方模型服务商验收。
 
 开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。
+### 扩展包管理
+
+在设置 → 扩展中选择 npm（可带版本）、Git（可带标签或引用）或本地目录。工作区级安装、卸载及启停需先信任该工作区。展开扩展包可查看来源、配置范围、实际清单版本、包内技能和扩展、关联助手。安装及卸载需相关任务空闲，操作后相关会话按需重建；启停保存配置后可重载。卸载清理所选作用域的助手技能引用，不删除本地导入源或会话历史。外部包可执行代码，请确认来源可信；不是系统沙箱。npm/Git 网络安装回归使用临时回环注册表和 Git HTTP 仓库，详见 `apps/runtime/test/package-management.test.ts`。真实第三方来源的网络与认证取决于本机环境。

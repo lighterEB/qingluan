@@ -37,7 +37,12 @@ set(STAGING_DIR "${CACHE_DIR}/stage")
 file(REMOVE_RECURSE "${STAGING_DIR}")
 file(MAKE_DIRECTORY "${STAGING_DIR}/runtime")
 file(ARCHIVE_EXTRACT INPUT "${NODE_ARCHIVE}" DESTINATION "${STAGING_DIR}"
-  PATTERNS "${NODE_RELEASE}/node.exe" "${NODE_RELEASE}/LICENSE")
+  PATTERNS "${NODE_RELEASE}/node.exe" "${NODE_RELEASE}/LICENSE"
+    "${NODE_RELEASE}/npm.cmd" "${NODE_RELEASE}/npx.cmd"
+    "${NODE_RELEASE}/node_modules/npm/*")
+if(NOT EXISTS "${STAGING_DIR}/${NODE_RELEASE}/node_modules/npm/bin/npm-cli.js")
+  message(FATAL_ERROR "The verified Node.js archive is missing bundled npm.")
+endif()
 set(RUNTIME_STAGE "${STAGING_DIR}/runtime")
 configure_file("${RUNTIME_SOURCE}/package.json" "${RUNTIME_STAGE}/package.json" COPYONLY)
 configure_file("${RUNTIME_SOURCE}/package-lock.json" "${RUNTIME_STAGE}/package-lock.json" COPYONLY)
@@ -53,8 +58,12 @@ execute_process(
   WORKING_DIRECTORY "${RUNTIME_STAGE}" COMMAND_ERROR_IS_FATAL ANY)
 
 file(REMOVE_RECURSE "${OUTPUT_DIR}/runtime")
+file(REMOVE_RECURSE "${OUTPUT_DIR}/node_modules/npm")
 file(INSTALL DESTINATION "${OUTPUT_DIR}" TYPE FILE
-  FILES "${STAGING_DIR}/${NODE_RELEASE}/node.exe")
+  FILES "${STAGING_DIR}/${NODE_RELEASE}/node.exe" "${STAGING_DIR}/${NODE_RELEASE}/npm.cmd"
+    "${STAGING_DIR}/${NODE_RELEASE}/npx.cmd")
+file(INSTALL DESTINATION "${OUTPUT_DIR}/node_modules" TYPE DIRECTORY
+  FILES "${STAGING_DIR}/${NODE_RELEASE}/node_modules/npm")
 file(INSTALL DESTINATION "${OUTPUT_DIR}" TYPE FILE
   FILES "${STAGING_DIR}/${NODE_RELEASE}/LICENSE" RENAME LICENSE.nodejs)
 file(INSTALL DESTINATION "${OUTPUT_DIR}/runtime" TYPE FILE FILES "${RUNTIME_STAGE}/package.json")

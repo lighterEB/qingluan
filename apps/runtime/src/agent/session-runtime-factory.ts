@@ -48,7 +48,7 @@ async function createManagedAgentRuntime(options: {
   modelId: string | null;
   thinkingLevel: ThinkingLevelSetting | null;
   assistantSystemPrompt: string;
-  assistantSkillIds: readonly string[];
+  assistantSkillIds: readonly string[] | null;
   providerService: ProviderService;
   approvalExtension: ExtensionFactory;
 }): Promise<AgentSessionRuntime> {
@@ -84,7 +84,7 @@ async function createManagedAgentRuntime(options: {
           : {}),
       },
     });
-    if (options.assistantSkillIds.length > 0) {
+    if (options.assistantSkillIds !== null) {
       // Pi 在 skillsOverride 返回后才补齐来源；按最终标识过滤，避免同名技能被误选。
       const loader = services.resourceLoader;
       const getSkills = loader.getSkills.bind(loader);

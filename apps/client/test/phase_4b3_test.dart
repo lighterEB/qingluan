@@ -1,8 +1,14 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
+import 'package:qingluan/core/runtime/runtime_models.dart';
+import 'package:qingluan/core/runtime/runtime_api_client.dart';
 import 'package:qingluan/features/settings/assistant_models.dart';
 import 'package:qingluan/features/settings/assistants_pane.dart';
 import 'package:qingluan/features/settings/assistants_provider.dart';
@@ -24,7 +30,7 @@ class _AssistantsFixture extends AssistantsNotifier {
         modelProvider: null,
         modelId: null,
         thinkingLevel: null,
-        skillIds: [],
+        skillIds: null,
         isBuiltin: true,
         createdAt: '',
         updatedAt: '',
@@ -191,6 +197,132 @@ void main() {
     expect(find.widgetWithText(FilledButton, '导入扩展包'), findsOneWidget);
     expect(find.widgetWithText(TextButton, '重载资源'), findsOneWidget);
     expect(find.byType(SwitchListTile), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('扩展包安装来源、包内启停与卸载关联助手确认', (tester) async {
+    final requests = <Map<String, dynamic>>[];
+    const source = 'npm:fixture-tools@1.0.0';
+    var installed = true;
+    var skillEnabled = true;
+    final api = RuntimeApiClient(
+      const RuntimeEndpoint(
+        host: '127.0.0.1',
+        port: 1,
+        token: 'fixture',
+        version: '1',
+        piVersion: '1.8.0',
+        pid: 1,
+      ),
+      client: MockClient((request) async {
+        final path = request.url.path;
+        if (request.method == 'POST') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          requests.add({'path': path, ...body});
+          if (path.endsWith('/toggle')) skillEnabled = body['enabled'] as bool;
+          if (path.endsWith('/remove')) installed = false;
+        }
+        final result = switch (path) {
+          '/api/resources' => {
+            'resources': {
+              'packages': [
+                if (installed)
+                  {
+                    'source': source,
+                    'scope': 'user',
+                    'version': '1.0.0',
+                    'installedPath': '/tmp/fixture',
+                    'referencingAssistants': ['研究助手'],
+                  },
+              ],
+              'skills': [
+                if (installed)
+                  {
+                    'id': 'user:fixture:alpha',
+                    'name': 'alpha',
+                    'kind': 'skill',
+                    'source': source,
+                    'scope': 'user',
+                    'origin': 'package',
+                    'enabled': skillEnabled,
+                    'path': '/tmp/fixture/skills/alpha/SKILL.md',
+                  },
+              ],
+            },
+          },
+          '/api/assistants' => {'assistants': []},
+          '/api/assistants/resources' => {'resources': []},
+          '/api/workspaces' => {'workspaces': []},
+          '/api/sessions' => {'sessions': []},
+          _ => <String, dynamic>{},
+        };
+        return http.Response(
+          jsonEncode(result),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        runtimeAutoStartProvider.overrideWithValue(false),
+        runtimeApiProvider.overrideWithValue(api),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(api.close);
+    await tester.pumpWidget(_buildTestApp(container, const ResourcesPane()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(source));
+    await tester.pumpAndSettle();
+    expect(find.text('alpha'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SwitchListTile, 'alpha'));
+    await tester.pumpAndSettle();
+    expect(requests.last['enabled'], isFalse);
+    expect(requests.last['source'], source);
+    expect(find.text('配置已保存，重载后应用到已打开的会话。'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'alpha'))
+          .value,
+      isFalse,
+    );
+    expect(find.widgetWithText(TextButton, '卸载'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(TextButton, '卸载'));
+    await tester.tap(find.widgetWithText(TextButton, '卸载'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('研究助手'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '卸载'));
+    await tester.pumpAndSettle();
+    expect(requests.last['path'], '/api/resources/remove');
+    expect(find.text(source), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, '导入扩展包'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('npm').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'fixture-tools@1.0.0');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '确认'))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.ensureVisible(find.widgetWithText(FilledButton, '确认'));
+    await tester.tap(find.widgetWithText(FilledButton, '确认'));
+    await tester.pumpAndSettle();
+    expect(requests.last, containsPair('source', source));
+    expect(requests.last, containsPair('local', false));
+    expect(requests.last, containsPair('scope', 'user'));
+    expect(find.byType(AlertDialog), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

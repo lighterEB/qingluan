@@ -68,19 +68,21 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/sessions/:id/compact`（`{ instructions? }`）→ `200 { compaction: { summary, firstKeptEntryId, tokensBefore } }`（空闲、未归档、工作区存在时触发手动上下文压缩；失败保留原历史并返回 `400 compaction_failed`）
 - `GET /api/commands?workspaceId=&sessionId=&assistantId=` → `{ commands: CommandCatalogItem[] }`（返回内置 `/new`、`/name`、`/compact` 及当前可信作用域、助手技能选择下的 Pi `/skill:<name>` 命令与 `available` 状态；新草稿可传 `assistantId`，正式会话以自身绑定及运行中的配置为准）
 
-### 助手与资源管理（4B-3 首批）
+### 助手与资源管理（4B-3）
 - `GET /api/assistants` → `{ assistants: AssistantDto[] }`（内置默认助手始终存在且不可删除、不可重命名；名称非空且唯一）
-- `POST /api/assistants`（`{ name, description?, icon?, systemPrompt?, modelProvider?, modelId?, thinkingLevel?, skillIds?: string[] }`）→ `201 { assistant }`（空名称或超过 40 个字符返回 `400 invalid_assistant_name`，重名返回 `409 assistant_name_taken`）
+- `POST /api/assistants`（`{ name, description?, icon?, systemPrompt?, modelProvider?, modelId?, thinkingLevel?, skillIds?: string[] | null }`）→ `201 { assistant }`（空名称或超过 40 个字符返回 `400 invalid_assistant_name`，重名返回 `409 assistant_name_taken`）
 - `PATCH /api/assistants/:id` → `{ assistant }`（不存在返回 `404 assistant_not_found`，内置助手改名返回 `400 builtin_assistant_immutable`，名称为空或超过 40 个字符返回 `400 invalid_assistant_name`，重名返回 `409 assistant_name_taken`；配置保存后通知关联会话 `context.updated`，已接受的任务仍使用原配置）
 - `POST /api/assistants/:id/duplicate` → `201 { assistant }`（不存在返回 `404 assistant_not_found`；自动生成不重名副本）
 - `DELETE /api/assistants/:id` → `204`（不存在返回 `404 assistant_not_found`，内置助手 `400 builtin_assistant_immutable`；相关会话忙碌时返回 `409 session_busy`；删除后绑定该助手的会话回落到默认助手，历史、草稿和显式覆盖不受影响）
+- `skillIds`：`null` 表示全部当前可用技能，数组表示显式选择（`[]` 表示不使用技能），PATCH 省略表示保持原选择。迁移 v6 将旧版空数组转换为 `null`，防止卸载最后一个已选技能时扩大技能范围。
 - `GET /api/assistants/resources?workspaceId=` → `{ resources: SkillCandidateDto[] }`（仅返回当前作用域实际发现的技能，受项目可信状态约束）
   - `id` 为不透明标识。工作区技能绑定到发现路径；旧版工作区技能标识不再生效，需在助手设置中重新选择。用户级技能标识保持不变。同名资源不替代原选择。
-- `GET /api/resources?workspaceId=` → `{ resources: { skills, extensions, packages, diagnostics } }`（来源、作用范围、配置启用状态与真实加载诊断；同时返回配置停用的技能与扩展，`enabled` 为 `false`。启停不改变已打开的会话运行时；可在任务空闲后通过 `/reload` 使现有会话按新配置重建。）
-- `POST /api/resources/install`（`{ source, scope: "user" | "workspace", workspaceId?, local? }`）→ `{ installed: true }`（本地目录不存在 `400 source_not_found`，安装失败 `400 install_failed`）
-- `POST /api/resources/remove`（同上结构）→ `{ removed: true }`（未找到 `404 package_not_found`；仅移除配置引用，不删除本地来源目录）
-- `POST /api/resources/toggle`（`{ kind: "skill" | "extension", path, enabled, scope, workspaceId? }`）→ `{ updated: true }`（保存启停配置，下一次资源目录查询返回对应 `enabled` 状态）
-- `POST /api/resources/reload` → `{ reloaded: boolean, reason?: "busy", activeTasks }`（有运行中任务时拒绝并返回真实数量；成功后释放空闲会话运行时并在下次使用按新配置重建）
+- `GET /api/resources?workspaceId=` → `{ resources: { skills, extensions, packages, diagnostics } }`（来源、作用范围、配置启用状态与加载诊断；包条目包含 `source`、`scope`、`filtered`、`installedPath`、`version`（清单声明版本或 null）、`referencingAssistants`。`enabled` 为配置状态，不保证扩展已成功加载。启停不改变已打开的会话运行时；任务空闲后可重载。）
+- `POST /api/resources/install`（`{ source, scope: "user" | "workspace", workspaceId?, local? }`）→ `{ installed: true }`（`source` 支持 `npm:包名@版本`、Git URL/`git:` 来源及本地目录，`local` 显式区分本地与远程。`400 invalid_source`、`400 source_not_found`、`400 install_failed`；工作区级变更要求 `workspaceId` 且工作区可信。安装成功后相关空闲运行时按需重建。）
+- `POST /api/resources/remove`（同上结构）→ `{ removed: true, affectedAssistantIds: string[] }`（未找到 `404 package_not_found`；原生卸载成功后清理所属作用域的助手技能引用，保留其他技能及本地导入源、会话历史）
+- `POST /api/resources/toggle`（`{ kind: "skill" | "extension", path, source?, enabled, scope, workspaceId? }`）→ `{ updated: true }`（保存指定资源的原生筛选配置，下一次资源目录查询返回对应 `enabled` 状态；未找到可管理资源 `404 resource_not_found`）
+- `POST /api/resources/reload` → `{ reloaded: boolean, reason?: "busy", activeTasks }`（有运行中任务时返回忙碌状态；准备或打开运行时与资源变更冲突时返回 `409 session_busy` 或 `409 resources_busy`。成功后释放空闲会话运行时并在下次使用按新配置重建。）
+- 安装、卸载和重载要求相关任务空闲（用户级为全局，工作区级为相应工作区），正在接受新会话或准备消息时亦会拒绝冲突操作；资源配置变更串行执行，忙碌错误 `409 session_busy`/`409 resources_busy`。工作区缺失或未选择返回 `400`，未信任返回 `409 workspace_untrusted`。不承诺热替换已接受的任务。
 
 ### 服务商、模型、应用设置与诊断
 - `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`（存在使用该服务商的任务时，修改连接配置或删除服务商返回 `409 provider_busy`）

@@ -25,7 +25,7 @@ async function createAssistant(
   name: string,
   modelId: string,
   prompt: string,
-  skillIds: string[] = [],
+  skillIds: string[] | null = null,
 ) {
   const result = await rt.api<{ assistant: { id: string } }>(
     '/api/assistants',

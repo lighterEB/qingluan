@@ -68,6 +68,8 @@ import type {
 export class QingluanSessionCoordinator {
   private readonly managed = new Map<string, ManagedSession>();
   private readonly promptReservations = new SessionPromptReservations();
+  private readonly pendingSubmissions = new Set<SessionSubmitInput>();
+  private changingPackages = false;
   private readonly approvalGate = new ApprovalGate();
   private readonly runtimeRegistry: SessionRuntimeRegistry;
   private readonly execDeps: SessionExecutionDeps;
@@ -123,10 +125,14 @@ export class QingluanSessionCoordinator {
         throw new ServiceError(409, 'session_busy', '会话正在加载，请稍后重试');
       }
     };
-    const reservePrompt = (id: string) =>
-      reserveManagedSessionPrompt(this.execDeps, id);
-    const ensureManagedSession = (record: SessionRecord) =>
-      this.runtimeRegistry.ensure(record);
+    const reservePrompt = (id: string) => {
+      this.assertResourcesAvailable();
+      return reserveManagedSessionPrompt(this.execDeps, id);
+    };
+    const ensureManagedSession = (record: SessionRecord) => {
+      this.assertResourcesAvailable();
+      return this.runtimeRegistry.ensure(record);
+    };
     this.dispatchDeps = {
       ...shared,
       openManagedEntry: (opts) => this.runtimeRegistry.open(opts),
@@ -192,8 +198,14 @@ export class QingluanSessionCoordinator {
   }
 
   async submitNewSession(input: SessionSubmitInput): Promise<SessionDetailDto> {
-    const sessionId = await dispatchNewSession(this.dispatchDeps, input);
-    return this.queries.getSessionDetail(sessionId);
+    this.assertResourcesAvailable();
+    this.pendingSubmissions.add(input);
+    try {
+      const sessionId = await dispatchNewSession(this.dispatchDeps, input);
+      return this.queries.getSessionDetail(sessionId);
+    } finally {
+      this.pendingSubmissions.delete(input);
+    }
   }
 
   async sendMessage(
@@ -307,12 +319,64 @@ export class QingluanSessionCoordinator {
     await reloadWorkspaceTrustById(this.contextDeps, workspaceId);
   }
 
+  assertResourcesAvailable(): void {
+    if (this.changingPackages) {
+      throw new ServiceError(409, 'resources_busy', '正在更新资源，请稍后重试');
+    }
+  }
+
+  async changeInstalledPackages<T>(
+    workspaceId: string | undefined,
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    this.assertResourcesAvailable();
+    const records = this.sessionStore
+      .list()
+      .filter(
+        (record) =>
+          workspaceId === undefined || record.workspaceId === workspaceId,
+      );
+    if (
+      this.pendingSubmissions.size > 0 ||
+      records.some(
+        (record) =>
+          this.promptReservations.has(record.id) ||
+          this.runtimeRegistry.isOpening(record.id) ||
+          (this.managed.get(record.id) &&
+            isSessionRunBusy(this.managed.get(record.id)!.status)),
+      )
+    ) {
+      throw new ServiceError(
+        409,
+        'session_busy',
+        '请在相关任务结束后安装或卸载扩展包',
+      );
+    }
+    return this.saveResourceConfiguration(async () => {
+      for (const record of records)
+        await this.runtimeRegistry.dispose(record.id);
+      const result = await operation();
+      this.wsHub.broadcast({ type: 'resources.reloaded' });
+      return result;
+    });
+  }
+
+  async saveResourceConfiguration<T>(operation: () => Promise<T>): Promise<T> {
+    this.assertResourcesAvailable();
+    this.changingPackages = true;
+    try {
+      return await operation();
+    } finally {
+      this.changingPackages = false;
+    }
+  }
+
   async reloadResources(): Promise<void> {
-    await this.disposeManagedRuntimes();
-    this.wsHub.broadcast({ type: 'resources.reloaded' });
+    await this.changeInstalledPackages(undefined, async () => undefined);
   }
 
   async getSessionSkills(sessionId: string) {
+    this.assertResourcesAvailable();
     return loadSessionSkillsById(this.contextDeps, sessionId);
   }
 

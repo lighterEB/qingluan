@@ -118,8 +118,14 @@ export async function buildRuntimeServer(
     config,
     workspaceStore,
     trustService,
+    assistantStore,
   );
-  const resourceService = new ResourceService(config, workspaceStore);
+  const resourceService = new ResourceService(
+    config,
+    workspaceStore,
+    trustService,
+    assistantStore,
+  );
 
   const app = Fastify({
     bodyLimit: MAX_HTTP_BODY_BYTES,

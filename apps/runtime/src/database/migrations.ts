@@ -93,4 +93,11 @@ export const MIGRATIONS: readonly Migration[] = [
         thinking_override = thinking_level;
     `,
   },
+  {
+    version: 6,
+    name: 'distinguish_all_and_selected_skills',
+    upSql: `
+      UPDATE assistants SET skill_ids_json = 'null' WHERE skill_ids_json = '[]';
+    `,
+  },
 ];

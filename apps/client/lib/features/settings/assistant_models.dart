@@ -22,7 +22,7 @@ class AssistantItem {
   final String? modelProvider;
   final String? modelId;
   final String? thinkingLevel;
-  final List<String> skillIds;
+  final List<String>? skillIds;
   final bool isBuiltin;
   final String createdAt;
   final String updatedAt;
@@ -37,8 +37,8 @@ class AssistantItem {
       modelProvider: json['modelProvider'] as String?,
       modelId: json['modelId'] as String?,
       thinkingLevel: json['thinkingLevel'] as String?,
-      skillIds: (json['skillIds'] as List<dynamic>? ?? const [])
-          .map((item) => item.toString())
+      skillIds: (json['skillIds'] as List<dynamic>?)
+          ?.map((item) => item.toString())
           .toList(growable: false),
       isBuiltin: json['isBuiltin'] as bool? ?? false,
       createdAt: json['createdAt'] as String? ?? '',

@@ -1,4 +1,6 @@
-import { basename, dirname, extname } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import type { AssistantStore } from '../database/assistant-store.js';
 
 import {
   DefaultPackageManager,
@@ -15,7 +17,11 @@ import type { WorkspaceStore } from '../database/workspace-store.js';
 import { isDirectory } from '../fs-utils.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ServiceError } from '../settings/provider-service.js';
-import { skillStableId, stableSkillId } from './skill-identity.js';
+import {
+  packageSkillMatcher,
+  skillStableId,
+  stableSkillId,
+} from './skill-identity.js';
 
 export interface SkillCandidateDto {
   readonly id: string;
@@ -43,6 +49,8 @@ export interface PackageItemDto {
   readonly scope: 'user' | 'workspace';
   readonly filtered: boolean;
   readonly installedPath: string | null;
+  readonly version: string | null;
+  readonly referencingAssistants: string[];
 }
 
 export interface ResourceDiagnosticDto {
@@ -97,8 +105,8 @@ function mapExtensionItem(params: {
   return {
     id: `${params.scope}:${params.source}:${params.path}`,
     kind: 'extension',
-    name: params.source,
-    description: params.source,
+    name: basename(params.path),
+    description: '',
     source: params.source,
     scope: resourceScope(params.scope),
     origin: params.origin,
@@ -149,11 +157,26 @@ function disabledSkillItem(resource: ResolvedResource): ResourceItemDto {
   };
 }
 
+async function readPackageVersion(
+  path: string | undefined,
+): Promise<string | null> {
+  if (!path) return null;
+  try {
+    const manifest = JSON.parse(
+      await readFile(join(path, 'package.json'), 'utf8'),
+    ) as { version?: unknown };
+    return typeof manifest.version === 'string' ? manifest.version : null;
+  } catch {
+    return null;
+  }
+}
+
 export class ResourceCatalogService {
   constructor(
     private readonly config: RuntimeConfig,
     private readonly workspaceStore: WorkspaceStore,
     private readonly trustService: WorkspaceTrustService,
+    private readonly assistantStore: AssistantStore,
   ) {}
 
   private createLoader(cwd: string, trusted: boolean) {
@@ -206,13 +229,13 @@ export class ResourceCatalogService {
     );
     const knownExtensionIds = new Set(extensionItems.map((item) => item.id));
     for (const resource of resolved.extensions) {
-      if (resource.enabled || resource.path.startsWith('builtin:')) continue;
+      if (resource.path.startsWith('builtin:')) continue;
       const item = mapExtensionItem({
         path: resource.path,
         scope: resource.metadata.scope,
         source: resource.metadata.source,
         origin: resource.metadata.origin,
-        enabled: false,
+        enabled: resource.enabled,
       });
       if (knownExtensionIds.has(item.id)) continue;
       knownExtensionIds.add(item.id);
@@ -220,15 +243,30 @@ export class ResourceCatalogService {
     }
 
     const configured = packages.listConfiguredPackages();
+    const assistants = this.assistantStore.list();
     return {
       skills: skillItems,
       extensions: extensionItems,
-      packages: configured.map((item) => ({
-        source: item.source,
-        scope: resourceScope(item.scope),
-        filtered: item.filtered,
-        installedPath: item.installedPath ?? null,
-      })),
+      packages: await Promise.all(
+        configured.map(async (item) => {
+          const matches = packageSkillMatcher(
+            item.scope,
+            item.source,
+            item.installedPath ??
+              (item.scope === 'project' ? join(cwd, '.pi') : undefined),
+          );
+          return {
+            source: item.source,
+            scope: resourceScope(item.scope),
+            filtered: item.filtered,
+            installedPath: item.installedPath ?? null,
+            version: await readPackageVersion(item.installedPath),
+            referencingAssistants: assistants
+              .filter((assistant) => assistant.skillIds?.some(matches))
+              .map((assistant) => assistant.name),
+          };
+        }),
+      ),
       diagnostics: [
         ...skills.diagnostics,
         ...extensions.errors.map((error) => ({

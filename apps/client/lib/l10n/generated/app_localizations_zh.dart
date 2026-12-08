@@ -876,6 +876,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assistantSkills => '技能';
 
   @override
+  String get assistantAllSkills => '使用全部可用技能';
+
+  @override
   String get assistantSkillsEmpty => '暂无可选技能';
 
   @override
@@ -909,13 +912,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resourceInstall => '导入扩展包';
 
   @override
-  String get resourceInstallTitle => '导入本地扩展包';
+  String get resourceInstallTitle => '导入扩展包';
 
   @override
-  String get resourceInstallHint => '填写扩展包所在目录的绝对路径，或包含 package.json 的本地路径。';
+  String get resourceInstallHint => '填写扩展包所在目录的绝对路径。';
 
   @override
-  String get resourceSource => '来源路径';
+  String get resourceSource => '来源';
+
+  @override
+  String get resourceSourceType => '来源类型';
+
+  @override
+  String get resourceSourceLocal => '本地目录';
+
+  @override
+  String get resourceBrowse => '选择目录';
+
+  @override
+  String get resourceTrustedWorkspaceRequired => '工作区级安装需要先信任当前工作区。';
+
+  @override
+  String get resourceInstallRisk => '扩展包可能在安装或加载时执行代码，拥有运行时进程的权限。请确认来源可信。';
+
+  @override
+  String get resourceInstalling => '正在安装…';
 
   @override
   String get resourceScope => '作用范围';
@@ -944,7 +965,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resourceRemoveTitle => '卸载扩展包';
 
   @override
-  String get resourceRemoveDesc => '仅移除配置引用，不删除本地来源目录与会话历史。';
+  String get resourceRemoveDesc => '卸载后将清理相关助手的技能引用，不删除本地来源目录与会话历史。';
+
+  @override
+  String get resourceReferencingAssistants => '关联助手';
+
+  @override
+  String get resourcePendingReload => '配置已保存，重载后应用到已打开的会话。';
+
+  @override
+  String get resourcePackageMissing => '安装目录不存在';
 
   @override
   String get resourceEmpty => '暂无资源';

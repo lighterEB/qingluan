@@ -54,6 +54,43 @@ class _VisualRuntime extends FakeRuntimeState {
     final fallback = super.buildClient();
     return MockClient((request) async {
       final fixture = switch (request.url.path) {
+        '/api/resources' => {
+          'resources': {
+            'packages': [
+              {
+                'source': 'npm:@example/review-tools@1.0.0',
+                'scope': 'user',
+                'version': '1.0.0',
+                'installedPath': '/home/demo/.pi/agent/npm/node_modules/@example/review-tools',
+                'referencingAssistants': ['代码审查助手'],
+              },
+            ],
+            'skills': [
+              {
+                'id': 'skill-fixture',
+                'name': 'review-code',
+                'kind': 'skill',
+                'description': '审查代码变更并定位问题',
+                'source': 'npm:@example/review-tools@1.0.0',
+                'scope': 'user',
+                'origin': 'package',
+                'enabled': true,
+                'path': '/tmp/review-code/SKILL.md',
+              },
+              {
+                'id': 'skill-disabled',
+                'name': 'write-notes',
+                'kind': 'skill',
+                'description': '整理开发笔记',
+                'source': 'npm:@example/review-tools@1.0.0',
+                'scope': 'user',
+                'origin': 'package',
+                'enabled': false,
+                'path': '/tmp/write-notes/SKILL.md',
+              },
+            ],
+          },
+        },
         '/api/workspaces/ws-1/git/status' => {
           'status': {
             'isGitRepo': true,
@@ -361,6 +398,38 @@ Future<void> _captureLaunchAndSettings(
     );
     await _capture(tester, 'client-settings-$section-1280x800-$theme');
   }
+  await _captureResourceSettings(tester, theme);
   await _tap(tester, find.text('返回对话'));
   expect(find.byType(SettingsScreen), findsNothing);
+}
+
+Future<void> _captureResourceSettings(WidgetTester tester, String theme) async {
+  const source = 'npm:@example/review-tools@1.0.0';
+  await _tap(
+    tester,
+    find.descendant(of: find.byType(SettingsScreen), matching: find.text('扩展')),
+  );
+  await _tap(tester, find.text(source));
+  expect(find.text('review-code'), findsOneWidget);
+  for (final size in [_windowSizes.first, _referenceSize]) {
+    tester.view.physicalSize = size;
+    await _capture(
+      tester,
+      'client-resources-expanded-${_viewport(size)}-$theme',
+    );
+    await _tap(tester, find.widgetWithText(FilledButton, '导入扩展包'));
+    await _capture(tester, 'client-resources-local-${_viewport(size)}-$theme');
+    await _tap(tester, find.byType(DropdownButtonFormField<String>).first);
+    await _tap(tester, find.text('npm'));
+    await tester.enterText(
+      find.byType(TextField).last,
+      '@example/review-tools@1.0.0',
+    );
+    await _capture(tester, 'client-resources-npm-${_viewport(size)}-$theme');
+    await _tap(tester, find.widgetWithText(TextButton, '取消'));
+  }
+  await tester.ensureVisible(find.widgetWithText(TextButton, '卸载'));
+  await _tap(tester, find.widgetWithText(TextButton, '卸载'));
+  await _capture(tester, 'client-resources-remove-1280x800-$theme');
+  await _tap(tester, find.widgetWithText(TextButton, '取消'));
 }

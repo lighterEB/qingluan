@@ -60,6 +60,7 @@ class RuntimeProcessManager {
         Platform.environment,
         nodeExecutable: nodePath,
         isMacOS: Platform.isMacOS,
+        isWindows: Platform.isWindows,
       ),
       'QINGLUAN_RUNTIME_TOKEN': token,
       'QINGLUAN_PORT': '0',

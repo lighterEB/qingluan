@@ -209,7 +209,7 @@ class _AssistantCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 6),
                   Text(
-                    '$modelLabel · ${assistant.skillIds.length} ${l10n.assistantSkills}',
+                    '$modelLabel · ${assistant.skillIds == null ? l10n.assistantAllSkills : '${assistant.skillIds!.length} ${l10n.assistantSkills}'}',
                     style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
                   ),
                 ],

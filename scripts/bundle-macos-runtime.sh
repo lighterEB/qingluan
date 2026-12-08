@@ -84,6 +84,12 @@ if [[ ! -x $npm_path ]]; then
   echo "error: 未找到与 Node.js 配套的 npm：$npm_path" >&2
   exit 1
 fi
+# Use npm from the same locked Node.js installation.
+npm_root=$("$node_path" -e 'const fs=require("node:fs"); const path=require("node:path"); process.stdout.write(path.dirname(path.dirname(fs.realpathSync(process.argv[1]))))' "$npm_path")
+if [[ ! -f $npm_root/bin/npm-cli.js || ! -f $npm_root/bin/npx-cli.js ]]; then
+  echo "error: 与 Node.js 配套的 npm 目录不完整。" >&2
+  exit 1
+fi
 export PATH="$node_dir:$PATH"
 
 (
@@ -129,6 +135,10 @@ else
   lipo -create "${node_slices[@]}" -output "$resources/node/node"
 fi
 chmod 755 "$resources/node/node"
+mkdir -p "$resources/node/node_modules"
+cp -R "$npm_root" "$resources/node/node_modules/npm"
+ln -s node_modules/npm/bin/npm-cli.js "$resources/node/npm"
+ln -s node_modules/npm/bin/npx-cli.js "$resources/node/npx"
 
 if [[ $(uname -s) == Darwin ]] && command -v codesign >/dev/null; then
   identity=${EXPANDED_CODE_SIGN_IDENTITY:--}
