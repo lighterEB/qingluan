@@ -28,6 +28,11 @@ class MessageMarkdown extends StatelessWidget {
       softLineBreak: true,
       extensionSet: md.ExtensionSet.gitHubFlavored,
       builders: {'pre': _CodeBlockBuilder()},
+      checkboxBuilder: (checked) => Icon(
+        checked ? LucideIcons.squareCheck : LucideIcons.square,
+        size: (body.fontSize ?? 14) + 1,
+        color: checked ? theme.colorScheme.primary : surfaces.inkMuted,
+      ),
       imageBuilder: (uri, _, alt) {
         final label = alt ?? '';
         return _isWebUri(uri)
@@ -36,20 +41,45 @@ class MessageMarkdown extends StatelessWidget {
                 label.isEmpty
                     ? AppLocalizations.of(context)!.imageUnavailable
                     : label,
+                style: body.copyWith(color: surfaces.inkSecondary),
               );
       },
       onTapLink: (_, href, _) => _openLink(context, href),
+      // 显式指定全部文本与列表样式：应用使用独立 material_ui Theme，
+      // flutter_markdown_plus 默认回退会读取 flutter/material.dart 的浅色默认主题。
       styleSheet: MarkdownStyleSheet(
         p: body,
-        h1: theme.textTheme.headlineSmall,
-        h2: theme.textTheme.titleLarge,
-        h3: theme.textTheme.titleMedium,
-        h4: theme.textTheme.titleSmall,
-        a: TextStyle(
+        h1: theme.textTheme.headlineSmall?.copyWith(color: surfaces.ink),
+        h2: theme.textTheme.titleLarge?.copyWith(color: surfaces.ink),
+        h3: theme.textTheme.titleMedium?.copyWith(color: surfaces.ink),
+        h4: theme.textTheme.titleSmall?.copyWith(color: surfaces.ink),
+        h5: theme.textTheme.bodyLarge?.copyWith(
+          color: surfaces.ink,
+          fontWeight: FontWeight.w600,
+        ),
+        h6: body.copyWith(
+          color: surfaces.inkSecondary,
+          fontWeight: FontWeight.w600,
+        ),
+        em: body.copyWith(fontStyle: FontStyle.italic),
+        strong: body.copyWith(fontWeight: FontWeight.w600),
+        del: body.copyWith(
+          decoration: TextDecoration.lineThrough,
+          color: surfaces.inkMuted,
+        ),
+        img: body.copyWith(color: surfaces.inkSecondary),
+        checkbox: body.copyWith(color: theme.colorScheme.primary),
+        listIndent: 22,
+        listBullet: body.copyWith(color: surfaces.inkSecondary),
+        listBulletPadding: const EdgeInsets.only(right: 6),
+        a: body.copyWith(
           color: theme.colorScheme.primary,
           decoration: TextDecoration.underline,
         ),
-        code: code.copyWith(backgroundColor: surfaces.subtle),
+        code: code.copyWith(
+          fontSize: body.fontSize != null ? body.fontSize! * 0.92 : null,
+          backgroundColor: surfaces.subtle,
+        ),
         blockSpacing: 12,
         blockquote: body.copyWith(color: surfaces.inkSecondary),
         blockquotePadding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -58,6 +88,7 @@ class MessageMarkdown extends StatelessWidget {
             left: BorderSide(color: surfaces.borderStrong, width: 2),
           ),
         ),
+        codeblockPadding: EdgeInsets.zero,
         codeblockDecoration: BoxDecoration(
           color: surfaces.subtle,
           border: Border.all(color: surfaces.border),

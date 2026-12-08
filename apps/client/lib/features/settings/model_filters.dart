@@ -44,6 +44,11 @@ class ModelFilters extends StatelessWidget {
               width: 240,
               menuHeight: 300,
               label: Text(l10n.searchProviders),
+              textStyle: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 13),
+              inputDecorationTheme: Theme.of(context)
+                  .dropdownMenuTheme
+                  .inputDecorationTheme,
               enableFilter: true,
               requestFocusOnTap: true,
               initialSelection: selectedProvider ?? _allProviders,
@@ -92,16 +97,18 @@ class ModelFilters extends StatelessWidget {
               width: 240,
               child: TextField(
                 onChanged: onQuery,
+                style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l10n.searchModels,
-                  prefixIcon: const Icon(LucideIcons.search, size: 16),
+                  hintText: l10n.searchModels,
+                  prefixIcon: const Icon(LucideIcons.search, size: 15),
                 ),
               ),
             ),
             FilterChip(
               label: Text(l10n.enabledModelsOnly),
               selected: enabledOnly,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
               onSelected: onEnabledOnly,
             ),
           ],

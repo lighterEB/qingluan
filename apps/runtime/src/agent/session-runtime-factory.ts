@@ -21,6 +21,10 @@ import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { selectAssistantSkills } from './assistant-config.js';
+import {
+  ABORTED_MESSAGE_METADATA_TYPE,
+  APPROVAL_RESOLUTION_METADATA_TYPE,
+} from './history-mapper.js';
 import { ATTACHMENT_METADATA_TYPE } from './message-attachments.js';
 import {
   attachSessionEventBridge,
@@ -170,6 +174,23 @@ function createSessionEventBridgeCallbacks(
         );
       });
     },
+    onAssistantAborted: (message) => {
+      const branch = runtime.session.sessionManager.getBranch();
+      for (let i = branch.length - 1; i >= 0; i -= 1) {
+        const entry = branch[i];
+        if (entry.type === 'message' && entry.message === message) {
+          runtime.session.sessionManager.appendCustomEntry(
+            ABORTED_MESSAGE_METADATA_TYPE,
+            { targetEntryId: entry.id },
+          );
+          return;
+        }
+      }
+    },
+    hasPendingApproval: (toolCallId) =>
+      options.approvalGate
+        .listForSession(managed.sessionId)
+        .some((item) => item.toolCallId === toolCallId),
   };
 }
 
@@ -190,14 +211,21 @@ export async function openManagedSessionEntry(
         approval: payload,
       });
     },
-    onResolved: (_sid, approvalId, decision) => {
+    onResolved: (_sid, approvalId, decision, toolCallId) => {
       if (ref && ref.status === 'waiting_approval') {
         options.onStatusChange(ref, 'running');
+      }
+      if (ref && (decision === 'deny' || decision === 'cancelled')) {
+        ref.runtime.session.sessionManager.appendCustomEntry(
+          APPROVAL_RESOLUTION_METADATA_TYPE,
+          { toolCallId, decision },
+        );
       }
       options.wsHub.broadcast({
         type: 'approval.resolved',
         sessionId,
         approvalId,
+        toolCallId,
         decision,
       });
     },

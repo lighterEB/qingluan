@@ -55,6 +55,26 @@ class _FakeInspectorNotifier extends InspectorNotifier {
 
   @override
   Future<void> refreshActiveTab() async {}
+
+  @override
+  Future<void> loadDiff(
+    String workspaceId,
+    String path, {
+    bool staged = false,
+  }) async {
+    state = state.copyWith(
+      selectedDiff: GitDiffData(
+        path: path,
+        diff:
+            '--- a/$path\n+++ b/$path\n@@ -1 +1 @@\n'
+            '--- old content\n+++ new content\n',
+        additions: 1,
+        deletions: 1,
+        truncated: false,
+        staged: staged,
+      ),
+    );
+  }
 }
 
 class _ProviderSettings extends SettingsBundleNotifier {
@@ -104,6 +124,12 @@ Widget _buildDarkTestApp(ProviderContainer container, Widget body) {
 }
 
 void main() {
+  _registerProviderLockTest();
+  _registerSettingsSurfaceTest();
+  _registerInspectorTests();
+}
+
+void _registerProviderLockTest() {
   testWidgets('服务商使用中锁定配置，任务结束后恢复修改', (tester) async {
     final container = ProviderContainer(
       overrides: [
@@ -146,10 +172,16 @@ void main() {
     expect(tester.widget<FilledButton>(saveKey).onPressed, isNotNull);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
   });
+}
 
+void _registerSettingsSurfaceTest() {
   testWidgets('AppearancePane 与 PermissionsPane 在深色主题下渲染并交互不触发 ListTile 表面断言', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 600);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(
       overrides: [
         runtimeAutoStartProvider.overrideWithValue(false),
@@ -164,7 +196,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    expect(tester.getSize(find.byType(ListView)).width, 720);
+    // v5.9 uses equal 30px side insets below the 860px column cap.
+    final content = tester.getRect(find.byType(ListView));
+    expect(content.left, 30);
+    expect(content.right, 770);
     final compact = find.widgetWithText(SwitchListTile, '紧凑模式');
     final rowInk = find
         .descendant(of: compact, matching: find.byType(InkWell))
@@ -183,10 +218,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(container.read(appearanceProvider).compactMode, isTrue);
 
-    tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(410, 640);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpAndSettle();
     expect(find.byType(SegmentedButton<double>), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -202,7 +234,9 @@ void main() {
     expect(find.widgetWithText(RadioListTile<String>, '完全访问'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+}
 
+void _registerInspectorTests() {
   testWidgets('InspectorPanel 在变更与文件列表非空时渲染 ListTile 不触发表面断言', (tester) async {
     final container = ProviderContainer(
       overrides: [
@@ -226,5 +260,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Git Diff 按变更区块区分加减行和文件头', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        runtimeAutoStartProvider.overrideWithValue(false),
+        inspectorProvider.overrideWith(_FakeInspectorNotifier.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(sessionsProvider.notifier)
+        .startNewDraft(workspaceId: 'ws-1');
+    await tester.pumpWidget(
+      _buildDarkTestApp(container, const InspectorPanel()),
+    );
+    await tester.tap(find.byKey(const ValueKey(('lib/app/app.dart', true))));
+    await tester.pumpAndSettle();
+
+    final tile = tester.widget<ListTile>(
+      find.byKey(const ValueKey(('lib/app/app.dart', true))),
+    );
+    expect(tile.selected, isTrue);
+    final colors = tester.element(find.byType(InspectorPanel)).surfaces;
+    final expected = {
+      '--- a/lib/app/app.dart': colors.inkSecondary,
+      '+++ b/lib/app/app.dart': colors.inkSecondary,
+      '--- old content': colors.diffDelInk,
+      '+++ new content': colors.diffAddInk,
+    };
+    for (final entry in expected.entries) {
+      final line = find.byWidgetPredicate(
+        (widget) => widget is SelectableText && widget.data == entry.key,
+      );
+      expect(tester.widget<SelectableText>(line).style!.color, entry.value);
+    }
+    expect(
+      tester
+          .widgetList<SelectableText>(find.byType(SelectableText))
+          .map((line) => line.data),
+      isNot(contains('')),
+    );
   });
 }

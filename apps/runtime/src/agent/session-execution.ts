@@ -139,6 +139,9 @@ export function startManagedPrompt(
       ...(message.images.length > 0 ? { images: message.images } : {}),
     })
     .catch((error) => {
+      if (managed.status === 'stopping' || managed.status === 'stopped') {
+        return;
+      }
       const msg = error instanceof Error ? error.message : String(error);
       updateManagedStatus(deps.wsHub, managed, 'failed', msg);
     })

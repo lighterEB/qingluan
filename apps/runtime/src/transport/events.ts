@@ -1,3 +1,5 @@
+import type { ApprovalPolicy } from '../database/settings-store.js';
+
 export type SessionRunStatus =
   | 'idle'
   | 'running'
@@ -21,7 +23,12 @@ export interface TimelineToolCall {
   readonly isError?: boolean;
   readonly truncated?: boolean;
   readonly status:
-    'pending_approval' | 'running' | 'completed' | 'denied' | 'failed';
+    | 'pending_approval'
+    | 'running'
+    | 'completed'
+    | 'denied'
+    | 'cancelled'
+    | 'failed';
 }
 
 export interface TimelineMessage {
@@ -55,6 +62,8 @@ export interface PendingApprovalPayload {
   readonly input: Record<string, unknown>;
   readonly summary: string;
   readonly isHighRisk: boolean;
+  readonly cwd?: string;
+  readonly approvalPolicy?: ApprovalPolicy;
   readonly createdAt: string;
 }
 
@@ -140,6 +149,7 @@ export type RuntimeWsEvent =
       readonly type: 'approval.resolved';
       readonly sessionId: string;
       readonly approvalId: string;
+      readonly toolCallId?: string;
       readonly decision: 'allow' | 'deny' | 'cancelled';
     }
   | {

@@ -105,13 +105,13 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 | `message.complete` | `sessionId, message` | 消息生成结束并落定完整内容及 stopReason |
 | `tool.start` | `sessionId, messageId, toolCall` | 工具调用卡片启动 |
 | `tool.update` | `sessionId, toolCallId, output` | 工具输出流式增量 |
-| `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（含成功、失败或拒绝状态） |
-| `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问，或自动审批检测到需确认的操作时，挂起对应工具调用并等待用户决定 |
-| `approval.resolved` | `sessionId, approvalId, decision` | 审批完成（`allow` / `deny` / `cancelled`） |
+| `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（工具状态含 `running` / `pending_approval` / `completed` / `failed` / `denied` / `cancelled`） |
+| `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问，或自动审批检测到需确认的操作时，挂起对应工具调用并等待用户决定；载荷包含可选真实 `cwd` 与 `approvalPolicy` |
+| `approval.resolved` | `sessionId, approvalId, toolCallId?, decision` | 审批完成（`allow` / `deny` / `cancelled`），可选附带关联 `toolCallId` 供客户端精确收敛工具状态 |
 | `context.updated` | `sessionId` | 上下文统计或加载文件更新 |
 | `resources.reloaded` | — | 资源重载完成，客户端应刷新技能与扩展目录 |
 
-说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化）。`tool.start` 携带对应 assistant 的 `messageId`，`message.complete` 为 assistant 附带已提取的 `toolCalls`，且同一会话内历史快照与实时流式消息 ID 保持一致。会话摘要与详情新增 `assistantId`，表示该会话绑定的助手；模型与思考深度仍以会话记录中的实际值为轮次快照。
+说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化）。主动停止归一化与被阻断审批终态分别通过 Pi 自定义条目 `qingluan:message-aborted`、`qingluan:approval-resolution` 持久化，会话卸载重载后仍按结构化 `stopReason`（`'aborted'`）与工具状态（`'denied'` / `'cancelled'` / `'pending_approval'`）还原，不依赖匹配英文错误文案。`tool.start` 携带对应 assistant 的 `messageId`，`message.complete` 为 assistant 附带已提取的 `toolCalls`，且同一会话内历史快照与实时流式消息 ID 保持一致。会话摘要与详情新增 `assistantId`，表示该会话绑定的助手；模型与思考深度仍以会话记录中的实际值为轮次快照。
 
 ### 重连与状态再同步
 

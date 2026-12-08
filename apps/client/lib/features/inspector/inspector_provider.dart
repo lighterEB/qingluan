@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/runtime/runtime_providers.dart';
@@ -6,10 +8,12 @@ import 'inspector_models.dart';
 
 enum InspectorTab { changes, files, context }
 
+enum _InspectorRead { gitStatus, diff, files, preview, context, contextPreview }
+
 class InspectorState {
   const InspectorState({
     this.tab = InspectorTab.changes,
-    this.width = 380,
+    this.width = 400,
     this.gitStatus,
     this.selectedDiff,
     this.files = const [],
@@ -77,12 +81,68 @@ final inspectorProvider = NotifierProvider<InspectorNotifier, InspectorState>(
 );
 
 class InspectorNotifier extends Notifier<InspectorState> {
-  String? _filesWorkspaceId;
-  int _filesRequest = 0;
-  int _previewRequest = 0;
+  final _requests = <_InspectorRead, Object>{};
+  (String, String?)? _loadedGitScope;
+  (String, String?)? _inFlightGitScope;
 
   @override
-  InspectorState build() => const InspectorState();
+  InspectorState build() {
+    ref.listen(
+      sessionsProvider.select(
+        (s) => (
+          s.activeWorkspaceId,
+          s.selectedSessionId,
+          s.selectedSession?.workspaceMissing ?? false,
+        ),
+      ),
+      (previous, next) {
+        final workspaceChanged = previous?.$1 != next.$1;
+        // Git turn changes and context belong to the selected session;
+        // the file tree and file previews belong to its workspace.
+        _requests.remove(_InspectorRead.gitStatus);
+        _requests.remove(_InspectorRead.diff);
+        _requests.remove(_InspectorRead.context);
+        _requests.remove(_InspectorRead.contextPreview);
+        _loadedGitScope = null;
+        _inFlightGitScope = null;
+        if (workspaceChanged) {
+          _requests.remove(_InspectorRead.files);
+          _requests.remove(_InspectorRead.preview);
+        }
+        state = state.copyWith(
+          clearGit: true,
+          clearDiff: true,
+          clearContext: true,
+          clearContextFilePreview: true,
+          files: workspaceChanged ? const [] : null,
+          clearPreview: workspaceChanged,
+          loading: false,
+          clearError: true,
+        );
+        final inspectorOpen = ref.read(sessionsProvider).inspectorOpen;
+        if (inspectorOpen) {
+          unawaited(refreshActiveTab());
+        }
+        final workspaceId = next.$1;
+        final sessionId = next.$2;
+        final workspaceMissing = next.$3;
+        if (workspaceId != null &&
+            sessionId != null &&
+            !workspaceMissing &&
+            (!inspectorOpen || state.tab != InspectorTab.changes)) {
+          unawaited(
+            loadGitStatus(
+              workspaceId,
+              sessionId: sessionId,
+              force: false,
+              silentError: true,
+            ),
+          );
+        }
+      },
+    );
+    return const InspectorState();
+  }
 
   void setTab(InspectorTab tab) {
     state = state.copyWith(tab: tab, clearError: true);
@@ -111,26 +171,58 @@ class InspectorNotifier extends Notifier<InspectorState> {
     }
   }
 
-  Future<void> loadGitStatus(String? workspaceId, {String? sessionId}) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null || workspaceId == null) {
-      state = state.copyWith(clearGit: true, clearDiff: true);
+  Future<void> loadGitStatus(
+    String? workspaceId, {
+    String? sessionId,
+    bool force = true,
+    bool silentError = false,
+  }) async {
+    if (workspaceId == null) return;
+    final scope = (workspaceId, sessionId);
+    if (!force && (_inFlightGitScope == scope || _loadedGitScope == scope)) {
       return;
     }
-    state = state.copyWith(loading: true, clearError: true);
+    _inFlightGitScope = scope;
+    final query = sessionId != null ? '?sessionId=$sessionId' : '';
+    GitDiffData? refreshTarget;
     try {
-      final query = sessionId != null ? '?sessionId=$sessionId' : '';
-      final data = await api.getJson(
+      await _read(
+        _InspectorRead.gitStatus,
         '/api/workspaces/$workspaceId/git/status$query',
+        (data) {
+          _loadedGitScope = scope;
+          _requests.remove(_InspectorRead.diff);
+          final nextStatus = GitStatusData.fromJson(
+            data['status'] as Map<String, dynamic>,
+          );
+          final existingDiff = state.selectedDiff;
+          final inspectorShowsChanges =
+              ref.read(sessionsProvider).inspectorOpen &&
+              state.tab == InspectorTab.changes;
+          final stillValid =
+              existingDiff != null &&
+              nextStatus.isGitRepo &&
+              nextStatus.containsDiffTarget(
+                existingDiff.path,
+                existingDiff.staged,
+              );
+          if (stillValid && inspectorShowsChanges) {
+            refreshTarget = existingDiff;
+          }
+          return state.copyWith(
+            gitStatus: nextStatus,
+            clearDiff:
+                existingDiff != null && (!stillValid || !inspectorShowsChanges),
+          );
+        },
+        silentError: silentError,
       );
-      state = state.copyWith(
-        loading: false,
-        gitStatus: GitStatusData.fromJson(
-          data['status'] as Map<String, dynamic>,
-        ),
-      );
-    } catch (e) {
-      state = state.copyWith(loading: false, error: e.toString());
+    } finally {
+      if (_inFlightGitScope == scope) _inFlightGitScope = null;
+    }
+    final target = refreshTarget;
+    if (target != null && ref.mounted && _loadedGitScope == scope) {
+      await loadDiff(workspaceId, target.path, staged: target.staged);
     }
   }
 
@@ -139,128 +231,108 @@ class InspectorNotifier extends Notifier<InspectorState> {
     String path, {
     bool staged = false,
   }) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null) return;
-    state = state.copyWith(loading: true, clearError: true);
-    try {
-      final encoded = Uri.encodeQueryComponent(path);
-      final data = await api.getJson(
-        '/api/workspaces/$workspaceId/git/diff?path=$encoded&staged=$staged',
-      );
-      state = state.copyWith(
-        loading: false,
+    final encoded = Uri.encodeQueryComponent(path);
+    await _read(
+      _InspectorRead.diff,
+      '/api/workspaces/$workspaceId/git/diff?path=$encoded&staged=$staged',
+      (data) => state.copyWith(
         selectedDiff: GitDiffData.fromJson(
           data['diff'] as Map<String, dynamic>,
+          staged: staged,
         ),
-      );
-    } catch (e) {
-      state = state.copyWith(loading: false, error: e.toString());
-    }
+      ),
+    );
   }
 
   Future<void> loadFiles(String? workspaceId) async {
-    final request = ++_filesRequest;
-    final workspaceChanged = _filesWorkspaceId != workspaceId;
-    _filesWorkspaceId = workspaceId;
-    if (workspaceChanged) _previewRequest++;
-
-    final api = ref.read(runtimeApiProvider);
-    if (api == null || workspaceId == null) {
-      state = state.copyWith(
-        loading: false,
-        files: const [],
-        clearPreview: true,
-      );
-      return;
-    }
-    state = state.copyWith(
-      loading: true,
-      clearError: true,
-      files: workspaceChanged ? const [] : null,
-      clearPreview: workspaceChanged,
+    if (workspaceId == null) return;
+    final q = state.fileFilter.trim();
+    final query = q.isEmpty ? '' : '?q=${Uri.encodeQueryComponent(q)}';
+    await _read(
+      _InspectorRead.files,
+      '/api/workspaces/$workspaceId/files$query',
+      (data) => state.copyWith(
+        files: (data['entries'] as List<dynamic>? ?? const [])
+            .map((e) => WorkspaceFileItem.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+      ),
     );
-    try {
-      final q = state.fileFilter.trim();
-      final query = q.isEmpty ? '' : '?q=${Uri.encodeQueryComponent(q)}';
-      final data = await api.getJson(
-        '/api/workspaces/$workspaceId/files$query',
-      );
-      if (!ref.mounted || request != _filesRequest) return;
-      final entries = (data['entries'] as List<dynamic>? ?? const [])
-          .map((e) => WorkspaceFileItem.fromJson(e as Map<String, dynamic>))
-          .toList(growable: false);
-      state = state.copyWith(loading: false, files: entries);
-    } catch (e) {
-      if (!ref.mounted || request != _filesRequest) return;
-      state = state.copyWith(loading: false, error: e.toString());
-    }
   }
 
   Future<void> loadFilePreview(String workspaceId, String path) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null) return;
-    final request = ++_previewRequest;
-    state = state.copyWith(loading: true, clearError: true);
-    try {
-      final encoded = Uri.encodeQueryComponent(path);
-      final data = await api.getJson(
-        '/api/workspaces/$workspaceId/file-content?path=$encoded',
-      );
-      if (!ref.mounted || request != _previewRequest) return;
-      state = state.copyWith(
-        loading: false,
+    final encoded = Uri.encodeQueryComponent(path);
+    await _read(
+      _InspectorRead.preview,
+      '/api/workspaces/$workspaceId/file-content?path=$encoded',
+      (data) => state.copyWith(
         selectedPreview: FilePreviewData.fromJson(
           data['preview'] as Map<String, dynamic>,
         ),
-      );
-    } catch (e) {
-      if (!ref.mounted || request != _previewRequest) return;
-      state = state.copyWith(loading: false, error: e.toString());
-    }
+      ),
+    );
   }
 
   Future<void> loadContext(String? sessionId) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null || sessionId == null) {
-      state = state.copyWith(clearContext: true, clearContextFilePreview: true);
-      return;
-    }
-    state = state.copyWith(loading: true, clearError: true);
-    try {
-      final data = await api.getJson('/api/sessions/$sessionId/context');
-      state = state.copyWith(
-        loading: false,
+    if (sessionId == null) return;
+    await _read(_InspectorRead.context, '/api/sessions/$sessionId/context', (
+      data,
+    ) {
+      _requests.remove(_InspectorRead.contextPreview);
+      return state.copyWith(
         contextData: SessionContextData.fromJson(
           data['context'] as Map<String, dynamic>,
         ),
         clearContextFilePreview: true,
       );
-    } catch (e) {
-      state = state.copyWith(loading: false, error: e.toString());
-    }
+    });
   }
 
   Future<void> loadContextFilePreview(String sessionId, String path) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null) return;
-    state = state.copyWith(loading: true, clearError: true);
-    try {
-      final encoded = Uri.encodeQueryComponent(path);
-      final data = await api.getJson(
-        '/api/sessions/$sessionId/context-file?path=$encoded',
-      );
-      state = state.copyWith(
-        loading: false,
+    final encoded = Uri.encodeQueryComponent(path);
+    await _read(
+      _InspectorRead.contextPreview,
+      '/api/sessions/$sessionId/context-file?path=$encoded',
+      (data) => state.copyWith(
         selectedContextFilePreview: ContextFilePreviewData.fromJson(
           data['file'] as Map<String, dynamic>,
         ),
-      );
+      ),
+    );
+  }
+
+  Future<void> _read(
+    _InspectorRead kind,
+    String path,
+    InspectorState Function(Map<String, dynamic>) apply, {
+    bool silentError = false,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) return;
+    final request = Object();
+    _requests[kind] = request;
+    bool isCurrent() =>
+        ref.mounted &&
+        _requests[kind] == request &&
+        ref.read(runtimeApiProvider) == api;
+
+    state = state.copyWith(
+      loading: !silentError ? true : null,
+      clearError: !silentError,
+    );
+    try {
+      final data = await api.getJson(path);
+      if (isCurrent()) {
+        state = apply(data).copyWith(loading: !silentError ? false : null);
+      }
     } catch (e) {
-      state = state.copyWith(loading: false, error: e.toString());
+      if (isCurrent() && !silentError) {
+        state = state.copyWith(loading: false, error: e.toString());
+      }
     }
   }
 
   void clearContextFilePreview() {
+    _requests.remove(_InspectorRead.contextPreview);
     state = state.copyWith(clearContextFilePreview: true);
   }
 }

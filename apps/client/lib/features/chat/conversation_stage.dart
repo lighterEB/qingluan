@@ -27,9 +27,11 @@ class ConversationStage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sheet = context.surfaces.sheet;
+    final surfaces = context.surfaces;
+    final sheet = surfaces.sheet;
     final l10n = AppLocalizations.of(context)!;
     final away = ref.watch(timelineAwayFromBottomProvider);
+    final inset = conversationContentInset(MediaQuery.sizeOf(context).width);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -73,13 +75,23 @@ class ConversationStage extends ConsumerWidget {
                   left: 0,
                   right: 0,
                   child: Center(
-                    child: FilledButton.tonalIcon(
+                    child: IconButton.outlined(
                       key: const Key('timeline_back_to_bottom'),
+                      tooltip: l10n.scrollToBottom,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(34),
+                        maximumSize: const Size.square(34),
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.standard,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        backgroundColor: surfaces.subtle,
+                        foregroundColor: surfaces.inkSecondary,
+                        side: BorderSide(color: surfaces.borderStrong),
+                      ),
                       onPressed: () => ref
                           .read(timelineScrollCommandProvider.notifier)
                           .trigger(session.id),
-                      icon: const Icon(LucideIcons.arrowDown, size: 15),
-                      label: Text(l10n.scrollToBottom),
+                      icon: const Icon(LucideIcons.arrowDown, size: 16),
                     ),
                   ),
                 ),
@@ -91,7 +103,7 @@ class ConversationStage extends ConsumerWidget {
           color: sheet,
           child: Padding(
             key: const Key('conversation_composer_dock'),
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            padding: EdgeInsets.fromLTRB(inset, 4, inset, 16),
             child: Align(
               heightFactor: 1,
               child: ChatComposer(selectedSession: session),

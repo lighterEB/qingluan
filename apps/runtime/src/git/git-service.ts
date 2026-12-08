@@ -218,9 +218,13 @@ function countDiffLines(diffText: string): {
 } {
   let additions = 0;
   let deletions = 0;
+  let inHunk = false;
   for (const line of diffText.split('\n')) {
-    if (line.startsWith('+') && !line.startsWith('+++')) additions += 1;
-    else if (line.startsWith('-') && !line.startsWith('---')) deletions += 1;
+    if (line.startsWith('diff --')) inHunk = false;
+    if (line.startsWith('@@')) inHunk = true;
+    if (!inHunk) continue;
+    if (line.startsWith('+')) additions += 1;
+    else if (line.startsWith('-')) deletions += 1;
   }
   return { additions, deletions };
 }
@@ -255,6 +259,16 @@ export async function getGitDiff(
     };
   }
 
+  if (staged) {
+    return {
+      path: safeRel,
+      diff: '',
+      additions: 0,
+      deletions: 0,
+      truncated: false,
+    };
+  }
+
   const untrackedCheck = await runGit(cwd, [
     'ls-files',
     '--others',
@@ -283,12 +297,12 @@ export async function getGitDiff(
     };
   }
   const lines = untrackedFile.content.split('\n');
-  const diffLines = [
-    `--- /dev/null`,
-    `+++ b/${safeRel}`,
-    `@@ -0,0 +1,${lines.length} @@`,
-    ...lines.map((line) => `+${line}`),
-  ];
+  if (lines.at(-1) === '') lines.pop();
+  const diffLines = [`--- /dev/null`, `+++ b/${safeRel}`];
+  if (lines.length > 0) {
+    diffLines.push(`@@ -0,0 +1,${lines.length} @@`);
+    for (const line of lines) diffLines.push(`+${line}`);
+  }
   return {
     path: safeRel,
     diff: diffLines.join('\n'),

@@ -1,12 +1,78 @@
 import 'package:flutter/services.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:qingluan/features/chat/composer_triggers.dart';
 import 'package:qingluan/features/session/session_models.dart';
 import 'package:qingluan/features/session/session_provider.dart';
 
 import 'workbench_test_support.dart';
 
 void main() {
+  _registerLaunchControlTests();
+  _registerDraftInputTests();
+  _registerPermissionPolicyTest();
+  _registerPromptSuggestionTest();
+}
+
+void _registerLaunchControlTests() {
+  testWidgets('900×600 发射台的常用控件同一行并可打开模型菜单', (tester) async {
+    await pumpWorkbench(tester, FakeRuntimeState(), size: const Size(900, 600));
+    final permission = find.byTooltip('选择工具权限');
+    final thinking = find.byType(ComposerThinkingTrigger);
+    final model = find.byType(ComposerModelTrigger);
+    for (final control in [model, thinking]) {
+      expect(
+        tester.getCenter(control).dy,
+        closeTo(tester.getCenter(permission).dy, 1),
+      );
+    }
+    await tester.tap(model);
+    await tester.pumpAndSettle();
+    expect(find.text('GPT-4o mini (openai)').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('可从新建对话添加首个工作区并选中它，保留输入草稿', (tester) async {
+    final fake = FakeRuntimeState()..workspaces.clear();
+    final container = await pumpWorkbench(
+      tester,
+      fake,
+      size: const Size(900, 600),
+    );
+    await tester.enterText(find.byType(TextField).last, '检查项目结构');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ComposerWorkspaceTrigger));
+    await tester.pumpAndSettle();
+    final addWorkspace = find.widgetWithText(MenuItemButton, '添加工作区');
+    expect(addWorkspace.hitTestable(), findsOneWidget);
+    await tester.tap(addWorkspace);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, '目录路径'),
+      '/tmp/qa-project',
+    );
+    await tester.enterText(find.widgetWithText(TextField, '工作区名称'), 'QA 工程');
+    await tester.tap(find.widgetWithText(FilledButton, '添加'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    final selected = find.descendant(
+      of: find.byType(ComposerWorkspaceTrigger),
+      matching: find.text('QA 工程'),
+    );
+    expect(selected.hitTestable(), findsOneWidget);
+    expect(
+      container.read(sessionsProvider).draft.workspaceId,
+      fake.workspaces.single['id'],
+    );
+    expect(container.read(sessionsProvider).draft.text, '检查项目结构');
+    expect(fake.workspaces.single['path'], '/tmp/qa-project');
+    expect(fake.submitCount, 0);
+  });
+}
+
+void _registerDraftInputTests() {
   testWidgets('单一未发送草稿跨自由对话与工作区保留，无模型提示并支持设置往返保留状态', (tester) async {
     final fake = FakeRuntimeState()..hasModels = false;
     final container = await pumpWorkbench(tester, fake);
@@ -82,7 +148,9 @@ void main() {
     await tester.pump();
     expect(fake.stopCount, 0);
   });
+}
 
+void _registerPermissionPolicyTest() {
   testWidgets('权限菜单在自由对话与工作区草稿同步策略', (tester) async {
     final fake = FakeRuntimeState();
     final container = await pumpWorkbench(tester, fake);
@@ -138,7 +206,9 @@ void main() {
     expect(find.byTooltip('选择工具权限'), findsOneWidget);
     expect(find.text('每次询问'), findsOneWidget);
   });
+}
 
+void _registerPromptSuggestionTest() {
   testWidgets('发射台快捷提示点击后填入草稿并同步输入框', (tester) async {
     final container = await pumpWorkbench(tester, FakeRuntimeState());
 

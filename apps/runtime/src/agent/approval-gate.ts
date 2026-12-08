@@ -7,10 +7,11 @@ import type { PendingApprovalPayload } from '../transport/events.js';
 import { isHighRiskToolCall } from './tool-risk.js';
 
 type GateResult = { block: true; reason: string } | undefined;
+type ApprovalDecision = 'allow' | 'deny' | 'cancelled';
 
 interface PendingEntry {
   readonly payload: PendingApprovalPayload;
-  readonly resolve: (result: GateResult) => void;
+  readonly resolve: (result: GateResult, decision: ApprovalDecision) => void;
 }
 
 function summarizeToolCall(
@@ -44,7 +45,8 @@ export class ApprovalGate {
     onResolved: (
       sessionId: string,
       approvalId: string,
-      decision: 'allow' | 'deny' | 'cancelled',
+      decision: ApprovalDecision,
+      toolCallId: string,
     ) => void;
   }): ExtensionFactory {
     return (pi) => {
@@ -73,20 +75,24 @@ export class ApprovalGate {
           input: inputRecord,
           summary: summarizeToolCall(event.toolName, inputRecord),
           isHighRisk,
+          cwd: ctx.cwd,
+          approvalPolicy: policy,
           createdAt: new Date().toISOString(),
         };
 
         return await new Promise<GateResult>((resolve) => {
           let settled = false;
-          const finish = (
-            result: GateResult,
-            decision: 'allow' | 'deny' | 'cancelled',
-          ) => {
+          const finish = (result: GateResult, decision: ApprovalDecision) => {
             if (settled) return;
             settled = true;
             this.pending.delete(approvalId);
             ctx.signal?.removeEventListener('abort', onAbort);
-            options.onResolved(options.sessionId, approvalId, decision);
+            options.onResolved(
+              options.sessionId,
+              approvalId,
+              decision,
+              event.toolCallId,
+            );
             resolve(result);
           };
 
@@ -102,9 +108,7 @@ export class ApprovalGate {
 
           this.pending.set(approvalId, {
             payload,
-            resolve: (res) => {
-              finish(res, res?.block ? 'deny' : 'allow');
-            },
+            resolve: finish,
           });
           options.onRequested(payload);
         });
@@ -123,12 +127,15 @@ export class ApprovalGate {
       return false;
     }
     if (decision === 'allow') {
-      entry.resolve(undefined);
+      entry.resolve(undefined, 'allow');
     } else {
-      entry.resolve({
-        block: true,
-        reason: reason?.trim() || '用户拒绝执行该操作',
-      });
+      entry.resolve(
+        {
+          block: true,
+          reason: reason?.trim() || '用户拒绝执行该操作',
+        },
+        'deny',
+      );
     }
     return true;
   }
@@ -147,7 +154,7 @@ export class ApprovalGate {
     for (const [id, entry] of this.pending.entries()) {
       if (entry.payload.sessionId === sessionId) {
         this.pending.delete(id);
-        entry.resolve({ block: true, reason: '会话已关闭' });
+        entry.resolve({ block: true, reason: '会话已关闭' }, 'cancelled');
       }
     }
   }
@@ -155,7 +162,7 @@ export class ApprovalGate {
   cancelAll(): void {
     for (const [id, entry] of this.pending.entries()) {
       this.pending.delete(id);
-      entry.resolve({ block: true, reason: 'Runtime 正在关闭' });
+      entry.resolve({ block: true, reason: 'Runtime 正在关闭' }, 'cancelled');
     }
   }
 }

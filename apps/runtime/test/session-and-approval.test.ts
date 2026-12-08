@@ -113,6 +113,20 @@ void test(
   },
 );
 
+async function readToolCallStatuses(
+  rt: Awaited<ReturnType<typeof createTestRuntime>>,
+  sid: string,
+): Promise<Map<string, string>> {
+  const detail = await rt.api<{
+    messages: Array<{ toolCalls?: Array<{ id: string; status: string }> }>;
+  }>(`/api/sessions/${sid}`);
+  return new Map(
+    detail.body.messages
+      .flatMap((m) => m.toolCalls ?? [])
+      .map((c) => [c.id, c.status]),
+  );
+}
+
 void test(
   'workspace tool approval allow, deny, and abort while waiting',
   timeout,
@@ -160,12 +174,33 @@ void test(
     const sid = submit.body.session.id;
 
     assert.equal(existsSync(join(rt.workspaceDir, 'a.txt')), false);
+    const req1 = await ws.waitFor(
+      (e) => e.type === 'approval.requested' && e.approval.toolCallId === 'c-1',
+    );
+    assert.equal(req1.type, 'approval.requested');
+    if (req1.type === 'approval.requested') {
+      assert.equal(req1.approval.cwd, rt.workspaceDir);
+      assert.equal(req1.approval.approvalPolicy, 'always');
+    }
+    assert.equal(
+      (await readToolCallStatuses(rt, sid)).get('c-1'),
+      'pending_approval',
+    );
     await decideApproval(rt, ws, sid, 'c-1', 'allow');
     await ws.waitFor(
       (e) => e.type === 'approval.requested' && e.approval.toolCallId === 'c-2',
     );
     assert.equal(await readFile(join(rt.workspaceDir, 'a.txt'), 'utf8'), 'ok');
     await decideApproval(rt, ws, sid, 'c-2', 'deny', '不允许写入 b.txt');
+    const resolvedDeny = await ws.waitFor(
+      (e) =>
+        e.type === 'approval.resolved' &&
+        e.sessionId === sid &&
+        e.decision === 'deny',
+    );
+    if (resolvedDeny.type === 'approval.resolved') {
+      assert.equal(resolvedDeny.toolCallId, 'c-2');
+    }
 
     await waitCompleted(ws, sid);
     assert.equal(existsSync(join(rt.workspaceDir, 'b.txt')), false);
@@ -181,6 +216,12 @@ void test(
     await rt.api(`/api/sessions/${sid}/stop`, { method: 'POST' });
     await waitCompleted(ws, sid, 'stopped');
     assert.equal(existsSync(join(rt.workspaceDir, 'c.txt')), false);
+
+    await rt.server.coordinator.disposeAll();
+    const statuses = await readToolCallStatuses(rt, sid);
+    assert.equal(statuses.get('c-1'), 'completed');
+    assert.equal(statuses.get('c-2'), 'denied');
+    assert.equal(statuses.get('c-3'), 'cancelled');
   },
 );
 
@@ -223,11 +264,22 @@ void test(
     await rename(rt.workspaceDir, join(rt.root, 'workspace-moved'));
 
     const detail = await rt.api<{
-      session: { workspaceMissing: boolean };
-      messages: Array<{ text: string }>;
+      session: { workspaceMissing: boolean; errorMessage: string | null };
+      messages: Array<{
+        role: string;
+        text: string;
+        stopReason?: string;
+      }>;
     }>(`/api/sessions/${sA}`);
     assert.equal(detail.body.session.workspaceMissing, true);
+    assert.equal(detail.body.session.errorMessage, null);
     assert.ok(detail.body.messages.some((m) => m.text === 'A'));
+    const abortedReply = detail.body.messages.find(
+      (m) => m.role === 'assistant',
+    );
+    assert.ok(abortedReply);
+    assert.equal(abortedReply.stopReason, 'aborted');
+    assert.ok(abortedReply.text.includes('流A'));
 
     const replacement = join(rt.root, 'replacement');
     await mkdir(replacement);

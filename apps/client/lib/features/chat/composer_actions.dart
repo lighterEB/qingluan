@@ -48,8 +48,6 @@ class ComposerActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = this.session;
     final activeModel = this.activeModel;
-    final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
     final draft = ref.watch(sessionsProvider.select((s) => s.draft));
     final workspaces = ref.watch(workspacesProvider);
     final bundle = ref.watch(settingsBundleProvider);
@@ -75,7 +73,7 @@ class ComposerActions extends ConsumerWidget {
       children: [
         Expanded(
           child: Wrap(
-            spacing: 6,
+            spacing: QingluanSpacing.xs,
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -116,7 +114,11 @@ class ComposerActions extends ConsumerWidget {
                   },
                 ),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 180),
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width <= 1040
+                      ? 112
+                      : 180,
+                ),
                 child: ComposerModelTrigger(
                   available: enabled ? bundle.availableModels : const [],
                   active: activeModel,
@@ -159,29 +161,66 @@ class ComposerActions extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 8),
-        IconButton.filled(
-          key: const Key('composer_primary_action'),
-          onPressed: isBusy
-              ? (isStopping || !connected
-                    ? null
-                    : () => chat.stopSession(session.id))
-              : onSubmit,
-          tooltip: isBusy
-              ? (isStopping ? l10n.stopping : l10n.stopExecution)
-              : l10n.send,
-          style: IconButton.styleFrom(
-            backgroundColor: isBusy ? scheme.error : scheme.primary,
-            foregroundColor: isBusy ? scheme.onError : scheme.onPrimary,
-          ),
-          icon: isBusy
-              ? const Icon(LucideIcons.circleStop, size: 18)
-              : QingluanIcon(
-                  QingluanIcons.send,
-                  size: 18,
-                  color: scheme.onPrimary,
+        _ComposerPrimaryAction(
+          isBusy: isBusy,
+          isStopping: isStopping,
+          connected: connected,
+          onSubmit: onSubmit,
+          onStop: session == null
+              ? null
+              : () => unawaited(
+                  onRunInputAction(() => chat.stopSession(session.id)),
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _ComposerPrimaryAction extends StatelessWidget {
+  const _ComposerPrimaryAction({
+    required this.isBusy,
+    required this.isStopping,
+    required this.connected,
+    required this.onSubmit,
+    required this.onStop,
+  });
+
+  final bool isBusy;
+  final bool isStopping;
+  final bool connected;
+  final VoidCallback? onSubmit;
+  final VoidCallback? onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final surfaces = context.surfaces;
+    return IconButton.filled(
+      key: const Key('composer_primary_action'),
+      onPressed: isBusy ? (isStopping || !connected ? null : onStop) : onSubmit,
+      tooltip: isBusy
+          ? (isStopping ? l10n.stopping : l10n.stopExecution)
+          : l10n.send,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(32),
+        maximumSize: const Size.square(32),
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: isBusy ? surfaces.ink : scheme.primary,
+        foregroundColor: isBusy ? surfaces.sheet : scheme.onPrimary,
+        disabledBackgroundColor: surfaces.border,
+        disabledForegroundColor: surfaces.inkDisabled,
+      ),
+      icon: isBusy
+          ? const Icon(LucideIcons.circleStop, size: 18)
+          : QingluanIcon(
+              QingluanIcons.send,
+              size: 18,
+              color: onSubmit == null ? surfaces.inkDisabled : scheme.onPrimary,
+            ),
     );
   }
 }
@@ -215,12 +254,13 @@ class ComposerSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
-    final shadows = Theme.of(context).brightness == Brightness.dark
-        ? QingluanElevation.mdDark
-        : QingluanElevation.md;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shadows = isDark
+        ? QingluanElevation.composerDark
+        : QingluanElevation.composer;
     return Container(
       decoration: BoxDecoration(
-        color: surfaces.sheet,
+        color: surfaces.subtle,
         borderRadius: BorderRadius.circular(QingluanRadius.input),
         border: Border.all(color: surfaces.borderStrong),
         boxShadow: shadows,
@@ -231,7 +271,7 @@ class ComposerSurface extends StatelessWidget {
           borderRadius: BorderRadius.circular(QingluanRadius.input - 1),
           border: Border.all(color: surfaces.borderSubtle),
         ),
-        padding: const EdgeInsets.fromLTRB(13, 9, 9, 7),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -259,13 +299,14 @@ class ComposerSurface extends StatelessWidget {
                 focusedBorder: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                constraints: const BoxConstraints(minHeight: 42),
+                contentPadding: const EdgeInsets.symmetric(vertical: 2),
               ),
             ),
             if (showNoModel) const ComposerNoModelNotice(),
             if (showUnavailableModel)
               const ComposerNoModelNotice(unavailableSelection: true),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             actions,
           ],
         ),

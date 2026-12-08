@@ -4,13 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
-import '../../l10n/generated/app_localizations.dart';
 import '../inspector/inspector_panel.dart';
 import '../inspector/inspector_provider.dart';
 import '../session/session_models.dart';
@@ -21,6 +18,7 @@ import 'chat_provider.dart';
 import 'conversation_stage.dart';
 import 'launch_pad.dart';
 import 'workbench_banners.dart';
+import 'workbench_top_bar.dart';
 
 class WorkbenchScreen extends ConsumerStatefulWidget {
   const WorkbenchScreen({super.key});
@@ -61,7 +59,6 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
     final sessionsState = ref.watch(sessionsProvider);
@@ -76,7 +73,6 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
           context,
           ref,
           constraints.maxWidth,
-          l10n,
           runtimeState,
           sessionsState,
           chatState,
@@ -91,7 +87,6 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     BuildContext context,
     WidgetRef ref,
     double availableWidth,
-    AppLocalizations l10n,
     RuntimeConnectionState runtimeState,
     SessionsState sessionsState,
     ChatState chatState,
@@ -100,11 +95,15 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   ) {
     final surfaces = context.surfaces;
     final sidebarWidth = sessionsState.sidebarCollapsed ? 0.0 : _sidebarWidth;
+    final stageInsets = EdgeInsets.fromLTRB(
+      sessionsState.sidebarCollapsed ? QingluanSpacing.sm : 0,
+      QingluanSpacing.sm,
+      QingluanSpacing.sm,
+      QingluanSpacing.sm,
+    );
+    final stageWidth = availableWidth - sidebarWidth - stageInsets.horizontal;
     final maxInspectorWidth =
-        availableWidth -
-        sidebarWidth -
-        _inspectorResizeHandleWidth -
-        _minimumStageWidth;
+        stageWidth - _inspectorResizeHandleWidth - _minimumStageWidth;
     final showDockedInspector =
         sessionsState.inspectorOpen &&
         maxInspectorWidth >= _minimumInspectorWidth;
@@ -113,7 +112,6 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     final renderedInspectorWidth = inspectorState.width < maxInspectorWidth
         ? inspectorState.width
         : maxInspectorWidth;
-    final stageWidth = availableWidth - sidebarWidth;
     final overlayInspectorWidth = math.min(
       inspectorState.width,
       math.min(_maximumOverlayInspectorWidth, stageWidth - _overlayInset * 2),
@@ -131,17 +129,30 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
       ref.read(inspectorProvider.notifier).refreshActiveTab();
     }
 
+    void openChangesTab() {
+      if (sessionsState.inspectorOpen &&
+          inspectorState.tab == InspectorTab.changes) {
+        _closeInspector();
+        return;
+      }
+      if (!sessionsState.inspectorOpen) {
+        _focusBeforeInspector = FocusManager.instance.primaryFocus;
+        ref.read(sessionsProvider.notifier).setInspectorOpen(true);
+      }
+      ref.read(inspectorProvider.notifier).setTab(InspectorTab.changes);
+      ref.read(inspectorProvider.notifier).refreshActiveTab();
+    }
+
     final columns = Row(
       children: [
         if (!sessionsState.sidebarCollapsed) const WorkbenchSidebar(),
         Expanded(
           child: _buildMainStage(
             context,
-            ref,
-            l10n,
             runtimeState,
             sessionsState,
             chatState,
+            inspectorState,
             session,
             inspectorOverlay: showInspectorOverlay
                 ? Positioned(
@@ -157,6 +168,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
                   )
                 : null,
             onToggleInspector: canOpenInspector ? toggleInspector : null,
+            onOpenChanges: canOpenInspector ? openChangesTab : null,
           ),
         ),
         if (showDockedInspector)
@@ -168,7 +180,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
         if (showInspectorOverlay)
           const SingleActivator(LogicalKeyboardKey.escape): _closeInspector,
       },
-      child: columns,
+      child: Padding(padding: stageInsets, child: columns),
     );
   }
 
@@ -185,40 +197,54 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
           cursor: SystemMouseCursors.resizeColumn,
           child: Container(
             width: _inspectorResizeHandleWidth,
-            color: dividerColor,
+            color: Colors.transparent,
           ),
         ),
       ),
       SizedBox(
         key: const Key('inspector_docked'),
         width: width,
-        child: InspectorPanel(width: width, onClose: _closeInspector),
+        child: Material(
+          color: context.surfaces.sheet,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(QingluanRadius.lg),
+            side: BorderSide(color: dividerColor),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InspectorPanel(width: width, onClose: _closeInspector),
+        ),
       ),
     ];
   }
 
   Widget _buildMainStage(
     BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
     RuntimeConnectionState runtimeState,
     SessionsState sessionsState,
     ChatState chatState,
+    InspectorState inspectorState,
     SessionSummary? session, {
     required Widget? inspectorOverlay,
     required VoidCallback? onToggleInspector,
+    required VoidCallback? onOpenChanges,
   }) {
-    return ColoredBox(
-      color: context.surfaces.sheet,
+    final surfaces = context.surfaces;
+    return Material(
+      color: surfaces.sheet,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(QingluanRadius.lg),
+        side: BorderSide(color: surfaces.border),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          _buildTopBar(
-            context,
-            ref,
-            l10n,
-            sessionsState,
-            session,
+          WorkbenchTopBar(
+            sessionsState: sessionsState,
+            inspectorState: inspectorState,
+            session: session,
+            inspectorToggleFocus: _inspectorToggleFocus,
             onToggleInspector: onToggleInspector,
+            onOpenChanges: onOpenChanges,
           ),
           RuntimeStatusBanner(runtimeState: runtimeState),
           const WorkspaceTrustBanner(),
@@ -233,67 +259,6 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
                     connected: runtimeState.isConnected,
                     inspectorOverlay: inspectorOverlay,
                   ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopBar(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-    SessionsState sessionsState,
-    SessionSummary? session, {
-    required VoidCallback? onToggleInspector,
-  }) {
-    final surfaces = context.surfaces;
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: surfaces.sheet,
-        border: Border(bottom: BorderSide(color: surfaces.border)),
-      ),
-      child: Row(
-        children: [
-          if (sessionsState.sidebarCollapsed)
-            IconButton(
-              iconSize: 18,
-              tooltip: l10n.expandSidebar,
-              icon: const Icon(LucideIcons.panelLeftOpen),
-              onPressed: () =>
-                  ref.read(sessionsProvider.notifier).toggleSidebar(),
-            ),
-          Expanded(
-            child: session == null
-                ? const SizedBox.shrink()
-                : Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          session.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: surfaces.ink,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SessionStatusChip(status: session.status),
-                    ],
-                  ),
-          ),
-          IconButton(
-            iconSize: 18,
-            tooltip: l10n.toggleInspector,
-            focusNode: _inspectorToggleFocus,
-            isSelected: sessionsState.inspectorOpen,
-            icon: const Icon(LucideIcons.panelRight),
-            onPressed: onToggleInspector,
           ),
         ],
       ),

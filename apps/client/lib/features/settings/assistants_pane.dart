@@ -27,8 +27,7 @@ class AssistantsPane extends ConsumerWidget {
             Expanded(
               child: Text(
                 l10n.settingsAssistants,
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w600),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
             FilledButton.icon(

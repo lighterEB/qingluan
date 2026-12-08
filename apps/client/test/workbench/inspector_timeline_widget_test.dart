@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
 import 'package:qingluan/features/chat/composer_actions.dart';
+import 'package:qingluan/features/chat/message_bubble.dart';
 import 'package:qingluan/features/chat/timeline_scroll_state.dart';
 import 'package:qingluan/features/session/session_provider.dart';
 
@@ -26,6 +27,80 @@ ScrollController _timelineScrollController(WidgetTester tester) {
 }
 
 void main() {
+  _registerMessageLayoutTests();
+  _registerConversationActionTests();
+  _registerScrollControlsTest();
+  _registerSubmitWhileReadingTest();
+}
+
+void _registerMessageLayoutTests() {
+  testWidgets('对话时间线和输入框在四种桌面尺寸使用同一阅读列', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.add({'id': 'aligned', 'title': '阅读列'})
+      ..messagesBySession['aligned'] = [
+        {'id': 'user', 'role': 'user', 'text': '检查阅读列'},
+      ];
+    final container = await pumpWorkbench(tester, fake);
+    container.read(sessionsProvider.notifier).selectSession('aligned');
+    await container.read(chatProvider.notifier).loadSession('aligned');
+    for (final size in const [
+      Size(900, 600),
+      Size(1024, 768),
+      Size(1280, 800),
+      Size(1440, 900),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      final composer = tester.getRect(find.byType(ComposerSurface));
+      final timeline = tester.getRect(find.byType(MessageBubble));
+      expect(composer.left, closeTo(timeline.left, 0.01), reason: '$size');
+      expect(composer.right, closeTo(timeline.right, 0.01), reason: '$size');
+      if (size.width >= 1280) expect(composer.width, 760);
+    }
+  });
+
+  testWidgets('短用户消息收缩，长消息在宽窄窗口内保持右对齐', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.add({
+        'id': 'sess-bubble',
+        'title': '消息气泡测试',
+        'status': 'completed',
+      })
+      ..messagesBySession['sess-bubble'] = [
+        {
+          'id': 'short',
+          'role': 'user',
+          'text': '你好',
+          'createdAt': '2026-01-01T00:00:00Z',
+        },
+        {
+          'id': 'long',
+          'role': 'user',
+          'text': List.filled(40, '较长消息').join(' '),
+          'createdAt': '2026-01-01T00:00:01Z',
+        },
+      ];
+    final container = await pumpWorkbench(tester, fake);
+    container.read(sessionsProvider.notifier).selectSession('sess-bubble');
+    await container.read(chatProvider.notifier).loadSession('sess-bubble');
+    for (final size in const [Size(1440, 900), Size(900, 600)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      final bubbles = find.byKey(const Key('user_message_bubble'));
+      expect(bubbles, findsNWidgets(2));
+      final short = tester.getRect(bubbles.first);
+      final long = tester.getRect(bubbles.last);
+      final available = tester.getSize(find.byType(MessageBubble).last).width;
+      final ratio = available < 680 ? 0.86 : 0.78;
+      expect(short.width, lessThan(long.width));
+      expect(long.width, lessThanOrEqualTo(available * ratio + 0.01));
+      expect(short.right, closeTo(long.right, 0.01));
+      expect(tester.takeException(), isNull);
+    }
+  });
+}
+
+void _registerConversationActionTests() {
   testWidgets('引用回复追加到现有草稿且不发送', (tester) async {
     final fake = FakeRuntimeState()
       ..sessions.add({
@@ -107,7 +182,7 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('需要工具执行审批'), findsOneWidget);
+    expect(find.text('工具审批 · write'), findsOneWidget);
     await tester.tap(find.text('允许'));
     await tester.pumpAndSettle();
     expect(fake.approvalCount, 1);
@@ -115,7 +190,9 @@ void main() {
     final scroll = container.read(timelineScrollCommandProvider.notifier);
     expect((scroll as _SpyTimelineScrollNotifier).sessions, ['sess-ws']);
   });
+}
 
+void _registerScrollControlsTest() {
   testWidgets('向上滚动离开底部时渐变层出现，回到底部后消失', (tester) async {
     final longText = List.generate(
       40,
@@ -156,7 +233,6 @@ void main() {
 
     final composer = find.byType(ComposerSurface);
     final dock = find.byKey(const Key('conversation_composer_dock'));
-    expect(tester.getSize(composer).width, 680);
     expect(tester.getCenter(composer).dx, tester.getCenter(dock).dx);
 
     final fade = find.byKey(const Key('timeline_fade_gradient'));
@@ -178,6 +254,7 @@ void main() {
     expect(container.read(timelineAwayFromBottomProvider), true);
 
     final button = find.byKey(const Key('timeline_back_to_bottom'));
+    expect(tester.getSize(button), const Size.square(34));
     expect(
       tester
               .getTopLeft(find.byKey(const Key('conversation_composer_dock')))
@@ -186,6 +263,7 @@ void main() {
       inInclusiveRange(0, 12),
     );
     final send = find.byKey(const Key('composer_primary_action'));
+    expect(tester.getSize(send), const Size.square(32));
     final sendBefore = tester.getBottomRight(send);
     await tester.enterText(find.byType(TextField).last, '第一行\n第二行\n第三行\n第四行');
     await tester.pumpAndSettle();
@@ -211,7 +289,9 @@ void main() {
     expect(send.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
 
+void _registerSubmitWhileReadingTest() {
   testWidgets('向上阅读时主动提交回到最新位置', (tester) async {
     final longText = List.generate(
       40,

@@ -84,6 +84,41 @@ $code
     });
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets('有序、无序与嵌套列表标记继承青鸾字体栈与主题色（$brightness）', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          const MessageMarkdown(
+            text: '''
+- 无序第一项
+  - 嵌套无序项
+- 无序第二项
+
+1. 有序第一项
+   1. 嵌套有序项
+2. 有序第二项
+''',
+          ),
+          brightness: brightness,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(MessageMarkdown));
+      final surfaces = context.surfaces;
+      final bulletFinder = find.byWidgetPredicate(
+        (w) => w is Text && (w.data == '•' || w.data == '1.' || w.data == '2.'),
+      );
+      expect(bulletFinder, findsNWidgets(6));
+      for (final element in bulletFinder.evaluate()) {
+        final style = (element.widget as Text).style!;
+        expect(style.color, surfaces.inkSecondary);
+        expect(style.fontFamily, isNotNull);
+        expect(style.fontFamily, 'PingFang SC');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('图片缩略图打开可缩放预览并能关闭', (tester) async {
     final bytes = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAb0lEQVR4nO3PAQkAAAyE'

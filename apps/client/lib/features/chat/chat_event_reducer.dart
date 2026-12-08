@@ -83,8 +83,11 @@ SessionChatState reduceChatSessionEvent(
           output: event['output'] as String? ?? '',
           isError: isError,
           truncated: event['truncated'] as bool? ?? false,
-          status: isError ? 'failed' : 'completed',
+          status: (call.status == 'denied' || call.status == 'cancelled')
+              ? call.status
+              : (isError ? 'failed' : 'completed'),
         ),
+        allowBlocked: true,
       );
     case 'approval.requested':
     case 'approval.resolved':
@@ -136,11 +139,20 @@ SessionChatState _reduceMessageEvent(
       );
       final overflow =
           current.contextOverflow ||
-          isContextOverflowErrorMessage(completed.errorMessage);
+          (!completed.isAborted &&
+              isContextOverflowErrorMessage(completed.errorMessage));
+      final pendingIds = _pendingToolCallIds(current.pendingApprovals);
+      final normalizedCalls = _applyPendingStatus(
+        completed.toolCalls,
+        pendingIds,
+      );
       final idx = current.messages.indexWhere((m) => m.id == completed.id);
       if (idx == -1) {
         return current.copyWith(
-          messages: [...current.messages, completed],
+          messages: [
+            ...current.messages,
+            completed.copyWith(toolCalls: normalizedCalls),
+          ],
           contextOverflow: overflow,
         );
       }
@@ -148,7 +160,7 @@ SessionChatState _reduceMessageEvent(
       final merged = completed.copyWith(
         toolCalls: _mergeCompletedToolCalls(
           existing.toolCalls,
-          completed.toolCalls,
+          normalizedCalls,
         ),
       );
       final next = [...current.messages];
@@ -169,21 +181,46 @@ SessionChatState _reduceApprovalAndRetryEvent(
       final item = PendingApprovalItem.fromJson(
         event['approval'] as Map<String, dynamic>,
       );
-      if (current.pendingApprovals.any(
+      final nextState = _updateToolCall(
+        current,
+        item.toolCallId,
+        (call) => call.copyWith(status: 'pending_approval'),
+      );
+      if (nextState.pendingApprovals.any(
         (a) => a.approvalId == item.approvalId,
       )) {
-        return current;
+        return nextState;
       }
-      return current.copyWith(
-        pendingApprovals: [...current.pendingApprovals, item],
+      return nextState.copyWith(
+        pendingApprovals: [...nextState.pendingApprovals, item],
       );
     case 'approval.resolved':
       final approvalId = event['approvalId'] as String?;
-      return current.copyWith(
+      final decision = event['decision'] as String?;
+      final matched = current.pendingApprovals
+          .where((a) => a.approvalId == approvalId)
+          .firstOrNull;
+      final toolCallId =
+          (event['toolCallId'] as String?) ?? matched?.toolCallId ?? '';
+      var nextState = current.copyWith(
         pendingApprovals: current.pendingApprovals
             .where((a) => a.approvalId != approvalId)
             .toList(growable: false),
       );
+      final nextToolStatus = switch (decision) {
+        'allow' => 'running',
+        'deny' => 'denied',
+        'cancelled' => 'cancelled',
+        _ => null,
+      };
+      if (toolCallId.isNotEmpty && nextToolStatus != null) {
+        nextState = _updateToolCall(
+          nextState,
+          toolCallId,
+          (call) => call.copyWith(status: nextToolStatus),
+        );
+      }
+      return nextState;
     case 'session.retry':
       final phase = event['phase'] as String?;
       if (phase == 'start') {
@@ -227,7 +264,11 @@ SessionChatState _appendToolCall(
   SessionChatState current,
   Map<String, dynamic> event,
 ) {
-  final call = ToolCallItem.fromJson(event['toolCall'] as Map<String, dynamic>);
+  var call = ToolCallItem.fromJson(event['toolCall'] as Map<String, dynamic>);
+  if (call.status == 'running' &&
+      _pendingToolCallIds(current.pendingApprovals).contains(call.id)) {
+    call = call.copyWith(status: 'pending_approval');
+  }
   final msgId = event['messageId'] as String? ?? '';
   final messages = [...current.messages];
   var targetIndex = messages.lastIndexWhere((m) => m.id == msgId);
@@ -246,6 +287,28 @@ SessionChatState _appendToolCall(
   messages[targetIndex] = target.copyWith(toolCalls: calls);
   return current.copyWith(messages: messages);
 }
+
+Set<String> _pendingToolCallIds(List<PendingApprovalItem> approvals) => {
+  for (final item in approvals)
+    if (item.toolCallId.isNotEmpty) item.toolCallId,
+};
+
+List<ToolCallItem> _applyPendingStatus(
+  List<ToolCallItem> calls,
+  Set<String> pendingIds,
+) {
+  if (pendingIds.isEmpty || calls.isEmpty) return calls;
+  return calls
+      .map(
+        (call) => call.status == 'running' && pendingIds.contains(call.id)
+            ? call.copyWith(status: 'pending_approval')
+            : call,
+      )
+      .toList(growable: false);
+}
+
+bool isActiveToolCallStatus(String status) =>
+    status == 'running' || status == 'pending_approval';
 
 List<ToolCallItem> _mergeCompletedToolCalls(
   List<ToolCallItem> existing,
@@ -268,7 +331,7 @@ List<ToolCallItem> _mergeCompletedToolCalls(
 
 ToolCallItem _mergeToolCall(ToolCallItem existing, ToolCallItem incoming) {
   final hasResolvedState =
-      existing.output != null || existing.status != 'running';
+      existing.output != null || !isActiveToolCallStatus(existing.status);
   return ToolCallItem(
     id: existing.id,
     name: existing.name.isNotEmpty ? existing.name : incoming.name,
@@ -283,17 +346,22 @@ ToolCallItem _mergeToolCall(ToolCallItem existing, ToolCallItem incoming) {
 SessionChatState _updateToolCall(
   SessionChatState current,
   String toolCallId,
-  ToolCallItem Function(ToolCallItem) update,
-) {
+  ToolCallItem Function(ToolCallItem) update, {
+  bool allowBlocked = false,
+}) {
   if (toolCallId.isEmpty) return current;
   final messages = current.messages
       .map((m) {
         if (!m.toolCalls.any((c) => c.id == toolCallId)) return m;
         final nextCalls = m.toolCalls
-            .map(
-              (c) =>
-                  c.id == toolCallId && c.status == 'running' ? update(c) : c,
-            )
+            .map((c) {
+              if (c.id != toolCallId) return c;
+              final canUpdate =
+                  isActiveToolCallStatus(c.status) ||
+                  (allowBlocked &&
+                      (c.status == 'denied' || c.status == 'cancelled'));
+              return canUpdate ? update(c) : c;
+            })
             .toList(growable: false);
         return m.copyWith(toolCalls: nextCalls);
       })

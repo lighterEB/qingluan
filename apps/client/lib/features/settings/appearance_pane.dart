@@ -16,111 +16,81 @@ class AppearancePane extends ConsumerWidget {
     final surfaces = context.surfaces;
     final appearance = ref.watch(appearanceProvider);
     final notifier = ref.read(appearanceProvider.notifier);
+    final divider = Divider(height: 1, color: surfaces.border);
     final rowShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(QingluanRadius.md),
     );
-    final divider = Divider(
-      height: 1,
-      indent: 12,
-      endIndent: 12,
-      color: surfaces.border,
+    final descriptionStyle = theme.textTheme.bodySmall?.copyWith(
+      color: surfaces.inkSecondary,
     );
-    return Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: settingsContentMaxWidth),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-          children: [
-            Text(l10n.settingsAppearance, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 16),
-            Material(
-              color: surfaces.subtle,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(QingluanRadius.lg),
-                side: BorderSide(color: surfaces.border),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 30),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 860),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            children: [
+              Text(l10n.settingsAppearance, style: theme.textTheme.titleLarge),
+              const SizedBox(height: 6),
+              _AppearancePicker<ThemeMode>(
+                label: l10n.themeModeLabel,
+                description: l10n.themeModeDesc,
+                options: {
+                  ThemeMode.light: l10n.themeLight,
+                  ThemeMode.dark: l10n.themeDark,
+                  ThemeMode.system: l10n.themeSystem,
+                },
+                value: appearance.themeMode,
+                onChanged: (value) =>
+                    notifier.update(appearance.copyWith(themeMode: value)),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Column(
-                  children: [
-                    _AppearancePicker<ThemeMode>(
-                      label: l10n.themeModeLabel,
-                      options: {
-                        ThemeMode.system: l10n.themeSystem,
-                        ThemeMode.light: l10n.themeLight,
-                        ThemeMode.dark: l10n.themeDark,
-                      },
-                      value: appearance.themeMode,
-                      onChanged: (value) => notifier.update(
-                        appearance.copyWith(themeMode: value),
-                      ),
-                    ),
-                    divider,
-                    SwitchListTile(
-                      shape: rowShape,
-                      hoverColor: surfaces.hover,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      title: Text(
-                        l10n.compactModeLabel,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      subtitle: Text(
-                        l10n.compactModeDesc,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: surfaces.inkSecondary,
-                        ),
-                      ),
-                      value: appearance.compactMode,
-                      onChanged: (value) => notifier.update(
-                        appearance.copyWith(compactMode: value),
-                      ),
-                    ),
-                    divider,
-                    SwitchListTile(
-                      shape: rowShape,
-                      hoverColor: surfaces.hover,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      title: Text(
-                        l10n.showThinkingLabel,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      subtitle: Text(
-                        l10n.showThinkingDesc,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: surfaces.inkSecondary,
-                        ),
-                      ),
-                      value: appearance.showThinking,
-                      onChanged: (value) => notifier.update(
-                        appearance.copyWith(showThinking: value),
-                      ),
-                    ),
-                    divider,
-                    _AppearancePicker<double>(
-                      label: l10n.fontSizeLabel,
-                      options: {
-                        13: l10n.fontSizeSmall,
-                        14: l10n.fontSizeMedium,
-                        15: l10n.fontSizeLarge,
-                      },
-                      value: appearance.chatFontSize,
-                      onChanged: (value) => notifier.update(
-                        appearance.copyWith(chatFontSize: value),
-                      ),
-                    ),
-                  ],
+              divider,
+              SwitchListTile(
+                shape: rowShape,
+                hoverColor: surfaces.hover,
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 76,
+                title: Text(
+                  l10n.compactModeLabel,
+                  style: theme.textTheme.titleSmall,
                 ),
+                subtitle: Text(l10n.compactModeDesc, style: descriptionStyle),
+                value: appearance.compactMode,
+                onChanged: (value) =>
+                    notifier.update(appearance.copyWith(compactMode: value)),
               ),
-            ),
-          ],
+              divider,
+              SwitchListTile(
+                shape: rowShape,
+                hoverColor: surfaces.hover,
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 76,
+                title: Text(
+                  l10n.showThinkingLabel,
+                  style: theme.textTheme.titleSmall,
+                ),
+                subtitle: Text(l10n.showThinkingDesc, style: descriptionStyle),
+                value: appearance.showThinking,
+                onChanged: (value) =>
+                    notifier.update(appearance.copyWith(showThinking: value)),
+              ),
+              divider,
+              _AppearancePicker<double>(
+                label: l10n.fontSizeLabel,
+                description: l10n.fontSizeDesc,
+                options: {
+                  13: l10n.fontSizeSmall,
+                  14: l10n.fontSizeMedium,
+                  15: l10n.fontSizeLarge,
+                },
+                value: appearance.chatFontSize,
+                onChanged: (value) =>
+                    notifier.update(appearance.copyWith(chatFontSize: value)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -130,30 +100,65 @@ class AppearancePane extends ConsumerWidget {
 class _AppearancePicker<T> extends StatelessWidget {
   const _AppearancePicker({
     required this.label,
+    required this.description,
     required this.options,
     required this.value,
     required this.onChanged,
   });
 
   final String label;
+  final String description;
   final Map<T, String> options;
   final T value;
   final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final title = Text(label, style: Theme.of(context).textTheme.titleSmall);
+    final theme = Theme.of(context);
+    final surfaces = context.surfaces;
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.titleSmall),
+        const SizedBox(height: QingluanSpacing.xs),
+        Text(
+          description,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: surfaces.inkSecondary,
+          ),
+        ),
+      ],
+    );
     final control = SegmentedButton<T>(
       segments: [
         for (final option in options.entries)
           ButtonSegment<T>(value: option.key, label: Text(option.value)),
       ],
       selected: {value},
-      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      showSelectedIcon: false,
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(0, 30)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 12),
+        ),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(QingluanRadius.sm),
+          ),
+        ),
+        side: WidgetStatePropertyAll(BorderSide(color: surfaces.borderStrong)),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? surfaces.selected
+              : surfaces.sheet,
+        ),
+        foregroundColor: WidgetStatePropertyAll(surfaces.ink),
+      ),
       onSelectionChanged: (values) => onChanged(values.single),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 18),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth <
@@ -166,6 +171,7 @@ class _AppearancePicker<T> extends StatelessWidget {
           return Row(
             children: [
               Expanded(child: title),
+              const SizedBox(width: 16),
               control,
             ],
           );

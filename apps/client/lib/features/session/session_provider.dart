@@ -78,7 +78,14 @@ class SessionsNotifier extends Notifier<SessionsState> {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
     final revisionsAtStart = Map<String, int>.from(_sessionStatusRevisions);
-    final data = await api.getJson('/api/sessions');
+    final Map<String, dynamic> data;
+    try {
+      data = await api.getJson('/api/sessions');
+    } on Exception {
+      // The previous client can close an in-flight read on disconnect or exit.
+      if (!ref.mounted || ref.read(runtimeApiProvider) != api) return;
+      rethrow;
+    }
     if (!ref.mounted || ref.read(runtimeApiProvider) != api) return;
     final raw = data['sessions'] as List<dynamic>? ?? const [];
     final list = raw

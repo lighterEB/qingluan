@@ -81,36 +81,42 @@ ThemeData buildQingluanTheme(
 
 /// 排版：桌面紧凑阶梯，正文两级跟随用户的对话字号设置。
 TextTheme _buildTextTheme(Brightness brightness, double chatFontSize) {
-  final base = ThemeData(brightness: brightness).textTheme;
-  final sans = TextStyle(
+  final base = ThemeData(brightness: brightness).textTheme.apply(
     fontFamily: QingluanFonts.sans,
     fontFamilyFallback: QingluanFonts.sansFallback,
   );
   return base.copyWith(
-    titleLarge: base.titleLarge
-        ?.merge(sans)
-        .copyWith(fontSize: 20, fontWeight: FontWeight.w600, height: 1.3),
-    titleMedium: base.titleMedium
-        ?.merge(sans)
-        .copyWith(fontSize: 15, fontWeight: FontWeight.w600, height: 1.4),
-    titleSmall: base.titleSmall
-        ?.merge(sans)
-        .copyWith(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.4),
-    bodyLarge: base.bodyLarge?.merge(sans).copyWith(fontSize: 15, height: 1.5),
-    bodyMedium: base.bodyMedium
-        ?.merge(sans)
-        .copyWith(fontSize: chatFontSize, height: 1.5),
-    bodySmall: base.bodySmall
-        ?.merge(sans)
-        .copyWith(fontSize: chatFontSize - 1.5, height: 1.4),
-    labelLarge: base.labelLarge
-        ?.merge(sans)
-        .copyWith(fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
-    labelMedium: base.labelMedium
-        ?.merge(sans)
-        .copyWith(fontSize: 12, fontWeight: FontWeight.w500, height: 1.4),
-    labelSmall: base.labelSmall
-        ?.merge(sans)
-        .copyWith(fontSize: 11, height: 1.4),
+    titleLarge: base.titleLarge?.copyWith(
+      fontSize: 20,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    titleMedium: base.titleMedium?.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      height: 1.4,
+    ),
+    titleSmall: base.titleSmall?.copyWith(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w600,
+      height: 1.4,
+    ),
+    bodyLarge: base.bodyLarge?.copyWith(fontSize: 15, height: 1.5),
+    bodyMedium: base.bodyMedium?.copyWith(fontSize: chatFontSize, height: 1.5),
+    bodySmall: base.bodySmall?.copyWith(
+      fontSize: chatFontSize - 1.5,
+      height: 1.4,
+    ),
+    labelLarge: base.labelLarge?.copyWith(
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      height: 1.4,
+    ),
+    labelMedium: base.labelMedium?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      height: 1.4,
+    ),
+    labelSmall: base.labelSmall?.copyWith(fontSize: 11, height: 1.4),
   );
 }

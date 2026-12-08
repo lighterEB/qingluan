@@ -88,13 +88,18 @@ async function querySessionDetail(
   const summary = await buildSessionSummary(deps, record);
   const managed = deps.managed.get(sessionId);
   if (managed) {
+    const pendingApprovals = deps.approvalGate.listForSession(sessionId);
+    const pendingToolCallIds = new Set(
+      pendingApprovals.map((item) => item.toolCallId),
+    );
     return {
       session: summary,
       messages: mapBranchEntriesToTimeline(
         managed.runtime.session.sessionManager.getBranch(),
         (entryId) => deps.messageIdForEntry(sessionId, entryId),
+        pendingToolCallIds,
       ),
-      pendingApprovals: deps.approvalGate.listForSession(sessionId),
+      pendingApprovals,
     };
   }
   const reader = SessionManager.open(record.sessionFile);

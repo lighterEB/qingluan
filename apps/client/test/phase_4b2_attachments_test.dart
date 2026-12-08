@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,14 +38,11 @@ void _registerAttachmentTests() {
   testWidgets('文件选择添加与移除图片和文本附件；提交失败保留草稿并携带引用', (tester) async {
     final fake = Phase4b2RuntimeFake()..failNextSubmit = true;
     final container = await pumpPhase4b2Workbench(tester, fake);
-    final dir = Directory.systemTemp.createTempSync('qingluan-4b2-');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final image = File.fromUri(dir.uri.resolve('preview.png'));
-    final text = File.fromUri(dir.uri.resolve('notes.md'));
-    image.writeAsBytesSync(phase4b2PngBytes);
-    text.writeAsStringSync('notes from file');
-    final imageFile = XFile(image.path);
-    final textFile = XFile(text.path);
+    final imageFile = XFile.fromData(phase4b2PngBytes, path: 'preview.png');
+    final textFile = XFile.fromData(
+      Uint8List.fromList(utf8.encode('notes from file')),
+      path: 'notes.md',
+    );
     final originalSelector = FileSelectorPlatform.instance;
     final selector = _AttachmentFileSelector([imageFile, textFile]);
     FileSelectorPlatform.instance = selector;

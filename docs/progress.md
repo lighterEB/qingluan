@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期：2026-12-07。当前阶段：**阶段 4B-3 首批已完成，余项暂停；阶段 4C 的 Windows x64 原生构建、安装、覆盖升级、卸载与启动退出已在本机验证，干净系统、宿主交互与 macOS/Linux 待验收**。当前 Pi SDK 为 1.8.0。
+更新日期：2026-12-08。当前阶段：**阶段 4B-3 首批已完成，余项暂停；桌面视觉专项已完成 Flutter 对照和核心链路复验，待独立审查及补验原生显示与宿主交互**。此前阶段 4C 的 Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统与 macOS/Linux 仍待验收。当前 Pi SDK 为 1.8.0。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
@@ -200,6 +200,28 @@
 - WebSocket 首次连通后在启动页并行加载工作区与会话列表，两份列表就绪再显示工作台；失败留在原页，重试只重新请求列表。启动保持新建对话，旧会话正文按需读取；不恢复整窗转场或增加等待。
 - 初次列表加载由启动页负责，进入工作台后由既有重连流程刷新；避免首屏重复拉取，忽略旧连接返回的列表。组件回归验证两个请求都须完成、首次各请求一次、不预载正文和失败可重试。
 - Client 格式、静态分析及 **63/63** 项测试通过；Windows x64 Release 构建、正常启动与退出通过。另以延迟会话响应的独立临时数据夹具，原生 900×600 窗口确认加载提示与历史列表已在工作台出现时可见。Windows 安装包已重建，未签名、未重装；macOS 未实机复验。
+
+### 桌面视觉验收专项（待独立审查，2026-12-08）
+
+- 以 v5.9 和 `431dc40` 为基线，保留接手时的面板、侧栏、气泡及交互调整。统一正式会话阅读／输入列宽 760px、发射台 680px；复验检视器宽窗停靠、窄窗浮窗和焦点恢复；外观页按 224px 导航、860px 主体收敛。四个逻辑尺寸的深浅主题共 38 组原型／Flutter 渲染对照，差异见[设计 QA 清单](handoff/design-qa-checklist.md#专项复验记录2026-12-08)。
+- 真实 Flutter／Node／Pi 回环走查通过：新建、添加工作区、流式、拒绝不落盘、允许才写入、Git 差异和文件预览、切换工作区及恢复会话和草稿、续聊与停止。修复切换后旧工作区文件正文残留、单行文件误记两行、添加首工作区和断连时审批快照归并等问题；停止请求和 Runtime 确认的停止状态分开显示。未改变权限策略、协议或依赖。
+- Client 格式、静态分析和最终默认回归 **73/73** 通过；独立截图测试 **2/2**、Runtime 工作台走查 **1/1**。Runtime 格式、Lint、类型、构建通过；默认测试 **44/44**、预研 **26/26**。Windows x64 Release 构建与包内 Runtime **9/9** 通过；两套主题下独立窗口正常关窗后包内 Node 均退出。
+- 当前桌面捕获未取得 Flutter 内容，Windows 双主题四尺寸原生画面、宿主输入法／粘贴／拖放／文件选择、macOS/Linux 及真实外部模型仍未验证。长会话性能、系统对比度和无障碍不由截图推定。证据、构建和改动留在独立工作树，未提交、合并或推送；详见[交付报告](handoff/desktop-visual-acceptance.md)。
+
+### 最终整改与合并准备（待独立复验，2026-12-08）
+
+- **P0-1 主动停止语义**：Runtime 与 Client 基于结构化 `stopReason === 'aborted'`、会话状态及 `agent_settled.aborted` 区分主动停止与执行失败，不匹配英文错误文案；通过 `qingluan:message-aborted` / `qingluan:approval-resolution` 持久化停止与被阻断审批终态。Client `MessageOutcomeBanner` 对主动停止显示中性「已停止生成」并可按需展开「诊断信息」，保留已生成正文与工具记录；工具调用新增 `cancelled` 终态且拒绝／取消终态不被晚到的 `tool.end` 覆盖。
+- **P0-2 工具审批体验**：拆分独立 `approval_request_card.dart` 与 `approval_param_view.dart`；协议载荷新增可选真实 `cwd`、`approvalPolicy` 及 `approval.resolved.toolCallId`。卡片展示工具名、真实工作目录、当前策略与明确权限边界（「工具以当前应用进程权限运行，审批不等同于操作系统沙箱。」）、可读可复制 Shell 命令／文件写入预览、可切换完整 JSON 参数，以及允许、拒绝（含可选原因）与停止任务；等待审批时工具条显示 `等待审批`（`pending_approval`）。
+- **P1-3 工作台顶栏**：新增 `workbench_top_bar.dart`，恢复真实工作区、Git 分支与变更入口按钮；复用 Inspector 数据流并按 `(workspaceId, sessionId)` 缓存与静默加载，避免轮询及 `context.updated` 引发的重复 `git/status` 请求；非 Git 仓库或自由对话隐藏 Git 元素，窄窗按重要性依次收缩。
+- **P1-4 Git 检视器**：Runtime 隔离 `staged` 与未跟踪文件 Diff；Client 拆分 `git_diff_viewer.dart`，将同时存在暂存／工作区变更的文件展开为独立条目并标注 `暂存区` / `工作区` / `未跟踪`，增强选中态（主色左指示条 + 底色 + 描边）、目录／文件名分层显示、复制差异与整行红绿高亮；刷新后自动清除已失效的 Diff 预览。
+- **P1-5 输入框与 P1-6 Markdown**：收敛 `QingluanElevation.composer` / `composerDark` 与内边距（保留 760px / 680px 列宽与发送／停止行为）；修复 `message_markdown.dart` 因独立 `material_ui` 主题导致 `flutter_markdown_plus` 默认回退丢失字体栈与深浅主题色的问题，并实证测试字体 `wqy-zenhei.ttc` 不含 `U+2022` 而 Windows 原生 `msyh.ttc` 包含 `U+2022`。
+- **P2 设置视觉密度**：拆分 `settings_nav.dart` 与 `settings_theme.dart`，统一按钮、开关、搜索框、下拉框、分段按钮与筛选芯片的圆角、高度与 `QingluanFonts.sans` 字体栈，统一各设置页标题为 `titleLarge`（20px / w600）；保留 860px 外观内容区与全部既有功能。
+- **验证与独立证据（`apps/client/build/visual-qa/rectify-20261208/`，原有验收资产完整保留）**：
+  - Runtime：`format:check`、`lint`、`typecheck`、`build` 通过，集成／单元测试 **47/47** 通过。
+  - Client：`dart format --output=none --set-exit-if-changed`（120 文件 0 变更）、`flutter analyze`（0 issue）、完整测试 **81/81** 通过（含双进程 E2E 与 SP-10，0 失败 0 跳过）。
+  - 真实 Runtime 工作台走查 `tool/runtime_workbench_test.dart` **1/1** 通过（6 张检查点截图）；四尺寸深浅主题截图 `tool/visual_qa_capture_test.dart` **2/2** 通过（38 张 PNG + 15 张对比拼图，使用 `msyh.ttc` + `consola.ttf`）。
+  - Windows x64 Release 已重建并校验归档至 `rectify-20261208/Qingluan-Windows-x64-Release-rectified.zip`（18,477 项，89 MB）；包内 Runtime E2E **9/9** 通过；`WindowsWindowQa.exe` 浅／深主题均正常启动、拉起包内 `node.exe`、初始化隔离 SQLite 并在 `WM_CLOSE` 后 `client_exit=0`、`child_exited=true` 无残留进程。
+  - 仍未实测项：当前非交互式 Windows 桌面 GDI 捕获仍返回空客户区（`interior_sample_colors=2`）且桌面高度钳制在 600px，未取得 Windows 原生合成画面与 >600px 原生缩放截图；真实外部模型服务商、宿主 IME／粘贴／拖放、macOS/Linux 实窗口与安装包签名均未实测。工作树改动未提交、未合并、未推送。
 
 ### 对外分发门槛（未完成）
 

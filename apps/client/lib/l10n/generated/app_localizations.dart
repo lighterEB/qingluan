@@ -1000,6 +1000,12 @@ abstract class AppLocalizations {
   /// **'主题'**
   String get themeModeLabel;
 
+  /// No description provided for @themeModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择浅色、深色或跟随系统'**
+  String get themeModeDesc;
+
   /// No description provided for @themeSystem.
   ///
   /// In zh, this message translates to:
@@ -1035,6 +1041,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'对话字号'**
   String get fontSizeLabel;
+
+  /// No description provided for @fontSizeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'调整对话正文的字号'**
+  String get fontSizeDesc;
 
   /// No description provided for @fontSizeSmall.
   ///
@@ -1995,6 +2007,192 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂无工作区'**
   String get noWorkspaces;
+
+  /// No description provided for @messageStoppedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停止生成'**
+  String get messageStoppedNotice;
+
+  /// No description provided for @diagnosticDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'诊断信息'**
+  String get diagnosticDetails;
+
+  /// No description provided for @hideDiagnosticDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起诊断信息'**
+  String get hideDiagnosticDetails;
+
+  /// No description provided for @toolStatusCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消'**
+  String get toolStatusCancelled;
+
+  /// No description provided for @approvalCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具审批 · {toolName}'**
+  String approvalCardTitle(String toolName);
+
+  /// No description provided for @approvalWorkingDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作目录'**
+  String get approvalWorkingDirectory;
+
+  /// No description provided for @approvalCopyCommand.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制命令'**
+  String get approvalCopyCommand;
+
+  /// No description provided for @approvalCopyParams.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制参数'**
+  String get approvalCopyParams;
+
+  /// No description provided for @approvalShowFullParams.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看完整参数'**
+  String get approvalShowFullParams;
+
+  /// No description provided for @approvalHideFullParams.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起完整参数'**
+  String get approvalHideFullParams;
+
+  /// No description provided for @approvalPolicyNoteAlways.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前策略：每次询问。'**
+  String get approvalPolicyNoteAlways;
+
+  /// No description provided for @approvalPolicyNoteHighRisk.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前策略：自动审批（该操作触发确认）。'**
+  String get approvalPolicyNoteHighRisk;
+
+  /// No description provided for @approvalPermissionBoundary.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具以当前应用进程权限运行，审批不等同于操作系统沙箱。'**
+  String get approvalPermissionBoundary;
+
+  /// No description provided for @approvalHighRiskBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'高风险'**
+  String get approvalHighRiskBadge;
+
+  /// No description provided for @approvalSubmitting.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交中…'**
+  String get approvalSubmitting;
+
+  /// No description provided for @approvalPathLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标路径'**
+  String get approvalPathLabel;
+
+  /// No description provided for @approvalContentPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'写入内容'**
+  String get approvalContentPreview;
+
+  /// No description provided for @workspaceMissingShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录不可用'**
+  String get workspaceMissingShort;
+
+  /// No description provided for @topBarChangesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'变更 {count}'**
+  String topBarChangesCount(int count);
+
+  /// No description provided for @topBarChangesTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看变更对比（本轮 {turn}，其他 {other}）'**
+  String topBarChangesTooltip(int turn, int other);
+
+  /// No description provided for @gitAreaStaged.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂存区'**
+  String get gitAreaStaged;
+
+  /// No description provided for @gitAreaWorktree.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区'**
+  String get gitAreaWorktree;
+
+  /// No description provided for @gitAreaUntracked.
+  ///
+  /// In zh, this message translates to:
+  /// **'未跟踪'**
+  String get gitAreaUntracked;
+
+  /// No description provided for @gitStatusAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已新增'**
+  String get gitStatusAdded;
+
+  /// No description provided for @gitStatusModified.
+  ///
+  /// In zh, this message translates to:
+  /// **'已修改'**
+  String get gitStatusModified;
+
+  /// No description provided for @gitStatusDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除'**
+  String get gitStatusDeleted;
+
+  /// No description provided for @gitStatusRenamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已重命名'**
+  String get gitStatusRenamed;
+
+  /// No description provided for @gitStatusCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制'**
+  String get gitStatusCopied;
+
+  /// No description provided for @gitDiffEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无文本差异'**
+  String get gitDiffEmpty;
+
+  /// No description provided for @gitDiffTruncated.
+  ///
+  /// In zh, this message translates to:
+  /// **'差异内容较大，仅展示前 128 KiB。'**
+  String get gitDiffTruncated;
+
+  /// No description provided for @gitCopyDiff.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制差异'**
+  String get gitCopyDiff;
 }
 
 class _AppLocalizationsDelegate

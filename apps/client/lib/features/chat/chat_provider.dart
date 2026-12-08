@@ -31,6 +31,8 @@ final chatProvider = NotifierProvider<ChatNotifier, ChatState>(
 class ChatNotifier extends Notifier<ChatState> {
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   final _resolvedApprovalIds = <String, Set<String>>{};
+  final _detailRequests = <String, Object>{};
+  final _stopRequests = <String>{};
 
   @override
   ChatState build() {
@@ -60,6 +62,7 @@ class ChatNotifier extends Notifier<ChatState> {
     final selectedId = ref.read(sessionsProvider).selectedSessionId;
     if (selectedId != null) {
       await loadSession(selectedId);
+      _refreshGitStatusForSession(selectedId);
     }
   }
 
@@ -86,7 +89,7 @@ class ChatNotifier extends Notifier<ChatState> {
       }
       if (!status.isBusy) {
         unawaited(loadSession(sessionId));
-        _refreshInspectorIfActive(sessionId);
+        _refreshInspectorIfActive(sessionId, includeTopBarGit: true);
       }
       return;
     }
@@ -98,7 +101,10 @@ class ChatNotifier extends Notifier<ChatState> {
 
     if (type == 'context.updated') {
       final sessionId = event['sessionId'] as String?;
-      if (sessionId != null) _refreshInspectorIfActive(sessionId);
+      if (sessionId != null &&
+          ref.read(inspectorProvider).tab == InspectorTab.context) {
+        _refreshInspectorIfActive(sessionId);
+      }
       return;
     }
 
@@ -130,11 +136,41 @@ class ChatNotifier extends Notifier<ChatState> {
     }
   }
 
-  void _refreshInspectorIfActive(String sessionId) {
+  void _refreshInspectorIfActive(
+    String sessionId, {
+    bool includeTopBarGit = false,
+  }) {
     final sessions = ref.read(sessionsProvider);
-    if (sessions.inspectorOpen && sessions.selectedSessionId == sessionId) {
-      unawaited(ref.read(inspectorProvider.notifier).refreshActiveTab());
+    if (sessions.selectedSessionId != sessionId) return;
+    final inspector = ref.read(inspectorProvider.notifier);
+    if (sessions.inspectorOpen) {
+      unawaited(inspector.refreshActiveTab());
+      if (includeTopBarGit &&
+          ref.read(inspectorProvider).tab != InspectorTab.changes) {
+        _refreshGitStatusForSession(sessionId);
+      }
+    } else if (includeTopBarGit) {
+      _refreshGitStatusForSession(sessionId);
     }
+  }
+
+  void _refreshGitStatusForSession(String sessionId) {
+    final session = ref.read(sessionsProvider).selectedSession;
+    if (session == null ||
+        session.id != sessionId ||
+        session.workspaceId == null ||
+        session.workspaceMissing) {
+      return;
+    }
+    unawaited(
+      ref
+          .read(inspectorProvider.notifier)
+          .loadGitStatus(
+            session.workspaceId,
+            sessionId: session.id,
+            silentError: true,
+          ),
+    );
   }
 
   void _updateSessionState(
@@ -153,16 +189,37 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> loadSession(String sessionId) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final request = Object();
+    _detailRequests[sessionId] = request;
+    final approvalIdsAtRequest = state
+        .forSession(sessionId)
+        .pendingApprovals
+        .map((approval) => approval.approvalId)
+        .toSet();
     _updateSessionState(sessionId, (chat) => chat.copyWith(loading: true));
     try {
       final data = await api.getJson('/api/sessions/$sessionId');
-      _applyDetailPayload(data);
+      if (!ref.mounted || _detailRequests[sessionId] != request) return;
+      if (ref.read(runtimeApiProvider) == api) {
+        _applyDetailPayload(data, approvalIdsAtRequest: approvalIdsAtRequest);
+      } else {
+        _updateSessionState(sessionId, (chat) => chat.copyWith(loading: false));
+      }
     } catch (_) {
-      _updateSessionState(sessionId, (chat) => chat.copyWith(loading: false));
+      if (ref.mounted && _detailRequests[sessionId] == request) {
+        _updateSessionState(sessionId, (chat) => chat.copyWith(loading: false));
+      }
+    } finally {
+      if (_detailRequests[sessionId] == request) {
+        _detailRequests.remove(sessionId);
+      }
     }
   }
 
-  SessionSummary _applyDetailPayload(Map<String, dynamic> data) {
+  SessionSummary _applyDetailPayload(
+    Map<String, dynamic> data, {
+    Set<String>? approvalIdsAtRequest,
+  }) {
     final session = SessionSummary.fromJson(
       data['session'] as Map<String, dynamic>,
     );
@@ -172,6 +229,7 @@ class ChatNotifier extends Notifier<ChatState> {
         data,
         session: session,
         existing: state.forSession(session.id),
+        approvalIdsAtRequest: approvalIdsAtRequest,
         resolvedApprovalIds: _resolvedApprovalIds[session.id] ?? const {},
       ),
     );
@@ -286,14 +344,14 @@ class ChatNotifier extends Notifier<ChatState> {
 
   Future<void> stopSession(String sessionId) async {
     final api = ref.read(runtimeApiProvider);
-    if (api == null) return;
-    ref
-        .read(sessionsProvider.notifier)
-        .applyStatusEvent(
-          sessionId: sessionId,
-          status: SessionRunStatus.stopping,
-        );
-    await api.postJson('/api/sessions/$sessionId/stop');
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    if (!_stopRequests.add(sessionId)) return;
+    try {
+      // Runtime events distinguish an accepted stop from a stopped task.
+      await api.postJson('/api/sessions/$sessionId/stop');
+    } finally {
+      _stopRequests.remove(sessionId);
+    }
   }
 
   Future<void> resolveApproval(

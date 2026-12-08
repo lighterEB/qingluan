@@ -1,17 +1,12 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
-import '../../app/icons.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
-import 'chat_provider.dart';
-import 'timeline_scroll_state.dart';
 
 class ToolCallAccordion extends StatefulWidget {
   const ToolCallAccordion({super.key, required this.call});
@@ -27,21 +22,23 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
     final call = widget.call;
-    final statusColor = switch (call.status) {
-      'failed' || 'denied' => scheme.error,
-      'completed' => surfaces.success,
-      _ => scheme.primary,
+    final (statusColor, statusLabel) = switch (call.status) {
+      'pending_approval' => (scheme.tertiary, l10n.statusWaitingApproval),
+      'denied' => (scheme.tertiary, l10n.toolStatusDenied),
+      'cancelled' => (surfaces.inkMuted, l10n.toolStatusCancelled),
+      'failed' => (scheme.error, l10n.toolStatusFailed),
+      'completed' => (surfaces.success, l10n.toolStatusCompleted),
+      _ => (scheme.primary, l10n.toolStatusRunning),
     };
-    final l10n = AppLocalizations.of(context)!;
-    final statusLabel = switch (call.status) {
-      'failed' => l10n.toolStatusFailed,
-      'denied' => l10n.toolStatusDenied,
-      'completed' => l10n.toolStatusCompleted,
-      _ => l10n.toolStatusRunning,
-    };
+    final outputColor = call.isError && call.status == 'failed'
+        ? scheme.error
+        : (call.status == 'denied' || call.status == 'cancelled'
+              ? surfaces.inkSecondary
+              : surfaces.ink);
 
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -140,7 +137,7 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                           fontSize: 11.5,
                           fontFamily: QingluanFonts.mono,
                           fontFamilyFallback: QingluanFonts.monoFallback,
-                          color: call.isError ? scheme.error : surfaces.ink,
+                          color: outputColor,
                         ),
                       ),
                       if (call.truncated)
@@ -160,172 +157,6 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class ApprovalRequestCard extends ConsumerStatefulWidget {
-  const ApprovalRequestCard({
-    super.key,
-    required this.approval,
-    required this.enabled,
-  });
-
-  final PendingApprovalItem approval;
-  final bool enabled;
-
-  @override
-  ConsumerState<ApprovalRequestCard> createState() =>
-      _ApprovalRequestCardState();
-}
-
-class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
-  final _reasonController = TextEditingController();
-  bool _submitting = false;
-
-  @override
-  void dispose() {
-    _reasonController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _decide(String decision) async {
-    setState(() => _submitting = true);
-    final approval = widget.approval;
-    final scroll = ref.read(timelineScrollCommandProvider.notifier);
-    try {
-      await ref
-          .read(chatProvider.notifier)
-          .resolveApproval(
-            approval.sessionId,
-            approval.approvalId,
-            decision,
-            reason: _reasonController.text,
-          );
-      scroll.trigger(approval.sessionId);
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
-      }
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  Future<void> _stopTask() async {
-    setState(() => _submitting = true);
-    try {
-      await ref
-          .read(chatProvider.notifier)
-          .stopSession(widget.approval.sessionId);
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
-      }
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    final surfaces = context.surfaces;
-    final item = widget.approval;
-    final canAct = widget.enabled && !_submitting;
-
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(QingluanRadius.lg),
-        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              QingluanIcon(
-                QingluanIcons.toolApproval,
-                size: 17,
-                color: scheme.onTertiaryContainer,
-                semanticsLabel: l10n.approvalRequiredTitle,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${l10n.approvalRequiredTitle} · ${item.summary}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onTertiaryContainer,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: surfaces.sheet,
-              borderRadius: BorderRadius.circular(QingluanRadius.sm),
-              border: Border.all(color: surfaces.border),
-            ),
-            child: SelectableText(
-              '${item.toolName}: ${const JsonEncoder.withIndent('  ').convert(item.input)}',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontFamily: QingluanFonts.mono,
-                fontFamilyFallback: QingluanFonts.monoFallback,
-                color: surfaces.ink,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _reasonController,
-                  enabled: canAct,
-                  decoration: InputDecoration(
-                    hintText: l10n.approvalDenyHint,
-                    isDense: true,
-                    filled: true,
-                    fillColor: surfaces.sheet,
-                    border: const OutlineInputBorder(),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: canAct ? _stopTask : null,
-                child: Text(l10n.approvalStopTask),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: canAct ? () => _decide('deny') : null,
-                child: Text(l10n.approvalDeny),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: canAct ? () => _decide('allow') : null,
-                child: Text(l10n.approvalAllow),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

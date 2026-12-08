@@ -1,10 +1,10 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -17,22 +17,8 @@ import 'provider_dialogs.dart';
 import 'providers_pane.dart';
 import 'resources_pane.dart';
 import 'settings_models.dart';
-
-class _SettingsSectionItem {
-  const _SettingsSectionItem({
-    required this.id,
-    required this.group,
-    required this.title,
-    required this.icon,
-    required this.keywords,
-  });
-
-  final String id;
-  final String group;
-  final String title;
-  final IconData icon;
-  final String keywords;
-}
+import 'settings_nav.dart';
+import 'settings_theme.dart';
 
 /// 独立设置工作台页面（隐藏主对话侧栏，包含应用、Agent、自定义、系统四组设置）。
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -96,51 +82,51 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.dispose();
   }
 
-  List<_SettingsSectionItem> _buildSections(AppLocalizations l10n) {
+  List<SettingsSectionItem> _buildSections(AppLocalizations l10n) {
     return [
-      _SettingsSectionItem(
+      SettingsSectionItem(
         id: 'appearance',
         group: l10n.settingsGroupApp,
         title: l10n.settingsAppearance,
         icon: LucideIcons.palette,
         keywords: '外观 主题 浅色 深色 紧凑 字号',
       ),
-      _SettingsSectionItem(
+      SettingsSectionItem(
         id: 'providers',
         group: l10n.settingsGroupAgent,
         title: l10n.settingsProviders,
         icon: LucideIcons.share2,
         keywords: '模型服务商 provider api key 密钥 连接',
       ),
-      _SettingsSectionItem(
+      SettingsSectionItem(
         id: 'models',
         group: l10n.settingsGroupAgent,
         title: l10n.settingsModels,
         icon: LucideIcons.brain,
         keywords: '模型 默认模型 思考深度 自定义模型',
       ),
-      _SettingsSectionItem(
+      SettingsSectionItem(
         id: 'permissions',
         group: l10n.settingsGroupAgent,
         title: l10n.settingsPermissions,
         icon: LucideIcons.shield,
         keywords: '权限 安全 审批 高风险 工具',
       ),
-      _SettingsSectionItem(
+      SettingsSectionItem(
         id: 'assistants',
         group: l10n.settingsGroupCustom,
         title: l10n.settingsAssistants,
         icon: LucideIcons.bot,
         keywords: '助手 assistant 提示词 角色 技能',
       ),
-      _SettingsSectionItem(
+      SettingsSectionItem(
         id: 'resources',
         group: l10n.settingsGroupCustom,
         title: l10n.settingsResources,
         icon: LucideIcons.package,
         keywords: '扩展 技能 扩展包 资源 重载 reload',
       ),
-      _SettingsSectionItem(
+      SettingsSectionItem(
         id: 'diagnostics',
         group: l10n.settingsGroupSystem,
         title: l10n.settingsDiagnostics,
@@ -153,6 +139,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final baseTheme = Theme.of(context);
     final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
     final sections = _buildSections(l10n);
@@ -166,23 +153,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     s.keywords.toLowerCase().contains(lowerQuery),
               )
               .toList(growable: false);
-
     final activeItem = sections.firstWhere((s) => s.id == _selectedId);
 
-    return Scaffold(
-      backgroundColor: surfaces.sheet,
-      body: Column(
-        children: [
-          _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
-          Expanded(
-            child: Row(
+    return Theme(
+      data: buildSettingsTheme(baseTheme, surfaces),
+      child: Scaffold(
+        backgroundColor: surfaces.chrome,
+        body: Padding(
+          padding: const EdgeInsets.all(QingluanSpacing.sm),
+          child: Material(
+            color: surfaces.sheet,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(QingluanRadius.lg),
+              side: BorderSide(color: surfaces.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
               children: [
-                _buildNavColumn(context, l10n, surfaces, filtered),
-                Expanded(child: _buildPane(_selectedId)),
+                _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
+                Expanded(
+                  child: Row(
+                    children: [
+                      SettingsNavColumn(
+                        searchController: _searchController,
+                        filtered: filtered,
+                        selectedId: _selectedId,
+                        onQueryChanged: (value) =>
+                            setState(() => _query = value),
+                        onSelect: _selectSection,
+                      ),
+                      Expanded(child: _buildPane(_selectedId)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -192,12 +199,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     AppLocalizations l10n,
     QingluanSurfaceColors surfaces,
     RuntimeConnectionState runtimeState,
-    _SettingsSectionItem activeItem,
+    SettingsSectionItem activeItem,
   ) {
     final connLabel = runtimeConnectionLabel(l10n, runtimeState.phase);
     return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: surfaces.chrome,
         border: Border(bottom: BorderSide(color: surfaces.border)),
@@ -206,118 +213,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           TextButton.icon(
             onPressed: _returnToChat,
-            icon: const Icon(LucideIcons.arrowLeft, size: 18),
+            icon: const Icon(LucideIcons.arrowLeft, size: 16),
             label: Text(l10n.backToChat),
           ),
-          const SizedBox(width: 8),
-          Icon(LucideIcons.chevronRight, size: 18, color: surfaces.inkMuted),
+          const SizedBox(width: 6),
+          Icon(LucideIcons.chevronRight, size: 15, color: surfaces.inkMuted),
           const SizedBox(width: 4),
-          Text(
-            '${l10n.settings} / ${activeItem.title}',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const Spacer(),
-          Chip(
-            avatar: Icon(
-              runtimeState.isConnected
-                  ? LucideIcons.circleCheck
-                  : LucideIcons.refreshCcwDot,
-              size: 16,
-              color: runtimeState.isConnected ? surfaces.success : null,
+          Expanded(
+            child: Text(
+              '${l10n.settings} / ${activeItem.title}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            label: Text(connLabel),
-            visualDensity: VisualDensity.compact,
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: runtimeState.isConnected
+                  ? Theme.of(context).colorScheme.primary
+                  : runtimeState.phase == RuntimeConnectionPhase.error
+                  ? Theme.of(context).colorScheme.error
+                  : surfaces.inkMuted,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            connLabel,
+            style: TextStyle(color: surfaces.inkSecondary, fontSize: 11.5),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildNavColumn(
-    BuildContext context,
-    AppLocalizations l10n,
-    QingluanSurfaceColors surfaces,
-    List<_SettingsSectionItem> filtered,
-  ) {
-    final groups = <String>[];
-    for (final item in filtered) {
-      if (!groups.contains(item.group)) groups.add(item.group);
-    }
-    return Container(
-      width: 224,
-      decoration: BoxDecoration(
-        border: Border(right: BorderSide(color: surfaces.border)),
-      ),
-      child: Material(
-        color: surfaces.chrome,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(LucideIcons.search, size: 18),
-                  hintText: l10n.settingsSearchPlaceholder,
-                  isDense: true,
-                ),
-                onChanged: (val) => setState(() => _query = val),
-              ),
-            ),
-            Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                      child: Text(
-                        l10n.settingsEmptySearch,
-                        style: TextStyle(color: surfaces.inkMuted),
-                      ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      children: [
-                        for (final group in groups) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                            child: Text(
-                              group,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: surfaces.inkMuted,
-                              ),
-                            ),
-                          ),
-                          for (final item in filtered.where(
-                            (e) => e.group == group,
-                          ))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
-                              child: ListTile(
-                                dense: true,
-                                visualDensity: VisualDensity.compact,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                horizontalTitleGap: 10,
-                                hoverColor: surfaces.hover,
-                                selected: item.id == _selectedId,
-                                selectedTileColor: surfaces.selected,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    QingluanRadius.lg,
-                                  ),
-                                ),
-                                leading: Icon(item.icon, size: 18),
-                                title: Text(item.title),
-                                onTap: () => _selectSection(item.id),
-                              ),
-                            ),
-                        ],
-                      ],
-                    ),
-            ),
-          ],
-        ),
       ),
     );
   }
