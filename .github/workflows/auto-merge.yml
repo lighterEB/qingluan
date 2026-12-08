@@ -1,0 +1,79 @@
+name: Auto merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: merge-main
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Never check out PR code or consume PR-controlled artifacts with a write token.
+      - name: Merge explicitly authorized PR after successful CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          skip() { echo "$1"; exit 0; }
+
+          run=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+          ci_id=$(gh api "repos/$REPO/actions/workflows/ci.yml" --jq .id)
+          jq -e --arg repo "$REPO" --arg attempt "$ATTEMPT" --arg ci "$ci_id" '
+            .event == "pull_request" and .status == "completed" and
+            .conclusion == "success" and (.run_attempt | tostring) == $attempt and
+            (.workflow_id | tostring) == $ci and .head_repository.full_name == $repo and
+            (.pull_requests | length) == 1 and
+            .head_sha == .pull_requests[0].head.sha
+          ' <<< "$run" >/dev/null || skip 'Not a successful current CI run for one same-repository PR.'
+
+          pr_number=$(jq -r '.pull_requests[0].number' <<< "$run")
+          tested_head=$(jq -r '.pull_requests[0].head.sha' <<< "$run")
+          tested_base=$(jq -r '.pull_requests[0].base.sha' <<< "$run")
+
+          jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" | jq -s '[.[].jobs[]]')
+          jq -e '
+            ([.[] | select(.conclusion == "success") | .name] | sort) ==
+            (["Runtime and Client checks", "Desktop (macos)", "Desktop (windows)"] | sort)
+            and all(.[]; .conclusion == "success")
+          ' <<< "$jobs" >/dev/null || skip 'Required CI jobs did not all succeed.'
+
+          files=$(gh api --paginate "repos/$REPO/pulls/$pr_number/files?per_page=100" | jq -s '[.[][]]')
+          jq -e 'length < 3000 and all(.[]; (.filename | startswith(".github/workflows/") | not) and ((.previous_filename // "") | startswith(".github/workflows/") | not))' <<< "$files" >/dev/null ||
+            skip 'Workflow changes or an incomplete file listing require manual review.'
+
+          pr=$(gh api "repos/$REPO/pulls/$pr_number")
+          jq -e --arg repo "$REPO" --arg head "$tested_head" --arg base "$tested_base" '
+            .state == "open" and .draft == false and
+            .head.repo.full_name == $repo and .head.sha == $head and
+            .base.repo.full_name == $repo and .base.ref == "main" and .base.sha == $base and
+            any(.labels[]; .name == "auto-merge")
+          ' <<< "$pr" >/dev/null || skip 'PR is not authorized, has changed, or targets a stale base.'
+
+          # Never auto-merge removal of the Windows platform that CI may defer.
+          jq -e 'all(.[]; ((.status == "removed" and .filename == "apps/client/windows/CMakeLists.txt") or (.previous_filename == "apps/client/windows/CMakeLists.txt")) | not)' <<< "$files" >/dev/null ||
+            skip 'Removing the Windows project requires manual review.'
+
+          main_sha=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          [ "$main_sha" = "$tested_base" ] || skip 'main has changed; update the PR and rerun CI.'
+          [ "$(gh api "repos/$REPO/compare/$main_sha...$tested_head" --jq .status)" = ahead ] ||
+            skip 'PR is not up to date with main.'
+
+          # The API rejects the merge if the PR head changes after verification.
+          gh api --method PUT "repos/$REPO/pulls/$pr_number/merge" \
+            -f sha="$tested_head" -f merge_method=merge --jq '.merged' | grep -x true
