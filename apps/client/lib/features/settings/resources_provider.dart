@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../session/session_provider.dart';
+import 'assistants_provider.dart';
 import 'resource_models.dart';
 
 class ResourcesState {
@@ -10,20 +11,28 @@ class ResourcesState {
     this.catalog = const ResourceCatalog(),
     this.loading = true,
     this.reloadMessage,
+    this.mutating = false,
+    this.pendingReload = false,
   });
 
   final ResourceCatalog catalog;
   final bool loading;
   final String? reloadMessage;
+  final bool mutating;
+  final bool pendingReload;
 
   ResourcesState copyWith({
     ResourceCatalog? catalog,
     bool? loading,
     String? reloadMessage,
     bool clearReloadMessage = false,
+    bool? mutating,
+    bool? pendingReload,
   }) {
     return ResourcesState(
       catalog: catalog ?? this.catalog,
+      mutating: mutating ?? this.mutating,
+      pendingReload: pendingReload ?? this.pendingReload,
       loading: loading ?? this.loading,
       reloadMessage: clearReloadMessage
           ? null
@@ -71,6 +80,25 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
     );
   }
 
+  Future<void> _mutate(
+    Future<void> Function() action, {
+    bool requiresReload = true,
+  }) async {
+    if (state.mutating) throw StateError('正在更新资源，请稍后重试');
+    state = state.copyWith(mutating: true, clearReloadMessage: true);
+    try {
+      await action();
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        pendingReload: requiresReload || state.pendingReload,
+      );
+      await refresh();
+      await ref.read(assistantsProvider.notifier).refresh();
+    } finally {
+      if (ref.mounted) state = state.copyWith(mutating: false);
+    }
+  }
+
   Future<void> install({
     required String source,
     required String scope,
@@ -78,24 +106,26 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    await api.postJson('/api/resources/install', {
-      'source': source,
-      'scope': scope,
-      'workspaceId': ?_workspaceId,
-      'local': ?local,
-    });
-    await refresh();
+    await _mutate(() async {
+      await api.postJson('/api/resources/install', {
+        'source': source,
+        'scope': scope,
+        'workspaceId': ?_workspaceId,
+        'local': ?local,
+      }, const Duration(minutes: 10));
+    }, requiresReload: false);
   }
 
   Future<void> remove({required String source, required String scope}) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    await api.postJson('/api/resources/remove', {
-      'source': source,
-      'scope': scope,
-      'workspaceId': ?_workspaceId,
-    });
-    await refresh();
+    await _mutate(() async {
+      await api.postJson('/api/resources/remove', {
+        'source': source,
+        'scope': scope,
+        'workspaceId': ?_workspaceId,
+      }, const Duration(minutes: 10));
+    }, requiresReload: false);
   }
 
   Future<void> toggle({
@@ -104,14 +134,16 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    await api.postJson('/api/resources/toggle', {
-      'kind': item.kind,
-      'path': item.path,
-      'enabled': enabled,
-      'scope': item.scope,
-      'workspaceId': ?_workspaceId,
+    await _mutate(() async {
+      await api.postJson('/api/resources/toggle', {
+        'kind': item.kind,
+        'path': item.path,
+        'source': item.source,
+        'enabled': enabled,
+        'scope': item.scope,
+        'workspaceId': ?_workspaceId,
+      });
     });
-    await refresh();
   }
 
   Future<void> reload() async {
@@ -121,7 +153,9 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
     final reloaded = data['reloaded'] as bool? ?? false;
     state = state.copyWith(
       reloadMessage: reloaded ? 'reloaded' : 'busy:${data['activeTasks']}',
+      pendingReload: reloaded ? false : state.pendingReload,
     );
     await refresh();
+    await ref.read(assistantsProvider.notifier).refresh();
   }
 }

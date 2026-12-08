@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { ServiceError } from '../settings/provider-service.js';
 
 import type { QingluanSessionCoordinator } from '../agent/session-manager.js';
 import type { ResourceCatalogService } from './resource-catalog.js';
@@ -24,6 +25,7 @@ const toggleSchema = {
   required: ['kind', 'path', 'enabled', 'scope'],
   properties: {
     kind: { enum: ['skill', 'extension'] },
+    source: { type: 'string' },
     path: { type: 'string' },
     enabled: { type: 'boolean' },
     scope: { enum: ['user', 'workspace'] },
@@ -41,16 +43,24 @@ export function registerResourceRoutes(
 ): void {
   app.get<{ Querystring: { workspaceId?: string } }>(
     '/api/resources',
-    async (request) => ({
-      resources: await deps.catalog.list(request.query.workspaceId),
-    }),
+    async (request) => {
+      deps.coordinator.assertResourcesAvailable();
+      return { resources: await deps.catalog.list(request.query.workspaceId) };
+    },
   );
 
   app.post<{ Body: InstallResourceInput }>(
     '/api/resources/install',
     { schema: { body: sourceSchema } },
     async (request) => {
-      await deps.service.install(request.body);
+      const { scope, workspaceId } = request.body;
+      if (scope === 'workspace' && !workspaceId) {
+        throw new ServiceError(400, 'workspace_required', '请先选择工作区');
+      }
+      await deps.coordinator.changeInstalledPackages(
+        scope === 'workspace' ? workspaceId : undefined,
+        () => deps.service.install(request.body),
+      );
       return { installed: true };
     },
   );
@@ -59,8 +69,16 @@ export function registerResourceRoutes(
     '/api/resources/remove',
     { schema: { body: sourceSchema } },
     async (request) => {
-      await deps.service.remove(request.body);
-      return { removed: true };
+      const { scope, workspaceId } = request.body;
+      if (scope === 'workspace' && !workspaceId) {
+        throw new ServiceError(400, 'workspace_required', '请先选择工作区');
+      }
+      const affected = await deps.coordinator.changeInstalledPackages(
+        scope === 'workspace' ? workspaceId : undefined,
+        () => deps.service.remove(request.body),
+      );
+      for (const id of affected) deps.coordinator.notifyAssistantChanged(id);
+      return { removed: true, affectedAssistantIds: affected };
     },
   );
 
@@ -68,7 +86,9 @@ export function registerResourceRoutes(
     '/api/resources/toggle',
     { schema: { body: toggleSchema } },
     async (request) => {
-      await deps.service.toggle(request.body);
+      await deps.coordinator.saveResourceConfiguration(() =>
+        deps.service.toggle(request.body),
+      );
       return { updated: true };
     },
   );

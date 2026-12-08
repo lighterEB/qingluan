@@ -17,7 +17,7 @@ interface AssistantBody {
   modelProvider?: string | null;
   modelId?: string | null;
   thinkingLevel?: ThinkingLevelSetting | null;
-  skillIds?: string[];
+  skillIds?: string[] | null;
 }
 
 const assistantPatchProperties = {
@@ -28,7 +28,9 @@ const assistantPatchProperties = {
   modelProvider: nullableStringSchema,
   modelId: nullableStringSchema,
   thinkingLevel: nullableThinkingLevelSchema,
-  skillIds: { type: 'array', items: { type: 'string' } },
+  skillIds: {
+    anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }],
+  },
 } as const;
 
 const assistantBodySchema = {

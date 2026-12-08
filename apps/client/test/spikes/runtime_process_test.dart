@@ -69,31 +69,50 @@ void main() {
     expect(paths.runtimeEntries, ['$bundle\\runtime\\dist\\main.js']);
   });
 
-  test('macOS runtime PATH retains order and appends missing locations', () {
-    const nodeDir = '/Applications/青鸾.app/Contents/Resources/node';
-    final environment = buildRuntimeEnvironment(
-      {
-        'PATH': '/workspace/bin:/usr/bin:/workspace/bin::/opt/homebrew/bin',
-        'HOME': '/Users/example',
-        'LANG': 'zh_CN.UTF-8',
-      },
-      nodeExecutable: '$nodeDir/node',
-      isMacOS: true,
-    );
+  test(
+    'macOS runtime PATH prioritizes selected Node and retains other locations',
+    () {
+      const nodeDir = '/Applications/青鸾.app/Contents/Resources/node';
+      final environment = buildRuntimeEnvironment(
+        {
+          'PATH': '/workspace/bin:/usr/bin:/workspace/bin::/opt/homebrew/bin',
+          'HOME': '/Users/example',
+          'LANG': 'zh_CN.UTF-8',
+        },
+        nodeExecutable: '$nodeDir/node',
+        isMacOS: true,
+      );
 
-    expect(environment['PATH']?.split(':'), [
-      '/workspace/bin',
-      '/usr/bin',
-      '/opt/homebrew/bin',
+      expect(environment['PATH']?.split(':'), [
+        nodeDir,
+        '/workspace/bin',
+        '/usr/bin',
+        '/opt/homebrew/bin',
+        '/opt/homebrew/sbin',
+        '/usr/local/bin',
+        '/Users/example/.local/bin',
+        '/bin',
+        '/usr/sbin',
+        '/sbin',
+      ]);
+      expect(environment['LANG'], 'zh_CN.UTF-8');
+    },
+  );
+
+  test('Windows runtime PATH prioritizes bundled node and npm.cmd', () {
+    const nodeDir = r'C:\Program Files\Qingluan';
+    final environment = buildRuntimeEnvironment(
+      {'Path': r'C:\Windows\System32;C:\Tools\Git\cmd'},
+      nodeExecutable: r'C:\Program Files\Qingluan\node.exe',
+      isMacOS: false,
+      isWindows: true,
+    );
+    expect(environment['Path']?.split(';'), [
       nodeDir,
-      '/opt/homebrew/sbin',
-      '/usr/local/bin',
-      '/Users/example/.local/bin',
-      '/bin',
-      '/usr/sbin',
-      '/sbin',
+      r'C:\Windows\System32',
+      r'C:\Tools\Git\cmd',
     ]);
-    expect(environment['LANG'], 'zh_CN.UTF-8');
+    expect(environment.containsKey('PATH'), isFalse);
   });
 
   test(

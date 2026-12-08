@@ -25,6 +25,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
   String? _modelKey;
   String? _thinkingLevel;
   late Set<String> _skillIds;
+  late bool _useAllSkills;
   String? _error;
   bool _saving = false;
 
@@ -40,6 +41,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
         : '${assistant!.modelProvider}::${assistant.modelId}';
     _thinkingLevel = assistant?.thinkingLevel;
     _skillIds = {...?assistant?.skillIds};
+    _useAllSkills = assistant?.skillIds == null;
   }
 
   @override
@@ -72,7 +74,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           modelProvider: parts.length == 2 ? parts[0] : null,
           modelId: parts.length == 2 ? parts[1] : null,
           thinkingLevel: _thinkingLevel,
-          skillIds: _skillIds.toList(growable: false),
+          skillIds: _useAllSkills ? null : _skillIds.toList(growable: false),
         );
       } else {
         await notifier.update(
@@ -84,6 +86,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           modelId: parts.length == 2 ? parts[1] : null,
           thinkingLevel: _thinkingLevel,
           clearModel: parts.length != 2,
+          useAllSkills: _useAllSkills,
           skillIds: _skillIds.toList(growable: false),
         );
       }
@@ -170,13 +173,20 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
               ),
               const SizedBox(height: 16),
               Text(l10n.assistantSkills),
-              const SizedBox(height: 6),
-              if (skills.isEmpty && unavailableSkills.isEmpty)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.assistantAllSkills),
+                value: _useAllSkills,
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _useAllSkills = value),
+              ),
+              if (!_useAllSkills && skills.isEmpty && unavailableSkills.isEmpty)
                 Text(
                   l10n.assistantSkillsEmpty,
                   style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
                 )
-              else
+              else if (!_useAllSkills)
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,

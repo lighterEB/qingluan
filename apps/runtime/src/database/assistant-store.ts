@@ -13,7 +13,7 @@ export interface AssistantRecord {
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: ThinkingLevelSetting | null;
-  readonly skillIds: readonly string[];
+  readonly skillIds: readonly string[] | null;
   readonly isBuiltin: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -27,7 +27,7 @@ export interface AssistantInput {
   readonly modelProvider?: string | null;
   readonly modelId?: string | null;
   readonly thinkingLevel?: ThinkingLevelSetting | null;
-  readonly skillIds?: readonly string[];
+  readonly skillIds?: readonly string[] | null;
 }
 
 export const DEFAULT_ASSISTANT_ID = 'builtin-default';
@@ -50,7 +50,7 @@ interface AssistantRow {
 }
 
 function mapRow(row: AssistantRow): AssistantRecord {
-  let skillIds: string[] = [];
+  let skillIds: string[] | null = null;
   try {
     const parsed: unknown = JSON.parse(row.skill_ids_json);
     if (Array.isArray(parsed)) {
@@ -59,7 +59,7 @@ function mapRow(row: AssistantRow): AssistantRecord {
       );
     }
   } catch {
-    skillIds = [];
+    skillIds = null;
   }
   return {
     id: row.id,
@@ -100,7 +100,7 @@ function normalizeInput(input: AssistantInput): AssistantInput {
     description: (input.description ?? '').trim(),
     icon: input.icon?.trim() || 'bot',
     systemPrompt: input.systemPrompt ?? '',
-    skillIds: [...new Set(input.skillIds ?? [])],
+    skillIds: input.skillIds == null ? null : [...new Set(input.skillIds)],
   };
 }
 
@@ -151,7 +151,7 @@ export class AssistantStore {
         normalized.modelProvider ?? null,
         normalized.modelId ?? null,
         normalized.thinkingLevel ?? null,
-        JSON.stringify(normalized.skillIds ?? []),
+        JSON.stringify(normalized.skillIds ?? null),
         now,
         now,
       );
@@ -192,7 +192,13 @@ export class AssistantStore {
         input.thinkingLevel !== undefined
           ? input.thinkingLevel
           : current.thinkingLevel,
-        JSON.stringify(input.skillIds ?? current.skillIds),
+        JSON.stringify(
+          input.skillIds === undefined
+            ? current.skillIds
+            : input.skillIds === null
+              ? null
+              : [...new Set(input.skillIds)],
+        ),
         now,
         id,
       );
@@ -249,6 +255,18 @@ export class AssistantStore {
     this.db.prepare('DELETE FROM assistants WHERE id = ?').run(id);
   }
 
+  removeSkillReferences(matches: (id: string) => boolean): string[] {
+    const affected: string[] = [];
+    for (const assistant of this.list()) {
+      if (assistant.skillIds === null) continue;
+      const remaining = assistant.skillIds.filter((id) => !matches(id));
+      if (remaining.length === assistant.skillIds.length) continue;
+      this.update(assistant.id, { skillIds: remaining });
+      affected.push(assistant.id);
+    }
+    return affected;
+  }
+
   private ensureDefault(): void {
     const existing = this.getById(DEFAULT_ASSISTANT_ID);
     if (existing) return;
@@ -258,7 +276,7 @@ export class AssistantStore {
         `INSERT OR IGNORE INTO assistants (
           id, name, description, icon, system_prompt, model_provider, model_id,
           thinking_level, skill_ids_json, is_builtin, created_at, updated_at
-        ) VALUES (?, ?, '', 'bot', '', NULL, NULL, NULL, '[]', 1, ?, ?)`,
+        ) VALUES (?, ?, '', 'bot', '', NULL, NULL, NULL, 'null', 1, ?, ?)`,
       )
       .run(DEFAULT_ASSISTANT_ID, DEFAULT_ASSISTANT_NAME, now, now);
   }

@@ -27,23 +27,33 @@ Map<String, String> buildRuntimeEnvironment(
   Map<String, String> parentEnvironment, {
   required String nodeExecutable,
   required bool isMacOS,
+  bool isWindows = false,
 }) {
-  if (!isMacOS) return parentEnvironment;
+  if (!isMacOS && !isWindows) return parentEnvironment;
 
+  final pathKey =
+      parentEnvironment.keys
+          .where((key) => key.toUpperCase() == 'PATH')
+          .firstOrNull ??
+      'PATH';
+  final separator = isWindows ? ';' : ':';
+  final nodeDirectoryEnd = nodeExecutable.lastIndexOf(RegExp(r'[/\\]'));
   final home = parentEnvironment['HOME'];
   final paths = <String>{
-    ...?parentEnvironment['PATH']?.split(':'),
-    if (nodeExecutable.contains('/')) File(nodeExecutable).parent.path,
-    '/opt/homebrew/bin',
-    '/opt/homebrew/sbin',
-    '/usr/local/bin',
-    if (home != null && home.isNotEmpty) '$home/.local/bin',
-    '/usr/bin',
-    '/bin',
-    '/usr/sbin',
-    '/sbin',
+    if (nodeDirectoryEnd > 0) nodeExecutable.substring(0, nodeDirectoryEnd),
+    ...?parentEnvironment[pathKey]?.split(separator),
+    if (isMacOS) ...[
+      '/opt/homebrew/bin',
+      '/opt/homebrew/sbin',
+      '/usr/local/bin',
+      if (home != null && home.isNotEmpty) '$home/.local/bin',
+      '/usr/bin',
+      '/bin',
+      '/usr/sbin',
+      '/sbin',
+    ],
   }..remove('');
-  return {...parentEnvironment, 'PATH': paths.join(':')};
+  return {...parentEnvironment, pathKey: paths.join(separator)};
 }
 
 Future<String?> findMiseNodeExecutable(String home) async {

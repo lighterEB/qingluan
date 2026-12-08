@@ -13,7 +13,7 @@ export interface AssistantDefaults {
   readonly assistantId: string;
   readonly name: string;
   readonly systemPrompt: string;
-  readonly skillIds: readonly string[];
+  readonly skillIds: readonly string[] | null;
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: ThinkingLevelSetting | null;
@@ -41,9 +41,9 @@ export function resolveAssistantDefaults(
 
 export function selectAssistantSkills(
   skills: Skill[],
-  ids: readonly string[],
+  ids: readonly string[] | null,
 ): Skill[] {
-  if (ids.length === 0) return skills;
+  if (ids === null) return skills;
   const allowed = new Set(ids);
   return skills.filter((skill) => allowed.has(stableSkillId(skill)));
 }

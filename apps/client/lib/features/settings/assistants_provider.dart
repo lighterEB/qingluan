@@ -85,7 +85,7 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
     String? modelProvider,
     String? modelId,
     String? thinkingLevel,
-    List<String> skillIds = const [],
+    List<String>? skillIds,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
@@ -114,6 +114,7 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
     String? thinkingLevel,
     bool clearModel = false,
     List<String>? skillIds,
+    bool useAllSkills = false,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
@@ -131,7 +132,7 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
         'modelId': ?modelId,
         'thinkingLevel': ?thinkingLevel,
       },
-      'skillIds': ?skillIds,
+      if (useAllSkills) 'skillIds': null else 'skillIds': ?skillIds,
     });
     await refresh();
     return AssistantItem.fromJson(data['assistant'] as Map<String, dynamic>);

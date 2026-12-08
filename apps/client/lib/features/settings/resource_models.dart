@@ -42,12 +42,16 @@ class InstalledPackage {
     required this.scope,
     required this.filtered,
     required this.installedPath,
+    this.version,
+    this.referencingAssistants = const [],
   });
 
   final String source;
   final String scope;
   final bool filtered;
   final String? installedPath;
+  final String? version;
+  final List<String> referencingAssistants;
 
   factory InstalledPackage.fromJson(Map<String, dynamic> json) {
     return InstalledPackage(
@@ -55,6 +59,10 @@ class InstalledPackage {
       scope: json['scope'] as String? ?? 'user',
       filtered: json['filtered'] as bool? ?? false,
       installedPath: json['installedPath'] as String?,
+      version: json['version'] as String?,
+      referencingAssistants:
+          (json['referencingAssistants'] as List<dynamic>? ?? const [])
+              .cast<String>(),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'install_package_dialog.dart';
@@ -18,6 +19,10 @@ class ResourcesPane extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final state = ref.watch(resourcesProvider);
+    final enabled =
+        ref.watch(runtimeApiProvider) != null &&
+        !state.mutating &&
+        !state.loading;
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -31,29 +36,43 @@ class ResourcesPane extends ConsumerWidget {
               ),
             ),
             TextButton.icon(
-              onPressed: () => _reload(context, ref),
+              onPressed: enabled ? () => _reload(context, ref) : null,
               icon: const Icon(LucideIcons.refreshCcw, size: 16),
               label: Text(l10n.resourceReload),
             ),
             const SizedBox(width: 8),
             FilledButton.icon(
-              onPressed: () => _openInstall(context),
+              onPressed: enabled ? () => _openInstall(context) : null,
               icon: const Icon(LucideIcons.packagePlus, size: 16),
               label: Text(l10n.resourceInstall),
             ),
           ],
         ),
-        if (state.reloadMessage != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            state.reloadMessage!.startsWith('busy:')
-                ? l10n.resourceReloadBusy(
-                    int.tryParse(state.reloadMessage!.split(':').last) ?? 0,
-                  )
-                : l10n.resourceReloadDone,
-            style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
-          ),
-        ],
+        Column(
+          key: const ValueKey('resource-status'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (state.mutating) const LinearProgressIndicator(),
+            if (state.pendingReload) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.resourcePendingReload,
+                style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
+              ),
+            ],
+            if (state.reloadMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                state.reloadMessage!.startsWith('busy:')
+                    ? l10n.resourceReloadBusy(
+                        int.tryParse(state.reloadMessage!.split(':').last) ?? 0,
+                      )
+                    : l10n.resourceReloadDone,
+                style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
+              ),
+            ],
+          ],
+        ),
         const SizedBox(height: 16),
         if (state.loading)
           const Padding(
@@ -62,41 +81,64 @@ class ResourcesPane extends ConsumerWidget {
           )
         else ...[
           _ResourceSection(
+            key: const ValueKey('packages'),
             title: l10n.resourcePackages,
             empty: l10n.resourceEmpty,
             children: [
               for (final item in state.catalog.packages)
                 _PackageTile(
+                  key: ValueKey((item.scope, item.source)),
                   item: item,
-                  onRemove: () => _confirmRemove(context, ref, item),
+                  resources:
+                      [...state.catalog.skills, ...state.catalog.extensions]
+                          .where(
+                            (resource) =>
+                                resource.origin == 'package' &&
+                                resource.source == item.source &&
+                                resource.scope == item.scope,
+                          )
+                          .toList(),
+                  onRemove: enabled
+                      ? () => _confirmRemove(context, ref, item)
+                      : null,
+                  onToggle: enabled
+                      ? (resource, value) =>
+                            _toggle(context, ref, resource, value)
+                      : null,
                 ),
             ],
           ),
           const SizedBox(height: 16),
           _ResourceSection(
+            key: const ValueKey('skills'),
             title: l10n.resourceSkills,
             empty: l10n.resourceEmpty,
             children: [
-              for (final item in state.catalog.skills)
+              for (final item in state.catalog.skills.where(
+                (item) => !_isPackaged(state.catalog, item),
+              ))
                 _ResourceTile(
                   item: item,
-                  onToggle: (enabled) => ref
-                      .read(resourcesProvider.notifier)
-                      .toggle(item: item, enabled: enabled),
+                  onToggle: enabled && item.origin != 'builtin'
+                      ? (value) => _toggle(context, ref, item, value)
+                      : null,
                 ),
             ],
           ),
           const SizedBox(height: 16),
           _ResourceSection(
+            key: const ValueKey('extensions'),
             title: l10n.resourceExtensions,
             empty: l10n.resourceEmpty,
             children: [
-              for (final item in state.catalog.extensions)
+              for (final item in state.catalog.extensions.where(
+                (item) => !_isPackaged(state.catalog, item),
+              ))
                 _ResourceTile(
                   item: item,
-                  onToggle: (enabled) => ref
-                      .read(resourcesProvider.notifier)
-                      .toggle(item: item, enabled: enabled),
+                  onToggle: enabled && item.origin != 'builtin'
+                      ? (value) => _toggle(context, ref, item, value)
+                      : null,
                 ),
             ],
           ),
@@ -107,6 +149,31 @@ class ResourcesPane extends ConsumerWidget {
         ],
       ],
     );
+  }
+
+  bool _isPackaged(ResourceCatalog catalog, ResourceItem resource) =>
+      resource.origin == 'package' &&
+      catalog.packages.any(
+        (item) =>
+            item.source == resource.source && item.scope == resource.scope,
+      );
+
+  Future<void> _toggle(
+    BuildContext context,
+    WidgetRef ref,
+    ResourceItem item,
+    bool enabled,
+  ) async {
+    try {
+      await ref
+          .read(resourcesProvider.notifier)
+          .toggle(item: item, enabled: enabled);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
   }
 
   Future<void> _reload(BuildContext context, WidgetRef ref) async {
@@ -137,7 +204,13 @@ class ResourcesPane extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.resourceRemoveTitle),
-        content: Text(l10n.resourceRemoveDesc),
+        content: Text(
+          [
+            l10n.resourceRemoveDesc,
+            if (item.referencingAssistants.isNotEmpty)
+              '${l10n.resourceReferencingAssistants}：${item.referencingAssistants.join('、')}',
+          ].join('\n\n'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -166,6 +239,7 @@ class ResourcesPane extends ConsumerWidget {
 
 class _ResourceSection extends StatelessWidget {
   const _ResourceSection({
+    super.key,
     required this.title,
     required this.empty,
     required this.children,
@@ -207,7 +281,7 @@ class _ResourceTile extends StatelessWidget {
   const _ResourceTile({required this.item, required this.onToggle});
 
   final ResourceItem item;
-  final ValueChanged<bool> onToggle;
+  final ValueChanged<bool>? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -232,10 +306,18 @@ class _ResourceTile extends StatelessWidget {
 }
 
 class _PackageTile extends StatelessWidget {
-  const _PackageTile({required this.item, required this.onRemove});
+  const _PackageTile({
+    super.key,
+    required this.item,
+    required this.resources,
+    required this.onRemove,
+    required this.onToggle,
+  });
 
   final InstalledPackage item;
-  final VoidCallback onRemove;
+  final List<ResourceItem> resources;
+  final VoidCallback? onRemove;
+  final void Function(ResourceItem, bool)? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -244,20 +326,42 @@ class _PackageTile extends StatelessWidget {
     final scopeLabel = item.scope == 'workspace'
         ? l10n.resourceScopeWorkspace
         : l10n.resourceScopeUser;
-    return ListTile(
+    return ExpansionTile(
+      key: PageStorageKey((item.scope, item.source)),
       dense: true,
       leading: const Icon(LucideIcons.package, size: 18),
       title: Text(item.source, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
-        '${item.installedPath ?? item.source} · $scopeLabel',
+        [
+          scopeLabel,
+          if (item.version != null) item.version!,
+          item.installedPath ?? l10n.resourcePackageMissing,
+        ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
       ),
-      trailing: TextButton(
-        onPressed: onRemove,
-        child: Text(l10n.resourceRemove),
-      ),
+      children: [
+        for (final resource in resources)
+          _ResourceTile(
+            item: resource,
+            onToggle: onToggle == null
+                ? null
+                : (value) => onToggle!(resource, value),
+          ),
+        ListTile(
+          dense: true,
+          title: item.referencingAssistants.isEmpty
+              ? null
+              : Text(
+                  '${l10n.resourceReferencingAssistants}：${item.referencingAssistants.join('、')}',
+                ),
+          trailing: TextButton(
+            onPressed: onRemove,
+            child: Text(l10n.resourceRemove),
+          ),
+        ),
+      ],
     );
   }
 }
