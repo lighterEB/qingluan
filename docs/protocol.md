@@ -56,7 +56,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/sessions/submit`（`{ text, workspaceId?, assistantId?, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；助手默认模型/思考深度在无显式选择时生效并写入会话快照；空消息返回 `400 empty_message`，无效权限策略返回 `400 invalid_policy`，助手不存在返回 `400 assistant_not_found`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
 - `GET /api/sessions/:id` → `SessionDetailDto`（`{ session, messages, pendingApprovals }`）
 - `PATCH /api/sessions/:id`（`{ title?, archived?, assistantId?: string | null, approvalPolicy?: "always" | "high_risk" | "full_access" }`）→ `{ session }`（空标题返回 `400 invalid_title`，无效策略（含 `null`）返回 `400 invalid_policy`，忙碌返回 `409 session_busy`；策略或助手变更作用于后续轮次，并同时推送 `session.updated` 与 `context.updated`；`assistantId: null` 表示默认助手，无效助手返回 `400 assistant_not_found`，归档会话切换助手返回 `409 session_archived`）
-- `DELETE /api/sessions/:id` → `204`（移除索引与 JSONL，不删除工作区目录文件）
+- `DELETE /api/sessions/:id`（可选查询参数 `archivedOnly=true|false`，省略保持原单会话删除语义）→ `204`（移除目标索引与 JSONL，不删除工作区文件或其他独立会话）。`archivedOnly=true` 在 Runtime 校验目标仍为归档，否则返回 `409 session_not_archived`；忙碌返回 `409 session_busy`，其他参数值返回 `400`。删除期间复用会话操作保留机制，成功后清除对应客户端草稿、聊天及滚动缓存。批量归档清理由 Client 按确认的 ID 逐项调用，不新增批量接口。
 - `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验同首条消息。每轮接受时确定有效工具权限；与本轮同时发生的设置变更不影响已接受任务。分叉或延续产生的新会话不继承 `full_access`。）
 - 首轮与续聊的模型、思考深度遵循会话显式覆盖 → 助手默认 → 应用默认。续聊省略字段保留原覆盖，`modelProvider`、`modelId` 同时传 `null` 清除模型覆盖，`thinkingLevel: null` 清除思考深度覆盖；模型覆盖必须为完整的服务商与模型组合，否则返回 `400 invalid_model_selection`。会话切换助手不清除显式覆盖。
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
@@ -90,7 +90,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
 - `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`；`PATCH /api/models/:providerId/:modelId` 仅支持 `{ enabled: boolean }` 启停模型，不支持修改模型其他属性）
 - `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`，设置为 `full_access` 返回 `400 invalid_policy`。）
-- `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`
+- `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`。脱敏复制由 Client 使用当前连接状态、版本、平台及本次实际查询的计数生成白名单摘要，不复制 PID、地址、端口、凭据、路径、原始错误、日志或会话；查询失败计数为未知，不自动上传。
 
 ## WebSocket 实时事件契约（/ws）
 

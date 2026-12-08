@@ -186,6 +186,16 @@ class ChatNotifier extends Notifier<ChatState> {
     state = ChatState(bySession: map);
   }
 
+  void forgetSession(String id) {
+    _detailRequests.remove(id);
+    _resolvedApprovalIds.remove(id);
+    _stopRequests.remove(id);
+    state = ChatState(
+      bySession: Map<String, SessionChatState>.from(state.bySession)
+        ..remove(id),
+    );
+  }
+
   Future<void> loadSession(String sessionId) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;

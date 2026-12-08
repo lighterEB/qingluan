@@ -282,8 +282,8 @@ export class QingluanSessionCoordinator {
     }
   }
 
-  async deleteSession(sessionId: string): Promise<void> {
-    await deleteManagedSession(this.adminDeps, sessionId);
+  async deleteSession(sessionId: string, archivedOnly = false): Promise<void> {
+    await deleteManagedSession(this.adminDeps, sessionId, archivedOnly);
   }
 
   async forkSession(

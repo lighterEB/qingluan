@@ -16,6 +16,7 @@ import '../session/sidebar.dart';
 import '../workspace/workspace_trust_banner.dart';
 import 'chat_provider.dart';
 import 'conversation_stage.dart';
+import 'desktop_commands.dart';
 import 'launch_pad.dart';
 import 'workbench_banners.dart';
 import 'workbench_top_bar.dart';
@@ -36,6 +37,9 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   static const _overlayInset = 12.0;
 
   final _inspectorToggleFocus = FocusNode();
+  final _conversationKey = GlobalKey<ConversationStageState>();
+
+  void _openFind() => _conversationKey.currentState?.openFind();
   FocusNode? _focusBeforeInspector;
 
   @override
@@ -175,12 +179,16 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
           ..._buildDockedInspector(renderedInspectorWidth, surfaces.border),
       ],
     );
-    return CallbackShortcuts(
-      bindings: {
-        if (showInspectorOverlay)
-          const SingleActivator(LogicalKeyboardKey.escape): _closeInspector,
-      },
-      child: Padding(padding: stageInsets, child: columns),
+    return DesktopCommands(
+      onToggleInspector: canOpenInspector ? toggleInspector : null,
+      onFindConversation: session == null ? null : _openFind,
+      child: CallbackShortcuts(
+        bindings: {
+          if (showInspectorOverlay)
+            const SingleActivator(LogicalKeyboardKey.escape): _closeInspector,
+        },
+        child: Padding(padding: stageInsets, child: columns),
+      ),
     );
   }
 
@@ -245,6 +253,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
             inspectorToggleFocus: _inspectorToggleFocus,
             onToggleInspector: onToggleInspector,
             onOpenChanges: onOpenChanges,
+            onFindConversation: session == null ? null : _openFind,
           ),
           RuntimeStatusBanner(runtimeState: runtimeState),
           const WorkspaceTrustBanner(),
@@ -254,6 +263,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
             child: session == null
                 ? LaunchPad(inspectorOverlay: inspectorOverlay)
                 : ConversationStage(
+                    key: _conversationKey,
                     session: session,
                     chatState: chatState.forSession(session.id),
                     connected: runtimeState.isConnected,

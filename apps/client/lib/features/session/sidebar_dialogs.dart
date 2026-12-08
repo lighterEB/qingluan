@@ -75,9 +75,7 @@ Future<void> showDeleteSessionDialog(
     ),
   );
   if (confirmed == true && context.mounted) {
-    final drafts = ref.read(sessionComposerDraftsProvider);
     await ref.read(sessionsProvider.notifier).deleteSession(session.id);
-    drafts.remove(session.id);
   }
 }
 

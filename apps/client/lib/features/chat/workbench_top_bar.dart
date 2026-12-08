@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
+import '../../core/runtime/runtime_providers.dart';
+import '../../core/storage/shortcut_settings.dart';
+import 'desktop_commands.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../inspector/inspector_models.dart';
 import '../inspector/inspector_provider.dart';
@@ -24,6 +27,7 @@ class WorkbenchTopBar extends ConsumerWidget {
     required this.inspectorToggleFocus,
     required this.onToggleInspector,
     required this.onOpenChanges,
+    this.onFindConversation,
   });
 
   final SessionsState sessionsState;
@@ -32,6 +36,7 @@ class WorkbenchTopBar extends ConsumerWidget {
   final FocusNode inspectorToggleFocus;
   final VoidCallback? onToggleInspector;
   final VoidCallback? onOpenChanges;
+  final VoidCallback? onFindConversation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,6 +98,20 @@ class WorkbenchTopBar extends ConsumerWidget {
                         showWorkspace: showWorkspace,
                       ),
               ),
+              IconButton(
+                iconSize: 18,
+                tooltip:
+                    '${l10n.paletteTitle} (${ref.watch(appearanceProvider).shortcuts.label(DesktopShortcut.search, Theme.of(context).platform)})',
+                icon: const Icon(LucideIcons.command),
+                onPressed: () => DesktopCommands.openPalette(context),
+              ),
+              if (onFindConversation != null)
+                IconButton(
+                  iconSize: 18,
+                  tooltip: l10n.findTitle,
+                  icon: const Icon(LucideIcons.search),
+                  onPressed: onFindConversation,
+                ),
               if (showChangesBtn) ...[
                 const SizedBox(width: 8),
                 _HeaderChangesButton(

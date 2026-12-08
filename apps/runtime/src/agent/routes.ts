@@ -108,10 +108,34 @@ function registerSessionCrudRoutes(
     },
   );
 
-  app.delete<{ Params: { id: string } }>(
+  registerSessionDeleteRoute(app, coordinator);
+}
+
+function registerSessionDeleteRoute(
+  app: FastifyInstance,
+  coordinator: QingluanSessionCoordinator,
+): void {
+  app.delete<{
+    Params: { id: string };
+    Querystring: { archivedOnly?: 'true' | 'false' };
+  }>(
     '/api/sessions/:id',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            archivedOnly: { type: 'string', enum: ['true', 'false'] },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
     async (request, reply) => {
-      await coordinator.deleteSession(request.params.id);
+      await coordinator.deleteSession(
+        request.params.id,
+        request.query.archivedOnly === 'true',
+      );
       return reply.code(204).send();
     },
   );

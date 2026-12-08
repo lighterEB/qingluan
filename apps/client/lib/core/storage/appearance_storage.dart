@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
+import 'shortcut_settings.dart';
+
 @immutable
 class AppearanceSettings {
   const AppearanceSettings({
@@ -11,24 +13,28 @@ class AppearanceSettings {
     this.compactMode = false,
     this.chatFontSize = 14.0,
     this.showThinking = true,
+    this.shortcuts = const ShortcutSettings(),
   });
 
   final ThemeMode themeMode;
   final bool compactMode;
   final double chatFontSize;
   final bool showThinking;
+  final ShortcutSettings shortcuts;
 
   AppearanceSettings copyWith({
     ThemeMode? themeMode,
     bool? compactMode,
     double? chatFontSize,
     bool? showThinking,
+    ShortcutSettings? shortcuts,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
       compactMode: compactMode ?? this.compactMode,
       chatFontSize: chatFontSize ?? this.chatFontSize,
       showThinking: showThinking ?? this.showThinking,
+      shortcuts: shortcuts ?? this.shortcuts,
     );
   }
 
@@ -37,6 +43,7 @@ class AppearanceSettings {
     'compactMode': compactMode,
     'chatFontSize': chatFontSize,
     'showThinking': showThinking,
+    'shortcuts': shortcuts.toJson(),
   };
 
   factory AppearanceSettings.fromJson(Map<String, dynamic> json) {
@@ -53,6 +60,7 @@ class AppearanceSettings {
       compactMode: json['compactMode'] as bool? ?? false,
       chatFontSize: clampedSize,
       showThinking: json['showThinking'] as bool? ?? true,
+      shortcuts: ShortcutSettings.fromJson(json['shortcuts']),
     );
   }
 }

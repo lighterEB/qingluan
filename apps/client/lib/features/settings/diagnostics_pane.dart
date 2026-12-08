@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../core/runtime/runtime_interruption_dialog.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
+import 'diagnostics_summary.dart';
 import 'settings_provider.dart';
 
 /// 运行环境状态与诊断面板。
@@ -20,6 +22,69 @@ class DiagnosticsPane extends ConsumerStatefulWidget {
 
 class _DiagnosticsPaneState extends ConsumerState<DiagnosticsPane> {
   bool _restarting = false;
+  bool _preparingSummary = false;
+
+  Future<void> _copySummary() async {
+    final l10n = AppLocalizations.of(context)!;
+    final platform = Theme.of(context).platform;
+    final api = ref.read(runtimeApiProvider);
+    setState(() => _preparingSummary = true);
+    RuntimeDiagnosticsData? current;
+    try {
+      if (api != null) {
+        final data = await api.getJson('/api/diagnostics');
+        final raw = data['diagnostics'];
+        if (raw is Map<String, dynamic> &&
+            raw['activeTasks'] is int &&
+            raw['availableModels'] is int) {
+          current = RuntimeDiagnosticsData.fromJson(raw);
+        }
+      }
+    } on Exception {
+      // Unknown is preferable to reporting a stale count.
+    } finally {
+      if (mounted) setState(() => _preparingSummary = false);
+    }
+    if (!mounted) return;
+    final summary = buildDiagnosticsSummary(
+      connection: ref.read(runtimeControllerProvider),
+      platform: platform,
+      diagnostics: ref.read(runtimeApiProvider) == api ? current : null,
+    );
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.diagnosticsCopy),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(child: SelectableText(summary)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.copy),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: summary));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.diagnosticsCopied)));
+      }
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.diagnosticsCopyFailed)));
+      }
+    }
+  }
 
   Future<void> _restartRuntime() async {
     setState(() => _restarting = true);
@@ -104,6 +169,11 @@ class _DiagnosticsPaneState extends ConsumerState<DiagnosticsPane> {
               onPressed: _restarting ? null : _restartRuntime,
               icon: const Icon(LucideIcons.rotateCcw, size: 16),
               label: Text(l10n.restartRuntime),
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(LucideIcons.copy, size: 16),
+              label: Text(l10n.diagnosticsCopy),
+              onPressed: _preparingSummary ? null : _copySummary,
             ),
           ],
         ),

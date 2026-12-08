@@ -453,6 +453,107 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGroupSystem => '系统';
 
   @override
+  String get settingsShortcuts => '快捷键';
+
+  @override
+  String get paletteTitle => '搜索对话与命令';
+
+  @override
+  String get paletteSearchHint => '搜索对话、工作区或快捷操作';
+
+  @override
+  String get paletteNoResults => '无匹配结果';
+
+  @override
+  String get paletteKeyboardHint => '↑ ↓ 选择 · Enter 执行 · Esc 关闭';
+
+  @override
+  String get paletteNewChatHint => '打开新对话并保留未发送的草稿';
+
+  @override
+  String get findTitle => '在对话中查找';
+
+  @override
+  String get findPlaceholder => '查找消息正文';
+
+  @override
+  String get findPrevious => '上一条匹配消息';
+
+  @override
+  String get findNext => '下一条匹配消息';
+
+  @override
+  String get findClose => '关闭对话查找';
+
+  @override
+  String get findLoading => '正在加载消息';
+
+  @override
+  String get findLocateFailed => '无法定位该消息，请重试';
+
+  @override
+  String findMatchCount(int current, int total) {
+    return '$current/$total 条';
+  }
+
+  @override
+  String get paletteSessions => '对话';
+
+  @override
+  String get paletteActions => '快捷操作';
+
+  @override
+  String get paletteInspectorHint => '变更、文件与上下文';
+
+  @override
+  String get paletteSidebarHint => '显示或隐藏对话列表';
+
+  @override
+  String get paletteManageAssistants => '管理助手';
+
+  @override
+  String get paletteAssistantsHint => '提示词与默认模型';
+
+  @override
+  String get paletteManageResources => '管理扩展与技能';
+
+  @override
+  String get paletteResourcesHint => '技能、扩展与扩展包';
+
+  @override
+  String get paletteOpenSettings => '打开设置';
+
+  @override
+  String get paletteSettingsHint => '外观、模型与权限';
+
+  @override
+  String get paletteShortcutsHint => '录制按键与恢复默认';
+
+  @override
+  String get shortcutToggleSidebar => '切换侧栏';
+
+  @override
+  String get shortcutReset => '恢复默认';
+
+  @override
+  String get shortcutRecordingHint => '点击快捷键可重新录制。保留系统及常用文本编辑快捷键。';
+
+  @override
+  String get shortcutPressKey => '按下字母或数字键以绑定，按 Esc 取消。';
+
+  @override
+  String get shortcutConflict => '该按键已被使用或保留，请选择其他按键。';
+
+  @override
+  String get shortcutSend => '发送消息';
+
+  @override
+  String get shortcutNewLine => '输入换行';
+
+  @override
+  String get shortcutDismiss => '关闭弹层';
+
+  @override
   String get settingsAppearance => '外观';
 
   @override
@@ -463,6 +564,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsPermissions => '权限与安全';
+
+  @override
+  String get settingsData => '数据管理';
+
+  @override
+  String get dataTotalChats => '对话总数';
+
+  @override
+  String get dataDrafts => '未发送草稿';
+
+  @override
+  String get dataViewArchives => '查看归档';
+
+  @override
+  String get dataClearArchives => '清空归档';
+
+  @override
+  String get dataClearTitle => '清空已归档对话？';
+
+  @override
+  String dataClearDescription(int count) {
+    return '永久删除这 $count 个已归档对话及其草稿。不会删除工作区文件、未归档对话或新建草稿。';
+  }
+
+  @override
+  String dataClearResult(int deleted, int remaining) {
+    return '已清理 $deleted 个，未清理 $remaining 个';
+  }
+
+  @override
+  String get dataClearNote => '仅清理确认时选定且仍处于归档状态的对话，保留其他对话及独立分叉。';
+
+  @override
+  String get dataClearing => '正在清理归档';
+
+  @override
+  String get diagnosticsCopy => '复制脱敏诊断摘要';
+
+  @override
+  String get diagnosticsCopied => '已复制诊断摘要';
+
+  @override
+  String get diagnosticsCopyFailed => '无法访问剪贴板';
 
   @override
   String get settingsDiagnostics => '状态与诊断';

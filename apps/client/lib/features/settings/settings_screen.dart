@@ -8,9 +8,12 @@ import '../../app/tokens.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../chat/desktop_commands.dart';
 import 'appearance_pane.dart';
+import 'shortcuts_pane.dart';
 import 'assistants_pane.dart';
 import 'diagnostics_pane.dart';
+import 'data_management_pane.dart';
 import 'models_pane.dart';
 import 'permissions_pane.dart';
 import 'provider_dialogs.dart';
@@ -33,11 +36,13 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   static const _validIds = <String>{
     'appearance',
+    'shortcuts',
     'providers',
     'models',
     'permissions',
     'assistants',
     'resources',
+    'data',
     'diagnostics',
   };
 
@@ -45,6 +50,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ? widget.initialSection
       : 'appearance';
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
   String _query = '';
   bool _unsavedProviderChanges = false;
 
@@ -79,6 +85,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -90,6 +97,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: l10n.settingsAppearance,
         icon: LucideIcons.palette,
         keywords: '外观 主题 浅色 深色 紧凑 字号',
+      ),
+      SettingsSectionItem(
+        id: 'shortcuts',
+        group: l10n.settingsGroupApp,
+        title: l10n.settingsShortcuts,
+        icon: LucideIcons.keyboard,
+        keywords: '快捷键 新建 发送 换行 搜索 键盘 录制 shortcut keybindings',
       ),
       SettingsSectionItem(
         id: 'providers',
@@ -127,6 +141,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         keywords: '扩展 技能 扩展包 资源 重载 reload',
       ),
       SettingsSectionItem(
+        id: 'data',
+        group: l10n.settingsGroupSystem,
+        title: l10n.settingsData,
+        icon: LucideIcons.database,
+        keywords: '数据 归档 历史 清理 草稿 data archive',
+      ),
+      SettingsSectionItem(
         id: 'diagnostics',
         group: l10n.settingsGroupSystem,
         title: l10n.settingsDiagnostics,
@@ -157,36 +178,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Theme(
       data: buildSettingsTheme(baseTheme, surfaces),
-      child: Scaffold(
-        backgroundColor: surfaces.chrome,
-        body: Padding(
-          padding: const EdgeInsets.all(QingluanSpacing.sm),
-          child: Material(
-            color: surfaces.sheet,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(QingluanRadius.lg),
-              side: BorderSide(color: surfaces.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
-                Expanded(
-                  child: Row(
-                    children: [
-                      SettingsNavColumn(
-                        searchController: _searchController,
-                        filtered: filtered,
-                        selectedId: _selectedId,
-                        onQueryChanged: (value) =>
-                            setState(() => _query = value),
-                        onSelect: _selectSection,
-                      ),
-                      Expanded(child: _buildPane(_selectedId)),
-                    ],
+      child: DesktopCommands(
+        onSelectSettings: _selectSection,
+        canLeaveSettings: _canLeaveSection,
+        onFocusSettingsSearch: _searchFocus.requestFocus,
+        child: Scaffold(
+          backgroundColor: surfaces.chrome,
+          body: Padding(
+            padding: const EdgeInsets.all(QingluanSpacing.sm),
+            child: Material(
+              color: surfaces.sheet,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(QingluanRadius.lg),
+                side: BorderSide(color: surfaces.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  _buildTopBar(
+                    context,
+                    l10n,
+                    surfaces,
+                    runtimeState,
+                    activeItem,
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: Row(
+                      children: [
+                        SettingsNavColumn(
+                          searchController: _searchController,
+                          searchFocus: _searchFocus,
+                          filtered: filtered,
+                          selectedId: _selectedId,
+                          onQueryChanged: (value) =>
+                              setState(() => _query = value),
+                          onSelect: _selectSection,
+                        ),
+                        Expanded(child: _buildPane(_selectedId)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -227,6 +260,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
+          Builder(
+            builder: (context) => IconButton(
+              tooltip: l10n.paletteTitle,
+              icon: const Icon(LucideIcons.search, size: 18),
+              onPressed: () => DesktopCommands.openPalette(context),
+            ),
+          ),
           const SizedBox(width: 12),
           Container(
             width: 6,
@@ -258,10 +298,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
     }
     final pane = switch (id) {
+      'shortcuts' => const ShortcutsPane(),
       'models' => const ModelsPane(),
       'permissions' => const PermissionsPane(),
       'assistants' => const AssistantsPane(),
       'resources' => const ResourcesPane(),
+      'data' => const DataManagementPane(),
       'diagnostics' => const DiagnosticsPane(),
       _ => const AppearancePane(),
     };
