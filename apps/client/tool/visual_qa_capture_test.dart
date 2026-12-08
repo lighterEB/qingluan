@@ -231,6 +231,7 @@ void main() {
       expect(find.text('检查会话恢复逻辑并补充测试。'), findsOneWidget);
       await _captureSizes(tester, 'conversation', theme.name);
 
+      await _captureDesktopCommands(tester, theme.name);
       await _captureAssistantSwitch(tester, theme.name);
       tester.view.physicalSize = _referenceSize;
       await _captureInspector(tester, theme.name);
@@ -280,6 +281,22 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
   expect(reachable, findsWidgets, reason: '$target must be reachable');
   await tester.tap(reachable.first);
   await tester.pumpAndSettle();
+}
+
+Future<void> _captureDesktopCommands(WidgetTester tester, String theme) async {
+  for (final size in [_windowSizes.first, _referenceSize]) {
+    tester.view.physicalSize = size;
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byTooltip(RegExp(r'^搜索对话与命令 \(')));
+    final search = find.byKey(const Key('command_palette_search'));
+    expect(search, findsOneWidget);
+    await _capture(tester, 'client-command-palette-${_viewport(size)}-$theme');
+    await tester.enterText(search, 'demo-repo');
+    await _capture(tester, 'client-command-search-${_viewport(size)}-$theme');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(search, findsNothing);
+  }
 }
 
 Future<void> _captureAssistantSwitch(WidgetTester tester, String theme) async {
@@ -399,6 +416,15 @@ Future<void> _captureLaunchAndSettings(
     await _capture(tester, 'client-settings-$section-1280x800-$theme');
   }
   await _captureResourceSettings(tester, theme);
+  await _tap(tester, find.text('快捷键'));
+  await _capture(tester, 'client-shortcuts-1280x800-$theme');
+  tester.view.physicalSize = _windowSizes.first;
+  await _capture(tester, 'client-shortcuts-900x600-$theme');
+  await _tap(tester, find.byKey(const ValueKey('record-shortcut-search')));
+  await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+  await _capture(tester, 'client-shortcut-conflict-900x600-$theme');
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await tester.pumpAndSettle();
   await _tap(tester, find.text('返回对话'));
   expect(find.byType(SettingsScreen), findsNothing);
 }

@@ -453,6 +453,81 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGroupSystem => '系统';
 
   @override
+  String get settingsShortcuts => '快捷键';
+
+  @override
+  String get paletteTitle => '搜索对话与命令';
+
+  @override
+  String get paletteSearchHint => '搜索对话、工作区或快捷操作';
+
+  @override
+  String get paletteNoResults => '无匹配结果';
+
+  @override
+  String get paletteKeyboardHint => '↑ ↓ 选择 · Enter 执行 · Esc 关闭';
+
+  @override
+  String get paletteNewChatHint => '打开新对话并保留未发送的草稿';
+
+  @override
+  String get paletteSessions => '对话';
+
+  @override
+  String get paletteActions => '快捷操作';
+
+  @override
+  String get paletteInspectorHint => '变更、文件与上下文';
+
+  @override
+  String get paletteSidebarHint => '显示或隐藏对话列表';
+
+  @override
+  String get paletteManageAssistants => '管理助手';
+
+  @override
+  String get paletteAssistantsHint => '提示词与默认模型';
+
+  @override
+  String get paletteManageResources => '管理扩展与技能';
+
+  @override
+  String get paletteResourcesHint => '技能、扩展与扩展包';
+
+  @override
+  String get paletteOpenSettings => '打开设置';
+
+  @override
+  String get paletteSettingsHint => '外观、模型与权限';
+
+  @override
+  String get paletteShortcutsHint => '录制按键与恢复默认';
+
+  @override
+  String get shortcutToggleSidebar => '切换侧栏';
+
+  @override
+  String get shortcutReset => '恢复默认';
+
+  @override
+  String get shortcutRecordingHint => '点击快捷键可重新录制。保留系统及常用文本编辑快捷键。';
+
+  @override
+  String get shortcutPressKey => '按下字母或数字键以绑定，按 Esc 取消。';
+
+  @override
+  String get shortcutConflict => '该按键已被使用或保留，请选择其他按键。';
+
+  @override
+  String get shortcutSend => '发送消息';
+
+  @override
+  String get shortcutNewLine => '输入换行';
+
+  @override
+  String get shortcutDismiss => '关闭弹层';
+
+  @override
   String get settingsAppearance => '外观';
 
   @override

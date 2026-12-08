@@ -16,6 +16,7 @@ import '../session/sidebar.dart';
 import '../workspace/workspace_trust_banner.dart';
 import 'chat_provider.dart';
 import 'conversation_stage.dart';
+import 'desktop_commands.dart';
 import 'launch_pad.dart';
 import 'workbench_banners.dart';
 import 'workbench_top_bar.dart';
@@ -175,12 +176,15 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
           ..._buildDockedInspector(renderedInspectorWidth, surfaces.border),
       ],
     );
-    return CallbackShortcuts(
-      bindings: {
-        if (showInspectorOverlay)
-          const SingleActivator(LogicalKeyboardKey.escape): _closeInspector,
-      },
-      child: Padding(padding: stageInsets, child: columns),
+    return DesktopCommands(
+      onToggleInspector: canOpenInspector ? toggleInspector : null,
+      child: CallbackShortcuts(
+        bindings: {
+          if (showInspectorOverlay)
+            const SingleActivator(LogicalKeyboardKey.escape): _closeInspector,
+        },
+        child: Padding(padding: stageInsets, child: columns),
+      ),
     );
   }
 

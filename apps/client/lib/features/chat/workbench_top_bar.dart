@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
+import '../../core/runtime/runtime_providers.dart';
+import '../../core/storage/shortcut_settings.dart';
+import 'desktop_commands.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../inspector/inspector_models.dart';
 import '../inspector/inspector_provider.dart';
@@ -92,6 +95,13 @@ class WorkbenchTopBar extends ConsumerWidget {
                         branch: showBranch ? branch : null,
                         showWorkspace: showWorkspace,
                       ),
+              ),
+              IconButton(
+                iconSize: 18,
+                tooltip:
+                    '${l10n.paletteTitle} (${ref.watch(appearanceProvider).shortcuts.label(DesktopShortcut.search, Theme.of(context).platform)})',
+                icon: const Icon(LucideIcons.search),
+                onPressed: () => DesktopCommands.openPalette(context),
               ),
               if (showChangesBtn) ...[
                 const SizedBox(width: 8),

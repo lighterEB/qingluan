@@ -27,6 +27,7 @@ class SettingsNavColumn extends StatelessWidget {
   const SettingsNavColumn({
     super.key,
     required this.searchController,
+    required this.searchFocus,
     required this.filtered,
     required this.selectedId,
     required this.onQueryChanged,
@@ -34,6 +35,7 @@ class SettingsNavColumn extends StatelessWidget {
   });
 
   final TextEditingController searchController;
+  final FocusNode searchFocus;
   final List<SettingsSectionItem> filtered;
   final String selectedId;
   final ValueChanged<String> onQueryChanged;
@@ -55,12 +57,12 @@ class SettingsNavColumn extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 10),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 10),
+                    padding: const EdgeInsets.only(left: 6, bottom: 8),
                     child: Text(
                       l10n.settings,
                       style: Theme.of(context).textTheme.titleLarge,
@@ -68,6 +70,7 @@ class SettingsNavColumn extends StatelessWidget {
                   ),
                   TextField(
                     controller: searchController,
+                    focusNode: searchFocus,
                     style: TextStyle(fontSize: 13, color: surfaces.ink),
                     decoration: InputDecoration(
                       prefixIcon: const Icon(LucideIcons.search, size: 15),
@@ -91,7 +94,7 @@ class SettingsNavColumn extends StatelessWidget {
                       children: [
                         for (final group in groups) ...[
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                            padding: const EdgeInsets.fromLTRB(10, 5, 10, 3),
                             child: Text(
                               group,
                               style: TextStyle(
@@ -105,11 +108,11 @@ class SettingsNavColumn extends StatelessWidget {
                             (e) => e.group == group,
                           ))
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
+                              padding: const EdgeInsets.only(bottom: 1),
                               child: ListTile(
                                 dense: true,
                                 visualDensity: VisualDensity.compact,
-                                minTileHeight: 34,
+                                minTileHeight: 32,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                 ),
@@ -135,7 +138,7 @@ class SettingsNavColumn extends StatelessWidget {
                     ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: surfaces.border)),
               ),

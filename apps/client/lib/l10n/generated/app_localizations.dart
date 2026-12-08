@@ -964,6 +964,156 @@ abstract class AppLocalizations {
   /// **'系统'**
   String get settingsGroupSystem;
 
+  /// No description provided for @settingsShortcuts.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷键'**
+  String get settingsShortcuts;
+
+  /// No description provided for @paletteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索对话与命令'**
+  String get paletteTitle;
+
+  /// No description provided for @paletteSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索对话、工作区或快捷操作'**
+  String get paletteSearchHint;
+
+  /// No description provided for @paletteNoResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'无匹配结果'**
+  String get paletteNoResults;
+
+  /// No description provided for @paletteKeyboardHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'↑ ↓ 选择 · Enter 执行 · Esc 关闭'**
+  String get paletteKeyboardHint;
+
+  /// No description provided for @paletteNewChatHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开新对话并保留未发送的草稿'**
+  String get paletteNewChatHint;
+
+  /// No description provided for @paletteSessions.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话'**
+  String get paletteSessions;
+
+  /// No description provided for @paletteActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷操作'**
+  String get paletteActions;
+
+  /// No description provided for @paletteInspectorHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'变更、文件与上下文'**
+  String get paletteInspectorHint;
+
+  /// No description provided for @paletteSidebarHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示或隐藏对话列表'**
+  String get paletteSidebarHint;
+
+  /// No description provided for @paletteManageAssistants.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理助手'**
+  String get paletteManageAssistants;
+
+  /// No description provided for @paletteAssistantsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词与默认模型'**
+  String get paletteAssistantsHint;
+
+  /// No description provided for @paletteManageResources.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理扩展与技能'**
+  String get paletteManageResources;
+
+  /// No description provided for @paletteResourcesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能、扩展与扩展包'**
+  String get paletteResourcesHint;
+
+  /// No description provided for @paletteOpenSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开设置'**
+  String get paletteOpenSettings;
+
+  /// No description provided for @paletteSettingsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'外观、模型与权限'**
+  String get paletteSettingsHint;
+
+  /// No description provided for @paletteShortcutsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'录制按键与恢复默认'**
+  String get paletteShortcutsHint;
+
+  /// No description provided for @shortcutToggleSidebar.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换侧栏'**
+  String get shortcutToggleSidebar;
+
+  /// No description provided for @shortcutReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get shortcutReset;
+
+  /// No description provided for @shortcutRecordingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击快捷键可重新录制。保留系统及常用文本编辑快捷键。'**
+  String get shortcutRecordingHint;
+
+  /// No description provided for @shortcutPressKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'按下字母或数字键以绑定，按 Esc 取消。'**
+  String get shortcutPressKey;
+
+  /// No description provided for @shortcutConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'该按键已被使用或保留，请选择其他按键。'**
+  String get shortcutConflict;
+
+  /// No description provided for @shortcutSend.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送消息'**
+  String get shortcutSend;
+
+  /// No description provided for @shortcutNewLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入换行'**
+  String get shortcutNewLine;
+
+  /// No description provided for @shortcutDismiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭弹层'**
+  String get shortcutDismiss;
+
   /// No description provided for @settingsAppearance.
   ///
   /// In zh, this message translates to:
