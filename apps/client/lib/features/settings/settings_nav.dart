@@ -57,12 +57,12 @@ class SettingsNavColumn extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 8),
+                    padding: const EdgeInsets.only(left: 6, bottom: 6),
                     child: Text(
                       l10n.settings,
                       style: Theme.of(context).textTheme.titleLarge,
@@ -94,7 +94,7 @@ class SettingsNavColumn extends StatelessWidget {
                       children: [
                         for (final group in groups) ...[
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 5, 10, 3),
+                            padding: const EdgeInsets.fromLTRB(10, 3, 10, 2),
                             child: Text(
                               group,
                               style: TextStyle(
@@ -112,7 +112,7 @@ class SettingsNavColumn extends StatelessWidget {
                               child: ListTile(
                                 dense: true,
                                 visualDensity: VisualDensity.compact,
-                                minTileHeight: 32,
+                                minTileHeight: 30,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                 ),
@@ -138,7 +138,7 @@ class SettingsNavColumn extends StatelessWidget {
                     ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: surfaces.border)),
               ),

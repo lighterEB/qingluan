@@ -13,6 +13,7 @@ import 'appearance_pane.dart';
 import 'shortcuts_pane.dart';
 import 'assistants_pane.dart';
 import 'diagnostics_pane.dart';
+import 'data_management_pane.dart';
 import 'models_pane.dart';
 import 'permissions_pane.dart';
 import 'provider_dialogs.dart';
@@ -41,6 +42,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'permissions',
     'assistants',
     'resources',
+    'data',
     'diagnostics',
   };
 
@@ -137,6 +139,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: l10n.settingsResources,
         icon: LucideIcons.package,
         keywords: '扩展 技能 扩展包 资源 重载 reload',
+      ),
+      SettingsSectionItem(
+        id: 'data',
+        group: l10n.settingsGroupSystem,
+        title: l10n.settingsData,
+        icon: LucideIcons.database,
+        keywords: '数据 归档 历史 清理 草稿 data archive',
       ),
       SettingsSectionItem(
         id: 'diagnostics',
@@ -294,6 +303,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'permissions' => const PermissionsPane(),
       'assistants' => const AssistantsPane(),
       'resources' => const ResourcesPane(),
+      'data' => const DataManagementPane(),
       'diagnostics' => const DiagnosticsPane(),
       _ => const AppearancePane(),
     };

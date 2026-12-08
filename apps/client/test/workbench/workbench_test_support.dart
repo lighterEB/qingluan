@@ -26,6 +26,9 @@ class FakeRuntimeState {
   bool hasModels = true;
   int? activeTasks = 0;
   int diagnosticsRequests = 0;
+  final deletedSessionIds = <String>[];
+  final restoredBeforeDelete = <String>{};
+  final archiveOnlyDeleteRequests = <String>[];
   final List<Map<String, dynamic>> sessions = [];
   final List<Map<String, dynamic>> assistants = [
     {'id': 'builtin-default', 'name': '默认助手', 'isBuiltin': true},
@@ -47,6 +50,29 @@ class FakeRuntimeState {
   MockClient buildClient() {
     return MockClient((request) async {
       final path = request.url.path;
+      if (request.method == 'DELETE' && path.startsWith('/api/sessions/')) {
+        final id = path.split('/').last;
+        final archivedOnly =
+            request.url.queryParameters['archivedOnly'] == 'true';
+        if (archivedOnly) archiveOnlyDeleteRequests.add(id);
+        final session = sessions.where((item) => item['id'] == id).firstOrNull;
+        if (session == null) return http.Response('{}', 404);
+        if (restoredBeforeDelete.contains(id)) session['archived'] = false;
+        if (archivedOnly && session['archived'] != true) {
+          return http.Response(
+            jsonEncode({
+              'error': 'session_not_archived',
+              'message': '会话已恢复，不能清理',
+            }),
+            409,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        deletedSessionIds.add(id);
+        sessions.remove(session);
+        messagesBySession.remove(id);
+        return http.Response('', 204);
+      }
       if (request.method == 'PATCH') {
         return _handlePatch(path, request.body);
       }

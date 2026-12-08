@@ -20,6 +20,7 @@ import 'package:qingluan/features/settings/settings_screen.dart';
 
 import '../test/workbench/workbench_test_support.dart';
 import 'qa_frames.dart';
+import 'data_diagnostics_capture.dart';
 
 const _captureBoundaryKey = Key('visual-qa-boundary');
 const _windowSizes = [
@@ -186,6 +187,12 @@ void main() {
             'status': 'running',
           },
           {'id': 'second', 'title': '整理周报与文档链接检查', 'status': 'failed'},
+          {
+            'id': 'archived',
+            'title': '已完成的文档归档',
+            'status': 'completed',
+            'archived': true,
+          },
         ])
         ..messagesBySession['review'] = [
           {
@@ -442,6 +449,7 @@ Future<void> _captureLaunchAndSettings(
   await _capture(tester, 'client-shortcut-conflict-900x600-$theme');
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pumpAndSettle();
+  await captureDataAndDiagnostics(tester, theme, _capture);
   await _tap(tester, find.text('返回对话'));
   expect(find.byType(SettingsScreen), findsNothing);
 }

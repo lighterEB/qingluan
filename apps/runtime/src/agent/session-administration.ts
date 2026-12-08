@@ -125,12 +125,21 @@ export function updateManagedAssistant(
 export async function deleteManagedSession(
   deps: SessionAdministrationDeps,
   sessionId: string,
+  archivedOnly = false,
 ): Promise<void> {
   const record = deps.getRecordOrThrow(sessionId);
+  if (archivedOnly && !record.archived) {
+    throw new ServiceError(409, 'session_not_archived', '会话已恢复，不能清理');
+  }
   deps.assertNotBusy(sessionId);
-  await deps.runtimeRegistry.dispose(sessionId);
-  await rm(record.sessionFile, { force: true });
-  deps.sessionStore.delete(sessionId);
-  deps.runtimeRegistry.forgetSession(sessionId);
-  deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+  const release = deps.reserve(sessionId);
+  try {
+    await deps.runtimeRegistry.dispose(sessionId);
+    await rm(record.sessionFile, { force: true });
+    deps.sessionStore.delete(sessionId);
+    deps.runtimeRegistry.forgetSession(sessionId);
+    deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+  } finally {
+    release();
+  }
 }

@@ -4,7 +4,9 @@ import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../inspector/inspector_provider.dart';
 import '../chat/attachment_models.dart';
+import '../chat/chat_provider.dart';
 import 'session_models.dart';
+import 'session_composer_drafts.dart';
 
 class SessionsState {
   const SessionsState({
@@ -70,6 +72,7 @@ final sessionsProvider = NotifierProvider<SessionsNotifier, SessionsState>(
 class SessionsNotifier extends Notifier<SessionsState> {
   final _latestStatusEvents = <String, _SessionStatusSnapshot>{};
   final _sessionStatusRevisions = <String, int>{};
+  int _refreshGeneration = 0;
 
   @override
   SessionsState build() => const SessionsState();
@@ -77,6 +80,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final generation = ++_refreshGeneration;
     final revisionsAtStart = Map<String, int>.from(_sessionStatusRevisions);
     final Map<String, dynamic> data;
     try {
@@ -86,7 +90,11 @@ class SessionsNotifier extends Notifier<SessionsState> {
       if (!ref.mounted || ref.read(runtimeApiProvider) != api) return;
       rethrow;
     }
-    if (!ref.mounted || ref.read(runtimeApiProvider) != api) return;
+    if (!ref.mounted ||
+        ref.read(runtimeApiProvider) != api ||
+        generation != _refreshGeneration) {
+      return;
+    }
     final raw = data['sessions'] as List<dynamic>? ?? const [];
     final list = raw
         .map((e) => SessionSummary.fromJson(e as Map<String, dynamic>))
@@ -366,14 +374,22 @@ class SessionsNotifier extends Notifier<SessionsState> {
     }
   }
 
-  Future<void> deleteSession(String id) async {
+  Future<void> deleteSession(String id, {bool archivedOnly = false}) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    await api.delete('/api/sessions/$id');
+    await api.delete(
+      '/api/sessions/$id${archivedOnly ? '?archivedOnly=true' : ''}',
+    );
+    if (!ref.mounted || ref.read(runtimeApiProvider) != api) return;
+    _refreshGeneration++;
+    ref.read(chatProvider.notifier).forgetSession(id);
+    ref.read(sessionComposerDraftsProvider).remove(id);
     _latestStatusEvents.remove(id);
     _sessionStatusRevisions.remove(id);
     final wasSelected = state.selectedSessionId == id;
+    final offsets = Map<String, double>.from(state.scrollOffsets)..remove(id);
     state = state.copyWith(
+      scrollOffsets: offsets,
       sessions: state.sessions.where((s) => s.id != id).toList(growable: false),
       clearSelectedSession: wasSelected,
     );

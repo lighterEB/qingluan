@@ -1186,6 +1186,84 @@ abstract class AppLocalizations {
   /// **'权限与安全'**
   String get settingsPermissions;
 
+  /// No description provided for @settingsData.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据管理'**
+  String get settingsData;
+
+  /// No description provided for @dataTotalChats.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话总数'**
+  String get dataTotalChats;
+
+  /// No description provided for @dataDrafts.
+  ///
+  /// In zh, this message translates to:
+  /// **'未发送草稿'**
+  String get dataDrafts;
+
+  /// No description provided for @dataViewArchives.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看归档'**
+  String get dataViewArchives;
+
+  /// No description provided for @dataClearArchives.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空归档'**
+  String get dataClearArchives;
+
+  /// No description provided for @dataClearTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空已归档对话？'**
+  String get dataClearTitle;
+
+  /// No description provided for @dataClearDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除这 {count} 个已归档对话及其草稿。不会删除工作区文件、未归档对话或新建草稿。'**
+  String dataClearDescription(int count);
+
+  /// No description provided for @dataClearResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清理 {deleted} 个，未清理 {remaining} 个'**
+  String dataClearResult(int deleted, int remaining);
+
+  /// No description provided for @dataClearNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅清理确认时选定且仍处于归档状态的对话，保留其他对话及独立分叉。'**
+  String get dataClearNote;
+
+  /// No description provided for @dataClearing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在清理归档'**
+  String get dataClearing;
+
+  /// No description provided for @diagnosticsCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制脱敏诊断摘要'**
+  String get diagnosticsCopy;
+
+  /// No description provided for @diagnosticsCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制诊断摘要'**
+  String get diagnosticsCopied;
+
+  /// No description provided for @diagnosticsCopyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法访问剪贴板'**
+  String get diagnosticsCopyFailed;
+
   /// No description provided for @settingsDiagnostics.
   ///
   /// In zh, this message translates to:

@@ -566,6 +566,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsPermissions => '权限与安全';
 
   @override
+  String get settingsData => '数据管理';
+
+  @override
+  String get dataTotalChats => '对话总数';
+
+  @override
+  String get dataDrafts => '未发送草稿';
+
+  @override
+  String get dataViewArchives => '查看归档';
+
+  @override
+  String get dataClearArchives => '清空归档';
+
+  @override
+  String get dataClearTitle => '清空已归档对话？';
+
+  @override
+  String dataClearDescription(int count) {
+    return '永久删除这 $count 个已归档对话及其草稿。不会删除工作区文件、未归档对话或新建草稿。';
+  }
+
+  @override
+  String dataClearResult(int deleted, int remaining) {
+    return '已清理 $deleted 个，未清理 $remaining 个';
+  }
+
+  @override
+  String get dataClearNote => '仅清理确认时选定且仍处于归档状态的对话，保留其他对话及独立分叉。';
+
+  @override
+  String get dataClearing => '正在清理归档';
+
+  @override
+  String get diagnosticsCopy => '复制脱敏诊断摘要';
+
+  @override
+  String get diagnosticsCopied => '已复制诊断摘要';
+
+  @override
+  String get diagnosticsCopyFailed => '无法访问剪贴板';
+
+  @override
   String get settingsDiagnostics => '状态与诊断';
 
   @override
