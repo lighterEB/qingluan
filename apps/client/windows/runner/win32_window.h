@@ -59,6 +59,9 @@ class Win32Window {
   // setup. Subclasses should return false if setup fails.
   virtual bool OnCreate();
 
+  // Apply the effective Flutter theme to the native window frame.
+  HRESULT SetFrameDarkMode(bool dark);
+
   // Called when Destroy is called.
   virtual void OnDestroy();
 
@@ -78,8 +81,8 @@ class Win32Window {
   // Retrieves a class instance pointer for |window|
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
-  // Update the window frame's theme to match the system theme.
-  static void UpdateTheme(HWND const window);
+  // Use the system preference until Flutter supplies its effective theme.
+  void ApplyInitialSystemTheme();
 
   bool quit_on_close_ = false;
 

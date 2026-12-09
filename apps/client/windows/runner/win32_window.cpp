@@ -164,7 +164,7 @@ bool Win32Window::Create(const std::wstring& title, const Size& size) {
     return false;
   }
 
-  UpdateTheme(window);
+  ApplyInitialSystemTheme();
 
   return OnCreate();
 }
@@ -246,9 +246,6 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
-    case WM_DWMCOLORIZATIONCOLORCHANGED:
-      UpdateTheme(hwnd);
-      return 0;
   }
 
   return DefWindowProc(window_handle_, message, wparam, lparam);
@@ -305,7 +302,13 @@ void Win32Window::OnDestroy() {
   // No-op; provided for subclasses.
 }
 
-void Win32Window::UpdateTheme(HWND const window) {
+HRESULT Win32Window::SetFrameDarkMode(bool dark) {
+  const BOOL enabled = dark ? TRUE : FALSE;
+  return DwmSetWindowAttribute(window_handle_, DWMWA_USE_IMMERSIVE_DARK_MODE,
+                               &enabled, sizeof(enabled));
+}
+
+void Win32Window::ApplyInitialSystemTheme() {
   DWORD light_mode;
   DWORD light_mode_size = sizeof(light_mode);
   LSTATUS result = RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,
@@ -314,8 +317,6 @@ void Win32Window::UpdateTheme(HWND const window) {
                                &light_mode_size);
 
   if (result == ERROR_SUCCESS) {
-    BOOL enable_dark_mode = light_mode == 0;
-    DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
-                          &enable_dark_mode, sizeof(enable_dark_mode));
+    SetFrameDarkMode(light_mode == 0);
   }
 }

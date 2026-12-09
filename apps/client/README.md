@@ -46,6 +46,8 @@ mise exec -- flutter build windows --release
 
 x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`npm.cmd`、`node_modules/npm/`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。Windows 发布构建复用锁定版本 Pi SDK 随附的合并入口，以减少首次启动打开的文件数；不改动源码目录的依赖。不需要用户另装 Node.js、npm 或 Pi；Git 来源需要可用的系统 Git。首次构建需要下载归档。安装程序见下节；签名和干净系统上的启动验证尚未完成。
 
+Windows 标题栏跟随青鸾实际生效的深浅主题（含跟随系统），由 Flutter 平台通道调用 Windows DWM 接口；保留原生窗口按钮及系统窗口行为。未通过自绘标题栏模拟系统控件。
+
 ### 排查 Windows 启动慢
 
 在 `apps/client` 用 PowerShell 执行以下命令，并等到应用显示连接成功。排查时只需提供日志中以 `client.startup` 和 `runtime.startup` 开头的计时行。

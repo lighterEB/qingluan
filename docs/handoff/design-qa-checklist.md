@@ -74,7 +74,9 @@
 - [ ] 默认字号下固定/可搜索选择器与单行输入高度差不超过 4 个逻辑像素；放大字号不裁切；输入框聚焦、错误、禁用状态可辨；对话悬浮输入区仍无通用表单描边。
 - [ ] 900×600 和宽窗口下弹窗、菜单不越界；实际 Windows/macOS DPI、阴影、对比度及键盘交互另行实窗复验。
 
-**2026-12-09 原生复验记录**：`f371973` 三平台 CI 通过；Windows x64 本机 Release 使用隔离数据，100% DPI 四尺寸深浅发射台截图及正常退出通过。窗口无法取得前台焦点，未发送鼠标键盘输入；UI Automation 未暴露可操作的设置控件。原生菜单/弹窗交互、其他 DPI、系统标题栏深色适配及辅助技术保持待验收，不勾选以上全量验收项。证据：`apps/client/build/visual-qa/component-theme-native-20261209/`。
+**2026-12-09 原生复验记录**：`f371973` 三平台 CI 通过；Windows x64 本机 Release 使用隔离数据，100% DPI 四尺寸深浅发射台截图及正常退出通过。窗口无法取得前台焦点，未发送鼠标键盘输入；UI Automation 未暴露可操作的设置控件。原生菜单/弹窗交互、其他 DPI 及辅助技术保持待验收，不勾选以上全量验收项。证据：`apps/client/build/visual-qa/component-theme-native-20261209/`。
+
+**标题栏整改复验**：Windows 原生标题栏经 Flutter 生效主题与 DWM 同步，本机 Release 四尺寸双主题 8 张截图及 DWM 属性验证通过；Client 108/108。Widget 回归覆盖手动切换、跟随系统及跨平台隔离。实窗运行中切换与弹窗/下拉操作仍待验收（MSAA 未定位到安全可操作的子控件）。证据：`apps/client/build/visual-qa/component-theme-native-20261209/frame-theme-native/`。
 
 ## 可重复的截图复验
 

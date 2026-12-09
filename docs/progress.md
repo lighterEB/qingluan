@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期：2026-12-09。当前阶段：**4B-3、4B-4（PR #8）、目录选择修复（PR #9）与 4B 专项收口（PR #11）已合入 main；通用组件主题专项已整合最新主干并通过本地全量验收，集成提交三平台 CI 与 Windows 原生启动页四尺寸复验已通过，组件原生交互待复验**。此前阶段 4C 的 Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统与 macOS/Linux 仍待验收。当前 Pi SDK 为 1.8.0。
+更新日期：2026-12-09。当前阶段：**4B-3、4B-4（PR #8）、目录选择修复（PR #9）与 4B 专项收口（PR #11）已合入 main；通用组件主题专项已整合最新主干并通过本地全量验收，集成提交三平台 CI 与 Windows 原生启动页四尺寸复验已通过，标题栏主题整改通过本地构建和复验，整改提交 CI 与组件原生交互待复验**。此前阶段 4C 的 Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统与 macOS/Linux 仍待验收。当前 Pi SDK 为 1.8.0。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
@@ -285,7 +285,9 @@
 
 - 主干集成复验：合并 PR #11 的 main `37e818f`，解决 8 个文件的冲突，完整保留模型编辑、资源文件导入及范围筛选、缺失工作区恢复和历史保护；新增业务组件纳入现有主题，当前 23 处业务弹窗、10 处固定选择器使用共享组件。Runtime 代码和协议与 main 一致。首次 Runtime 回归发现本机依赖实际为 Pi 1.7.0，`npm ci` 恢复锁定 1.8.0 后 Runtime 57/57、SDK 26/26、格式、Lint、类型和构建全部通过；Client 专项 14/14、完整回归 106/106（含真实双进程 E2E）、140 个 Dart 文件格式与静态分析、深浅主题截图 2/2 均通过，零失败、零跳过。120 张真实字体和投影的 Widget 截图位于 `apps/client/build/visual-qa/component-theme-integrated-20261209/`；抽查新增资源筛选、导入菜单和模型选择器无溢出。当时 Windows 桌面工作区域仅 960×552，无法完成规定的原生四尺寸验收；未将 Widget 或 CI 构建视为原生视觉通过。
 
-- Windows 原生复验：用户将显示恢复至 1920×1080、96 DPI，可用区域 1920×1032。集成提交 `f371973` 三平台 CI（[运行记录](https://github.com/lighterEB/qingluan/actions/runs/48246185348)）全部通过；同提交在独立 NTFS 暂存目录使用锁定 Flutter 3.50.1、Node 26.13.1 构建 x64 Release 成功。深浅主题各用独立临时数据启动包内 Runtime，900×600、1024×768、1280×800、1440×900 客户区精确匹配，8 张原生发射台截图均有有效内容、无可见布局溢出；普通关窗两端退出正常。证据位于 `apps/client/build/visual-qa/component-theme-native-20261209/`（含 `windows-build.log`、`native-window-capture.log`、`windows-native-capture/overview.png`）。两次正常窗口激活未取得前台焦点，UI Automation 仅暴露 FLUTTERVIEW 容器，没有执行组件鼠标键盘操作；弹窗和下拉原生交互、其他 DPI、IME 与辅助技术仍待复验。深色模式原生 Windows 标题栏仍为浅色，列为窗口外壳适配差距，未在本专项中修改。未覆盖现有安装或用户数据。
+- Windows 原生复验：用户将显示恢复至 1920×1080、96 DPI，可用区域 1920×1032。集成提交 `f371973` 三平台 CI（[运行记录](https://github.com/lighterEB/qingluan/actions/runs/48246185348)）全部通过；同提交在独立 NTFS 暂存目录使用锁定 Flutter 3.50.1、Node 26.13.1 构建 x64 Release 成功。深浅主题各用独立临时数据启动包内 Runtime，900×600、1024×768、1280×800、1440×900 客户区精确匹配，8 张原生发射台截图均有有效内容、无可见布局溢出；普通关窗两端退出正常。证据位于 `apps/client/build/visual-qa/component-theme-native-20261209/`（含 `windows-build.log`、`native-window-capture.log`、`windows-native-capture/overview.png`）。两次正常窗口激活未取得前台焦点，UI Automation 仅暴露 FLUTTERVIEW 容器，没有执行组件鼠标键盘操作；弹窗和下拉原生交互、其他 DPI、IME 与辅助技术仍待复验。当时深色模式原生 Windows 标题栏仍为浅色，列入后续整改。未覆盖现有安装或用户数据。
+
+- Windows 标题栏整改：Flutter 根部 `WindowsFrameTheme` 按实际生效亮度调用 `qingluan/window` 平台通道，Windows Runner 使用 DWM `DWMWA_USE_IMMERSIVE_DARK_MODE`，不再由系统颜色变化覆盖应用的显式外观设置。保留系统原生标题栏及窗口按钮，不引入依赖或 Runtime 协议变更。专项 12/12、Client 全量 108/108（含双进程 E2E，零失败、零跳过）、142 个 Dart 文件格式与静态分析、本机 Windows x64 Release 均通过；四尺寸深浅主题原生发射台 8 张截图复验，DWM 属性分别为 0/1，标题栏实际像素为 RGB(243,243,243)/RGB(32,32,32)，两端普通关窗正常退出。证据：`apps/client/build/visual-qa/component-theme-native-20261209/frame-theme-native/overview.png`、`frame-theme-native.log`、`windows-frame-build.log`。应用运行中切换及跟随系统通过 Widget 平台通道回归，实窗仅验证按保存主题启动；MSAA 探测未取得可安全操作的测试窗口子控件，原生弹窗、选择器鼠标键盘交互及运行中主题切换仍未完成。未调整 OS 安全策略、未操作其他窗口、未覆盖用户数据。
 
 ### 对外分发门槛（未完成）
 
@@ -302,7 +304,7 @@
 | **阶段 4B-3（已合并）** | PR #4 与 #5 三平台 CI 通过；助手生命周期、npm/Git/本地包安装、包内独立启停、卸载引用清理完成。扩展命令、交互请求、包更新管理为 v1.1 建议。 |
 | **阶段 4B-4（已合并）** | PR #8 三平台 CI 通过；全局命令面板、快捷键、会话内查找、归档数据管理、脱敏诊断摘要已交付。PR #9 目录选择修复已合并。 |
 | **4B 专项收口** | 工作区会话边界、模型编辑、历史用量、独立资源导入与重载同步；Runtime 57/57、SDK 26/26、Client 专项 5/5、完整回归 100/100、视觉 2/2 均通过；已通过 PR #11 合入 main。 |
-| **通用组件主题专项** | 已整合 PR #11，Runtime 57/57、SDK 26/26、Client 106/106、深浅主题视觉 2/2 通过；集成代码三平台 CI、Windows 本机 Release、深浅启动页四尺寸与退出通过；原生弹窗/菜单交互及其他 DPI 待验收。 |
+| **通用组件主题专项** | 已整合 PR #11，Runtime 57/57、SDK 26/26、Client 108/108、深浅主题视觉 2/2 通过；集成代码三平台 CI、Windows 标题栏整改本机 Release、深浅启动页四尺寸与退出通过；整改提交 CI、原生弹窗/菜单与运行中主题切换及其他 DPI 待验收。 |
 | **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、安装程序签名与干净系统验证、OS 安全凭据存储、真实服务商端到端验收、退出策略及无障碍/性能验收。 |
 
 ### 自动化交付配置（2026-12-07）
