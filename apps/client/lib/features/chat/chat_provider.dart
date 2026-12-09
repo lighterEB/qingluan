@@ -13,6 +13,7 @@ import '../workspace/workspace_provider.dart';
 import 'attachment_models.dart';
 import 'chat_detail_merge.dart';
 import 'chat_event_reducer.dart';
+import 'session_queue.dart';
 
 class ChatState {
   const ChatState({this.bySession = const {}});
@@ -212,6 +213,7 @@ class ChatNotifier extends Notifier<ChatState> {
     if (api == null) return;
     final request = Object();
     _detailRequests[sessionId] = request;
+    final queueAtRequest = state.forSession(sessionId).queue;
     final approvalIdsAtRequest = state
         .forSession(sessionId)
         .pendingApprovals
@@ -222,7 +224,11 @@ class ChatNotifier extends Notifier<ChatState> {
       final data = await api.getJson('/api/sessions/$sessionId');
       if (!ref.mounted || _detailRequests[sessionId] != request) return;
       if (ref.read(runtimeApiProvider) == api) {
-        _applyDetailPayload(data, approvalIdsAtRequest: approvalIdsAtRequest);
+        _applyDetailPayload(
+          data,
+          approvalIdsAtRequest: approvalIdsAtRequest,
+          queueAtRequest: queueAtRequest,
+        );
       } else {
         _updateSessionState(sessionId, (chat) => chat.copyWith(loading: false));
       }
@@ -240,6 +246,7 @@ class ChatNotifier extends Notifier<ChatState> {
   SessionSummary _applyDetailPayload(
     Map<String, dynamic> data, {
     Set<String>? approvalIdsAtRequest,
+    SessionQueueSnapshot? queueAtRequest,
   }) {
     final session = SessionSummary.fromJson(
       data['session'] as Map<String, dynamic>,
@@ -251,6 +258,7 @@ class ChatNotifier extends Notifier<ChatState> {
         session: session,
         existing: state.forSession(session.id),
         approvalIdsAtRequest: approvalIdsAtRequest,
+        queueAtRequest: queueAtRequest,
         resolvedApprovalIds: _resolvedApprovalIds[session.id] ?? const {},
       ),
     );

@@ -100,7 +100,7 @@ rules: {
 - 有业务含义的超时时间、重试次数、数量限制等使用语义明确且带必要单位的具名常量；确需由用户或部署环境调整时再提供配置项。不因配置缺失而静默使用不安全或不正确的值。
 - 业务状态、协议事件类型、错误码和反复出现的业务标识，在所属模块统一定义，优先使用枚举、字符串字面量联合类型或语言提供的等效机制。遵循外部协议既有字段和值，不擅自转换或重复定义。
 - 文件路径拼接、用户目录、系统目录及平台差异优先使用标准库和平台 API；仅在确有平台差异时维护必要的分支，不把单一操作系统的路径或命令当作通用实现。
-- UI 文案使用现有国际化资源；颜色、排版、组件样式遵守产品设计规范。不得在各页面重复散落业务文案或同一主题样式。
+- UI 文案使用现有国际化资源；颜色、排版、组件样式遵守产品设计规范。不得在各页面重复散落业务文案或同一主题样式。通用 Material 组件外观统一由 `apps/client/lib/app/component_theme.dart` 配置；业务页面仅覆盖独立语义样式。官方主题无法覆盖的通用弹窗布局使用 `QingluanAlertDialog`；固定选择使用受控 `QingluanSelect`，标签从调用方提供的当前值与选项派生，不通过 Key 重建或延时同步弥补重复状态。确需文本过滤的选择保留官方 DropdownMenu。
 - 正式产品的数据和运行状态必须来自实际业务，不使用固定示例数据、模拟响应或写死的成功状态冒充真实功能。测试数据、明确隔离的预览和示例可使用必要的固定值。
 
 具名常量应放在其所属职责和最小合理作用域内；仅在存在共享需求时跨模块复用。语义清晰的局部字面量（如列表索引、简单增量、一次性局部布局间距）可直接使用，例如 `const SizedBox(height: 8)`，但不得用局部字面量绕过统一主题和实际业务规则。
@@ -275,7 +275,7 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。对 `main` 的拉取请求、推送及手动触发会在 Linux runner 上检查 Runtime 和 Client：按 `mise.toml` 锁定 Node.js，用已校验的官方归档安装锁定 Flutter，检查两端格式和静态分析，运行 Runtime 集成与预研测试、Flutter 测试及 Dart ↔ Node 双进程用例。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，并检查 Runtime 入口已生成；测试只使用本地模型替身，不读取模型密钥。升级 Flutter 时同步更新归档版本与校验值。Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
 
-CI 另外在 macOS 与 Windows 原生 runner 上执行 Runtime 和 Client 测试、Release 构建、包内 Node.js 版本检查及包内 Runtime 双进程测试；Windows 平台工程尚不存在的分支显式跳过 Windows 原生步骤。Linux 的 `Runtime and Client checks` 在双端检查后增加 GTK Release 原生构建、包内 Node 版本与双进程 E2E、Xvfb 下窗口最小尺寸和 Runtime 子进程启动/退出检查，保持原三项 CI 作业门槛。新增步骤本机已通过，待分支 CI 验证。CI 不生成安装程序、不做分发签名、不上传产物、不自动发布；虚拟显示窗口冒烟不代替实机视觉、输入法、拖放、文件选择与发行版兼容验收。私有仓库的原生 runner 消耗 Actions 分钟额度。
+CI 另外在 macOS 与 Windows 原生 runner 上执行 Runtime 和 Client 测试、Release 构建、包内 Node.js 版本检查及包内 Runtime 双进程测试；Windows 平台工程尚不存在的分支显式跳过 Windows 原生步骤。Linux 的 `Runtime and Client checks` 在双端检查后执行 GTK Release 原生构建、包内 Node 版本检查和双进程 E2E，并在 Xvfb 下连续三次检查窗口最小尺寸、客户端正常关窗和 Runtime 子进程退出；任何一次失败即失败，保持原三项 CI 作业门槛。虚拟显示使用 Flutter 软件渲染，不改发布包默认渲染，不代替 OpenGL、Wayland、实机视觉、输入法、拖放、文件选择与发行版兼容验收。CI 不生成安装程序、不做分发签名、不上传产物、不自动发布。私有仓库的原生 runner 消耗 Actions 分钟额度。
 
 采用 main 主干和短期 feat/、fix/、refactor/ 分支，不使用复杂 Git Flow。提交采用 Conventional Commits，如 feat(agent): add session support。单次提交保持明确意图；不提交凭据、用户数据、构建产物或无权公开的源码。
 

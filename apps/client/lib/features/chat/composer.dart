@@ -15,11 +15,16 @@ import '../settings/settings_provider.dart';
 import '../settings/assistants_provider.dart';
 import '../workspace/workspace_provider.dart';
 import 'chat_models.dart';
+import 'chat_provider.dart';
+import 'composer_queue_panel.dart';
+import 'session_queue.dart';
+import 'session_queue_api.dart';
 import 'composer_actions.dart';
 import 'composer_attachments.dart';
 import 'composer_commands.dart';
 import 'composer_draft_editor.dart';
 import 'composer_submit.dart';
+import 'composer_surface.dart';
 import 'composer_suggestions.dart';
 import 'composer_triggers.dart';
 
@@ -37,7 +42,8 @@ class ChatComposer extends ConsumerStatefulWidget {
 class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _textController = TextEditingController();
   final _focusNode = FocusNode();
-  bool _submitting = false;
+  int _inputActions = 0;
+  bool get _submitting => _inputActions > 0;
   bool _restoring = false;
 
   String? get _sessionId => widget.selectedSession?.id;
@@ -189,14 +195,68 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     );
   }
 
+  Future<void> _queueMessage(QueueDelivery delivery) async {
+    final session = widget.selectedSession;
+    final input = _input;
+    if (session == null ||
+        !canQueueComposerInput(
+          canEdit: _canEdit,
+          connected: ref.read(runtimeControllerProvider).isConnected,
+          session: session,
+          input: input,
+        )) {
+      return;
+    }
+    final sessionId = session.id;
+    final drafts = _sessionDrafts;
+    final queue = ref.read(sessionQueueApiProvider);
+    await _runInputAction(() async {
+      final disposition = await queue.enqueue(sessionId, input.text, delivery);
+      if (identical(drafts[sessionId], input)) {
+        drafts[sessionId] = input.copyWith(text: '');
+      }
+      if (mounted && _sessionId == sessionId) {
+        _restoreText();
+        _focusNode.requestFocus();
+        if (disposition == 'handled') {
+          _showNotice(AppLocalizations.of(context)!.composerQueueHandled);
+        }
+      }
+    });
+  }
+
+  Future<void> _retrieveQueue() async {
+    final session = widget.selectedSession;
+    if (session == null || !_canEdit) return;
+    final sessionId = session.id;
+    final input = _input;
+    final drafts = _sessionDrafts;
+    final queue = ref.read(sessionQueueApiProvider);
+    await _runInputAction(() async {
+      final messages = await queue.retrieve(sessionId);
+      if (messages.isEmpty) return;
+      final current = drafts[sessionId] ?? input;
+      drafts[sessionId] = current.copyWith(
+        text: [
+          ...messages,
+          if (current.text.isNotEmpty) current.text,
+        ].join('\n\n'),
+      );
+      if (mounted && _sessionId == sessionId) {
+        _restoreText();
+        _focusNode.requestFocus();
+      }
+    });
+  }
+
   Future<void> _runInputAction(Future<void> Function() action) async {
-    setState(() => _submitting = true);
+    setState(() => _inputActions++);
     try {
       await action();
     } catch (error) {
       if (mounted) _showNotice(error.toString());
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) setState(() => _inputActions--);
     }
   }
 
@@ -252,6 +312,15 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       bundle.availableModels,
       bundle.settings,
     );
+    final queue = ref.watch(
+      chatProvider.select((state) => state.forSession(session?.id).queue),
+    );
+    final queueEnabled = canQueueComposerInput(
+      canEdit: _canEdit,
+      connected: connected,
+      session: session,
+      input: input,
+    );
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: session == null
@@ -292,6 +361,19 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             controller: _textController,
             focusNode: _focusNode,
             editable: _canEdit,
+            isBusy: session?.status.isBusy ?? false,
+            queuePanel: queue.isEmpty
+                ? null
+                : ComposerQueuePanel(
+                    key: ValueKey(session?.id),
+                    queue: queue,
+                    onRetrieve:
+                        connected &&
+                            _canEdit &&
+                            session?.status != SessionRunStatus.stopping
+                        ? _retrieveQueue
+                        : null,
+                  ),
             input: input,
             onRemoveReference: draftEditor.removeReference,
             onRemoveAttachment: draftEditor.removeAttachment,
@@ -311,6 +393,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               onUpdateSessionInput: _changeInput,
               onRunInputAction: _runInputAction,
               onPick: onPick,
+              onSteer: queueEnabled
+                  ? () => _queueMessage(QueueDelivery.steering)
+                  : null,
+              onFollowUp: queueEnabled
+                  ? () => _queueMessage(QueueDelivery.followUp)
+                  : null,
               onSubmit:
                   canSubmitComposerInput(
                     canEdit: _canEdit,

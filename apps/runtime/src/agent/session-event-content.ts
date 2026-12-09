@@ -19,6 +19,22 @@ export function extractText(content: unknown): string {
   return result;
 }
 
+/** Pi tool details describe actual output limits; text length alone does not. */
+export function isToolResultTruncated(details: unknown): boolean {
+  if (!details || typeof details !== 'object') return false;
+  const data = details as Record<string, unknown>;
+  const truncation = data.truncation as { truncated?: unknown } | undefined;
+  return (
+    truncation?.truncated === true ||
+    data.linesTruncated === true ||
+    [
+      data.matchLimitReached,
+      data.resultLimitReached,
+      data.entryLimitReached,
+    ].some((limit) => typeof limit === 'number' && limit > 0)
+  );
+}
+
 export function extractThinking(content: unknown): string {
   if (!Array.isArray(content)) return '';
   const parts: string[] = [];

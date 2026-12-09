@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -151,20 +152,18 @@ class ProviderDetailPanel extends StatelessWidget {
             onChanged: (_) => onNameChanged(),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: selectedApi,
-            decoration: InputDecoration(labelText: l10n.providerApiTypeLabel),
-            items: providerApiOptions
+          QingluanSelect<String>(
+            value: selectedApi,
+            label: l10n.providerApiTypeLabel,
+            options: providerApiOptions
                 .map(
-                  (api) =>
-                      DropdownMenuItem<String>(value: api, child: Text(api)),
+                  (api) => QingluanSelectOption<String>(value: api, label: api),
                 )
                 .toList(growable: false),
-            onChanged: settingsLocked
-                ? null
-                : (value) {
-                    if (value != null) onApiChanged(value);
-                  },
+            enabled: !settingsLocked,
+            onChanged: (value) {
+              onApiChanged(value);
+            },
           ),
           const SizedBox(height: 12),
           TextField(

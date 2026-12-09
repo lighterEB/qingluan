@@ -3,6 +3,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
+import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import '../workspace/workspace_provider.dart';
@@ -105,7 +107,7 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
     final scope = workspaceAvailable ? _scope : 'user';
     return PopScope(
       canPop: !_saving,
-      child: AlertDialog(
+      child: QingluanAlertDialog(
         scrollable: true,
         title: Text(l10n.resourceInstallTitle),
         content: SizedBox(
@@ -114,35 +116,33 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DropdownButtonFormField<String>(
-                initialValue: _sourceType,
-                decoration: InputDecoration(labelText: l10n.resourceSourceType),
-                items: [
-                  DropdownMenuItem(
+              QingluanSelect<String>(
+                value: _sourceType,
+                label: l10n.resourceSourceType,
+                options: [
+                  QingluanSelectOption(
                     value: 'local',
-                    child: Text(l10n.resourceSourceLocal),
+                    label: l10n.resourceSourceLocal,
                   ),
-                  const DropdownMenuItem(value: 'npm', child: Text('npm')),
-                  const DropdownMenuItem(value: 'git', child: Text('Git')),
-                  DropdownMenuItem(
+                  const QingluanSelectOption(value: 'npm', label: 'npm'),
+                  const QingluanSelectOption(value: 'git', label: 'Git'),
+                  QingluanSelectOption(
                     value: 'skill',
-                    child: Text(l10n.resourceImportSkill),
+                    label: l10n.resourceImportSkill,
                   ),
-                  DropdownMenuItem(
+                  QingluanSelectOption(
                     value: 'extension',
-                    child: Text(l10n.resourceImportExtension),
+                    label: l10n.resourceImportExtension,
                   ),
                 ],
-                onChanged: _saving
-                    ? null
-                    : (value) {
-                        if (value == null) return;
-                        setState(() {
-                          _sourceType = value;
-                          _source.clear();
-                          _error = null;
-                        });
-                      },
+                enabled: !_saving,
+                onChanged: (value) {
+                  setState(() {
+                    _sourceType = value;
+                    _source.clear();
+                    _error = null;
+                  });
+                },
               ),
               const SizedBox(height: 12),
               TextField(
@@ -171,27 +171,25 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: scope,
-                decoration: InputDecoration(labelText: l10n.resourceScope),
-                items: [
-                  DropdownMenuItem(
+              QingluanSelect<String>(
+                value: scope,
+                label: l10n.resourceScope,
+                options: [
+                  QingluanSelectOption(
                     value: 'user',
-                    child: Text(l10n.resourceScopeUser),
+                    label: l10n.resourceScopeUser,
                   ),
                   if (workspaceAvailable)
-                    DropdownMenuItem(
+                    QingluanSelectOption(
                       value: 'workspace',
-                      child: Text(
-                        '${l10n.resourceScopeWorkspace} · ${workspace!.name}',
-                      ),
+                      label:
+                          '${l10n.resourceScopeWorkspace} · ${workspace!.name}',
                     ),
                 ],
-                onChanged: _saving
-                    ? null
-                    : (value) {
-                        if (value != null) setState(() => _scope = value);
-                      },
+                enabled: !_saving,
+                onChanged: (value) {
+                  setState(() => _scope = value);
+                },
               ),
               if (!workspaceAvailable) ...[
                 const SizedBox(height: 8),

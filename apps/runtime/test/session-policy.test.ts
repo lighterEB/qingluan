@@ -231,6 +231,69 @@ void test(
 );
 
 void test(
+  'Pi output truncation agrees between live events and restored history',
+  timeout,
+  async (t) => {
+    const model = await startFakeModelServer(t, async (response, requestNo) => {
+      if (requestNo <= 2) {
+        streamFakeToolCall(
+          response,
+          'read',
+          { path: requestNo === 1 ? 'long.txt' : 'many-lines.txt' },
+          `truncation-${requestNo}`,
+        );
+      } else {
+        await streamFakeText(response, ['完成。']);
+      }
+    });
+    const rt = await createTestRuntime(t);
+    const dir = join(rt.dataDir, 'free-chat');
+    await mkdir(dir, { recursive: true });
+    const long = 'a'.repeat(9000);
+    await writeFile(join(dir, 'long.txt'), long);
+    await writeFile(
+      join(dir, 'many-lines.txt'),
+      Array.from({ length: 2100 }, (_, index) => `line-${index}`).join('\n'),
+    );
+    await registerProvider(rt, model.baseUrl);
+    const ws = await connectTestWs(rt.wsUrl, rt.token);
+    t.after(() => ws.close());
+    const session = await submitSession(rt, {
+      text: '读取两个文件',
+      approvalPolicy: 'high_risk',
+    });
+    const id = session.body.session.id;
+    await ws.waitFor(
+      (event) =>
+        event.type === 'session.status' &&
+        event.sessionId === id &&
+        event.status === 'completed',
+    );
+    const live = ws.events
+      .filter((event) => event.type === 'tool.end')
+      .filter((event) => event.sessionId === id);
+    assert.equal(live.length, 2);
+    assert.equal(live[0].output, long);
+    assert.equal(live[0].truncated, false);
+    assert.equal(live[1].truncated, true);
+    const history = await rt.api<{
+      messages: Array<{
+        toolCalls?: Array<{ id: string; output: string; truncated?: boolean }>;
+      }>;
+    }>(`/api/sessions/${id}`);
+    const calls = history.body.messages.flatMap(
+      (message) => message.toolCalls ?? [],
+    );
+    for (const event of live) {
+      const restored = calls.find((call) => call.id === event.toolCallId);
+      assert.ok(restored);
+      assert.equal(restored.output, event.output);
+      assert.equal(restored.truncated, event.truncated);
+    }
+  },
+);
+
+void test(
   'full access keeps tools and follows global policy only when explicitly reset',
   timeout,
   async (t) => {

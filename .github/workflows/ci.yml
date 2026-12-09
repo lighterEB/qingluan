@@ -75,7 +75,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-            xvfb openbox wmctrl x11-utils libgl1-mesa-dri
+            xvfb openbox wmctrl x11-utils
 
       - name: Build Linux desktop Release
         working-directory: apps/client
@@ -92,7 +92,10 @@ jobs:
           test "$("$bundle/node" -p 'process.versions.node')" = "$expected"
           export QINGLUAN_NODE_PATH="$bundle/node" QINGLUAN_RUNTIME_ENTRY="$bundle/runtime/dist/main.js"
           flutter test --no-pub --reporter expanded test/runtime_e2e_test.dart
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash ../../scripts/smoke-linux-desktop.sh "$bundle"
+          for pass in 1 2 3; do
+            echo "Linux native lifecycle: $pass/3"
+            xvfb-run -a -s "-screen 0 1600x1000x24" bash ../../scripts/smoke-linux-desktop.sh "$bundle"
+          done
 
   desktop:
     name: Desktop (${{ matrix.platform }})

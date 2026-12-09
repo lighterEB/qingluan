@@ -29,6 +29,21 @@ bool canSubmitComposerInput({
         input.fileRefs.isNotEmpty ||
         input.attachments.isNotEmpty);
 
+bool canQueueComposerInput({
+  required bool canEdit,
+  required bool connected,
+  required SessionSummary? session,
+  required DraftState input,
+}) =>
+    canEdit &&
+    connected &&
+    (session?.status == SessionRunStatus.running ||
+        session?.status == SessionRunStatus.waitingApproval) &&
+    input.text.trim().isNotEmpty &&
+    !input.text.trimLeft().startsWith('/') &&
+    input.attachments.isEmpty &&
+    input.fileRefs.isEmpty;
+
 Future<void> submitComposerMessage({
   required WidgetRef ref,
   required SessionSummary? session,

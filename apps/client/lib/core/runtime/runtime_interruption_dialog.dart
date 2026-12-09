@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'runtime_providers.dart';
 
@@ -30,7 +31,7 @@ Future<bool> _confirm(
     context: context,
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
-      return AlertDialog(
+      return QingluanAlertDialog(
         title: Text(
           exiting ? l10n.exitDuringRunTitle : l10n.restartDuringRunTitle,
         ),

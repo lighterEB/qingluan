@@ -29,3 +29,6 @@ coverage/
 *.sqlite-*
 *.db
 *.db-*
+
+# Local AI assistant tooling
+.workbuddy-ai/

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
-import 'package:qingluan/features/chat/composer_actions.dart';
+import 'package:qingluan/features/chat/composer_surface.dart';
 import 'package:qingluan/features/chat/message_bubble.dart';
 import 'package:qingluan/features/chat/timeline_scroll_state.dart';
 import 'package:qingluan/features/session/session_provider.dart';
@@ -26,6 +26,7 @@ void main() {
   _registerConversationActionTests();
   _registerScrollControlsTest();
   _registerSubmitWhileReadingTest();
+  _registerContinueAndFollowTest();
 }
 
 void _registerMessageLayoutTests() {
@@ -282,6 +283,77 @@ void _registerScrollControlsTest() {
     expect(tester.getSize(composer).width, lessThan(680));
     expect(tester.getCenter(composer).dx, tester.getCenter(dock).dx);
     expect(send.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+void _registerContinueAndFollowTest() {
+  testWidgets('恢复短会话后续聊，正文增长超出视口时仍跟随最新回复', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.addAll([
+        {'id': 'resume', 'title': '继续会话', 'status': 'completed'},
+        {'id': 'other', 'title': '另一会话', 'status': 'completed'},
+      ])
+      ..messagesBySession['resume'] = [
+        {'id': 'u1', 'role': 'user', 'text': '检查工作区'},
+        {'id': 'a1', 'role': 'assistant', 'text': '已完成检查。'},
+      ]
+      ..messagesBySession['other'] = [
+        {'id': 'other-u1', 'role': 'user', 'text': '其他任务'},
+      ];
+    final container = await pumpWorkbench(
+      tester,
+      fake,
+      size: const Size(900, 600),
+    );
+    final sessions = container.read(sessionsProvider.notifier);
+    final chat = container.read(chatProvider.notifier);
+    sessions.selectSession('resume');
+    await chat.loadSession('resume');
+    await tester.pumpAndSettle();
+    sessions.selectSession('other');
+    await chat.loadSession('other');
+    await tester.pumpAndSettle();
+    sessions.selectSession('resume');
+    await tester.pumpAndSettle();
+    expect(_timelineScrollController(tester).position.maxScrollExtent, 0);
+    await tester.enterText(find.byType(TextField).last, '后续问题');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(fake.messageCount, 1);
+
+    final runtime = container.read(runtimeControllerProvider.notifier);
+    for (final message in [
+      {'id': 'u2', 'role': 'user', 'text': '后续问题'},
+      {'id': 'a2', 'role': 'assistant', 'text': ''},
+    ]) {
+      runtime.emitEventForTest({
+        'type': 'message.start',
+        'sessionId': 'resume',
+        'message': message,
+      });
+      await tester.pump();
+    }
+    for (var i = 0; i < 8; i++) {
+      runtime.emitEventForTest({
+        'type': 'message.delta',
+        'sessionId': 'resume',
+        'messageId': 'a2',
+        'kind': 'text',
+        'delta': '第 $i 段续聊结果。\n\n',
+      });
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    final position = _timelineScrollController(tester).position;
+    expect(position.maxScrollExtent, greaterThan(36));
+    expect(position.pixels, closeTo(position.maxScrollExtent, 2));
+    expect(container.read(timelineAwayFromBottomProvider), isFalse);
+    expect(container.read(timelineNewContentProvider), isFalse);
+    expect(
+      container.read(chatProvider).forSession('resume').messages.last.text,
+      contains('第 7 段续聊结果。'),
+    );
     expect(tester.takeException(), isNull);
   });
 }

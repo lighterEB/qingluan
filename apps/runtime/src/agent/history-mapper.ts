@@ -11,6 +11,7 @@ import {
   extractText,
   extractThinking,
   extractToolCalls,
+  isToolResultTruncated,
 } from './session-event-content.js';
 
 export const TURN_ASSISTANT_METADATA_TYPE = 'qingluan:turn-assistant';
@@ -254,6 +255,7 @@ function applyToolResult(
           ...call,
           output,
           isError,
+          truncated: isToolResultTruncated(msg.details),
           status,
         }
       : call,

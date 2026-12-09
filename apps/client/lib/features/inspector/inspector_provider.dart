@@ -5,10 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../session/session_provider.dart';
 import 'inspector_models.dart';
+import 'html_artifact.dart';
 
-enum InspectorTab { changes, files, context }
+enum InspectorTab { changes, files, context, artifact }
 
-enum _InspectorRead { gitStatus, diff, files, preview, context, contextPreview }
+enum _InspectorRead {
+  gitStatus,
+  diff,
+  files,
+  preview,
+  context,
+  contextPreview,
+  artifact,
+}
 
 class InspectorState {
   const InspectorState({
@@ -19,6 +28,7 @@ class InspectorState {
     this.files = const [],
     this.fileFilter = '',
     this.selectedPreview,
+    this.selectedArtifact,
     this.contextData,
     this.selectedContextFilePreview,
     this.loading = false,
@@ -32,6 +42,7 @@ class InspectorState {
   final List<WorkspaceFileItem> files;
   final String fileFilter;
   final FilePreviewData? selectedPreview;
+  final HtmlArtifact? selectedArtifact;
   final SessionContextData? contextData;
   final ContextFilePreviewData? selectedContextFilePreview;
   final bool loading;
@@ -48,6 +59,8 @@ class InspectorState {
     String? fileFilter,
     FilePreviewData? selectedPreview,
     bool clearPreview = false,
+    HtmlArtifact? selectedArtifact,
+    bool clearArtifact = false,
     SessionContextData? contextData,
     bool clearContext = false,
     ContextFilePreviewData? selectedContextFilePreview,
@@ -66,6 +79,9 @@ class InspectorState {
       selectedPreview: clearPreview
           ? null
           : (selectedPreview ?? this.selectedPreview),
+      selectedArtifact: clearArtifact
+          ? null
+          : (selectedArtifact ?? this.selectedArtifact),
       contextData: clearContext ? null : (contextData ?? this.contextData),
       selectedContextFilePreview: clearContextFilePreview
           ? null
@@ -103,6 +119,7 @@ class InspectorNotifier extends Notifier<InspectorState> {
         _requests.remove(_InspectorRead.diff);
         _requests.remove(_InspectorRead.context);
         _requests.remove(_InspectorRead.contextPreview);
+        _requests.remove(_InspectorRead.artifact);
         _loadedGitScope = null;
         _inFlightGitScope = null;
         if (workspaceChanged) {
@@ -114,6 +131,8 @@ class InspectorNotifier extends Notifier<InspectorState> {
           clearDiff: true,
           clearContext: true,
           clearContextFilePreview: true,
+          clearArtifact: true,
+          tab: state.tab == InspectorTab.artifact ? InspectorTab.files : null,
           files: workspaceChanged ? const [] : null,
           clearPreview: workspaceChanged,
           loading: false,
@@ -168,6 +187,8 @@ class InspectorNotifier extends Notifier<InspectorState> {
         await loadFiles(workspaceId);
       case InspectorTab.context:
         await loadContext(session?.id);
+      case InspectorTab.artifact:
+        break;
     }
   }
 
@@ -269,6 +290,51 @@ class InspectorNotifier extends Notifier<InspectorState> {
           data['preview'] as Map<String, dynamic>,
         ),
       ),
+    );
+  }
+
+  void openArtifact(HtmlArtifact artifact) {
+    _requests.remove(_InspectorRead.artifact);
+    state = state.copyWith(
+      tab: InspectorTab.artifact,
+      selectedArtifact: artifact,
+      loading: false,
+      clearError: true,
+    );
+    ref.read(sessionsProvider.notifier).setInspectorOpen(true);
+  }
+
+  Future<void> refreshArtifact() async {
+    final current = state.selectedArtifact;
+    final workspaceId = current?.workspaceId;
+    final path = current?.path;
+    if (current == null || workspaceId == null || path == null) return;
+    final encoded = Uri.encodeQueryComponent(path);
+    await _read(
+      _InspectorRead.artifact,
+      '/api/workspaces/$workspaceId/file-content?path=$encoded',
+      (data) {
+        final preview = FilePreviewData.fromJson(
+          data['preview'] as Map<String, dynamic>,
+        );
+        if (preview.isBinary) {
+          return state.copyWith(
+            clearArtifact: true,
+            tab: InspectorTab.files,
+            selectedPreview: preview,
+          );
+        }
+        return state.copyWith(
+          selectedArtifact: HtmlArtifact(
+            title: preview.path,
+            source: preview.content ?? '',
+            workspaceId: workspaceId,
+            path: preview.path,
+            truncated: preview.truncated,
+          ),
+          selectedPreview: preview,
+        );
+      },
     );
   }
 

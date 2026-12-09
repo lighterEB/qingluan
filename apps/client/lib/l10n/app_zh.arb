@@ -103,6 +103,26 @@
   "commandUnavailable": "当前无法执行此命令",
   "loadingSuggestions": "正在查找…",
   "composerPlaceholder": "输入问题或任务，Enter 发送，Shift+Enter 换行",
+  "composerBusyPlaceholder": "执行中可输入文字，选择引导或排队",
+  "composerSteering": "引导",
+  "composerFollowUp": "排队",
+  "composerReturned": "待取回",
+  "composerSteeringHint": "当前执行边界后引导（仅普通文本）",
+  "composerFollowUpHint": "当前任务及引导完成后执行（仅普通文本）",
+  "composerRetrieveQueue": "取回草稿",
+  "composerQueueHandled": "输入已由扩展处理",
+  "composerSteeringCount": "引导 {count} 条",
+  "@composerSteeringCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "composerFollowUpCount": "排队 {count} 条",
+  "@composerFollowUpCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "composerReturnedCount": "待取回 {count} 条",
+  "@composerReturnedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "send": "发送",
   "stopExecution": "停止执行",
   "stopping": "停止中",
@@ -119,7 +139,44 @@
   "thinkingHigh": "深度思考",
   "thinkingXHigh": "极致思考",
   "thinkingContentLabel": "思考过程",
+  "executionProcessLabel": "执行过程",
+  "executionToolCount": "{count} 次工具调用",
+  "@executionToolCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "executionToolSuccessCount": "成功 {count} 次",
+  "@executionToolSuccessCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "executionToolFailureCount": "失败 {count} 次",
+  "@executionToolFailureCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scrollToBottom": "回到底部",
+  "timelinePreviousTurn": "上一轮提问",
+  "timelineNextTurn": "下一轮提问",
+  "timelineCurrentTurn": "当前阅读轮次",
+  "timelineTurnNumber": "第 {number} 轮",
+  "@timelineTurnNumber": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "timelineTurnRange": "第 {first}–{last} 轮",
+  "@timelineTurnRange": {
+    "placeholders": {
+      "first": { "type": "int" },
+      "last": { "type": "int" }
+    }
+  },
+  "timelineJumpTurn": "跳转第 {number} 轮",
+  "@timelineJumpTurn": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "timelineGroupContains": "组内有{status}",
+  "@timelineGroupContains": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "timelineSearchMatch": "查找命中",
+  "timelineNewContent": "有新内容",
   "copy": "复制",
   "copied": "已复制",
   "quoteMessage": "引用到草稿",
@@ -139,14 +196,40 @@
   "toolStatusCompleted": "已完成",
   "toolStatusFailed": "执行失败",
   "toolStatusDenied": "已拒绝",
-  "completedToolCalls": "已完成 {count} 次工具调用",
-  "@completedToolCalls": {
+  "toolOutputTruncated": "工具输出已截断。",
+  "toolCommandLabel": "命令",
+  "toolInputLabel": "输入参数",
+  "toolOutputLabel": "输出",
+  "toolSearchPattern": "搜索模式",
+  "toolFilePath": "文件路径",
+  "toolSearchPath": "搜索范围",
+  "toolReadOffset": "起始行 {offset}",
+  "@toolReadOffset": {
+    "placeholders": { "offset": { "type": "int" } }
+  },
+  "toolReadLimit": "最多 {count} 行",
+  "@toolReadLimit": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "toolOutputTruncated": "工具输出已截断。",
+  "toolEditRequests": "请求替换 {count} 处",
+  "@toolEditRequests": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "toolCopyOutput": "复制输出",
+  "toolExpandText": "展开全部内容",
+  "toolCollapseText": "收起内容",
   "inspectorChanges": "变更",
   "inspectorFiles": "文件",
   "inspectorContext": "上下文",
+  "inspectorArtifact": "产物",
+  "artifactHtmlTitle": "HTML 代码",
+  "artifactOpenPanel": "查看产物",
+  "artifactSource": "源码",
+  "artifactPreview": "预览",
+  "artifactOpenBrowser": "在浏览器打开静态预览",
+  "artifactRefresh": "重新读取文件",
+  "artifactStaticNotice": "静态预览 · 不执行脚本、不加载外部资源；应用内仅支持基础 HTML 和行内样式。浏览器可查看样式表。",
+  "artifactPreviewUnavailable": "内容超过预览大小或复杂度限制，仅查看源码。",
   "turnChangesGroup": "本轮开始后检测到的变更",
   "workspaceChangesGroup": "其他工作区变更",
   "noGitRepo": "当前工作区不是 Git 仓库",
@@ -284,6 +367,11 @@
   "permissionSelectTooltip": "选择工具权限",
   "securityBoundaryNote": "完全访问只能为当前会话单独开启。工具以应用的本地权限运行，审批不等同于系统沙箱。",
   "copyCode": "复制代码",
+  "expandCode": "展开全部 {count} 行",
+  "@expandCode": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "collapseCode": "收起代码",
   "loadExternalImage": "加载外部图片",
   "imagePreview": "预览图片",
   "imageUnavailable": "图片无法显示",

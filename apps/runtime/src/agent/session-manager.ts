@@ -45,6 +45,7 @@ import {
   assertManagedSessionNotBusy,
   countActiveSessions,
   isProviderSessionBusy,
+  isManagedSessionBusy,
   isSessionRunBusy,
   isWorkspaceSessionBusy,
   listActiveStatusSummaries,
@@ -55,6 +56,7 @@ import {
   updateManagedStatus,
   type SessionExecutionDeps,
 } from './session-execution.js';
+import { SessionQueueService, type QueueMode } from './session-queue.js';
 import { SessionQueryService } from './session-queries.js';
 import { loadSessionSkillsById } from './session-resources.js';
 import { SessionRuntimeRegistry } from './session-runtime-registry.js';
@@ -78,6 +80,7 @@ export class QingluanSessionCoordinator {
   private readonly branchDeps: SessionBranchingDeps;
   private readonly contextDeps: SessionContextDeps &
     Parameters<typeof loadSessionSkillsById>[0];
+  private readonly queueService: SessionQueueService;
   readonly queries: SessionQueryService;
 
   constructor(
@@ -110,10 +113,13 @@ export class QingluanSessionCoordinator {
       managed: this.managed,
       getRecordOrThrow,
     };
+    this.queueService = new SessionQueueService(shared);
     this.runtimeRegistry = new SessionRuntimeRegistry({
       ...shared,
       onStatusChange: setStatus,
+      onQueueUpdate: (id) => this.queueService.publish(id),
       onSettled: (m, s, err) => {
+        this.queueService.recover(m);
         sessionStore.touch(m.sessionId, new Date().toISOString());
         setStatus(m, s, err);
       },
@@ -165,6 +171,7 @@ export class QingluanSessionCoordinator {
     this.queries = new SessionQueryService({
       ...shared,
       agentDir: config.agentDir,
+      queueSnapshot: (id) => this.queueService.snapshot(id),
       freeChatDir: config.freeChatDir,
       ensureManagedSession,
       messageIdForEntry: (sid, eid) =>
@@ -216,8 +223,19 @@ export class QingluanSessionCoordinator {
     return dispatchFollowUpMessage(this.dispatchDeps, sessionId, input);
   }
 
+  async queueMessage(sessionId: string, mode: QueueMode, text: string) {
+    this.assertResourcesAvailable();
+    return this.queueService.enqueue(sessionId, mode, text);
+  }
+
+  retrieveQueue(sessionId: string): string[] {
+    return this.queueService.retrieve(sessionId);
+  }
+
   async stopSession(sessionId: string): Promise<void> {
-    return stopManagedSession(this.execDeps, sessionId);
+    return stopManagedSession(this.execDeps, sessionId, (m) =>
+      this.queueService.recover(m),
+    );
   }
 
   resolveApproval(
@@ -285,6 +303,7 @@ export class QingluanSessionCoordinator {
 
   async deleteSession(sessionId: string, archivedOnly = false): Promise<void> {
     await deleteManagedSession(this.adminDeps, sessionId, archivedOnly);
+    this.queueService.forget(sessionId);
   }
 
   async forkSession(
@@ -341,10 +360,8 @@ export class QingluanSessionCoordinator {
       this.pendingSubmissions.size > 0 ||
       records.some(
         (record) =>
-          this.promptReservations.has(record.id) ||
           this.runtimeRegistry.isOpening(record.id) ||
-          (this.managed.get(record.id) &&
-            isSessionRunBusy(this.managed.get(record.id)!.status)),
+          isManagedSessionBusy(this.execDeps, record.id),
       )
     ) {
       throw new ServiceError(

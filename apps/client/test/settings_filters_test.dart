@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/app/select.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/app/tokens.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
@@ -42,6 +43,29 @@ class _CatalogSettings extends SettingsBundleNotifier {
       }),
     ],
   );
+
+  void refreshFixedModel({required bool available}) {
+    state = SettingsBundle(
+      providers: state.providers,
+      models: [
+        for (final model in state.models)
+          if (model.key == 'alpha::alpha-text')
+            ModelItem.fromJson({
+              'providerId': model.providerId,
+              'modelId': model.modelId,
+              'name': available ? '已恢复文本模型' : '文本模型',
+              'available': available,
+            })
+          else
+            model,
+      ],
+      settings: const RuntimeSettingsData(
+        defaultModelMode: 'fixed',
+        defaultModelProvider: 'alpha',
+        defaultModelId: 'alpha-text',
+      ),
+    );
+  }
 }
 
 Future<void> _showSettings(WidgetTester tester, String section) async {
@@ -101,6 +125,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('视觉模型'), findsNothing);
     expect(find.text('暂无匹配的模型'), findsOneWidget);
+  });
+
+  testWidgets('固定默认模型恢复可用时，设置页原位刷新已选标签', (tester) async {
+    await _showSettings(tester, 'models');
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    );
+    final notifier =
+        container.read(settingsBundleProvider.notifier) as _CatalogSettings;
+    notifier.refreshFixedModel(available: false);
+    await tester.pumpAndSettle();
+    final picker = find.byType(QingluanSelect<String>).first;
+    final selected = find.descendant(
+      of: picker,
+      matching: find.byType(InputDecorator),
+    );
+    expect(
+      find.descendant(of: selected, matching: find.textContaining('文本模型')),
+      findsOneWidget,
+    );
+    final oldLabel = tester
+        .widget<QingluanSelect<String>>(picker)
+        .options
+        .singleWhere((option) => option.value == 'alpha::alpha-text');
+    expect(oldLabel.enabled, isFalse);
+    final originalState = tester.state(picker);
+
+    notifier.refreshFixedModel(available: true);
+    await tester.pumpAndSettle();
+    expect(tester.state(picker), same(originalState));
+    expect(
+      tester.widget<QingluanSelect<String>>(picker).value,
+      'alpha::alpha-text',
+    );
+    expect(
+      find.descendant(of: selected, matching: find.text('已恢复文本模型 (alpha)')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: selected, matching: find.text(oldLabel.label)),
+      findsNothing,
+    );
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    final option = find.widgetWithText(MenuItemButton, '已恢复文本模型 (alpha)');
+    expect(tester.widget<MenuItemButton>(option).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('服务商页优先展示已配置服务商，搜索保持详情与列表滚动条', (tester) async {

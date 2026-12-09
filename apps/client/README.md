@@ -40,13 +40,13 @@ flutter build linux --release --no-pub
 
 Release 产物为 `apps/client/build/linux/x64/release/bundle/`。整目录可复制至仓库外启动 `./qingluan`，不能只复制可执行文件；CMake 调用 `scripts/bundle-linux-runtime.sh` 编译 Runtime 并打包锁定版本的 Node、生产依赖、npm/npx 与许可文件。构建时可设置 `QINGLUAN_NODE_PATH` 指向完整 Node 发行版中的 node；运行时优先选用包内二进制并将其目录置于 PATH 前部。Debug 沿用开发环境的 Node 和 Runtime。目标系统需具备兼容的 GTK 3 与系统图形库；Git 来源安装使用系统 Git。Linux 用户数据默认位于 `${XDG_DATA_HOME:-$HOME/.local/share}/qingluan`。本轮不提供系统安装程序、桌面菜单注册或其他发行版兼容承诺。
 
-原生窗口冒烟需 Xvfb、Openbox、wmctrl、x11-utils 与 Mesa 软件渲染支持，执行：
+原生窗口冒烟需 Xvfb、Openbox、wmctrl 与 x11-utils，执行：
 
 ```bash
 xvfb-run -a -s '-screen 0 1600x1000x24' bash ../../scripts/smoke-linux-desktop.sh build/linux/x64/release/bundle
 ```
 
-在 `apps/client` 执行上述命令。脚本使用临时数据，核对最小窗口尺寸、包内 Node 自动启动及普通关窗后的 Runtime 子进程退出。本机及仓库外带空格目录复验通过；新增原生 CI 检查仍待运行，不代替实际桌面视觉与输入交互验收。
+在 `apps/client` 执行上述命令。脚本使用临时数据和 Flutter 软件渲染，核对最小窗口尺寸、包内 Node 自动启动，以及普通关窗的客户端退出码和 Runtime 子进程退出。此测试不改变发布包的默认渲染，也不代替 OpenGL、Wayland、实机视觉和输入交互验收。
 
 ## Windows 开发与构建
 
@@ -70,6 +70,8 @@ mise exec -- flutter build windows --release
 ```
 
 x64 产物位于 `build/windows/x64/runner/Release/`。直接运行该目录下的 `qingluan.exe`；若使用快捷方式，请确认它指向新构建的产物而不是旧版本或 Debug 目录。分发时须保留整个目录，不能只复制 `qingluan.exe`。构建会校验目标架构的官方 Node.js 归档，并将 `node.exe`、`npm.cmd`、`node_modules/npm/`、`runtime/`（包含编译产物和生产依赖）、Flutter 数据和所需 DLL 放在应用目录。Windows 发布构建复用锁定版本 Pi SDK 随附的合并入口，以减少首次启动打开的文件数；不改动源码目录的依赖。不需要用户另装 Node.js、npm 或 Pi；Git 来源需要可用的系统 Git。首次构建需要下载归档。安装程序见下节；签名和干净系统上的启动验证尚未完成。
+
+Windows 标题栏跟随青鸾实际生效的深浅主题（含跟随系统），由 Flutter 平台通道调用 Windows DWM 接口；保留原生窗口按钮及系统窗口行为。未通过自绘标题栏模拟系统控件。
 
 ### 排查 Windows 启动慢
 
@@ -100,10 +102,13 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 
 在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。macOS/Windows/Linux 发布目录的 E2E 同时检查包内 Node 是否能启动所携带的 npm CLI；Linux 的 Node 为 Release 目录下的 `node`，Runtime 为 `runtime/dist/main.js`。
 
-两项独立走查需显式运行，不进入默认 `flutter test`：
+独立走查需显式运行，不进入默认 `flutter test`：
 
 - `flutter test --no-pub tool/visual_qa_capture_test.dart`：使用模拟会话与 API 响应渲染深浅主题对照帧，包括正式会话助手切换、继承菜单及草稿保留。尺寸、图标及系统字体配置见[设计 QA 清单](../../docs/handoff/design-qa-checklist.md#可重复的截图复验)。
 - `flutter test --no-pub --concurrency=1 tool/runtime_workbench_test.dart`：设定 `QINGLUAN_NODE_PATH`、`QINGLUAN_RUNTIME_ENTRY` 和指向新空目录的 `PI_CODING_AGENT_DIR`。使用临时工作区、真实 Flutter 工作台、Node/Pi、HTTP/WS 和 Git，仅用回环 SSE 模拟模型。覆盖新建、添加工作区、流式输出、审批拒绝和允许、磁盘写入、Git 统计、文件预览、切换工作区和恢复旧会话、保留草稿、续聊和停止；可用 `QINGLUAN_QA_OUTPUT_DIR` 保存各检查点。这个走查不是原生窗口或第三方模型服务商验收。
+
+- `flutter test --no-pub tool/conversation_long_history_test.dart`：生成 1000 轮、2000 条可变高度历史及代码块，检查实际懒挂载、远距定位、流式阅读锚点、会话切换与返回最新；验证至少 90% 的列表项保持未测量，排除远距跳转时全量布局再销毁的旧问题；输出真实测试进程耗时、pump 次数、可见挂载数与 RSS。它不是原生帧率或应用内存基准，结果见开发进度。
+- 专项视觉可分别执行 `tool/visual_code_capture_test.dart`、`tool/visual_tool_capture_test.dart`、`tool/visual_timeline_capture_test.dart`、`tool/visual_artifact_capture_test.dart` 和 `tool/visual_queue_capture_test.dart`；`tool/visual_artifact_browser_test.dart` 需通过 `QINGLUAN_QA_CHROME` 指向可用 Chrome，检查真实浏览器静态预览及外部资源隔离。当前 F 综合验收结果见[开发进度](../../docs/progress.md)。
 
 开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。
 ### 扩展资源管理

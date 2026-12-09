@@ -48,6 +48,16 @@ export const sendMessageBodySchema = {
   },
 } as const;
 
+export const queueMessageBodySchema = {
+  type: 'object',
+  required: ['text', 'mode'],
+  additionalProperties: false,
+  properties: {
+    text: { type: 'string' },
+    mode: { enum: ['steer', 'followUp'] },
+  },
+} as const;
+
 export const resolveApprovalBodySchema = {
   type: 'object',
   required: ['decision'],

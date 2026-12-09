@@ -21,7 +21,9 @@ trap 'if [[ -f $root/client.log ]]; then cat "$root/client.log" >&2; fi; if [[ -
 
 export HOME="$root" XDG_DATA_HOME="$root/data" XDG_CONFIG_HOME="$root/config"
 export XDG_CACHE_HOME="$root/cache" QINGLUAN_DATA_DIR="$root/runtime"
-export QINGLUAN_STARTUP_TRACE=1 LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=x11
+# Xvfb checks the native window and process lifecycle, not the OpenGL driver.
+# Mesa's software OpenGL path can crash during Flutter shutdown (flutter/flutter#132404).
+export QINGLUAN_STARTUP_TRACE=1 FLUTTER_LINUX_RENDERER=software GDK_BACKEND=x11
 unset QINGLUAN_NODE_PATH QINGLUAN_RUNTIME_ENTRY QINGLUAN_SPIKE_NODE
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 

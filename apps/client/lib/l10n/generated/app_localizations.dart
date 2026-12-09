@@ -598,6 +598,72 @@ abstract class AppLocalizations {
   /// **'输入问题或任务，Enter 发送，Shift+Enter 换行'**
   String get composerPlaceholder;
 
+  /// No description provided for @composerBusyPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行中可输入文字，选择引导或排队'**
+  String get composerBusyPlaceholder;
+
+  /// No description provided for @composerSteering.
+  ///
+  /// In zh, this message translates to:
+  /// **'引导'**
+  String get composerSteering;
+
+  /// No description provided for @composerFollowUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'排队'**
+  String get composerFollowUp;
+
+  /// No description provided for @composerReturned.
+  ///
+  /// In zh, this message translates to:
+  /// **'待取回'**
+  String get composerReturned;
+
+  /// No description provided for @composerSteeringHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前执行边界后引导（仅普通文本）'**
+  String get composerSteeringHint;
+
+  /// No description provided for @composerFollowUpHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前任务及引导完成后执行（仅普通文本）'**
+  String get composerFollowUpHint;
+
+  /// No description provided for @composerRetrieveQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'取回草稿'**
+  String get composerRetrieveQueue;
+
+  /// No description provided for @composerQueueHandled.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入已由扩展处理'**
+  String get composerQueueHandled;
+
+  /// No description provided for @composerSteeringCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'引导 {count} 条'**
+  String composerSteeringCount(int count);
+
+  /// No description provided for @composerFollowUpCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'排队 {count} 条'**
+  String composerFollowUpCount(int count);
+
+  /// No description provided for @composerReturnedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'待取回 {count} 条'**
+  String composerReturnedCount(int count);
+
   /// No description provided for @send.
   ///
   /// In zh, this message translates to:
@@ -694,11 +760,89 @@ abstract class AppLocalizations {
   /// **'思考过程'**
   String get thinkingContentLabel;
 
+  /// No description provided for @executionProcessLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行过程'**
+  String get executionProcessLabel;
+
+  /// No description provided for @executionToolCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次工具调用'**
+  String executionToolCount(int count);
+
+  /// No description provided for @executionToolSuccessCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功 {count} 次'**
+  String executionToolSuccessCount(int count);
+
+  /// No description provided for @executionToolFailureCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'失败 {count} 次'**
+  String executionToolFailureCount(int count);
+
   /// No description provided for @scrollToBottom.
   ///
   /// In zh, this message translates to:
   /// **'回到底部'**
   String get scrollToBottom;
+
+  /// No description provided for @timelinePreviousTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一轮提问'**
+  String get timelinePreviousTurn;
+
+  /// No description provided for @timelineNextTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一轮提问'**
+  String get timelineNextTurn;
+
+  /// No description provided for @timelineCurrentTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前阅读轮次'**
+  String get timelineCurrentTurn;
+
+  /// No description provided for @timelineTurnNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {number} 轮'**
+  String timelineTurnNumber(int number);
+
+  /// No description provided for @timelineTurnRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {first}–{last} 轮'**
+  String timelineTurnRange(int first, int last);
+
+  /// No description provided for @timelineJumpTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转第 {number} 轮'**
+  String timelineJumpTurn(int number);
+
+  /// No description provided for @timelineGroupContains.
+  ///
+  /// In zh, this message translates to:
+  /// **'组内有{status}'**
+  String timelineGroupContains(String status);
+
+  /// No description provided for @timelineSearchMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'查找命中'**
+  String get timelineSearchMatch;
+
+  /// No description provided for @timelineNewContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'有新内容'**
+  String get timelineNewContent;
 
   /// No description provided for @copy.
   ///
@@ -814,17 +958,83 @@ abstract class AppLocalizations {
   /// **'已拒绝'**
   String get toolStatusDenied;
 
-  /// No description provided for @completedToolCalls.
-  ///
-  /// In zh, this message translates to:
-  /// **'已完成 {count} 次工具调用'**
-  String completedToolCalls(int count);
-
   /// No description provided for @toolOutputTruncated.
   ///
   /// In zh, this message translates to:
   /// **'工具输出已截断。'**
   String get toolOutputTruncated;
+
+  /// No description provided for @toolCommandLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令'**
+  String get toolCommandLabel;
+
+  /// No description provided for @toolInputLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入参数'**
+  String get toolInputLabel;
+
+  /// No description provided for @toolOutputLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出'**
+  String get toolOutputLabel;
+
+  /// No description provided for @toolSearchPattern.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模式'**
+  String get toolSearchPattern;
+
+  /// No description provided for @toolFilePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件路径'**
+  String get toolFilePath;
+
+  /// No description provided for @toolSearchPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索范围'**
+  String get toolSearchPath;
+
+  /// No description provided for @toolReadOffset.
+  ///
+  /// In zh, this message translates to:
+  /// **'起始行 {offset}'**
+  String toolReadOffset(int offset);
+
+  /// No description provided for @toolReadLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 {count} 行'**
+  String toolReadLimit(int count);
+
+  /// No description provided for @toolEditRequests.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求替换 {count} 处'**
+  String toolEditRequests(int count);
+
+  /// No description provided for @toolCopyOutput.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制输出'**
+  String get toolCopyOutput;
+
+  /// No description provided for @toolExpandText.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开全部内容'**
+  String get toolExpandText;
+
+  /// No description provided for @toolCollapseText.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起内容'**
+  String get toolCollapseText;
 
   /// No description provided for @inspectorChanges.
   ///
@@ -843,6 +1053,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'上下文'**
   String get inspectorContext;
+
+  /// No description provided for @inspectorArtifact.
+  ///
+  /// In zh, this message translates to:
+  /// **'产物'**
+  String get inspectorArtifact;
+
+  /// No description provided for @artifactHtmlTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'HTML 代码'**
+  String get artifactHtmlTitle;
+
+  /// No description provided for @artifactOpenPanel.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看产物'**
+  String get artifactOpenPanel;
+
+  /// No description provided for @artifactSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'源码'**
+  String get artifactSource;
+
+  /// No description provided for @artifactPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览'**
+  String get artifactPreview;
+
+  /// No description provided for @artifactOpenBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器打开静态预览'**
+  String get artifactOpenBrowser;
+
+  /// No description provided for @artifactRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取文件'**
+  String get artifactRefresh;
+
+  /// No description provided for @artifactStaticNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'静态预览 · 不执行脚本、不加载外部资源；应用内仅支持基础 HTML 和行内样式。浏览器可查看样式表。'**
+  String get artifactStaticNotice;
+
+  /// No description provided for @artifactPreviewUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容超过预览大小或复杂度限制，仅查看源码。'**
+  String get artifactPreviewUnavailable;
 
   /// No description provided for @turnChangesGroup.
   ///
@@ -1605,6 +1869,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'复制代码'**
   String get copyCode;
+
+  /// No description provided for @expandCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开全部 {count} 行'**
+  String expandCode(int count);
+
+  /// No description provided for @collapseCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起代码'**
+  String get collapseCode;
 
   /// No description provided for @loadExternalImage.
   ///
