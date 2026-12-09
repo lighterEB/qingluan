@@ -490,6 +490,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
+  super_sliver_list_fork:
+    dependency: "direct main"
+    description:
+      name: super_sliver_list_fork
+      sha256: "062e059e63f1eee73f73ccb963b61af03285dec81d60fcb6f74e1ad8289c2192"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.1"
   term_glyph:
     dependency: transitive
     description:

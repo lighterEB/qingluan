@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
 
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -43,7 +45,9 @@ class MessageTimeline extends ConsumerStatefulWidget {
 }
 
 class _MessageTimelineState extends ConsumerState<MessageTimeline> {
-  final _scrollController = ScrollController();
+  final _scrollController = ScrollController(keepScrollOffset: false);
+  final _listController = ListController();
+  bool _jumpingToEnd = false;
   final _sliverKey = GlobalKey();
   final _selectedMessageKey = GlobalKey();
   late List<List<TimelineMessageItem>> _rows;
@@ -91,7 +95,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   void didUpdateWidget(covariant MessageTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.chatState.messages, widget.chatState.messages) ||
-        oldWidget.matchedIds != widget.matchedIds ||
+        !setEquals(oldWidget.matchedIds, widget.matchedIds) ||
         oldWidget.chatState.pendingApprovals !=
             widget.chatState.pendingApprovals) {
       _updateRows();
@@ -114,7 +118,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           (_) => unawaited(_restoreOffset()),
         );
       }
-    } else if (_contentChanged(oldWidget.chatState, widget.chatState)) {
+    } else if (timelineContentChanged(oldWidget.chatState, widget.chatState)) {
       final sessionId = widget.sessionId;
       final follow = _followBottom && !widget.findOpen;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,27 +137,12 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         unawaited(_navigate(target.messageId, match: true));
       } else {
         _findGeneration++;
+        _listController.cancelPositioning();
         _locating = false;
         _scheduleSync();
       }
     }
     if (!widget.findOpen && oldWidget.findOpen) _scheduleSync();
-  }
-
-  bool _contentChanged(SessionChatState previous, SessionChatState next) {
-    final oldLast = previous.messages.lastOrNull;
-    final newLast = next.messages.lastOrNull;
-    return previous.messages.length != next.messages.length ||
-        oldLast?.text != newLast?.text ||
-        oldLast?.thinking != newLast?.thinking ||
-        oldLast?.stopReason != newLast?.stopReason ||
-        oldLast?.errorMessage != newLast?.errorMessage ||
-        _toolCallsChanged(oldLast?.toolCalls, newLast?.toolCalls) ||
-        previous.pendingApprovals.length != next.pendingApprovals.length ||
-        previous.retryNotice != next.retryNotice ||
-        previous.compactionError != next.compactionError ||
-        previous.contextOverflow != next.contextOverflow ||
-        previous.compacting != next.compacting;
   }
 
   int _rowIndex(String id) =>
@@ -166,16 +155,17 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     bool restoring = false,
   }) async {
     final generation = ++_findGeneration;
+    _listController.cancelPositioning();
     _locating = true;
     _followBottom = false;
     bool current() => mounted && generation == _findGeneration;
     final found = await revealTimelineItem(
       sliverKey: _sliverKey,
       controller: _scrollController,
+      listController: _listController,
       targetIndex: () => _rowIndex(id),
       isCurrent: current,
       topPadding: 20,
-      itemCount: _rows.length,
       rowOffset: rowOffset,
     );
     if (found && match && current()) {
@@ -196,31 +186,12 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     _scheduleSync();
   }
 
-  bool _toolCallsChanged(
-    List<ToolCallItem>? previous,
-    List<ToolCallItem>? next,
-  ) {
-    if (previous == null || next == null) return previous != next;
-    if (previous.length != next.length) return true;
-    for (var index = 0; index < previous.length; index++) {
-      final oldCall = previous[index];
-      final newCall = next[index];
-      if (oldCall.id != newCall.id ||
-          oldCall.status != newCall.status ||
-          oldCall.output != newCall.output ||
-          oldCall.isError != newCall.isError ||
-          oldCall.truncated != newCall.truncated) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   @override
   void dispose() {
     _scrollCommandNotifier?.unregister(_handleBackToBottom);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _listController.dispose();
     _readingRow.dispose();
     super.dispose();
   }
@@ -228,6 +199,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   void _handleBackToBottom(String sessionId) {
     if (sessionId != widget.sessionId) return;
     _findGeneration++;
+    _listController.cancelPositioning();
     _locating = false;
     _restoring = false;
     _followBottom = !widget.findOpen;
@@ -265,7 +237,10 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   void _onScroll() {
     if (!_scrollController.hasClients || _restoring || _locating) return;
     final pos = _scrollController.position;
-    _followBottom = !widget.findOpen && pos.maxScrollExtent - pos.pixels <= 36;
+    if (!_jumpingToEnd) {
+      _followBottom =
+          !widget.findOpen && pos.maxScrollExtent - pos.pixels <= 36;
+    }
     _scheduleSync();
   }
 
@@ -288,6 +263,12 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   void _syncReadingPosition() {
     final pos = _scrollController.position;
     final atBottom = pos.maxScrollExtent - pos.pixels <= 36;
+    // Content growth can temporarily leave a following viewport above the end.
+    _followBottom = !widget.findOpen && (atBottom || _followBottom);
+    if (_followBottom && !atBottom) {
+      _scrollToBottom();
+      return;
+    }
     final visible = timelineReadingRow(_sliverKey, pos, _rows.length);
     final row = atBottom ? _rows.length - 1 : visible?.row ?? _rows.length - 1;
     _readingAnchor = visible == null
@@ -298,7 +279,6 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           );
     _readingPixels = pos.pixels;
     _readingRow.value = (row: row, scrollable: pos.maxScrollExtent > 120);
-    _followBottom = !widget.findOpen && atBottom;
     final away = !atBottom && pos.maxScrollExtent > 120;
     ref
         .read(sessionsProvider.notifier)
@@ -317,8 +297,26 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   }
 
   void _scrollToBottom() {
-    if (!_scrollController.hasClients) return;
-    _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    if (!_scrollController.hasClients || _locating) return;
+    final position = _scrollController.position;
+    _jumpingToEnd = true;
+    try {
+      final count = _listController.isAttached
+          ? _listController.numberOfItems
+          : 0;
+      if (count > 0 &&
+          laidOutTimelineRow(_sliverKey, (count - 1) ~/ 2) == null) {
+        _listController.jumpToItem(
+          index: count - 1,
+          scrollController: _scrollController,
+          alignment: 1,
+        );
+      } else if (position.pixels != position.maxScrollExtent) {
+        position.jumpTo(position.maxScrollExtent);
+      }
+    } finally {
+      _jumpingToEnd = false;
+    }
   }
 
   void _preserveReadingAnchor() {
@@ -354,13 +352,15 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   bool _onUserScroll(UserScrollNotification notification) {
     if (notification.depth == 0 &&
-        notification.direction != ScrollDirection.idle &&
-        _locating) {
-      _findGeneration++;
-      _locating = false;
-      _restoring = false;
-      _followBottom = false;
-      _scheduleSync();
+        notification.direction != ScrollDirection.idle) {
+      _listController.cancelPositioning();
+      if (_locating) {
+        _findGeneration++;
+        _locating = false;
+        _restoring = false;
+        _followBottom = false;
+        _scheduleSync();
+      }
     }
     return false;
   }
@@ -377,6 +377,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         rows: _rows,
         controller: _scrollController,
         sliverKey: _sliverKey,
+        listController: _listController,
         selectedMessageKey: _selectedMessageKey,
         findOpen: widget.findOpen,
         matchedIds: widget.matchedIds,

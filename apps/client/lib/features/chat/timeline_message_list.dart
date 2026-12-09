@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
 
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
@@ -20,6 +21,7 @@ class TimelineMessageList extends ConsumerWidget {
     required this.connected,
     required this.rows,
     required this.controller,
+    required this.listController,
     required this.sliverKey,
     required this.selectedMessageKey,
     required this.findOpen,
@@ -33,6 +35,7 @@ class TimelineMessageList extends ConsumerWidget {
   final bool connected;
   final List<List<TimelineMessageItem>> rows;
   final ScrollController controller;
+  final ListController listController;
   final GlobalKey sliverKey;
   final GlobalKey selectedMessageKey;
   final bool findOpen;
@@ -74,8 +77,10 @@ class TimelineMessageList extends ConsumerWidget {
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 20, inset, 12),
-          sliver: SliverList.separated(
+          sliver: SuperSliverList.separated(
             key: sliverKey,
+            listController: listController,
+            initialScrollPosition: InitialScrollPosition.end,
             itemCount: itemCount,
             separatorBuilder: (_, _) => const SizedBox(height: 18),
             itemBuilder: (context, index) {

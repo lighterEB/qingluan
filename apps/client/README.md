@@ -80,7 +80,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 - `flutter test --no-pub tool/visual_qa_capture_test.dart`：使用模拟会话与 API 响应渲染深浅主题对照帧，包括正式会话助手切换、继承菜单及草稿保留。尺寸、图标及系统字体配置见[设计 QA 清单](../../docs/handoff/design-qa-checklist.md#可重复的截图复验)。
 - `flutter test --no-pub --concurrency=1 tool/runtime_workbench_test.dart`：设定 `QINGLUAN_NODE_PATH`、`QINGLUAN_RUNTIME_ENTRY` 和指向新空目录的 `PI_CODING_AGENT_DIR`。使用临时工作区、真实 Flutter 工作台、Node/Pi、HTTP/WS 和 Git，仅用回环 SSE 模拟模型。覆盖新建、添加工作区、流式输出、审批拒绝和允许、磁盘写入、Git 统计、文件预览、切换工作区和恢复旧会话、保留草稿、续聊和停止；可用 `QINGLUAN_QA_OUTPUT_DIR` 保存各检查点。这个走查不是原生窗口或第三方模型服务商验收。
 
-- `flutter test --no-pub tool/conversation_long_history_test.dart`：生成 1000 轮、2000 条可变高度历史及代码块，检查实际懒挂载、远距定位、流式阅读锚点、会话切换与返回最新；输出真实测试进程耗时、pump 次数、可见挂载数与 RSS。它不是原生帧率基准，目前性能仍为合并阻塞项。
+- `flutter test --no-pub tool/conversation_long_history_test.dart`：生成 1000 轮、2000 条可变高度历史及代码块，检查实际懒挂载、远距定位、流式阅读锚点、会话切换与返回最新；验证至少 90% 的列表项保持未测量，排除远距跳转时全量布局再销毁的旧问题；输出真实测试进程耗时、pump 次数、可见挂载数与 RSS。它不是原生帧率或应用内存基准，结果见开发进度。
 - 专项视觉可分别执行 `tool/visual_code_capture_test.dart`、`tool/visual_tool_capture_test.dart`、`tool/visual_timeline_capture_test.dart`、`tool/visual_artifact_capture_test.dart` 和 `tool/visual_queue_capture_test.dart`；`tool/visual_artifact_browser_test.dart` 需通过 `QINGLUAN_QA_CHROME` 指向可用 Chrome，检查真实浏览器静态预览及外部资源隔离。当前 F 综合验收结果见[开发进度](../../docs/progress.md)。
 
 开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。

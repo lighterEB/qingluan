@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
 import 'package:qingluan/features/chat/timeline_ruler.dart';
@@ -32,6 +33,19 @@ int _mountedMessages() => find
     })
     .evaluate()
     .length;
+
+// A small mounted count alone does not prove lazy layout: the old SliverList
+// built and discarded thousands of intermediate rows. Verify they remain unmeasured.
+void _expectLazyHistory(WidgetTester tester) {
+  expect(_mountedMessages(), lessThan(80));
+  final controller = tester
+      .widget<SuperSliverList>(find.byType(SuperSliverList))
+      .listController!;
+  expect(
+    controller.numberOfItemsWithEstimatedExtent,
+    greaterThan(controller.numberOfItems * .9),
+  );
+}
 
 Future<void> _measure(
   WidgetTester tester,
@@ -95,7 +109,7 @@ void main() {
       );
       expect(_messageWidget('a999').hitTestable(), findsOneWidget);
       expect(_messageWidget('u0'), findsNothing);
-      expect(_mountedMessages(), lessThan(80));
+      _expectLazyHistory(tester);
       final track = tester.getRect(
         find.byKey(const Key('timeline_ruler_track')),
       );
@@ -110,7 +124,7 @@ void main() {
       );
       expect(_messageWidget('u0').hitTestable(), findsOneWidget);
       expect(_messageWidget('a999'), findsNothing);
-      expect(_mountedMessages(), lessThan(80));
+      _expectLazyHistory(tester);
       final scroll = tester
           .widget<CustomScrollView>(
             find.byKey(const Key('message_timeline_scroll')),
@@ -146,7 +160,7 @@ void main() {
       );
       expect(_messageWidget('a999').hitTestable(), findsOneWidget);
       expect(container.read(timelineNewContentProvider), isFalse);
-      expect(_mountedMessages(), lessThan(80));
+      _expectLazyHistory(tester);
       expect(tester.takeException(), isNull);
     },
     timeout: const Timeout(Duration(minutes: 5)),
