@@ -139,8 +139,20 @@ abstract class AppLocalizations {
   /// No description provided for @removeWorkspaceDesc.
   ///
   /// In zh, this message translates to:
-  /// **'仅从列表移除，不删除磁盘文件。'**
+  /// **'仅移除没有关联会话的工作区，不删除磁盘文件。'**
   String get removeWorkspaceDesc;
+
+  /// No description provided for @workspaceHasSessions.
+  ///
+  /// In zh, this message translates to:
+  /// **'该工作区仍有关联会话（包括归档会话），暂不能移除。原历史和文件均保留。'**
+  String get workspaceHasSessions;
+
+  /// No description provided for @detachedWorkspaceChats.
+  ///
+  /// In zh, this message translates to:
+  /// **'待恢复的工作区对话'**
+  String get detachedWorkspaceChats;
 
   /// No description provided for @workspaceName.
   ///
@@ -319,7 +331,7 @@ abstract class AppLocalizations {
   /// No description provided for @missingWorkspaceNotice.
   ///
   /// In zh, this message translates to:
-  /// **'原工作区目录已不存在，仅支持只读查看历史。'**
+  /// **'原工作区不可用，仅支持只读查看历史。'**
   String get missingWorkspaceNotice;
 
   /// No description provided for @runtimeDisconnectedBanner.
@@ -1861,14 +1873,29 @@ abstract class AppLocalizations {
   /// No description provided for @sessionStatsSummary.
   ///
   /// In zh, this message translates to:
-  /// **'消息：{userMessages} 轮提问 / {assistantMessages} 条回复\n累计 Token：{totalTokens}（输入 {inputTokens}，输出 {outputTokens}）'**
+  /// **'消息：{userMessages} 轮提问 / {assistantMessages} 条回复\n累计 Token：{totalTokens}（输入 {inputTokens}，输出 {outputTokens}）\n缓存读取：{cacheReadTokens} · 写入：{cacheWriteTokens}\n{cost}'**
   String sessionStatsSummary(
     int userMessages,
     int assistantMessages,
     int totalTokens,
     int inputTokens,
     int outputTokens,
+    int cacheReadTokens,
+    int cacheWriteTokens,
+    String cost,
   );
+
+  /// No description provided for @usageCostUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'费用：未知（未获得完整计价数据）'**
+  String get usageCostUnknown;
+
+  /// No description provided for @usageCostEstimate.
+  ///
+  /// In zh, this message translates to:
+  /// **'费用参考：{cost} USD（非实际账单）'**
+  String usageCostEstimate(String cost);
 
   /// No description provided for @compactedContextNotice.
   ///
@@ -2131,14 +2158,116 @@ abstract class AppLocalizations {
   /// No description provided for @resourceInstall.
   ///
   /// In zh, this message translates to:
-  /// **'导入扩展包'**
+  /// **'导入资源'**
   String get resourceInstall;
 
   /// No description provided for @resourceInstallTitle.
   ///
   /// In zh, this message translates to:
-  /// **'导入扩展包'**
+  /// **'导入资源'**
   String get resourceInstallTitle;
+
+  /// No description provided for @resourceImportSkill.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能文件'**
+  String get resourceImportSkill;
+
+  /// No description provided for @resourceImportExtension.
+  ///
+  /// In zh, this message translates to:
+  /// **'扩展文件'**
+  String get resourceImportExtension;
+
+  /// No description provided for @resourceBrowseFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择文件'**
+  String get resourceBrowseFile;
+
+  /// No description provided for @resourceSkillFileHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择技能 Markdown 文件的绝对路径。'**
+  String get resourceSkillFileHint;
+
+  /// No description provided for @resourceExtensionFileHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择扩展 .ts 或 .js 文件的绝对路径。'**
+  String get resourceExtensionFileHint;
+
+  /// No description provided for @resourceFileRisk.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留源文件，仅保存引用。扩展可能以运行时进程权限执行代码；请确认来源可信。'**
+  String get resourceFileRisk;
+
+  /// No description provided for @resourceSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索资源'**
+  String get resourceSearch;
+
+  /// No description provided for @resourceAllScopes.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部范围'**
+  String get resourceAllScopes;
+
+  /// No description provided for @resourceBuiltinScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用内置'**
+  String get resourceBuiltinScope;
+
+  /// No description provided for @resourceAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'已发现可用'**
+  String get resourceAvailable;
+
+  /// No description provided for @resourceLoaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录检查已加载'**
+  String get resourceLoaded;
+
+  /// No description provided for @resourceNotLoaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'未通过加载检查'**
+  String get resourceNotLoaded;
+
+  /// No description provided for @resourceStatusUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载状态未知'**
+  String get resourceStatusUnknown;
+
+  /// No description provided for @resourceDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get resourceDisabled;
+
+  /// No description provided for @resourceRemoveFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除引用'**
+  String get resourceRemoveFile;
+
+  /// No description provided for @resourceRemoveFileTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除资源引用？'**
+  String get resourceRemoveFileTitle;
+
+  /// No description provided for @resourceRemoveFileDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅移除本地资源配置及对应助手引用，不删除源文件。'**
+  String get resourceRemoveFileDesc;
 
   /// No description provided for @resourceInstallHint.
   ///
@@ -2313,6 +2442,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'请填写有效的模型参数'**
   String get modelParamsRequired;
+
+  /// No description provided for @editCustomModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑自定义模型'**
+  String get editCustomModel;
+
+  /// No description provided for @deleteCustomModelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除模型「{name}」？'**
+  String deleteCustomModelTitle(String name);
+
+  /// No description provided for @deleteCustomModelDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留原会话和助手的模型选择及历史，后续使用时需选择可用模型。'**
+  String get deleteCustomModelDesc;
 
   /// No description provided for @modelProviderLabel.
   ///

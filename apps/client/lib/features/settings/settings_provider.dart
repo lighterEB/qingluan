@@ -127,10 +127,11 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     required List<String> thinkingLevels,
     required int contextWindow,
     required int maxTokens,
+    bool edit = false,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    await api.postJson('/api/providers/$providerId/models', {
+    final body = <String, dynamic>{
       'id': id,
       'name': name,
       'reasoning': reasoning,
@@ -138,7 +139,18 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
       'thinkingLevels': thinkingLevels,
       'contextWindow': contextWindow,
       'maxTokens': maxTokens,
-    });
+    };
+    if (edit) {
+      await api.putJson(
+        '/api/models/${Uri.encodeComponent(providerId)}/${Uri.encodeComponent(id)}',
+        body,
+      );
+    } else {
+      await api.postJson(
+        '/api/providers/${Uri.encodeComponent(providerId)}/models',
+        body,
+      );
+    }
     await refreshAll();
   }
 

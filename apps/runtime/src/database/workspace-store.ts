@@ -68,7 +68,9 @@ export class WorkspaceStore {
   }
 
   delete(id: string): boolean {
-    const stmt = this.db.prepare('DELETE FROM workspaces WHERE id = ?');
+    const stmt = this.db.prepare(
+      'DELETE FROM workspaces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM sessions WHERE workspace_id = workspaces.id)',
+    );
     const result = stmt.run(id);
     return Number(result.changes) > 0;
   }

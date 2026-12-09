@@ -20,22 +20,30 @@ const allModelThinkingLevels = <String>[
 Future<void> showAddCustomModelDialog(
   BuildContext context,
   WidgetRef ref,
-  List<ProviderItem> providers,
-) async {
-  final customProviders = providers.where((p) => p.isCustom).toList();
+  List<ProviderItem> providers, {
+  ModelItem? editing,
+}) async {
+  final customProviders = providers
+      .where(
+        (p) => p.isCustom && (editing == null || p.id == editing.providerId),
+      )
+      .toList();
   if (customProviders.isEmpty) return;
 
   await showDialog<void>(
     context: context,
-    builder: (dialogContext) =>
-        _AddCustomModelDialog(customProviders: customProviders),
+    builder: (dialogContext) => _AddCustomModelDialog(
+      customProviders: customProviders,
+      editing: editing,
+    ),
   );
 }
 
 class _AddCustomModelDialog extends ConsumerStatefulWidget {
-  const _AddCustomModelDialog({required this.customProviders});
+  const _AddCustomModelDialog({required this.customProviders, this.editing});
 
   final List<ProviderItem> customProviders;
+  final ModelItem? editing;
 
   @override
   ConsumerState<_AddCustomModelDialog> createState() =>
@@ -44,13 +52,23 @@ class _AddCustomModelDialog extends ConsumerStatefulWidget {
 
 class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
   late String _selectedProviderId = widget.customProviders.first.id;
-  final _modelIdController = TextEditingController();
-  final _nameController = TextEditingController();
-  final _contextController = TextEditingController(text: '128000');
-  final _maxTokensController = TextEditingController(text: '8192');
-  bool _reasoning = true;
-  bool _supportsImages = false;
-  final Set<String> _selectedLevels = {'off', 'low', 'medium', 'high'};
+  late final _modelIdController = TextEditingController(
+    text: widget.editing?.modelId,
+  );
+  late final _nameController = TextEditingController(
+    text: widget.editing?.name,
+  );
+  late final _contextController = TextEditingController(
+    text: '${widget.editing?.contextWindow ?? 128000}',
+  );
+  late final _maxTokensController = TextEditingController(
+    text: '${widget.editing?.maxTokens ?? 8192}',
+  );
+  late bool _reasoning = widget.editing?.reasoning ?? true;
+  late bool _supportsImages = widget.editing?.supportsImages ?? false;
+  late final Set<String> _selectedLevels =
+      widget.editing?.thinkingLevels.toSet() ??
+      {'off', 'low', 'medium', 'high'};
   String? _errorText;
   bool _saving = false;
 
@@ -90,6 +108,7 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
             thinkingLevels: _selectedLevels.toList(growable: false),
             contextWindow: ctx,
             maxTokens: maxTok,
+            edit: widget.editing != null,
           );
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
@@ -106,7 +125,9 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return QingluanAlertDialog(
-      title: Text(l10n.addCustomModel),
+      title: Text(
+        widget.editing == null ? l10n.addCustomModel : l10n.editCustomModel,
+      ),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(child: _buildFormBody(l10n)),
@@ -118,7 +139,7 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: Text(l10n.add),
+          child: Text(widget.editing == null ? l10n.add : l10n.save),
         ),
       ],
     );
@@ -136,13 +157,14 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
                 (p) => QingluanSelectOption<String>(value: p.id, label: p.name),
               )
               .toList(growable: false),
-          onChanged: (value) {
-            setState(() => _selectedProviderId = value);
-          },
+          enabled: !_saving && widget.editing == null,
+          onChanged: (value) => setState(() => _selectedProviderId = value),
         ),
         const SizedBox(height: 10),
         TextField(
           controller: _modelIdController,
+          readOnly: widget.editing != null,
+          enabled: !_saving,
           decoration: InputDecoration(labelText: l10n.modelIdLabel),
         ),
         const SizedBox(height: 10),

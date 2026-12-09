@@ -93,6 +93,11 @@ class ContextTab extends ConsumerWidget {
             data.totalTokens,
             data.inputTokens,
             data.outputTokens,
+            data.cacheReadTokens,
+            data.cacheWriteTokens,
+            data.cost == null
+                ? l10n.usageCostUnknown
+                : l10n.usageCostEstimate(data.cost!.toStringAsFixed(6)),
           ),
           style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
         ),

@@ -289,6 +289,8 @@ class SessionContextData {
     required this.inputTokens,
     required this.outputTokens,
     required this.cost,
+    this.cacheReadTokens = 0,
+    this.cacheWriteTokens = 0,
     this.availableTools = const [],
     this.contextFiles = const [],
   });
@@ -302,7 +304,9 @@ class SessionContextData {
   final int totalTokens;
   final int inputTokens;
   final int outputTokens;
-  final double cost;
+  final double? cost;
+  final int cacheReadTokens;
+  final int cacheWriteTokens;
   final List<({String name, String description})> availableTools;
   final List<SessionContextFileItem> contextFiles;
 
@@ -331,7 +335,9 @@ class SessionContextData {
       totalTokens: stats['totalTokens'] as int? ?? 0,
       inputTokens: stats['inputTokens'] as int? ?? 0,
       outputTokens: stats['outputTokens'] as int? ?? 0,
-      cost: (stats['cost'] as num?)?.toDouble() ?? 0.0,
+      cost: (stats['cost'] as num?)?.toDouble(),
+      cacheReadTokens: stats['cacheReadTokens'] as int? ?? 0,
+      cacheWriteTokens: stats['cacheWriteTokens'] as int? ?? 0,
       availableTools: tools,
       contextFiles: files,
     );

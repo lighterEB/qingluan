@@ -49,12 +49,20 @@ Future<void> captureResourceSettings(
       tester,
       'client-resources-expanded-${size.width.toInt()}x${size.height.toInt()}-$theme',
     );
-    await tap(tester, find.widgetWithText(FilledButton, '导入扩展包'));
+    await tap(tester, find.widgetWithText(FilledButton, '导入资源'));
     await capture(
       tester,
       'client-resources-local-${size.width.toInt()}x${size.height.toInt()}-$theme',
     );
-    await tap(tester, find.byType(QingluanSelect<String>).first);
+    await tap(
+      tester,
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(QingluanSelect<String>),
+          )
+          .first,
+    );
     await capture(
       tester,
       'client-source-menu-${size.width.toInt()}x${size.height.toInt()}-$theme',

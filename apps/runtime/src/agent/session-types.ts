@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import type { AgentSessionRuntime } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord } from '../database/session-store.js';
@@ -87,7 +88,7 @@ export interface SessionContextDto {
     readonly cacheReadTokens: number;
     readonly cacheWriteTokens: number;
     readonly totalTokens: number;
-    readonly cost: number;
+    readonly cost: number | null;
   };
   readonly availableTools: Array<{
     readonly name: string;
@@ -117,6 +118,26 @@ export async function resolveWorkspaceCwd(
     throw new ServiceError(400, 'workspace_missing', '工作区目录已不存在');
   }
   return { cwd: ws.path, workspaceId: ws.id };
+}
+
+/** Old releases could detach a project session without changing its native cwd. */
+export function isDetachedWorkspace(
+  record: SessionRecord,
+  freeChatDir: string,
+): boolean {
+  return (
+    record.workspaceId === null && resolve(record.cwd) !== resolve(freeChatDir)
+  );
+}
+
+export async function isSessionWorkspaceMissing(
+  record: SessionRecord,
+  freeChatDir: string,
+): Promise<boolean> {
+  return (
+    isDetachedWorkspace(record, freeChatDir) ||
+    (record.workspaceId !== null && !(await isDirectory(record.cwd)))
+  );
 }
 
 export function toSessionSummarySync(

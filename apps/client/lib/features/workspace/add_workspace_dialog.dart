@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -117,7 +118,7 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
                   padding: const EdgeInsets.only(right: 6),
                   child: TextButton.icon(
                     onPressed: _busy ? null : _chooseDirectory,
-                    icon: const Icon(Icons.folder_open, size: 18),
+                    icon: const Icon(LucideIcons.folderOpen, size: 18),
                     label: Text(l10n.resourceBrowse),
                   ),
                 ),

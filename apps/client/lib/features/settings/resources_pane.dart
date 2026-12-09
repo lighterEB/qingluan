@@ -3,20 +3,62 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/alert_dialog.dart';
-import '../../app/tokens.dart';
+import '../../app/select.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'install_package_dialog.dart';
 import 'resource_models.dart';
+import 'resource_tiles.dart';
 import 'resources_provider.dart';
 
 /// 扩展管理面板：技能、扩展与扩展包的真实发现、导入、启停与重载。
-class ResourcesPane extends ConsumerWidget {
+class ResourcesPane extends ConsumerStatefulWidget {
   const ResourcesPane({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ResourcesPane> createState() => _ResourcesPaneState();
+}
+
+class _ResourcesPaneState extends ConsumerState<ResourcesPane> {
+  String _query = '';
+  String _scope = 'all';
+
+  bool _matchesScope(String scope, {bool builtin = false}) =>
+      _scope == 'all' ||
+      (_scope == 'builtin' ? builtin : !builtin && scope == _scope);
+
+  bool _matchesText(Iterable<String> values) =>
+      _query.isEmpty ||
+      values.any((value) => value.toLowerCase().contains(_query));
+
+  bool _matchesResource(ResourceItem item) =>
+      _matchesScope(
+        item.scope,
+        builtin: item.origin == 'builtin' || item.source == 'builtin',
+      ) &&
+      _matchesText([
+        item.name,
+        item.description,
+        item.source,
+        item.path,
+        ...item.referencingAssistants,
+      ]);
+
+  List<ResourceItem> _packageResources(
+    ResourceCatalog catalog,
+    InstalledPackage package,
+  ) => [...catalog.skills, ...catalog.extensions]
+      .where(
+        (item) =>
+            item.origin == 'package' &&
+            item.scope == package.scope &&
+            item.source == package.source,
+      )
+      .toList();
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final state = ref.watch(resourcesProvider);
@@ -75,30 +117,43 @@ class ResourcesPane extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 16),
+        _ResourceFilters(
+          scope: _scope,
+          onScope: (value) => setState(() => _scope = value),
+          onSearch: (value) =>
+              setState(() => _query = value.trim().toLowerCase()),
+        ),
+        const SizedBox(height: 16),
         if (state.loading)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
         else ...[
-          _ResourceSection(
+          ResourceSection(
             key: const ValueKey('packages'),
             title: l10n.resourcePackages,
             empty: l10n.resourceEmpty,
             children: [
-              for (final item in state.catalog.packages)
-                _PackageTile(
+              for (final item in state.catalog.packages.where(
+                (package) =>
+                    _matchesScope(package.scope) &&
+                    (_matchesText([
+                          package.source,
+                          package.installedPath ?? '',
+                          package.version ?? '',
+                          ...package.referencingAssistants,
+                        ]) ||
+                        _packageResources(
+                          state.catalog,
+                          package,
+                        ).any(_matchesResource)),
+              ))
+                PackageTile(
                   key: ValueKey((item.scope, item.source)),
                   item: item,
-                  resources:
-                      [...state.catalog.skills, ...state.catalog.extensions]
-                          .where(
-                            (resource) =>
-                                resource.origin == 'package' &&
-                                resource.source == item.source &&
-                                resource.scope == item.scope,
-                          )
-                          .toList(),
+                  resources: _packageResources(state.catalog, item),
+                  expandForSearch: _query.isNotEmpty,
                   onRemove: enabled
                       ? () => _confirmRemove(context, ref, item)
                       : null,
@@ -110,42 +165,56 @@ class ResourcesPane extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _ResourceSection(
+          ResourceSection(
             key: const ValueKey('skills'),
             title: l10n.resourceSkills,
             empty: l10n.resourceEmpty,
             children: [
               for (final item in state.catalog.skills.where(
-                (item) => !_isPackaged(state.catalog, item),
+                (item) =>
+                    !_isPackaged(state.catalog, item) && _matchesResource(item),
               ))
-                _ResourceTile(
+                ResourceTile(
                   item: item,
-                  onToggle: enabled && item.origin != 'builtin'
+                  onToggle:
+                      enabled &&
+                          item.origin != 'builtin' &&
+                          item.source != 'builtin'
                       ? (value) => _toggle(context, ref, item, value)
+                      : null,
+                  onRemove: enabled && item.removable
+                      ? () => _confirmRemoveFile(context, ref, item)
                       : null,
                 ),
             ],
           ),
           const SizedBox(height: 16),
-          _ResourceSection(
+          ResourceSection(
             key: const ValueKey('extensions'),
             title: l10n.resourceExtensions,
             empty: l10n.resourceEmpty,
             children: [
               for (final item in state.catalog.extensions.where(
-                (item) => !_isPackaged(state.catalog, item),
+                (item) =>
+                    !_isPackaged(state.catalog, item) && _matchesResource(item),
               ))
-                _ResourceTile(
+                ResourceTile(
                   item: item,
-                  onToggle: enabled && item.origin != 'builtin'
+                  onToggle:
+                      enabled &&
+                          item.origin != 'builtin' &&
+                          item.source != 'builtin'
                       ? (value) => _toggle(context, ref, item, value)
+                      : null,
+                  onRemove: enabled && item.removable
+                      ? () => _confirmRemoveFile(context, ref, item)
                       : null,
                 ),
             ],
           ),
           if (state.catalog.diagnostics.isNotEmpty) ...[
             const SizedBox(height: 16),
-            _DiagnosticsCard(items: state.catalog.diagnostics),
+            ResourceDiagnosticsCard(items: state.catalog.diagnostics),
           ],
         ],
       ],
@@ -195,6 +264,48 @@ class ResourcesPane extends ConsumerWidget {
     );
   }
 
+  Future<void> _confirmRemoveFile(
+    BuildContext context,
+    WidgetRef ref,
+    ResourceItem item,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => QingluanAlertDialog(
+        title: Text(l10n.resourceRemoveFileTitle),
+        content: Text(
+          [
+            item.name,
+            item.path,
+            l10n.resourceRemoveFileDesc,
+            if (item.referencingAssistants.isNotEmpty)
+              '${l10n.resourceReferencingAssistants}：${item.referencingAssistants.join('、')}',
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.resourceRemoveFile),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(resourcesProvider.notifier).removeFile(item);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
+  }
+
   Future<void> _confirmRemove(
     BuildContext context,
     WidgetRef ref,
@@ -224,7 +335,7 @@ class ResourcesPane extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
     try {
       await ref
           .read(resourcesProvider.notifier)
@@ -238,181 +349,57 @@ class ResourcesPane extends ConsumerWidget {
   }
 }
 
-class _ResourceSection extends StatelessWidget {
-  const _ResourceSection({
-    super.key,
-    required this.title,
-    required this.empty,
-    required this.children,
+class _ResourceFilters extends StatelessWidget {
+  const _ResourceFilters({
+    required this.scope,
+    required this.onScope,
+    required this.onSearch,
   });
-
-  final String title;
-  final String empty;
-  final List<Widget> children;
+  final String scope;
+  final ValueChanged<String> onScope;
+  final ValueChanged<String> onSearch;
 
   @override
   Widget build(BuildContext context) {
-    final surfaces = context.surfaces;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        if (children.isEmpty)
-          Text(
-            empty,
-            style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
-          )
-        else
-          Material(
-            color: surfaces.subtle,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(QingluanRadius.xl),
-              side: BorderSide(color: surfaces.border),
+        Expanded(
+          child: TextField(
+            key: const ValueKey('resource-search'),
+            onChanged: onSearch,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(LucideIcons.search, size: 16),
+              hintText: l10n.resourceSearch,
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: children),
-          ),
-      ],
-    );
-  }
-}
-
-class _ResourceTile extends StatelessWidget {
-  const _ResourceTile({required this.item, required this.onToggle});
-
-  final ResourceItem item;
-  final ValueChanged<bool>? onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final scopeLabel = item.scope == 'workspace'
-        ? l10n.resourceScopeWorkspace
-        : l10n.resourceScopeUser;
-    return SwitchListTile(
-      dense: true,
-      value: item.enabled,
-      onChanged: onToggle,
-      title: Text(item.name),
-      subtitle: Text(
-        '${item.description} · $scopeLabel · ${item.source}',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-      ),
-    );
-  }
-}
-
-class _PackageTile extends StatelessWidget {
-  const _PackageTile({
-    super.key,
-    required this.item,
-    required this.resources,
-    required this.onRemove,
-    required this.onToggle,
-  });
-
-  final InstalledPackage item;
-  final List<ResourceItem> resources;
-  final VoidCallback? onRemove;
-  final void Function(ResourceItem, bool)? onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final scopeLabel = item.scope == 'workspace'
-        ? l10n.resourceScopeWorkspace
-        : l10n.resourceScopeUser;
-    return ExpansionTile(
-      key: PageStorageKey((item.scope, item.source)),
-      dense: true,
-      leading: const Icon(LucideIcons.package, size: 18),
-      title: Text(item.source, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [
-          scopeLabel,
-          if (item.version != null) item.version!,
-          item.installedPath ?? l10n.resourcePackageMissing,
-        ].join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-      ),
-      children: [
-        for (final resource in resources)
-          _ResourceTile(
-            item: resource,
-            onToggle: onToggle == null
-                ? null
-                : (value) => onToggle!(resource, value),
-          ),
-        ListTile(
-          dense: true,
-          title: item.referencingAssistants.isEmpty
-              ? null
-              : Text(
-                  '${l10n.resourceReferencingAssistants}：${item.referencingAssistants.join('、')}',
-                ),
-          trailing: TextButton(
-            onPressed: onRemove,
-            child: Text(l10n.resourceRemove),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _DiagnosticsCard extends StatelessWidget {
-  const _DiagnosticsCard({required this.items});
-
-  final List<ResourceDiagnostic> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(LucideIcons.triangleAlert, size: 16, color: scheme.error),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.resourceLoadError,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            for (final item in items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  item.path == null
-                      ? item.message
-                      : '${item.message} · ${item.path}',
-                  style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-                ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 136,
+          child: QingluanSelect<String>(
+            value: scope,
+            label: l10n.resourceScope,
+            options: [
+              QingluanSelectOption(value: 'all', label: l10n.resourceAllScopes),
+              QingluanSelectOption(
+                value: 'user',
+                label: l10n.resourceScopeUser,
               ),
-          ],
+              QingluanSelectOption(
+                value: 'workspace',
+                label: l10n.resourceScopeWorkspace,
+              ),
+              QingluanSelectOption(
+                value: 'builtin',
+                label: l10n.resourceBuiltinScope,
+              ),
+            ],
+            onChanged: onScope,
+          ),
         ),
-      ),
+      ],
     );
   }
 }

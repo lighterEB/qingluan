@@ -2,8 +2,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
+
 import '../../app/select.dart';
 import '../../app/tokens.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'add_model_dialog.dart';
@@ -31,6 +34,7 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
     final surfaces = context.surfaces;
     final bundle = ref.watch(settingsBundleProvider);
     final notifier = ref.read(settingsBundleProvider.notifier);
+    final connected = ref.watch(runtimeApiProvider) != null;
 
     final providers = _configuredOnly
         ? bundle.providers.where((provider) => provider.configured).toList()
@@ -77,8 +81,13 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
             ),
             if (bundle.providers.any((p) => p.isCustom))
               FilledButton.tonalIcon(
-                onPressed: () =>
-                    showAddCustomModelDialog(context, ref, bundle.providers),
+                onPressed: connected
+                    ? () => showAddCustomModelDialog(
+                        context,
+                        ref,
+                        bundle.providers,
+                      )
+                    : null,
                 icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text(l10n.addCustomModel),
               ),
@@ -124,7 +133,17 @@ class _ModelsPaneState extends ConsumerState<ModelsPane> {
           )
         else
           ...filteredModels.map(
-            (model) => _ModelRow(notifier: notifier, model: model),
+            (model) => _ModelRow(
+              notifier: notifier,
+              model: model,
+              connected: connected,
+              onEdit: () => showAddCustomModelDialog(
+                context,
+                ref,
+                bundle.providers,
+                editing: model,
+              ),
+            ),
           ),
       ],
     );
@@ -253,10 +272,58 @@ class _ModelDefaultsCard extends StatelessWidget {
 }
 
 class _ModelRow extends StatelessWidget {
-  const _ModelRow({required this.notifier, required this.model});
+  const _ModelRow({
+    required this.notifier,
+    required this.model,
+    required this.connected,
+    required this.onEdit,
+  });
 
   final SettingsBundleNotifier notifier;
   final ModelItem model;
+  final bool connected;
+  final VoidCallback onEdit;
+
+  Future<void> _change(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => QingluanAlertDialog(
+        title: Text(l10n.deleteCustomModelTitle(model.name)),
+        content: Text(l10n.deleteCustomModelDesc),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await _change(
+        context,
+        () => notifier.deleteCustomModel(model.providerId, model.modelId),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -292,19 +359,30 @@ class _ModelRow extends StatelessWidget {
               ],
             ),
           ),
-          if (model.isCustom)
+          if (model.isCustom) ...[
             IconButton(
-              icon: const Icon(LucideIcons.trash2, size: 18),
-              onPressed: () =>
-                  notifier.deleteCustomModel(model.providerId, model.modelId),
+              tooltip: l10n.editCustomModel,
+              icon: const Icon(LucideIcons.pencil, size: 18),
+              onPressed: connected ? onEdit : null,
             ),
+            IconButton(
+              tooltip: l10n.delete,
+              icon: const Icon(LucideIcons.trash2, size: 18),
+              onPressed: connected ? () => _confirmDelete(context) : null,
+            ),
+          ],
           Switch(
             value: model.enabled,
-            onChanged: (enabled) => notifier.setModelEnabled(
-              model.providerId,
-              model.modelId,
-              enabled,
-            ),
+            onChanged: connected
+                ? (enabled) => _change(
+                    context,
+                    () => notifier.setModelEnabled(
+                      model.providerId,
+                      model.modelId,
+                      enabled,
+                    ),
+                  )
+                : null,
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,10 +31,23 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
     super.dispose();
   }
 
-  Future<void> _chooseDirectory() async {
-    final path = await getDirectoryPath();
-    if (mounted && path != null) {
-      setState(() => _source.text = path);
+  bool get _isFile => _sourceType == 'skill' || _sourceType == 'extension';
+
+  Future<void> _chooseSource() async {
+    try {
+      final path = _isFile
+          ? (await openFile(
+              acceptedTypeGroups: [
+                XTypeGroup(
+                  label: _sourceType,
+                  extensions: _sourceType == 'skill' ? ['md'] : ['ts', 'js'],
+                ),
+              ],
+            ))?.path
+          : await getDirectoryPath();
+      if (mounted && path != null) setState(() => _source.text = path);
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
     }
   }
 
@@ -55,13 +69,20 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
       _error = null;
     });
     try {
-      await ref
-          .read(resourcesProvider.notifier)
-          .install(
-            source: source,
-            scope: _scope,
-            local: _sourceType == 'local',
-          );
+      final notifier = ref.read(resourcesProvider.notifier);
+      if (_isFile) {
+        await notifier.importFile(
+          kind: _sourceType,
+          path: source,
+          scope: _scope,
+        );
+      } else {
+        await notifier.install(
+          source: source,
+          scope: _scope,
+          local: _sourceType == 'local',
+        );
+      }
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
@@ -105,6 +126,14 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
                   ),
                   const QingluanSelectOption(value: 'npm', label: 'npm'),
                   const QingluanSelectOption(value: 'git', label: 'Git'),
+                  QingluanSelectOption(
+                    value: 'skill',
+                    label: l10n.resourceImportSkill,
+                  ),
+                  QingluanSelectOption(
+                    value: 'extension',
+                    label: l10n.resourceImportExtension,
+                  ),
                 ],
                 enabled: !_saving,
                 onChanged: (value) {
@@ -125,14 +154,18 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
                   helperText: switch (_sourceType) {
                     'npm' => 'npm:@scope/package@1.0.0',
                     'git' => 'git:github.com/owner/repo@v1',
+                    'skill' => l10n.resourceSkillFileHint,
+                    'extension' => l10n.resourceExtensionFileHint,
                     _ => l10n.resourceInstallHint,
                   },
                   helperMaxLines: 2,
-                  suffixIcon: _sourceType == 'local'
+                  suffixIcon: _sourceType == 'local' || _isFile
                       ? IconButton(
-                          tooltip: l10n.resourceBrowse,
-                          onPressed: _saving ? null : _chooseDirectory,
-                          icon: const Icon(Icons.folder_open),
+                          tooltip: _isFile
+                              ? l10n.resourceBrowseFile
+                              : l10n.resourceBrowse,
+                          onPressed: _saving ? null : _chooseSource,
+                          icon: const Icon(LucideIcons.folderOpen),
                         )
                       : null,
                 ),
@@ -167,7 +200,7 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
               ],
               const SizedBox(height: 12),
               Text(
-                l10n.resourceInstallRisk,
+                _isFile ? l10n.resourceFileRisk : l10n.resourceInstallRisk,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               if (_error != null) ...[

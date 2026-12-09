@@ -128,6 +128,48 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
     }, requiresReload: false);
   }
 
+  Future<void> importFile({
+    required String kind,
+    required String path,
+    required String scope,
+  }) async {
+    await _changeFile('import-file', kind: kind, path: path, scope: scope);
+  }
+
+  Future<void> removeFile(ResourceItem item) async {
+    await _changeFile(
+      'remove-file',
+      kind: item.kind,
+      path: item.path,
+      scope: item.scope,
+    );
+  }
+
+  Future<void> _changeFile(
+    String action, {
+    required String kind,
+    required String path,
+    required String scope,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    await _mutate(() async {
+      await api.postJson('/api/resources/$action', {
+        'kind': kind,
+        'path': path,
+        'scope': scope,
+        'workspaceId': ?_workspaceId,
+      });
+    }, requiresReload: false);
+  }
+
+  Future<void> onReloaded() async {
+    state = state.copyWith(pendingReload: false, reloadMessage: 'reloaded');
+    if (state.mutating) return;
+    await refresh();
+    await ref.read(assistantsProvider.notifier).refresh();
+  }
+
   Future<void> toggle({
     required ResourceItem item,
     required bool enabled,

@@ -135,7 +135,13 @@ export function registerWorkspaceRoutes(
           '该工作区有任务正在运行，请先停止任务后再移除',
         );
       }
-      deps.workspaceStore.delete(workspace.id);
+      if (!deps.workspaceStore.delete(workspace.id)) {
+        throw new ServiceError(
+          409,
+          'workspace_has_sessions',
+          '此工作区仍有关联会话，不能移除',
+        );
+      }
       return reply.code(204).send();
     },
   );
