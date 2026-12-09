@@ -1,0 +1,191 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/core/runtime/runtime_providers.dart';
+import 'package:qingluan/features/chat/chat_detail_merge.dart';
+import 'package:qingluan/features/chat/chat_event_reducer.dart';
+import 'package:qingluan/features/chat/chat_provider.dart';
+import 'package:qingluan/features/chat/composer_submit.dart';
+import 'package:qingluan/features/chat/session_queue.dart';
+import 'package:qingluan/features/session/session_models.dart';
+import 'package:qingluan/features/session/session_provider.dart';
+
+import 'workbench_test_support.dart';
+
+Finder get _composer => find.byType(TextField).last;
+Finder get _stop => find.byKey(const Key('composer_primary_action'));
+Finder get _panel => find.byKey(const Key('composer_queue_panel'));
+
+Map<String, dynamic> _session(String id, String status) => {
+  'id': id,
+  'title': id,
+  'status': status,
+};
+
+Future<void> _tap(WidgetTester tester, Finder target) async {
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  test('detail snapshots do not overwrite newer native queue events', () {
+    const initial = SessionChatState(
+      queue: SessionQueueSnapshot(steering: ['引导']),
+    );
+    final updated = reduceChatSessionEvent(initial, {
+      'type': 'session.queue',
+      'queue': {
+        'steering': [],
+        'followUp': ['下一问'],
+        'returned': [],
+      },
+    });
+    final merged = mergeSessionDetailState(
+      {
+        'messages': [],
+        'queue': {
+          'steering': ['引导'],
+          'followUp': [],
+          'returned': [],
+        },
+      },
+      session: SessionSummary.fromJson(_session('run', 'running')),
+      existing: updated,
+      queueAtRequest: initial.queue,
+    );
+    expect(merged.queue.steering, isEmpty);
+    expect(merged.queue.followUp, ['下一问']);
+    expect(merged.messages, isEmpty);
+    final fresh = mergeSessionDetailState(
+      {
+        'messages': [],
+        'queue': {
+          'steering': [],
+          'followUp': [],
+          'returned': ['恢复'],
+        },
+      },
+      session: SessionSummary.fromJson(_session('run', 'stopped')),
+      existing: merged,
+      queueAtRequest: merged.queue,
+    );
+    expect(fresh.queue.returned, ['恢复']);
+  });
+
+  test('queue input must be explicit plain text in an active execution', () {
+    bool allowed(DraftState draft, String status, {bool connected = true}) =>
+        canQueueComposerInput(
+          canEdit: true,
+          connected: connected,
+          session: SessionSummary.fromJson(_session('run', status)),
+          input: draft,
+        );
+    expect(allowed(DraftState(text: '引导'), 'running'), isTrue);
+    expect(allowed(DraftState(text: '引导'), 'waiting_approval'), isTrue);
+    expect(allowed(DraftState(text: '引导'), 'stopping'), isFalse);
+    expect(allowed(DraftState(text: '引导'), 'completed'), isFalse);
+    expect(
+      allowed(DraftState(text: '引导'), 'running', connected: false),
+      isFalse,
+    );
+    expect(allowed(DraftState(text: ' /skill:foo'), 'running'), isFalse);
+    expect(
+      allowed(DraftState(text: '引导', fileRefs: ['a.txt']), 'running'),
+      isFalse,
+    );
+  });
+
+  testWidgets(
+    'busy composer separates steering and follow-up, retains failed drafts and retrieves stopped queue',
+    (tester) async {
+      final fake = FakeRuntimeState()
+        ..sessions.addAll([
+          _session('run', 'running'),
+          _session('other', 'completed'),
+        ]);
+      final container = await pumpWorkbench(
+        tester,
+        fake,
+        size: const Size(900, 600),
+      );
+      final sessions = container.read(sessionsProvider.notifier);
+      final chat = container.read(chatProvider.notifier);
+      final runtime = container.read(runtimeControllerProvider.notifier);
+      Future<void> emitQueue() async {
+        runtime.emitEventForTest({
+          'type': 'session.queue',
+          'sessionId': 'run',
+          'queue': fake.queueFor('run'),
+        });
+        await tester.pumpAndSettle();
+      }
+
+      sessions.selectSession('run');
+      await chat.loadSession('run');
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('停止执行'), findsOneWidget);
+      await tester.enterText(_composer, '引导内容');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(fake.queueRequests, isEmpty);
+      expect(fake.stopCount, 0);
+      expect(fake.messageCount, 0);
+      await _tap(tester, find.text('引导'));
+      expect(fake.queueRequests.single, {
+        'sessionId': 'run',
+        'text': '引导内容',
+        'mode': 'steer',
+      });
+      expect(tester.widget<TextField>(_composer).controller!.text, isEmpty);
+      await emitQueue();
+      expect(_panel, findsOneWidget);
+      expect(find.text('引导 1 条'), findsOneWidget);
+      expect(container.read(chatProvider).forSession('run').messages, isEmpty);
+      await tester.enterText(_composer, '后续内容');
+      fake.rejectQueue = true;
+      await _tap(tester, find.text('排队'));
+      expect(tester.widget<TextField>(_composer).controller!.text, '后续内容');
+      fake.rejectQueue = false;
+      await _tap(tester, find.text('排队'));
+      expect(fake.queueRequests.last['mode'], 'followUp');
+      await emitQueue();
+      expect(find.text('引导 1 条 · 排队 1 条'), findsOneWidget);
+      await _tap(tester, find.byKey(const Key('composer_queue_expand')));
+      expect(find.text('引导 · 引导内容'), findsOneWidget);
+      expect(find.text('排队 · 后续内容'), findsOneWidget);
+      await tester.enterText(_composer, '尚未提交的草稿');
+      await _tap(tester, _stop);
+      expect(fake.stopCount, 1);
+      fake.sessions.first['status'] = 'stopped';
+      await emitQueue();
+      runtime.emitEventForTest({
+        'type': 'session.status',
+        'sessionId': 'run',
+        'status': 'stopped',
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('待取回 2 条'), findsOneWidget);
+      sessions.selectSession('other');
+      await chat.loadSession('other');
+      await tester.pumpAndSettle();
+      expect(_panel, findsNothing);
+      await tester.enterText(_composer, '另一会话草稿');
+      sessions.selectSession('run');
+      await chat.loadSession('run');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(_composer).controller!.text, '尚未提交的草稿');
+      await _tap(tester, find.byKey(const Key('composer_queue_retrieve')));
+      await emitQueue();
+      expect(_panel, findsNothing);
+      expect(
+        tester.widget<TextField>(_composer).controller!.text,
+        '引导内容\n\n后续内容\n\n尚未提交的草稿',
+      );
+      expect(fake.messageCount, 0);
+      sessions.selectSession('other');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(_composer).controller!.text, '另一会话草稿');
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

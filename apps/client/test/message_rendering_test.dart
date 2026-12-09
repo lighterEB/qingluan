@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/theme.dart';
+import 'package:qingluan/features/chat/message_code_block.dart';
 import 'package:qingluan/features/chat/message_image.dart';
 import 'package:qingluan/features/chat/message_markdown.dart';
 import 'package:qingluan/l10n/generated/app_localizations.dart';
@@ -29,6 +30,98 @@ Widget _app(Widget content, {Brightness brightness = Brightness.light}) =>
     );
 
 void main() {
+  test('语法高亮保留源码并区分主题、语言别名及 Diff', () {
+    const style = TextStyle(color: Color(0xff555555));
+    Set<Color> colors(TextSpan span) {
+      final result = <Color>{};
+      span.visitChildren((child) {
+        final color = child.style?.color;
+        if (color != null) result.add(color);
+        return true;
+      });
+      return result;
+    }
+
+    const samples = {
+      'java': 'public class Main { int n = 1; }',
+      'rust': 'fn main() { let n = 1; }',
+      'js': 'const greeting = "hello";',
+      'python': 'def hello(): return 42',
+      'sh': 'echo "hello"',
+      'json': '{"enabled": true}',
+      'diff': '@@ -1 +1 @@\n-old\n+new',
+    };
+    for (final entry in samples.entries) {
+      for (final dark in [false, true]) {
+        final span = highlightCode(entry.value, entry.key, style, dark);
+        expect(span.toPlainText(), entry.value);
+        expect(
+          colors(span).difference({style.color}).length,
+          greaterThan(0),
+          reason: entry.key,
+        );
+      }
+    }
+    final light = highlightCode(samples['java']!, 'java', style, false);
+    final dark = highlightCode(samples['java']!, 'java', style, true);
+    expect(colors(light), isNot(colors(dark)));
+    final unknown = highlightCode('plain text', 'unknown-fence', style, false);
+    expect(unknown.toPlainText(), 'plain text');
+    expect(unknown.children, isNull);
+  });
+
+  testWidgets('长代码默认折叠，行号对应可见源码，复制仍保留全文', (tester) async {
+    String? clipboard;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final code = '${List.generate(30, (i) => 'int n$i = $i;').join('\n')}\n';
+    await tester.pumpWidget(
+      _app(MessageCodeBlock(code: code, language: 'java')),
+    );
+    await tester.pumpAndSettle();
+    final source = find.byKey(const Key('code_source'));
+    final numbers = find.byKey(const Key('code_line_numbers'));
+    expect(
+      tester
+          .widget<SelectableText>(source)
+          .textSpan!
+          .toPlainText()
+          .split('\n')
+          .length,
+      24,
+    );
+    expect(tester.widget<Text>(numbers).data!.split('\n').last, '24');
+    await tester.tap(find.byTooltip('复制代码'));
+    await tester.pumpAndSettle();
+    expect(clipboard, code);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    final expand = find.text('展开全部 30 行');
+    await tester.ensureVisible(expand);
+    await tester.tap(expand);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SelectableText>(source).textSpan!.toPlainText(),
+      code.trimRight(),
+    );
+    expect(tester.widget<Text>(numbers).data!.split('\n').last, '30');
+    final collapse = find.text('收起代码');
+    await tester.ensureVisible(collapse);
+    await tester.tap(collapse);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(numbers).data!.split('\n').last, '24');
+    expect(tester.takeException(), isNull);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('窄窗口渲染 Markdown、长代码和表格，并复制代码（$brightness）', (tester) async {
       String? clipboard;

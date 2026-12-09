@@ -8,6 +8,8 @@ import '../chat/chat_provider.dart';
 import 'session_models.dart';
 import 'session_composer_drafts.dart';
 
+typedef SessionReadingAnchor = ({String messageId, double offset});
+
 class SessionsState {
   const SessionsState({
     this.sessions = const [],
@@ -17,6 +19,7 @@ class SessionsState {
     this.sidebarCollapsed = false,
     this.inspectorOpen = false,
     this.scrollOffsets = const {},
+    this.readingAnchors = const {},
   });
 
   final List<SessionSummary> sessions;
@@ -26,6 +29,7 @@ class SessionsState {
   final bool sidebarCollapsed;
   final bool inspectorOpen;
   final Map<String, double> scrollOffsets;
+  final Map<String, SessionReadingAnchor> readingAnchors;
 
   SessionSummary? get selectedSession {
     final id = selectedSessionId;
@@ -50,6 +54,7 @@ class SessionsState {
     bool? sidebarCollapsed,
     bool? inspectorOpen,
     Map<String, double>? scrollOffsets,
+    Map<String, SessionReadingAnchor>? readingAnchors,
   }) {
     return SessionsState(
       sessions: sessions ?? this.sessions,
@@ -61,6 +66,7 @@ class SessionsState {
       sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
       inspectorOpen: inspectorOpen ?? this.inspectorOpen,
       scrollOffsets: scrollOffsets ?? this.scrollOffsets,
+      readingAnchors: readingAnchors ?? this.readingAnchors,
     );
   }
 }
@@ -294,10 +300,38 @@ class SessionsNotifier extends Notifier<SessionsState> {
     state = state.copyWith(inspectorOpen: open);
   }
 
-  void saveScrollOffset(String key, double offset) {
-    final next = Map<String, double>.from(state.scrollOffsets);
-    next[key] = offset;
-    state = state.copyWith(scrollOffsets: next);
+  void saveScrollOffset(
+    String key,
+    double offset, {
+    SessionReadingAnchor? anchor,
+    bool followLatest = false,
+  }) {
+    if (followLatest &&
+        !state.scrollOffsets.containsKey(key) &&
+        !state.readingAnchors.containsKey(key)) {
+      return;
+    }
+    if (!followLatest &&
+        state.scrollOffsets[key] == offset &&
+        state.readingAnchors[key] == anchor) {
+      return;
+    }
+    final offsets = Map<String, double>.from(state.scrollOffsets);
+    final anchors = Map<String, SessionReadingAnchor>.from(
+      state.readingAnchors,
+    );
+    if (followLatest) {
+      offsets.remove(key);
+      anchors.remove(key);
+    } else {
+      offsets[key] = offset;
+      if (anchor == null) {
+        anchors.remove(key);
+      } else {
+        anchors[key] = anchor;
+      }
+    }
+    state = state.copyWith(scrollOffsets: offsets, readingAnchors: anchors);
   }
 
   void applyStatusEvent({
@@ -388,8 +422,11 @@ class SessionsNotifier extends Notifier<SessionsState> {
     _sessionStatusRevisions.remove(id);
     final wasSelected = state.selectedSessionId == id;
     final offsets = Map<String, double>.from(state.scrollOffsets)..remove(id);
+    final anchors = Map<String, SessionReadingAnchor>.from(state.readingAnchors)
+      ..remove(id);
     state = state.copyWith(
       scrollOffsets: offsets,
+      readingAnchors: anchors,
       sessions: state.sessions.where((s) => s.id != id).toList(growable: false),
       clearSelectedSession: wasSelected,
     );

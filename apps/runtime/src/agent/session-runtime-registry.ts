@@ -50,6 +50,7 @@ interface SessionRuntimeRegistryOptions {
     status: SessionRunStatus,
     errorMessage?: string,
   ) => void;
+  readonly onQueueUpdate: (sessionId: string) => void;
   readonly onSettled: (
     managed: ManagedSession,
     status: SessionRunStatus,
@@ -102,7 +103,9 @@ export class SessionRuntimeRegistry {
     const existing = this.options.managed.get(record.id);
     if (
       existing &&
-      (existing.isPreparingPrompt || isSessionRunBusy(existing.status))
+      (existing.isPreparingPrompt ||
+        existing.queueing ||
+        isSessionRunBusy(existing.status))
     ) {
       return existing;
     }
@@ -164,6 +167,7 @@ export class SessionRuntimeRegistry {
       wsHub: this.options.wsHub,
       onStatusChange: this.options.onStatusChange,
       onSettled: this.options.onSettled,
+      onQueueUpdate: this.options.onQueueUpdate,
       initialMessageSeq: this.getLatestMessageSequence(sessionId),
       onMessagePersisted: (message, streamId) => {
         queueMicrotask(() => {

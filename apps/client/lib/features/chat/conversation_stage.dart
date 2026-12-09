@@ -142,6 +142,7 @@ class ConversationStageState extends ConsumerState<ConversationStage> {
     final sheet = surfaces.sheet;
     final l10n = AppLocalizations.of(context)!;
     final away = ref.watch(timelineAwayFromBottomProvider);
+    final newContent = ref.watch(timelineNewContentProvider);
     final inset = conversationContentInset(MediaQuery.sizeOf(context).width);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,6 +163,7 @@ class ConversationStageState extends ConsumerState<ConversationStage> {
             children: [
               Positioned.fill(
                 child: MessageTimeline(
+                  key: ValueKey(session.id),
                   sessionId: session.id,
                   chatState: chatState,
                   connected: connected,
@@ -203,24 +205,33 @@ class ConversationStageState extends ConsumerState<ConversationStage> {
                   left: 0,
                   right: 0,
                   child: Center(
-                    child: IconButton.outlined(
-                      key: const Key('timeline_back_to_bottom'),
-                      tooltip: l10n.scrollToBottom,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size.square(34),
-                        maximumSize: const Size.square(34),
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.standard,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor: surfaces.subtle,
-                        foregroundColor: surfaces.inkSecondary,
-                        side: BorderSide(color: surfaces.borderStrong),
-                      ),
-                      onPressed: () => ref
-                          .read(timelineScrollCommandProvider.notifier)
-                          .trigger(session.id),
-                      icon: const Icon(LucideIcons.arrowDown, size: 16),
-                    ),
+                    child: newContent
+                        ? OutlinedButton.icon(
+                            key: const Key('timeline_new_content'),
+                            onPressed: () => ref
+                                .read(timelineScrollCommandProvider.notifier)
+                                .trigger(session.id),
+                            icon: const Icon(LucideIcons.arrowDown, size: 16),
+                            label: Text(l10n.timelineNewContent),
+                          )
+                        : IconButton.outlined(
+                            key: const Key('timeline_back_to_bottom'),
+                            tooltip: l10n.scrollToBottom,
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size.square(34),
+                              maximumSize: const Size.square(34),
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.standard,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              backgroundColor: surfaces.subtle,
+                              foregroundColor: surfaces.inkSecondary,
+                              side: BorderSide(color: surfaces.borderStrong),
+                            ),
+                            onPressed: () => ref
+                                .read(timelineScrollCommandProvider.notifier)
+                                .trigger(session.id),
+                            icon: const Icon(LucideIcons.arrowDown, size: 16),
+                          ),
                   ),
                 ),
               ?inspectorOverlay,

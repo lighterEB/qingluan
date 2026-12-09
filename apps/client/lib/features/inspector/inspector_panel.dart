@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'changes_tab.dart';
+import 'artifact_tab.dart';
 import 'context_tab.dart';
 import 'files_tab.dart';
 import 'inspector_provider.dart';
@@ -74,6 +75,16 @@ class InspectorPanel extends ConsumerWidget {
                       ref.read(inspectorProvider.notifier).refreshActiveTab();
                     },
                   ),
+                  if (state.selectedArtifact != null)
+                    Flexible(
+                      child: _TabButton(
+                        label: l10n.inspectorArtifact,
+                        selected: state.tab == InspectorTab.artifact,
+                        onTap: () => ref
+                            .read(inspectorProvider.notifier)
+                            .setTab(InspectorTab.artifact),
+                      ),
+                    ),
                   const Spacer(),
                   IconButton(
                     iconSize: 18,
@@ -105,6 +116,7 @@ class InspectorPanel extends ConsumerWidget {
                 InspectorTab.changes => const ChangesTab(),
                 InspectorTab.files => const FilesTab(),
                 InspectorTab.context => const ContextTab(),
+                InspectorTab.artifact => const ArtifactTab(),
               },
             ),
           ],

@@ -11,7 +11,7 @@ import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
 import 'package:qingluan/features/chat/approval_request_card.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
-import 'package:qingluan/features/chat/composer_actions.dart';
+import 'package:qingluan/features/chat/composer_surface.dart';
 import 'package:qingluan/features/chat/composer_triggers.dart';
 import 'package:qingluan/features/chat/launch_pad.dart';
 import 'package:qingluan/features/inspector/changes_tab.dart';
@@ -128,8 +128,15 @@ void _registerRuntimeWorkbenchWalkthrough() {
     } on TestFailure catch (error) {
       final session = container.read(sessionsProvider).selectedSession;
       final chat = container.read(chatProvider).forSession(session?.id);
+      final messages = chat.messages
+          .map((m) => '${m.role} ${m.id}: ${m.text} (${m.stopReason})')
+          .join('\n');
+      final scroll = find.byKey(const Key('message_timeline_scroll'));
+      final position = scroll.evaluate().isEmpty
+          ? null
+          : tester.widget<CustomScrollView>(scroll).controller?.position;
       fail(
-        '$error\nModel requests: ${model.chatRequests}; selected: ${session?.status.name} ${session?.errorMessage}; session messages: ${chat.messages.length}; Runtime stderr: ${manager.stderrTail}',
+        '$error\nModel requests: ${model.chatRequests}; selected: ${session?.status.name} ${session?.errorMessage}; session messages: ${chat.messages.length}; Runtime stderr: ${manager.stderrTail}\n$messages\nScroll: ${position?.pixels}/${position?.maxScrollExtent}',
       );
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());

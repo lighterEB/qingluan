@@ -150,6 +150,7 @@ interface OpenManagedSessionEntryOptions {
     status: SessionRunStatus,
     errorMessage?: string,
   ) => void;
+  onQueueUpdate: (sessionId: string) => void;
   onMessagePersisted: (message: object, streamId: string) => void;
   initialMessageSeq: number;
   register: (managed: ManagedSession) => void;
@@ -164,7 +165,12 @@ function createSessionEventBridgeCallbacks(
     getStatus: () => managed.status,
     setStatus: (status, err) => options.onStatusChange(managed, status, err),
     onSettled: (status, err) => options.onSettled(managed, status, err),
-    getPendingMessageMetadata: () => managed.pendingMessageMetadata,
+    onQueueUpdate: () => options.onQueueUpdate(managed.sessionId),
+    takePendingMessageMetadata: () => {
+      const metadata = managed.pendingMessageMetadata;
+      managed.pendingMessageMetadata = undefined;
+      return metadata;
+    },
     getTurnAssistant: () => ({
       assistantId: managed.assistant.assistantId,
       assistantName: managed.assistant.name,

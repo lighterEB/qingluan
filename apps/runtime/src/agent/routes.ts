@@ -10,6 +10,7 @@ import {
   compactSessionBodySchema,
   continueInWorkspaceBodySchema,
   forkSessionBodySchema,
+  queueMessageBodySchema,
   resolveApprovalBodySchema,
   sendMessageBodySchema,
   submitSessionBodySchema,
@@ -257,11 +258,39 @@ function registerSessionContextRoutes(
   );
 }
 
+function registerSessionQueueRoutes(
+  app: FastifyInstance,
+  coordinator: QingluanSessionCoordinator,
+): void {
+  app.post<{
+    Params: { id: string };
+    Body: { mode: 'steer' | 'followUp'; text: string };
+  }>(
+    '/api/sessions/:id/queue',
+    { schema: { body: queueMessageBodySchema } },
+    async (request, reply) => {
+      const disposition = await coordinator.queueMessage(
+        request.params.id,
+        request.body.mode,
+        request.body.text,
+      );
+      return reply.code(202).send({ disposition });
+    },
+  );
+  app.post<{ Params: { id: string } }>(
+    '/api/sessions/:id/queue/retrieve',
+    async (request) => ({
+      messages: coordinator.retrieveQueue(request.params.id),
+    }),
+  );
+}
+
 export function registerSessionRoutes(
   app: FastifyInstance,
   coordinator: QingluanSessionCoordinator,
 ): void {
   registerSessionCrudRoutes(app, coordinator);
   registerSessionActionRoutes(app, coordinator);
+  registerSessionQueueRoutes(app, coordinator);
   registerSessionContextRoutes(app, coordinator);
 }

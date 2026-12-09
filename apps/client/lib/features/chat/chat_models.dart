@@ -20,6 +20,8 @@ class ToolCallItem {
   final bool truncated;
   final String status;
 
+  bool get isSuccessful => status == 'completed' && !isError;
+
   factory ToolCallItem.fromJson(Map<String, dynamic> json) {
     return ToolCallItem(
       id: json['id'] as String? ?? '',

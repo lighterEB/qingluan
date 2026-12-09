@@ -1,9 +1,11 @@
 import 'chat_models.dart';
+import 'session_queue.dart';
 
 class SessionChatState {
   const SessionChatState({
     this.messages = const [],
     this.pendingApprovals = const [],
+    this.queue = const SessionQueueSnapshot(),
     this.retryNotice,
     this.compacting = false,
     this.compactionError,
@@ -13,6 +15,7 @@ class SessionChatState {
 
   final List<TimelineMessageItem> messages;
   final List<PendingApprovalItem> pendingApprovals;
+  final SessionQueueSnapshot queue;
   final String? retryNotice;
   final bool compacting;
   final String? compactionError;
@@ -22,6 +25,7 @@ class SessionChatState {
   SessionChatState copyWith({
     List<TimelineMessageItem>? messages,
     List<PendingApprovalItem>? pendingApprovals,
+    SessionQueueSnapshot? queue,
     String? retryNotice,
     bool clearRetry = false,
     bool? compacting,
@@ -33,6 +37,7 @@ class SessionChatState {
     return SessionChatState(
       messages: messages ?? this.messages,
       pendingApprovals: pendingApprovals ?? this.pendingApprovals,
+      queue: queue ?? this.queue,
       retryNotice: clearRetry ? null : (retryNotice ?? this.retryNotice),
       compacting: compacting ?? this.compacting,
       compactionError: clearCompactionError
@@ -62,6 +67,12 @@ SessionChatState reduceChatSessionEvent(
 ) {
   final type = event['type'] as String?;
   switch (type) {
+    case 'session.queue':
+      return current.copyWith(
+        queue: SessionQueueSnapshot.fromJson(
+          event['queue'] as Map<String, dynamic>?,
+        ),
+      );
     case 'message.start':
     case 'message.delta':
     case 'message.complete':

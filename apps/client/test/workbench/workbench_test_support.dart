@@ -37,6 +37,15 @@ class FakeRuntimeState {
   int sessionAssistantPatchCount = 0;
   bool rejectAssistantPatch = false;
   final Map<String, List<Map<String, dynamic>>> messagesBySession = {};
+  final Map<String, Map<String, dynamic>> filePreviews = {};
+  final queuesBySession = <String, Map<String, List<String>>>{};
+  final queueRequests = <Map<String, dynamic>>[];
+  bool rejectQueue = false;
+
+  Map<String, List<String>> queueFor(String id) => queuesBySession.putIfAbsent(
+    id,
+    () => {'steering': [], 'followUp': [], 'returned': []},
+  );
   final List<Map<String, dynamic>> workspaces = [
     {
       'id': 'ws-1',
@@ -77,6 +86,12 @@ class FakeRuntimeState {
         return _handlePatch(path, request.body);
       }
       if (request.method == 'POST') return _handlePost(path, request.body);
+      if (path.endsWith('/file-content')) {
+        final file = filePreviews[request.url.queryParameters['path']];
+        return file == null
+            ? http.Response('{}', 404)
+            : _jsonResponse({'preview': file});
+      }
       return _handleGet(path);
     });
   }
@@ -129,6 +144,7 @@ class FakeRuntimeState {
       return _jsonResponse({
         'session': session,
         'messages': messagesBySession[id] ?? const [],
+        'queue': queueFor(id),
         'pendingApprovals': const [],
       });
     }
@@ -213,6 +229,34 @@ class FakeRuntimeState {
         'pendingApprovals': [],
       });
     }
+    final queueMatch = RegExp(r'^/api/sessions/([^/]+)/queue(/retrieve)?$')
+        .firstMatch(path);
+    if (queueMatch != null) {
+      final id = queueMatch.group(1)!;
+      final queue = queueFor(id);
+      if (queueMatch.group(2) != null) {
+        final messages = [
+          ...queue['returned']!,
+          ...queue['steering']!,
+          ...queue['followUp']!,
+        ];
+        for (final messages in queue.values) {
+          messages.clear();
+        }
+        return _jsonResponse({'messages': messages});
+      }
+      final body = jsonDecode(rawBody) as Map<String, dynamic>;
+      queueRequests.add({'sessionId': id, ...body});
+      if (rejectQueue) {
+        return http.Response(
+          jsonEncode({'error': 'queue_unavailable', 'message': '当前任务已结束'}),
+          409,
+        );
+      }
+      final key = body['mode'] == 'steer' ? 'steering' : 'followUp';
+      queue[key]!.add(body['text'] as String);
+      return _jsonResponse({'disposition': 'queued'});
+    }
     final msgMatch = RegExp(r'^/api/sessions/([^/]+)/messages$')
         .firstMatch(path);
     if (msgMatch != null) {
@@ -220,8 +264,14 @@ class FakeRuntimeState {
       lastMessageBody = jsonDecode(rawBody) as Map<String, dynamic>;
       return _jsonResponse({'accepted': true, 'sessionId': msgMatch.group(1)});
     }
-    if (RegExp(r'^/api/sessions/([^/]+)/stop$').hasMatch(path)) {
+    final stopMatch = RegExp(r'^/api/sessions/([^/]+)/stop$').firstMatch(path);
+    if (stopMatch != null) {
       stopCount += 1;
+      final queue = queueFor(stopMatch.group(1)!);
+      queue['returned']!.addAll(queue['steering']!);
+      queue['returned']!.addAll(queue['followUp']!);
+      queue['steering']!.clear();
+      queue['followUp']!.clear();
       return _jsonResponse({'stopped': true});
     }
     if (RegExp(r'^/api/sessions/([^/]+)/approvals/([^/]+)$').hasMatch(path)) {

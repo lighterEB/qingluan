@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'files_tree.dart';
+import 'html_artifact.dart';
 import 'inspector_provider.dart';
 
 class FilesTab extends ConsumerStatefulWidget {
@@ -114,6 +115,29 @@ class _FilesTabState extends ConsumerState<FilesTab> {
                       color: surfaces.ink,
                     ),
                   ),
+                  if (!state.selectedPreview!.isBinary &&
+                      isHtmlPath(state.selectedPreview!.path))
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(LucideIcons.panelRightOpen, size: 16),
+                        label: Text(l10n.artifactOpenPanel),
+                        onPressed: () {
+                          final file = state.selectedPreview!;
+                          ref
+                              .read(inspectorProvider.notifier)
+                              .openArtifact(
+                                HtmlArtifact(
+                                  title: file.path,
+                                  source: file.content ?? '',
+                                  workspaceId: workspaceId,
+                                  path: file.path,
+                                  truncated: file.truncated,
+                                ),
+                              );
+                        },
+                      ),
+                    ),
                   const SizedBox(height: 6),
                   if (state.selectedPreview!.isBinary)
                     Text(

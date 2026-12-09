@@ -268,6 +268,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get composerPlaceholder => '输入问题或任务，Enter 发送，Shift+Enter 换行';
 
   @override
+  String get composerBusyPlaceholder => '执行中可输入文字，选择引导或排队';
+
+  @override
+  String get composerSteering => '引导';
+
+  @override
+  String get composerFollowUp => '排队';
+
+  @override
+  String get composerReturned => '待取回';
+
+  @override
+  String get composerSteeringHint => '当前执行边界后引导（仅普通文本）';
+
+  @override
+  String get composerFollowUpHint => '当前任务及引导完成后执行（仅普通文本）';
+
+  @override
+  String get composerRetrieveQueue => '取回草稿';
+
+  @override
+  String get composerQueueHandled => '输入已由扩展处理';
+
+  @override
+  String composerSteeringCount(int count) {
+    return '引导 $count 条';
+  }
+
+  @override
+  String composerFollowUpCount(int count) {
+    return '排队 $count 条';
+  }
+
+  @override
+  String composerReturnedCount(int count) {
+    return '待取回 $count 条';
+  }
+
+  @override
   String get send => '发送';
 
   @override
@@ -316,7 +355,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thinkingContentLabel => '思考过程';
 
   @override
+  String get executionProcessLabel => '执行过程';
+
+  @override
+  String executionToolCount(int count) {
+    return '$count 次工具调用';
+  }
+
+  @override
+  String executionToolSuccessCount(int count) {
+    return '成功 $count 次';
+  }
+
+  @override
+  String executionToolFailureCount(int count) {
+    return '失败 $count 次';
+  }
+
+  @override
   String get scrollToBottom => '回到底部';
+
+  @override
+  String get timelinePreviousTurn => '上一轮提问';
+
+  @override
+  String get timelineNextTurn => '下一轮提问';
+
+  @override
+  String get timelineCurrentTurn => '当前阅读轮次';
+
+  @override
+  String timelineTurnNumber(int number) {
+    return '第 $number 轮';
+  }
+
+  @override
+  String timelineTurnRange(int first, int last) {
+    return '第 $first–$last 轮';
+  }
+
+  @override
+  String timelineJumpTurn(int number) {
+    return '跳转第 $number 轮';
+  }
+
+  @override
+  String timelineGroupContains(String status) {
+    return '组内有$status';
+  }
+
+  @override
+  String get timelineSearchMatch => '查找命中';
+
+  @override
+  String get timelineNewContent => '有新内容';
 
   @override
   String get copy => '复制';
@@ -376,12 +468,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolStatusDenied => '已拒绝';
 
   @override
-  String completedToolCalls(int count) {
-    return '已完成 $count 次工具调用';
+  String get toolOutputTruncated => '工具输出已截断。';
+
+  @override
+  String get toolCommandLabel => '命令';
+
+  @override
+  String get toolInputLabel => '输入参数';
+
+  @override
+  String get toolOutputLabel => '输出';
+
+  @override
+  String get toolSearchPattern => '搜索模式';
+
+  @override
+  String get toolFilePath => '文件路径';
+
+  @override
+  String get toolSearchPath => '搜索范围';
+
+  @override
+  String toolReadOffset(int offset) {
+    return '起始行 $offset';
   }
 
   @override
-  String get toolOutputTruncated => '工具输出已截断。';
+  String toolReadLimit(int count) {
+    return '最多 $count 行';
+  }
+
+  @override
+  String toolEditRequests(int count) {
+    return '请求替换 $count 处';
+  }
+
+  @override
+  String get toolCopyOutput => '复制输出';
+
+  @override
+  String get toolExpandText => '展开全部内容';
+
+  @override
+  String get toolCollapseText => '收起内容';
 
   @override
   String get inspectorChanges => '变更';
@@ -391,6 +520,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get inspectorContext => '上下文';
+
+  @override
+  String get inspectorArtifact => '产物';
+
+  @override
+  String get artifactHtmlTitle => 'HTML 代码';
+
+  @override
+  String get artifactOpenPanel => '查看产物';
+
+  @override
+  String get artifactSource => '源码';
+
+  @override
+  String get artifactPreview => '预览';
+
+  @override
+  String get artifactOpenBrowser => '在浏览器打开静态预览';
+
+  @override
+  String get artifactRefresh => '重新读取文件';
+
+  @override
+  String get artifactStaticNotice =>
+      '静态预览 · 不执行脚本、不加载外部资源；应用内仅支持基础 HTML 和行内样式。浏览器可查看样式表。';
+
+  @override
+  String get artifactPreviewUnavailable => '内容超过预览大小或复杂度限制，仅查看源码。';
 
   @override
   String get turnChangesGroup => '本轮开始后检测到的变更';
@@ -781,6 +938,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get copyCode => '复制代码';
+
+  @override
+  String expandCode(int count) {
+    return '展开全部 $count 行';
+  }
+
+  @override
+  String get collapseCode => '收起代码';
 
   @override
   String get loadExternalImage => '加载外部图片';
