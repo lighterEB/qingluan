@@ -164,40 +164,31 @@ class _ModelDefaultsCard extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final dropdownStyle = Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontSize: 13, color: surfaces.ink);
-          final modelPicker = DropdownButtonFormField<String>(
-            isExpanded: true,
-            style: dropdownStyle,
-            initialValue: defaultModelValue,
-            decoration: InputDecoration(labelText: l10n.defaultModelLabel),
-            items: [
-              DropdownMenuItem<String>(
+          final modelPicker = DropdownMenu<String>(
+            selectOnly: true,
+            expandedInsets: EdgeInsets.zero,
+            menuHeight: 300,
+            initialSelection: defaultModelValue,
+            label: Text(l10n.defaultModelLabel),
+            dropdownMenuEntries: [
+              DropdownMenuEntry<String>(
                 value: '__auto__',
-                child: Text(l10n.defaultModelAuto),
+                label: l10n.defaultModelAuto,
               ),
               if (defaultModelUnavailable)
-                DropdownMenuItem<String>(
+                DropdownMenuEntry<String>(
                   value: defaultModelValue,
                   enabled: false,
-                  child: Text(
-                    '$unavailableLabel · ${l10n.unavailableModelSuffix}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  label: '$unavailableLabel · ${l10n.unavailableModelSuffix}',
                 ),
               ...bundle.availableModels.map(
-                (m) => DropdownMenuItem<String>(
+                (m) => DropdownMenuEntry<String>(
                   value: m.key,
-                  child: Text(
-                    '${m.name} (${m.providerId})',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  label: '${m.name} (${m.providerId})',
                 ),
               ),
             ],
-            onChanged: (value) {
+            onSelected: (value) {
               if (value == null) return;
               if (value == '__auto__') {
                 notifier.updateAppSettings(defaultModel: {'mode': 'auto'});
@@ -213,25 +204,26 @@ class _ModelDefaultsCard extends StatelessWidget {
               }
             },
           );
-          final thinkingPicker = DropdownButtonFormField<String>(
-            isExpanded: true,
-            style: dropdownStyle,
-            initialValue:
+          final thinkingPicker = DropdownMenu<String>(
+            selectOnly: true,
+            expandedInsets: EdgeInsets.zero,
+            menuHeight: 300,
+            initialSelection:
                 allModelThinkingLevels.contains(
                   bundle.settings.defaultThinkingLevel,
                 )
                 ? bundle.settings.defaultThinkingLevel
                 : 'medium',
-            decoration: InputDecoration(labelText: l10n.defaultThinkingLabel),
-            items: allModelThinkingLevels
+            label: Text(l10n.defaultThinkingLabel),
+            dropdownMenuEntries: allModelThinkingLevels
                 .map(
-                  (level) => DropdownMenuItem<String>(
+                  (level) => DropdownMenuEntry<String>(
                     value: level,
-                    child: Text(thinkingLevelLabel(l10n, level)),
+                    label: thinkingLevelLabel(l10n, level),
                   ),
                 )
                 .toList(growable: false),
-            onChanged: (value) {
+            onSelected: (value) {
               if (value != null) {
                 notifier.updateAppSettings(defaultThinkingLevel: value);
               }

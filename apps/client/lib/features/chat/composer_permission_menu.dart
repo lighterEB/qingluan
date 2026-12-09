@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 class ComposerPermissionTrigger extends StatelessWidget {
@@ -22,7 +23,7 @@ class ComposerPermissionTrigger extends StatelessWidget {
       final scheme = Theme.of(context).colorScheme;
       final accepted = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => QingluanAlertDialog(
           icon: Icon(LucideIcons.triangleAlert, color: scheme.error),
           title: Text(l10n.approvalPolicyFullAccessTitle),
           content: Text(l10n.approvalPolicyFullAccessWarning),

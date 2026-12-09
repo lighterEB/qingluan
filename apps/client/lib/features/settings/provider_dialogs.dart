@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
@@ -81,7 +82,7 @@ class _AddCustomProviderDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
+    return QingluanAlertDialog(
       title: Text(l10n.addCustomProvider),
       content: SizedBox(
         width: 440,
@@ -120,15 +121,16 @@ class _AddCustomProviderDialogState
           ),
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _selectedApi,
-          decoration: InputDecoration(labelText: l10n.providerApiTypeLabel),
-          items: providerApiOptions
-              .map(
-                (api) => DropdownMenuItem<String>(value: api, child: Text(api)),
-              )
+        DropdownMenu<String>(
+          selectOnly: true,
+          expandedInsets: EdgeInsets.zero,
+          menuHeight: 300,
+          initialSelection: _selectedApi,
+          label: Text(l10n.providerApiTypeLabel),
+          dropdownMenuEntries: providerApiOptions
+              .map((api) => DropdownMenuEntry<String>(value: api, label: api))
               .toList(growable: false),
-          onChanged: (value) {
+          onSelected: (value) {
             if (value != null) setState(() => _selectedApi = value);
           },
         ),
@@ -169,7 +171,7 @@ Future<bool> showDeleteProviderDialog(
   final l10n = AppLocalizations.of(context)!;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => QingluanAlertDialog(
       title: Text(l10n.deleteProviderConfirm(provider.name)),
       content: Text(l10n.deleteProviderDesc),
       actions: [
@@ -192,7 +194,7 @@ Future<bool> showDiscardProviderChangesDialog(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => QingluanAlertDialog(
       title: Text(l10n.unsavedChangesTitle),
       content: Text(l10n.unsavedChangesDesc),
       actions: [

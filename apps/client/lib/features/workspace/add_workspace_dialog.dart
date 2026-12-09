@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'workspace_models.dart';
 import 'workspace_provider.dart';
@@ -90,7 +91,7 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
+    return QingluanAlertDialog(
       scrollable: true,
       title: Text(l10n.addWorkspace),
       content: SizedBox(
@@ -102,10 +103,7 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
             TextField(
               controller: _nameController,
               enabled: !_busy,
-              decoration: InputDecoration(
-                labelText: l10n.workspaceName,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: l10n.workspaceName),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -123,7 +121,6 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
                     label: Text(l10n.resourceBrowse),
                   ),
                 ),
-                border: const OutlineInputBorder(),
               ),
               onSubmitted: (_) => _submit(),
             ),

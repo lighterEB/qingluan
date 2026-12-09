@@ -479,10 +479,12 @@ Future<void> _captureResourceSettings(WidgetTester tester, String theme) async {
     );
     await _tap(tester, find.widgetWithText(FilledButton, '导入扩展包'));
     await _capture(tester, 'client-resources-local-${_viewport(size)}-$theme');
-    await _tap(tester, find.byType(DropdownButtonFormField<String>).first);
-    await _tap(tester, find.text('npm'));
+    await _tap(tester, find.byType(DropdownMenu<String>).first);
+    await _tap(tester, find.text('npm').last);
     await tester.enterText(
-      find.byType(TextField).last,
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.decoration?.labelText == '来源',
+      ),
       '@example/review-tools@1.0.0',
     );
     await _capture(tester, 'client-resources-npm-${_viewport(size)}-$theme');

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../app/tokens.dart';
 import '../../app/icons.dart';
 import '../../app/theme.dart';
@@ -50,7 +51,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
     final l10n = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => QingluanAlertDialog(
         title: Text(l10n.removeWorkspaceConfirm(ws.name)),
         content: Text(l10n.removeWorkspaceDesc),
         actions: [

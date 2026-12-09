@@ -127,7 +127,7 @@ qingluan/
 ```text
 lib/
   main.dart
-  app/                  # 应用装配、启动页、路由、主题、颜色扩展、设计令牌与 I4 图标入口
+  app/                  # 应用装配、启动页、路由、全局组件主题、弹窗布局、颜色扩展、设计令牌与 I4 图标入口
   core/
     app_version.dart    # 与 pubspec 同步的版本号，启动时传给 Runtime
     runtime/            # 进程启动与路径解析、HTTP/WS 客户端、连接状态与事件路由

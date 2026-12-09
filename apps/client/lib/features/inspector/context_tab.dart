@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
@@ -346,7 +347,7 @@ class _CompactInstructionsDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
+    return QingluanAlertDialog(
       title: Text(l10n.compactDialogTitle),
       content: SizedBox(
         width: 400,
@@ -356,7 +357,6 @@ class _CompactInstructionsDialogState
           decoration: InputDecoration(
             labelText: l10n.compactInstructionsLabel,
             hintText: l10n.compactInstructionsHint,
-            border: const OutlineInputBorder(),
           ),
         ),
       ),

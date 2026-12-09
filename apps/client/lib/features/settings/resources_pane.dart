@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../app/theme.dart';
@@ -202,7 +203,7 @@ class ResourcesPane extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => QingluanAlertDialog(
         title: Text(l10n.resourceRemoveTitle),
         content: Text(
           [

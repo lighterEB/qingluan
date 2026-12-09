@@ -304,11 +304,16 @@ void main() {
     expect(find.text(source), findsNothing);
     await tester.tap(find.widgetWithText(FilledButton, '导入扩展包'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.tap(find.byType(DropdownMenu<String>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('npm').last);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'fixture-tools@1.0.0');
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.decoration?.labelText == '来源',
+      ),
+      'fixture-tools@1.0.0',
+    );
     await tester.pumpAndSettle();
     expect(
       tester

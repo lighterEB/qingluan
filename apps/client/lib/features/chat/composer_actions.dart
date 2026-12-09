@@ -313,6 +313,10 @@ class ComposerSurface extends StatelessWidget {
               readOnly: !editable,
               decoration: InputDecoration(
                 hintText: AppLocalizations.of(context)!.composerPlaceholder,
+                filled: false,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
                 border: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 enabledBorder: InputBorder.none,
