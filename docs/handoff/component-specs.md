@@ -1,6 +1,6 @@
 # 组件精确规格（交付草案）
 
-适用：P1 核心体验还原的三处组件。数值取自 v5.9 原型，工程按此实现即可对齐交互基线。
+适用：P1 核心体验还原及通用组件主题专项。数值取自 v5.9 原型，工程按此实现即可对齐交互基线。
 单位：逻辑像素。圆角/阴影/间距引用 `docs/handoff/design_tokens.dart` 的具名令牌。
 
 ## 1. 悬浮输入区（ComposerSurface）
@@ -68,6 +68,24 @@
 - 同一原生窗口居中显示现有青鸾主标识（112×112 逻辑像素），浅色用彩色标识，深色用反白标识。标识轻微上移并淡入一次，状态文字下方是不定进度，不显示百分比。
 - 首次连接成功后，启动页改为「正在加载会话…」；工作区和会话列表都就绪后，工作台直接出现，不叠加整窗动画，也不等待标识入场结束。启用减少动效时，标识与状态为静态。
 - 启动或列表加载失败时停止等待指示，保留重试与错误详情。列表失败时重试读取，不重启 Runtime；进入工作台后的重连不再经过启动页。
+
+## 5. 通用组件主题（2026-12-09）
+
+入口：`apps/client/lib/app/theme.dart` → `app/component_theme.dart`。`QingluanAlertDialog` 补齐官方 DialogThemeData 未覆盖的标题与正文内边距，保留官方 AlertDialog；`QingluanSelect` 组合官方 MenuAnchor、MenuItemButton、TextButton 与 InputDecorator，统一固定选择的状态、尺寸与交互。
+
+| 组件 | 工程映射与数值 |
+| --- | --- |
+| Dialog | raised / borderStrong；圆角 10；elevation 12；外距 16；标题字号 15、字重 600；正文 13 |
+| Dialog 内容布局 | 标题横向 18、顶部 16（含图标时单独排布）；正文横向 18、上下 14；操作区左右 18、底部 16 |
+| MenuAnchor / PopupMenu | raised / borderStrong；圆角 8；内距 4；elevation 4；菜单项最小高 30、圆角 4、字号 12.5 |
+| QingluanSelect / DropdownMenu | 固定选择受控、可搜索选择沿用官方过滤机制；菜单上限 300；固定菜单与触发器等宽；统一 Lucide 展开/收起图标；默认字号下选择器与单行输入高度差不超过 4，不强制固定高度 |
+| TextField | 圆角 6、最小高 34、横向 10 / 纵向 8；焦点和错误描边使用 ColorScheme |
+| Button / Switch / Checkbox / SegmentedButton / Chip | 应用主题统一尺寸、形状和状态；主/描边按钮最小高 32，文字按钮最小高 30；图标按钮最小 32×32、内距 4 |
+| Tooltip / SnackBar / Scrollbar | 应用主题统一形状、颜色、文字和反馈 |
+
+上述 elevation 为官方 Material 投影对 v5.9 CSS 阴影的近似映射，非像素等价。原型封版不变；深浅主题实窗验收前不能标记视觉完全一致。页面不得再引入局部设置专用主题。模型不可用选项保持 disabled，助手继承默认模型保留 null 值语义，已有可搜索提供商选择器保留检索行为。
+
+固定选择的标签始终由当前 value/options 派生；同值名称或可用性变化立即反映，不依赖 Key 重建、延时同步或双份选中状态。方向键只导航，Enter 确认才提交新值；Esc 或点击外部关闭不提交。打开长菜单时选中项滚动至可视范围，关闭后恢复触发器焦点。长文本省略，文本缩放允许控件自然增高。
 
 ## 落地顺序建议（P1 内部）
 

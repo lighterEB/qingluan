@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -25,7 +26,7 @@ class _DataManagementPaneState extends ConsumerState<DataManagementPane> {
     final l10n = AppLocalizations.of(context)!;
     final id = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => QingluanAlertDialog(
         title: Text(l10n.archivedSection),
         content: SizedBox(
           width: 440,
@@ -71,7 +72,7 @@ class _DataManagementPaneState extends ConsumerState<DataManagementPane> {
     final ids = archives.map((session) => session.id).toList(growable: false);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => QingluanAlertDialog(
         title: Text(l10n.dataClearTitle),
         content: Text(l10n.dataClearDescription(ids.length)),
         actions: [

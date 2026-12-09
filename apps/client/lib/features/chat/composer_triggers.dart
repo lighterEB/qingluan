@@ -74,11 +74,6 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
     }
 
     return MenuAnchor(
-      style: MenuStyle(
-        side: WidgetStatePropertyAll(
-          BorderSide(color: context.surfaces.border),
-        ),
-      ),
       builder: (context, controller, child) => TextButton.icon(
         onPressed: enabled
             ? () => controller.isOpen ? controller.close() : controller.open()

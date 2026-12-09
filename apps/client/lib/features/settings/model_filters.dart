@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 
@@ -42,10 +43,10 @@ class ModelFilters extends StatelessWidget {
             DropdownMenu<String>(
               key: ValueKey((configuredOnly, selectedProvider)),
               width: 240,
-              menuHeight: 300,
+              menuHeight: qingluanSelectMenuHeight,
+              trailingIcon: const Icon(LucideIcons.chevronDown, size: 16),
+              selectedTrailingIcon: const Icon(LucideIcons.chevronUp, size: 16),
               label: Text(l10n.searchProviders),
-              textStyle: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(fontSize: 13),
               inputDecorationTheme: Theme.of(context)
                   .dropdownMenuTheme
                   .inputDecorationTheme,

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/app/select.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/settings/resources_provider.dart';
 
@@ -212,9 +213,9 @@ void main() {
     expect(find.text('Review skill'), findsNothing);
     await tester.ensureVisible(find.text('Broken extension'));
     expect(find.text('Broken extension'), findsOneWidget);
-    final filter = find.byType(DropdownButtonFormField<String>);
+    final filter = find.byType(QingluanSelect<String>);
     await _tap(tester, filter);
-    await _tap(tester, find.text('用户级').last);
+    await _tap(tester, find.widgetWithText(MenuItemButton, '用户级'));
     expect(find.text('Broken extension'), findsNothing);
     await tester.enterText(search, '');
     await tester.pumpAndSettle();
@@ -240,13 +241,10 @@ void main() {
     await _tap(tester, find.widgetWithText(FilledButton, '导入资源'));
     final dialog = find.byType(AlertDialog);
     final sourceType = find
-        .descendant(
-          of: dialog,
-          matching: find.byType(DropdownButtonFormField<String>),
-        )
+        .descendant(of: dialog, matching: find.byType(QingluanSelect<String>))
         .first;
     await _tap(tester, sourceType);
-    await _tap(tester, find.text('技能文件').last);
+    await _tap(tester, find.widgetWithText(MenuItemButton, '技能文件'));
     await tester.enterText(
       find.descendant(of: dialog, matching: find.byType(TextField)),
       '/tmp/imported/SKILL.md',

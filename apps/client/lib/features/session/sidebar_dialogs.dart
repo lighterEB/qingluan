@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
+import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../chat/chat_provider.dart';
 import '../workspace/add_workspace_dialog.dart';
@@ -18,7 +20,7 @@ Future<void> showRenameSessionDialog(
   var title = session.title;
   final nextTitle = await showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => QingluanAlertDialog(
       title: Text(l10n.rename),
       content: SizedBox(
         width: 360,
@@ -26,7 +28,7 @@ Future<void> showRenameSessionDialog(
           initialValue: title,
           onChanged: (value) => title = value,
           autofocus: true,
-          decoration: const InputDecoration(border: OutlineInputBorder()),
+          decoration: const InputDecoration(),
           onFieldSubmitted: (v) => Navigator.of(ctx).pop(v),
         ),
       ),
@@ -56,7 +58,7 @@ Future<void> showDeleteSessionDialog(
   final l10n = AppLocalizations.of(context)!;
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => QingluanAlertDialog(
       title: Text(l10n.deleteChatTitle),
       content: Text(l10n.deleteChatDesc),
       actions: [
@@ -152,7 +154,7 @@ class _ContinueWorkspaceDialogState extends State<_ContinueWorkspaceDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
+    return QingluanAlertDialog(
       scrollable: true,
       title: Text(
         widget.isMissingRecovery
@@ -166,18 +168,14 @@ class _ContinueWorkspaceDialogState extends State<_ContinueWorkspaceDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_valid.isNotEmpty)
-              DropdownButtonFormField<String>(
-                key: ValueKey(_selectedId),
-                initialValue: _selectedId,
-                decoration: InputDecoration(
-                  labelText: l10n.selectWorkspace,
-                  border: const OutlineInputBorder(),
-                ),
-                items: _valid
+              QingluanSelect<String?>(
+                value: _selectedId,
+                label: l10n.selectWorkspace,
+                options: _valid
                     .map(
-                      (w) => DropdownMenuItem(
+                      (w) => QingluanSelectOption<String?>(
                         value: w.id,
-                        child: Text(w.name, overflow: TextOverflow.ellipsis),
+                        label: w.name,
                       ),
                     )
                     .toList(growable: false),

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
+import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
@@ -122,7 +124,7 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
+    return QingluanAlertDialog(
       title: Text(
         widget.editing == null ? l10n.addCustomModel : l10n.editCustomModel,
       ),
@@ -147,22 +149,16 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        DropdownButtonFormField<String>(
-          initialValue: _selectedProviderId,
-          decoration: InputDecoration(labelText: l10n.modelProviderLabel),
-          items: widget.customProviders
+        QingluanSelect<String>(
+          value: _selectedProviderId,
+          label: l10n.modelProviderLabel,
+          options: widget.customProviders
               .map(
-                (p) =>
-                    DropdownMenuItem<String>(value: p.id, child: Text(p.name)),
+                (p) => QingluanSelectOption<String>(value: p.id, label: p.name),
               )
               .toList(growable: false),
-          onChanged: _saving || widget.editing != null
-              ? null
-              : (value) {
-                  if (value != null) {
-                    setState(() => _selectedProviderId = value);
-                  }
-                },
+          enabled: !_saving && widget.editing == null,
+          onChanged: (value) => setState(() => _selectedProviderId = value),
         ),
         const SizedBox(height: 10),
         TextField(

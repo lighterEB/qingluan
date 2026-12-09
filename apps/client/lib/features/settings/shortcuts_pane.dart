@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../core/storage/shortcut_settings.dart';
@@ -161,7 +162,7 @@ class _RecordShortcutDialogState extends ConsumerState<_RecordShortcutDialog> {
     return Focus(
       autofocus: true,
       onKeyEvent: _onKey,
-      child: AlertDialog(
+      child: QingluanAlertDialog(
         title: Text(_label(l10n, widget.action)),
         content: Column(
           mainAxisSize: MainAxisSize.min,

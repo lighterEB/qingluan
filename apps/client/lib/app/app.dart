@@ -8,6 +8,7 @@ import '../core/runtime/runtime_providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'router.dart';
 import 'theme.dart';
+import 'windows_frame_theme.dart';
 
 class QingluanApp extends ConsumerStatefulWidget {
   const QingluanApp({super.key});
@@ -73,6 +74,7 @@ class _QingluanAppState extends ConsumerState<QingluanApp> {
         chatFontSize: appearance.chatFontSize,
       ),
       routerConfig: _router,
+      builder: (context, child) => WindowsFrameTheme(child: child!),
     );
   }
 }

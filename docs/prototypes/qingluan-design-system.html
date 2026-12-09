@@ -148,6 +148,17 @@ h3{font-size:14px;font-weight:620;margin:26px 0 12px}
 .tool-card{border:1px solid var(--ql-border);background:var(--ql-subtle);border-radius:8px;padding:9px 12px;font-size:12px;display:flex;align-items:center;gap:9px;margin-top:10px}
 .tool-card code{font-size:11px;color:var(--ql-ink-secondary)}
 
+.component-samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;align-items:start;margin:16px 0}
+.sample-popover{background:var(--ql-raised);border:1px solid var(--ql-border-strong);border-radius:var(--ql-radius-md);box-shadow:var(--ql-shadow-popover);padding:4px}
+.sample-menu-item{display:flex;align-items:center;justify-content:space-between;min-height:30px;padding:5px 8px;border-radius:var(--ql-radius-xs);font-size:12.5px}
+.sample-menu-item.is-hovered{background:var(--ql-hover)}
+.sample-menu-item.is-disabled{color:var(--ql-ink-disabled)}
+.sample-dialog{background:var(--ql-raised);border:1px solid var(--ql-border-strong);border-radius:var(--ql-radius-lg);box-shadow:var(--ql-shadow-dialog);padding:16px 18px}
+.sample-dialog-title{font-size:15px;font-weight:600;margin-bottom:14px}
+.sample-field{min-height:34px;padding:8px 10px;border:1px solid var(--ql-border);border-radius:var(--ql-radius-sm);background:var(--ql-sheet);font-size:12.5px;color:var(--ql-ink-muted)}
+.sample-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.sample-action{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:var(--ql-radius-sm);font-size:12.5px;font-weight:500}
+.sample-action.is-primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
 /* Layout wireframe */
 .wire{display:flex;height:270px;border:1px solid var(--ql-border-strong);border-radius:10px;overflow:hidden;background:var(--ql-sheet);font-size:11px}
 .w-side{width:26%;background:var(--ql-chrome);border-right:1px solid var(--ql-border);padding:10px;color:var(--ql-ink-muted)}
@@ -287,6 +298,21 @@ footer{border-top:1px solid var(--ql-border);padding-top:18px;color:var(--ql-ink
     <button class="btn">幽灵/常规</button>
     <button class="btn danger">危险操作</button>
   </div>
+  <h3>通用菜单与弹窗</h3>
+  <p class="hint">全局组件主题示意：保留官方 M3 行为，使用青鸾色彩、描边、圆角、紧凑排版。下方为静态样式示例，不代表 Flutter 实窗截图。</p>
+  <div class="component-samples">
+    <div class="sample-popover" aria-label="菜单样式示意">
+      <div class="sample-menu-item">默认模型 <span>✓</span></div>
+      <div class="sample-menu-item is-hovered">其他可用模型</div>
+      <div class="sample-menu-item is-disabled">不可用模型</div>
+    </div>
+    <div class="sample-dialog" aria-label="弹窗样式示意">
+      <div class="sample-dialog-title">添加工作区</div>
+      <div class="sample-field">工作区名称</div>
+      <div class="sample-actions"><span class="sample-action">取消</span><span class="sample-action is-primary">确定</span></div>
+    </div>
+  </div>
+  <p class="hint">菜单圆角 8 / 内距 4 / 行高至少 30；弹窗圆角 10 / 标题 15 / 横向内距 18；表单圆角 6 / 最小高度 34。Material elevation 与 CSS 阴影为近似映射，待原生实窗复验。</p>
   <h3>状态芯片</h3>
   <div class="demo-row" id="chipDemo"></div>
   <h3>悬浮输入区</h3>
@@ -360,7 +386,7 @@ footer{border-top:1px solid var(--ql-border);padding-top:18px;color:var(--ql-ink
   <div class="sec-head"><div class="sec-num">10 / GOVERNANCE</div><h2>落地与维护</h2></div>
   <div class="grid g2">
     <div class="card"><h4>事实来源</h4><p>本文件（视觉规范）+ design.md（业务约束）+ v5.9 原型（交互基线）+ 品牌规范（标识与色彩来源）。</p></div>
-    <div class="card"><h4>Flutter 映射</h4><p>L1 → ColorScheme；L2 → ThemeExtension + context.surfaces；L3 → 主题或 tokens.dart 具名常量。</p></div>
+    <div class="card"><h4>Flutter 映射</h4><p>L1 → ColorScheme；L2 → ThemeExtension + context.surfaces；L3 → 主题或 tokens.dart 具名常量；通用组件由 component_theme.dart 集中映射。弹窗补齐官方主题未开放的内边距；固定选择通过 QingluanSelect 组合官方菜单与输入装饰，选择值由业务驱动，可搜索选择保留 DropdownMenu。选择器与单行输入共享紧凑密度，默认字号高度差不超过 4。</p></div>
     <div class="card"><h4>变更流程</h4><p>改令牌/组件 → 更新本文 → 同步原型与 design.md → 更新实现 → 深浅主题与桌面实测 → 更新开发进度。</p></div>
     <div class="card"><h4>验收对照</h4><p>按第 8 节差距清单逐项复核，已消除项标注版本与日期；不通过改统计数字假装完成。</p></div>
   </div>
@@ -434,7 +460,7 @@ const gaps=[
   [4,"圆角令牌","具名圆角集中定义","常用组件使用 QingluanRadius","h"],
   [5,"输入区","双层细边框 + shadow-md 悬浮","已应用双层描边与深浅主题阴影","m"],
   [6,"消息区模糊","离底部约 96px 渐变 + 局部模糊","渐变已应用，局部模糊待性能实测","m"],
-  [7,"阴影层级","四档语义阴影","输入区按主题应用，菜单与弹层仍待核对","m"],
+  [7,"阴影层级","四档语义阴影","输入区及全局菜单、弹窗已映射；原生阴影待复验","m"],
   [8,"动效令牌","fast/std 两档 + 缓动曲线","渐变过渡使用 QingluanMotion","m"],
   [9,"启动发射台","v5.9 品牌头、输入区与快捷提示","宽 680px，Logo 28px，三条快捷提示","m"],
   [10,"侧栏","252px、四分组、状态图标","侧栏与顶栏使用同义图标","l"],
