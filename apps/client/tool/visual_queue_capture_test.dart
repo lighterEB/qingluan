@@ -32,9 +32,11 @@ void main() {
       tester,
     ) async {
       final fake = FakeRuntimeState()
+        ..workspaces.single['name'] = '桌面工作台交互与对话内容渲染验收工程'
         ..sessions.add({
           'id': 'queue',
           'title': '执行中引导与排队',
+          'workspaceId': 'ws-1',
           'status': 'running',
         })
         ..messagesBySession['queue'] = [
@@ -71,6 +73,12 @@ void main() {
       expect(find.text('引导 · 先检查构建日志'), findsOneWidget);
       expect(find.byTooltip('停止执行'), findsOneWidget);
       await _capture(tester, 'queue-1280x800-${theme.name}');
+      tester.view.physicalSize = const Size(1080, 768);
+      final sessions = container.read(sessionsProvider.notifier);
+      sessions.setInspectorOpen(true);
+      await _capture(tester, 'queue-docked-1080x768-${theme.name}');
+      expect(find.byKey(const Key('inspector_docked')), findsOneWidget);
+      sessions.setInspectorOpen(false);
       tester.view.physicalSize = const Size(900, 600);
       await _capture(tester, 'queue-900x600-${theme.name}');
 
