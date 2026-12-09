@@ -18,7 +18,7 @@ jobs:
   checks:
     name: Runtime and Client checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     defaults:
       run:
         shell: bash
@@ -70,6 +70,29 @@ jobs:
           test -f ../runtime/dist/main.js
           export QINGLUAN_NODE_PATH="$node_path" QINGLUAN_SPIKE_NODE="$node_path"
           flutter test --no-pub --reporter expanded
+
+      - name: Install Linux native build and smoke dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            xvfb openbox wmctrl x11-utils libgl1-mesa-dri
+
+      - name: Build Linux desktop Release
+        working-directory: apps/client
+        run: flutter build linux --release --no-pub
+
+      - name: Verify Linux packaged Runtime and native lifecycle
+        working-directory: apps/client
+        run: |
+          bundle="$(realpath build/linux/x64/release/bundle)"
+          test -x "$bundle/qingluan"
+          test -x "$bundle/node"
+          test -f "$bundle/runtime/dist/main.js"
+          expected=$(node -p 'require("../runtime/package.json").engines.node')
+          test "$("$bundle/node" -p 'process.versions.node')" = "$expected"
+          export QINGLUAN_NODE_PATH="$bundle/node" QINGLUAN_RUNTIME_ENTRY="$bundle/runtime/dist/main.js"
+          flutter test --no-pub --reporter expanded test/runtime_e2e_test.dart
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash ../../scripts/smoke-linux-desktop.sh "$bundle"
 
   desktop:
     name: Desktop (${{ matrix.platform }})

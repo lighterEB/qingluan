@@ -1,6 +1,6 @@
 # 青鸾桌面客户端
 
-Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动页自动拉起内置 Runtime，通过本地 HTTP / WebSocket 建立连接；首次连通后预载工作区和会话列表再进入工作台；启动或列表加载失败可在原页重试。仓库包含 macOS 与 Windows 桌面工程。Windows x64 已验证原生构建、启动与退出，桌面交互仍有待验收项；Linux 工程尚未加入。
+Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动页自动拉起内置 Runtime，通过本地 HTTP / WebSocket 建立连接；首次连通后预载工作区和会话列表再进入工作台；启动或列表加载失败可在原页重试。仓库包含 macOS、Windows 与 Linux 桌面工程。Windows x64 与 Linux x64 已验证原生构建、启动与退出；Linux 的窗口验证使用 Ubuntu 24.04 WSL2 虚拟显示环境。实机交互仍有待验收项。
 
 ## macOS 开发
 
@@ -22,6 +22,31 @@ flutter run -d macos
 ## macOS Release
 
 安装 Runtime 依赖后，在 `apps/client` 执行 `flutter build macos --release`。产物为 `build/macos/Build/Products/Release/qingluan.app`，最低系统版本为 macOS 13.5。构建需要获取与主程序架构对应的官方 Node.js 归档并校验 SHA-256，已校验的二进制会保存在本地构建缓存。发布包同时携带构建工具链对应版本的 npm。
+
+## Linux 开发与构建（x64）
+
+使用 Ubuntu 24.04 x64 构建；按项目锁定 Flutter 与 Node.js（完整官方 Node 发行目录含配套 npm），准备 Linux 原生开发依赖：
+
+```bash
+sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+cd apps/runtime
+npm ci
+npm run build
+cd ../client
+flutter pub get --enforce-lockfile
+flutter run -d linux
+flutter build linux --release --no-pub
+```
+
+Release 产物为 `apps/client/build/linux/x64/release/bundle/`。整目录可复制至仓库外启动 `./qingluan`，不能只复制可执行文件；CMake 调用 `scripts/bundle-linux-runtime.sh` 编译 Runtime 并打包锁定版本的 Node、生产依赖、npm/npx 与许可文件。构建时可设置 `QINGLUAN_NODE_PATH` 指向完整 Node 发行版中的 node；运行时优先选用包内二进制并将其目录置于 PATH 前部。Debug 沿用开发环境的 Node 和 Runtime。目标系统需具备兼容的 GTK 3 与系统图形库；Git 来源安装使用系统 Git。Linux 用户数据默认位于 `${XDG_DATA_HOME:-$HOME/.local/share}/qingluan`。本轮不提供系统安装程序、桌面菜单注册或其他发行版兼容承诺。
+
+原生窗口冒烟需 Xvfb、Openbox、wmctrl、x11-utils 与 Mesa 软件渲染支持，执行：
+
+```bash
+xvfb-run -a -s '-screen 0 1600x1000x24' bash ../../scripts/smoke-linux-desktop.sh build/linux/x64/release/bundle
+```
+
+在 `apps/client` 执行上述命令。脚本使用临时数据，核对最小窗口尺寸、包内 Node 自动启动及普通关窗后的 Runtime 子进程退出。本机及仓库外带空格目录复验通过；新增原生 CI 检查仍待运行，不代替实际桌面视觉与输入交互验收。
 
 ## Windows 开发与构建
 
@@ -73,7 +98,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 
 ## 验证
 
-在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。macOS/Windows 发布目录的 E2E 同时检查包内 Node 是否能启动所携带的 npm CLI。
+在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。macOS/Windows/Linux 发布目录的 E2E 同时检查包内 Node 是否能启动所携带的 npm CLI；Linux 的 Node 为 Release 目录下的 `node`，Runtime 为 `runtime/dist/main.js`。
 
 两项独立走查需显式运行，不进入默认 `flutter test`：
 

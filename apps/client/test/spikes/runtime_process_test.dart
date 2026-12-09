@@ -55,6 +55,32 @@ void main() {
     ]);
   });
 
+  test('Linux bundle resolves Node and Runtime beside the executable', () {
+    final bundle = Directory.systemTemp.uri
+        .resolve('Qingluan Release/')
+        .toFilePath();
+    final paths = resolveBundledPathsForExecutable(
+      '${bundle}qingluan',
+      isMacOS: false,
+    );
+    expect(paths.nodeExecutables, [
+      '${File('${bundle}qingluan').parent.path}/node',
+    ]);
+    expect(paths.runtimeEntries, [
+      '${File('${bundle}qingluan').parent.path}/runtime/dist/main.js',
+    ]);
+  });
+
+  test('Linux PATH selects bundled Node and npm before system executables', () {
+    final environment = buildRuntimeEnvironment(
+      {'PATH': '/usr/bin:/bin', 'LANG': 'zh_CN.UTF-8'},
+      nodeExecutable: '/opt/Qingluan Release/node',
+      isMacOS: false,
+    );
+    expect(environment['PATH'], '/opt/Qingluan Release:/usr/bin:/bin');
+    expect(environment['LANG'], 'zh_CN.UTF-8');
+  });
+
   test('Windows Release resolves Runtime next to the app executable', () {
     final bundle = Platform.isWindows
         ? r'C:\Program Files\Qingluan'

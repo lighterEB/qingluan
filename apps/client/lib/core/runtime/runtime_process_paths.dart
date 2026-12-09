@@ -29,8 +29,6 @@ Map<String, String> buildRuntimeEnvironment(
   required bool isMacOS,
   bool isWindows = false,
 }) {
-  if (!isMacOS && !isWindows) return parentEnvironment;
-
   final pathKey =
       parentEnvironment.keys
           .where((key) => key.toUpperCase() == 'PATH')
