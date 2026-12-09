@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
-import 'package:qingluan/features/chat/composer_actions.dart';
+import 'package:qingluan/features/chat/composer_surface.dart';
 import 'package:qingluan/features/chat/message_bubble.dart';
 import 'package:qingluan/features/chat/timeline_scroll_state.dart';
 import 'package:qingluan/features/session/session_provider.dart';

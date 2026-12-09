@@ -101,6 +101,26 @@
   "commandUnavailable": "当前无法执行此命令",
   "loadingSuggestions": "正在查找…",
   "composerPlaceholder": "输入问题或任务，Enter 发送，Shift+Enter 换行",
+  "composerBusyPlaceholder": "执行中可输入文字，选择引导或排队",
+  "composerSteering": "引导",
+  "composerFollowUp": "排队",
+  "composerReturned": "待取回",
+  "composerSteeringHint": "当前执行边界后引导（仅普通文本）",
+  "composerFollowUpHint": "当前任务及引导完成后执行（仅普通文本）",
+  "composerRetrieveQueue": "取回草稿",
+  "composerQueueHandled": "输入已由扩展处理",
+  "composerSteeringCount": "引导 {count} 条",
+  "@composerSteeringCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "composerFollowUpCount": "排队 {count} 条",
+  "@composerFollowUpCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "composerReturnedCount": "待取回 {count} 条",
+  "@composerReturnedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "send": "发送",
   "stopExecution": "停止执行",
   "stopping": "停止中",

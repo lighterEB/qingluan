@@ -586,6 +586,72 @@ abstract class AppLocalizations {
   /// **'输入问题或任务，Enter 发送，Shift+Enter 换行'**
   String get composerPlaceholder;
 
+  /// No description provided for @composerBusyPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行中可输入文字，选择引导或排队'**
+  String get composerBusyPlaceholder;
+
+  /// No description provided for @composerSteering.
+  ///
+  /// In zh, this message translates to:
+  /// **'引导'**
+  String get composerSteering;
+
+  /// No description provided for @composerFollowUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'排队'**
+  String get composerFollowUp;
+
+  /// No description provided for @composerReturned.
+  ///
+  /// In zh, this message translates to:
+  /// **'待取回'**
+  String get composerReturned;
+
+  /// No description provided for @composerSteeringHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前执行边界后引导（仅普通文本）'**
+  String get composerSteeringHint;
+
+  /// No description provided for @composerFollowUpHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前任务及引导完成后执行（仅普通文本）'**
+  String get composerFollowUpHint;
+
+  /// No description provided for @composerRetrieveQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'取回草稿'**
+  String get composerRetrieveQueue;
+
+  /// No description provided for @composerQueueHandled.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入已由扩展处理'**
+  String get composerQueueHandled;
+
+  /// No description provided for @composerSteeringCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'引导 {count} 条'**
+  String composerSteeringCount(int count);
+
+  /// No description provided for @composerFollowUpCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'排队 {count} 条'**
+  String composerFollowUpCount(int count);
+
+  /// No description provided for @composerReturnedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'待取回 {count} 条'**
+  String composerReturnedCount(int count);
+
   /// No description provided for @send.
   ///
   /// In zh, this message translates to:

@@ -3,6 +3,7 @@ import { SessionManager } from '@earendil-works/pi-coding-agent';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
+import type { SessionQueueSnapshot } from '../transport/events.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { mapBranchEntriesToTimeline } from './history-mapper.js';
 import {
@@ -28,6 +29,7 @@ export interface SessionQueryDeps {
   readonly ensureManagedSession: (
     record: SessionRecord,
   ) => Promise<ManagedSession>;
+  readonly queueSnapshot: (sessionId: string) => SessionQueueSnapshot;
   readonly messageIdForEntry: (
     sessionId: string,
     entryId: string,
@@ -100,6 +102,7 @@ async function querySessionDetail(
         pendingToolCallIds,
       ),
       pendingApprovals,
+      queue: deps.queueSnapshot(sessionId),
     };
   }
   const reader = SessionManager.open(record.sessionFile);
@@ -109,6 +112,7 @@ async function querySessionDetail(
       deps.messageIdForEntry(sessionId, entryId),
     ),
     pendingApprovals: [],
+    queue: deps.queueSnapshot(sessionId),
   };
 }
 

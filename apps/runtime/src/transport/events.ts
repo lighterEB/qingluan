@@ -69,6 +69,12 @@ export interface PendingApprovalPayload {
   readonly createdAt: string;
 }
 
+export interface SessionQueueSnapshot {
+  readonly steering: string[];
+  readonly followUp: string[];
+  readonly returned: string[];
+}
+
 export type RuntimeWsEvent =
   | {
       readonly type: 'runtime.ready';
@@ -85,6 +91,11 @@ export type RuntimeWsEvent =
   | {
       readonly type: 'session.updated';
       readonly sessionId: string;
+    }
+  | {
+      readonly type: 'session.queue';
+      readonly sessionId: string;
+      readonly queue: SessionQueueSnapshot;
     }
   | {
       readonly type: 'session.retry';

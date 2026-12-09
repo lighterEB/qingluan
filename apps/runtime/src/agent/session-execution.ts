@@ -49,7 +49,10 @@ export function isManagedSessionBusy(
   if (deps.promptReservations.has(sessionId)) return true;
   const managed = deps.managed.get(sessionId);
   return Boolean(
-    managed && (managed.isPreparingPrompt || isSessionRunBusy(managed.status)),
+    managed &&
+    (managed.isPreparingPrompt ||
+      managed.queueing ||
+      isSessionRunBusy(managed.status)),
   );
 }
 
@@ -115,8 +118,11 @@ export function reserveManagedSessionPrompt(
   sessionId: string,
 ): () => void {
   const managed = deps.managed.get(sessionId);
-  if (managed && isSessionRunBusy(managed.status)) {
+  if (managed && (managed.queueing || isSessionRunBusy(managed.status))) {
     throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
+  }
+  if (managed?.runtime.session.pendingMessageCount) {
+    throw new ServiceError(409, 'queue_pending', '请先取回未发送的队列消息');
   }
   return deps.promptReservations.reserve(sessionId);
 }
@@ -161,11 +167,13 @@ export function startManagedPrompt(
 export async function stopManagedSession(
   deps: Pick<SessionExecutionDeps, 'managed' | 'wsHub' | 'getRecordOrThrow'>,
   sessionId: string,
+  recoverQueuedMessages: (managed: ManagedSession) => void,
 ): Promise<void> {
   deps.getRecordOrThrow(sessionId);
   const managed = deps.managed.get(sessionId);
   if (!managed || !isSessionRunBusy(managed.status)) return;
   updateManagedStatus(deps.wsHub, managed, 'stopping');
+  recoverQueuedMessages(managed);
   await managed.runtime.session.abort();
   await managed.activePrompt?.catch(() => undefined);
 }

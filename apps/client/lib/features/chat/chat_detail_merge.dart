@@ -2,12 +2,14 @@ import '../session/session_models.dart';
 import 'attachment_models.dart';
 import 'chat_event_reducer.dart';
 import 'chat_models.dart';
+import 'session_queue.dart';
 
 SessionChatState mergeSessionDetailState(
   Map<String, dynamic> data, {
   required SessionSummary session,
   required SessionChatState existing,
   Set<String>? approvalIdsAtRequest,
+  SessionQueueSnapshot? queueAtRequest,
   Set<String> resolvedApprovalIds = const {},
 }) {
   final messages = (data['messages'] as List<dynamic>? ?? const [])
@@ -60,6 +62,9 @@ SessionChatState mergeSessionDetailState(
   return SessionChatState(
     messages: syncedMessages,
     pendingApprovals: resolvedApprovals,
+    queue: queueAtRequest != null && !identical(queueAtRequest, existing.queue)
+        ? existing.queue
+        : SessionQueueSnapshot.fromJson(data['queue'] as Map<String, dynamic>?),
     retryNotice: busy ? existing.retryNotice : null,
     compacting: existing.compacting,
     compactionError: existing.compactionError,

@@ -262,6 +262,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get composerPlaceholder => '输入问题或任务，Enter 发送，Shift+Enter 换行';
 
   @override
+  String get composerBusyPlaceholder => '执行中可输入文字，选择引导或排队';
+
+  @override
+  String get composerSteering => '引导';
+
+  @override
+  String get composerFollowUp => '排队';
+
+  @override
+  String get composerReturned => '待取回';
+
+  @override
+  String get composerSteeringHint => '当前执行边界后引导（仅普通文本）';
+
+  @override
+  String get composerFollowUpHint => '当前任务及引导完成后执行（仅普通文本）';
+
+  @override
+  String get composerRetrieveQueue => '取回草稿';
+
+  @override
+  String get composerQueueHandled => '输入已由扩展处理';
+
+  @override
+  String composerSteeringCount(int count) {
+    return '引导 $count 条';
+  }
+
+  @override
+  String composerFollowUpCount(int count) {
+    return '排队 $count 条';
+  }
+
+  @override
+  String composerReturnedCount(int count) {
+    return '待取回 $count 条';
+  }
+
+  @override
   String get send => '发送';
 
   @override

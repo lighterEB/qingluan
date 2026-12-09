@@ -9,6 +9,7 @@ import { ServiceError } from '../settings/provider-service.js';
 import type {
   PendingApprovalPayload,
   SessionRunStatus,
+  SessionQueueSnapshot,
   TimelineMessage,
 } from '../transport/events.js';
 import type { ApprovalGate } from './approval-gate.js';
@@ -28,6 +29,7 @@ export interface ManagedSession {
   turnBaseline: GitBaseline | null;
   activePrompt?: Promise<void>;
   isPreparingPrompt?: boolean;
+  queueing?: boolean;
   pendingMessageMetadata?: MessageAttachmentMetadata;
 }
 
@@ -42,6 +44,7 @@ export interface SessionDetailDto {
   readonly session: SessionSummaryDto;
   readonly messages: TimelineMessage[];
   readonly pendingApprovals: PendingApprovalPayload[];
+  readonly queue: SessionQueueSnapshot;
 }
 
 export type ContextFileKind = 'context' | 'system_replace' | 'system_append';

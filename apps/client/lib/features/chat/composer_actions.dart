@@ -18,6 +18,7 @@ import '../workspace/workspace_provider.dart';
 import 'chat_provider.dart';
 import 'composer_attachments.dart';
 import 'composer_permission_menu.dart';
+import 'composer_queue_panel.dart';
 import 'composer_triggers.dart';
 
 class ComposerActions extends ConsumerWidget {
@@ -33,6 +34,8 @@ class ComposerActions extends ConsumerWidget {
     required this.onRunInputAction,
     required this.onPick,
     required this.onSubmit,
+    this.onSteer,
+    this.onFollowUp,
   });
 
   final SessionSummary? session;
@@ -45,6 +48,8 @@ class ComposerActions extends ConsumerWidget {
   final Future<void> Function(Future<void> Function()) onRunInputAction;
   final VoidCallback? onPick;
   final VoidCallback? onSubmit;
+  final VoidCallback? onSteer;
+  final VoidCallback? onFollowUp;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -179,6 +184,8 @@ class ComposerActions extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 8),
+        if (isBusy && !isStopping)
+          ComposerQueueActions(onSteer: onSteer, onFollowUp: onFollowUp),
         _ComposerPrimaryAction(
           isBusy: isBusy,
           isStopping: isStopping,
@@ -239,96 +246,6 @@ class _ComposerPrimaryAction extends StatelessWidget {
               size: 18,
               color: onSubmit == null ? surfaces.inkDisabled : scheme.onPrimary,
             ),
-    );
-  }
-}
-
-class ComposerSurface extends StatelessWidget {
-  const ComposerSurface({
-    super.key,
-    required this.controller,
-    required this.focusNode,
-    required this.editable,
-    required this.input,
-    required this.onRemoveReference,
-    required this.onRemoveAttachment,
-    required this.activeModel,
-    required this.showNoModel,
-    required this.showUnavailableModel,
-    required this.actions,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final bool editable;
-  final DraftState input;
-  final ValueChanged<String> onRemoveReference;
-  final ValueChanged<String> onRemoveAttachment;
-  final ModelItem? activeModel;
-  final bool showNoModel;
-  final bool showUnavailableModel;
-  final Widget actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final surfaces = context.surfaces;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final shadows = isDark
-        ? QingluanElevation.composerDark
-        : QingluanElevation.composer;
-    return Container(
-      decoration: BoxDecoration(
-        color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(QingluanRadius.input),
-        border: Border.all(color: surfaces.borderStrong),
-        boxShadow: shadows,
-      ),
-      padding: const EdgeInsets.all(1),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(QingluanRadius.input - 1),
-          border: Border.all(color: surfaces.borderSubtle),
-        ),
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ComposerAttachments(
-              fileRefs: input.fileRefs,
-              attachments: input.attachments,
-              onRemoveReference: editable ? onRemoveReference : null,
-              onRemoveAttachment: editable ? onRemoveAttachment : null,
-              imagesUnsupported:
-                  activeModel?.supportsImages == false &&
-                  input.attachments.any(
-                    (attachment) => attachment.kind == 'image',
-                  ),
-            ),
-            TextField(
-              controller: controller,
-              focusNode: focusNode,
-              minLines: 1,
-              maxLines: 7,
-              readOnly: !editable,
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)!.composerPlaceholder,
-                border: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                isDense: true,
-                constraints: const BoxConstraints(minHeight: 42),
-                contentPadding: const EdgeInsets.symmetric(vertical: 2),
-              ),
-            ),
-            if (showNoModel) const ComposerNoModelNotice(),
-            if (showUnavailableModel)
-              const ComposerNoModelNotice(unavailableSelection: true),
-            const SizedBox(height: 6),
-            actions,
-          ],
-        ),
-      ),
     );
   }
 }

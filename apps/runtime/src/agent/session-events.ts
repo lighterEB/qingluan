@@ -34,7 +34,8 @@ export interface SessionEventBridgeCallbacks {
   readonly getStatus: () => SessionRunStatus;
   readonly setStatus: (status: SessionRunStatus, errorMessage?: string) => void;
   readonly onSettled: (status: SessionRunStatus, errorMessage?: string) => void;
-  readonly getPendingMessageMetadata: () =>
+  readonly onQueueUpdate: () => void;
+  readonly takePendingMessageMetadata: () =>
     MessageAttachmentMetadata | undefined;
   readonly getTurnAssistant?: () => {
     assistantId: string;
@@ -105,7 +106,7 @@ function handleMessageStart(
     state.lastAssistantMessageId = state.activeMessageId;
   }
   state.activeMessageMetadata =
-    msg.role === 'user' ? callbacks.getPendingMessageMetadata() : undefined;
+    msg.role === 'user' ? callbacks.takePendingMessageMetadata() : undefined;
   const attachments =
     msg.role === 'user'
       ? mapMessageAttachments(state.activeMessageMetadata, msg.content)
@@ -356,6 +357,10 @@ export function attachSessionEventBridge(
   };
 
   return session.subscribe((event: AgentSessionEvent) => {
+    if (event.type === 'queue_update') {
+      callbacks.onQueueUpdate();
+      return;
+    }
     if (event.type === 'agent_start') {
       state.lastAssistantMessageId = null;
       state.lastAssistantStopReason = undefined;

@@ -11,7 +11,7 @@ import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
 import 'package:qingluan/features/chat/approval_request_card.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
-import 'package:qingluan/features/chat/composer_actions.dart';
+import 'package:qingluan/features/chat/composer_surface.dart';
 import 'package:qingluan/features/chat/composer_triggers.dart';
 import 'package:qingluan/features/chat/launch_pad.dart';
 import 'package:qingluan/features/inspector/changes_tab.dart';
