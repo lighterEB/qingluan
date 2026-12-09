@@ -1,10 +1,10 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
@@ -36,9 +36,10 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final targetWsId = session != null
-        ? session!.workspaceId
-        : draft.workspaceId;
+    final session = this.session;
+    final targetWsId = session == null
+        ? draft.workspaceId
+        : session.workspaceId;
     final wsName = workspaces
         .where((w) => w.id == targetWsId)
         .map((w) => w.name)
@@ -50,63 +51,30 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
         : LucideIcons.folder;
 
     if (session != null) {
+      final color = context.surfaces.inkMuted;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: context.surfaces.inkMuted),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: context.surfaces.inkMuted,
-                ),
-              ),
-            ),
+            if (!compact) ...[
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: QingluanSpacing.xs),
+            ],
+            Flexible(child: _composerLabel(label, color: color)),
           ],
         ),
       );
     }
 
     return MenuAnchor(
-      builder: (context, controller, child) {
-        void toggle() =>
-            controller.isOpen ? controller.close() : controller.open();
-        if (compact) {
-          return TextButton(
-            onPressed: enabled ? toggle : null,
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12),
-            ),
-          );
-        }
-        return TextButton.icon(
-          onPressed: enabled ? toggle : null,
-          icon: Icon(icon, size: 14),
-          label: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12),
-          ),
-          style: TextButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          ),
-        );
-      },
+      builder: (context, controller, child) => _composerLabelButton(
+        label: label,
+        icon: compact ? null : icon,
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
+      ),
       menuChildren: [
         MenuItemButton(
           leadingIcon: const Icon(LucideIcons.messageSquare, size: 16),
@@ -211,12 +179,14 @@ class ComposerModelTrigger extends StatelessWidget {
     required this.active,
     required this.unavailableLabel,
     required this.onSelected,
+    required this.compact,
   });
 
   final List<ModelItem> available;
   final ModelItem? active;
   final String? unavailableLabel;
   final ValueChanged<ModelItem?> onSelected;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -227,24 +197,12 @@ class ComposerModelTrigger extends StatelessWidget {
             ? l10n.selectModel
             : '$unavailableLabel · ${l10n.unavailableModelSuffix}');
     return MenuAnchor(
-      builder: (context, controller, child) => TextButton.icon(
+      builder: (context, controller, child) => _composerLabelButton(
+        label: label,
+        icon: compact ? null : LucideIcons.cpu,
         onPressed: available.isEmpty
             ? null
             : () => controller.isOpen ? controller.close() : controller.open(),
-        icon: const Icon(LucideIcons.cpu, size: 14),
-        label: Tooltip(
-          message: label,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12),
-          ),
-        ),
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        ),
       ),
       menuChildren: [
         MenuItemButton(
@@ -265,6 +223,34 @@ class ComposerModelTrigger extends StatelessWidget {
     );
   }
 }
+
+Widget _composerLabelButton({
+  required String label,
+  required IconData? icon,
+  required VoidCallback? onPressed,
+}) => TextButton.icon(
+  onPressed: onPressed,
+  icon: icon == null ? null : Icon(icon, size: 14),
+  label: _composerLabel(label),
+  style: TextButton.styleFrom(
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.symmetric(
+      horizontal: icon == null ? 6 : 8,
+      vertical: 4,
+    ),
+  ),
+);
+
+Widget _composerLabel(String label, {Color? color}) => Tooltip(
+  message: label,
+  excludeFromSemantics: true,
+  child: Text(
+    label,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(fontSize: 12, color: color),
+  ),
+);
 
 class ComposerThinkingTrigger extends StatelessWidget {
   const ComposerThinkingTrigger({
