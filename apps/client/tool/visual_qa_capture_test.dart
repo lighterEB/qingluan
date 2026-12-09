@@ -419,6 +419,15 @@ Future<void> _captureLaunchAndSettings(
     findsOneWidget,
   );
   await _capture(tester, 'client-workspace-menu-900x600-$theme');
+  await _tap(tester, find.widgetWithText(MenuItemButton, '添加工作区'));
+  expect(
+    find
+        .descendant(of: find.byType(AlertDialog), matching: find.text('选择目录'))
+        .hitTestable(),
+    findsOneWidget,
+  );
+  await _capture(tester, 'client-workspace-directory-picker-900x600-$theme');
+  await _tap(tester, find.widgetWithText(TextButton, '取消'));
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pumpAndSettle();
   expect(find.widgetWithText(MenuItemButton, 'demo-repo'), findsNothing);

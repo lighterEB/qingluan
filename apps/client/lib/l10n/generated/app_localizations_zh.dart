@@ -1133,6 +1133,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspacePathRequired => '请输入工作区目录路径';
 
   @override
+  String get workspacePathHint => '输入路径或选择目录';
+
+  @override
+  String get workspaceDirectoryPickFailed => '无法打开目录选择器，请手动输入目录路径。';
+
+  @override
   String get providerRequiredFields => '请填写服务商标识与服务地址';
 
   @override
