@@ -111,59 +111,76 @@ class TimelineRuler extends StatefulWidget {
 }
 
 class _TimelineRulerState extends State<TimelineRuler> {
+  static const _minimumRulerHeight = 144.0;
+  static const _arrowHeight = 24.0;
+  static const _markPitch = 12.0;
   int? _dragIndex;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final active = widget.active.clamp(0, widget.anchors.length - 1);
     final count = widget.anchors.length;
-    return Column(
-      key: const Key('timeline_ruler'),
-      children: [
-        _arrow(
-          l10n.timelinePreviousTurn,
-          LucideIcons.chevronUp,
-          active > 0 ? () => _go(active - 1) : null,
-        ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final height = constraints.maxHeight;
-              final slots = math.min(count, math.max(1, (height / 16).floor()));
-              final selected = (_dragIndex ?? active).clamp(0, count - 1);
-              int indexAt(double y) =>
-                  ((y / height).clamp(0, 1) * (count - 1)).round();
-              void drag(double y) => setState(() => _dragIndex = indexAt(y));
-              return GestureDetector(
-                key: const Key('timeline_ruler_track'),
-                behavior: HitTestBehavior.opaque,
-                onVerticalDragStart: (details) =>
-                    drag(details.localPosition.dy),
-                onVerticalDragUpdate: (details) =>
-                    drag(details.localPosition.dy),
-                onVerticalDragCancel: () => setState(() => _dragIndex = null),
-                onVerticalDragEnd: (_) {
-                  final target = _dragIndex;
-                  setState(() => _dragIndex = null);
-                  if (target != null) _go(target);
-                },
-                child: Column(
-                  children: [
-                    for (var slot = 0; slot < slots; slot++)
-                      Expanded(child: _mark(slot, slots, selected)),
-                  ],
-                ),
-              );
-            },
+    final active = widget.active.clamp(0, count - 1);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxHeight < _minimumRulerHeight) {
+          return const SizedBox.shrink();
+        }
+        final availableHeight = constraints.maxHeight - 2 * _arrowHeight;
+        final slots = math.min(count, (availableHeight / _markPitch).floor());
+        return Align(
+          alignment: Alignment.topCenter,
+          child: Column(
+            key: const Key('timeline_ruler'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _arrow(
+                l10n.timelinePreviousTurn,
+                LucideIcons.chevronUp,
+                active > 0 ? () => _go(active - 1) : null,
+              ),
+              _track(slots, count, active),
+              _arrow(
+                l10n.timelineNextTurn,
+                LucideIcons.chevronDown,
+                active + 1 < count ? () => _go(active + 1) : null,
+              ),
+            ],
           ),
-        ),
-        _arrow(
-          l10n.timelineNextTurn,
-          LucideIcons.chevronDown,
-          active + 1 < count ? () => _go(active + 1) : null,
-        ),
-      ],
+        );
+      },
+    );
+  }
+
+  Widget _track(int slots, int count, int active) {
+    final selected = (_dragIndex ?? active).clamp(0, count - 1);
+    void drag(double y) {
+      final position = (y / _markPitch).clamp(0.0, slots.toDouble());
+      final slot = math.min(position.floor(), slots - 1);
+      final start = slot * count ~/ slots;
+      final end = (slot + 1) * count ~/ slots;
+      final index = start + ((position - slot) * (end - start)).floor();
+      setState(() => _dragIndex = math.min(index, end - 1));
+    }
+
+    return GestureDetector(
+      key: const Key('timeline_ruler_track'),
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (details) => drag(details.localPosition.dy),
+      onVerticalDragUpdate: (details) => drag(details.localPosition.dy),
+      onVerticalDragCancel: () => setState(() => _dragIndex = null),
+      onVerticalDragEnd: (_) {
+        final target = _dragIndex;
+        setState(() => _dragIndex = null);
+        if (target != null) _go(target);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var slot = 0; slot < slots; slot++)
+            SizedBox(height: _markPitch, child: _mark(slot, slots, selected)),
+        ],
+      ),
     );
   }
 
@@ -175,7 +192,7 @@ class _TimelineRulerState extends State<TimelineRuler> {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 24,
+          height: _arrowHeight,
           width: double.infinity,
           child: Icon(
             icon,
@@ -215,8 +232,10 @@ class _TimelineRulerState extends State<TimelineRuler> {
         ? scheme.tertiary
         : failed
         ? scheme.error
-        : active || matched
+        : matched
         ? scheme.primary
+        : active
+        ? surfaces.ink
         : surfaces.inkMuted;
     final grouped = end - start > 1;
     final label = [
@@ -245,13 +264,27 @@ class _TimelineRulerState extends State<TimelineRuler> {
         child: InkWell(
           key: ValueKey('timeline_anchor-${anchor.id}'),
           onTap: () => _go(index),
-          child: Center(
-            child: Container(
-              width: active ? 12 : 7,
-              height: active ? 4 : 2,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(2),
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: active ? Border.all(color: surfaces.inkSecondary) : null,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor:
+                      0.35 +
+                      0.65 * (anchor.preview.runes.length / 16).clamp(0, 1),
+                  child: Container(
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(1),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
