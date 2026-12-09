@@ -682,6 +682,30 @@ abstract class AppLocalizations {
   /// **'思考过程'**
   String get thinkingContentLabel;
 
+  /// No description provided for @executionProcessLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行过程'**
+  String get executionProcessLabel;
+
+  /// No description provided for @executionToolCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次工具调用'**
+  String executionToolCount(int count);
+
+  /// No description provided for @executionToolSuccessCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功 {count} 次'**
+  String executionToolSuccessCount(int count);
+
+  /// No description provided for @executionToolFailureCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'失败 {count} 次'**
+  String executionToolFailureCount(int count);
+
   /// No description provided for @scrollToBottom.
   ///
   /// In zh, this message translates to:
@@ -801,12 +825,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已拒绝'**
   String get toolStatusDenied;
-
-  /// No description provided for @completedToolCalls.
-  ///
-  /// In zh, this message translates to:
-  /// **'已完成 {count} 次工具调用'**
-  String completedToolCalls(int count);
 
   /// No description provided for @toolOutputTruncated.
   ///

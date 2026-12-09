@@ -12,6 +12,7 @@ import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
 import 'package:qingluan/features/chat/chat_models.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
+import 'package:qingluan/features/chat/assistant_turn.dart';
 import 'package:qingluan/features/chat/message_bubble.dart';
 import 'package:qingluan/features/chat/message_timeline.dart';
 import 'package:qingluan/features/chat/workbench_screen.dart';
@@ -259,13 +260,20 @@ void main() {
       timestamp: '2026-01-01T00:00:00Z',
     );
     await tester.pumpWidget(
-      _wrapApp(container, const MessageBubble(message: msg)),
+      _wrapApp(
+        container,
+        AssistantTurn(
+          messages: const [msg],
+          buildMessage: (message, expanded) =>
+              MessageBubble(message: message, executionExpanded: expanded),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('思考过程'), findsOneWidget);
+    expect(find.text('执行过程'), findsOneWidget);
     expect(find.text('内部推理步骤'), findsNothing);
 
-    await tester.tap(find.text('思考过程'));
+    await tester.tap(find.text('执行过程'));
     await tester.pumpAndSettle();
     expect(find.text('内部推理步骤'), findsOneWidget);
 
@@ -273,7 +281,7 @@ void main() {
         .read(appearanceProvider.notifier)
         .update(const AppearanceSettings(showThinking: false));
     await tester.pumpAndSettle();
-    expect(find.text('思考过程'), findsNothing);
+    expect(find.text('执行过程'), findsNothing);
     expect(find.text('内部推理步骤'), findsNothing);
   });
 

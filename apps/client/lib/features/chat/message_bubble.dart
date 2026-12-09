@@ -12,7 +12,7 @@ import 'chat_models.dart';
 import 'message_image.dart';
 import 'message_markdown.dart';
 import 'timeline_notices.dart';
-import 'tool_call_group.dart';
+import 'tool_call_card.dart';
 
 class MessageBubble extends ConsumerWidget {
   const MessageBubble({
@@ -20,11 +20,13 @@ class MessageBubble extends ConsumerWidget {
     required this.message,
     this.sessionId = '',
     this.canQuote = false,
+    this.executionExpanded = false,
   });
 
   final TimelineMessageItem message;
   final String sessionId;
   final bool canQuote;
+  final bool executionExpanded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +45,11 @@ class MessageBubble extends ConsumerWidget {
     if (message.role == 'compaction') {
       return _CompactionNotice(message: message);
     }
-    return _AssistantMessageBlock(message: message, onQuote: onQuote);
+    return _AssistantMessageBlock(
+      message: message,
+      onQuote: onQuote,
+      executionExpanded: executionExpanded,
+    );
   }
 }
 
@@ -227,29 +233,25 @@ class _FileReferenceLabel extends StatelessWidget {
   }
 }
 
-class _AssistantMessageBlock extends ConsumerStatefulWidget {
-  const _AssistantMessageBlock({required this.message, this.onQuote});
+class _AssistantMessageBlock extends ConsumerWidget {
+  const _AssistantMessageBlock({
+    required this.message,
+    required this.executionExpanded,
+    this.onQuote,
+  });
 
   final TimelineMessageItem message;
   final VoidCallback? onQuote;
+  final bool executionExpanded;
 
   @override
-  ConsumerState<_AssistantMessageBlock> createState() =>
-      _AssistantMessageBlockState();
-}
-
-class _AssistantMessageBlockState
-    extends ConsumerState<_AssistantMessageBlock> {
-  bool _showThinking = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final allowThinking = ref.watch(
       appearanceProvider.select((a) => a.showThinking),
     );
-    final msg = widget.message;
+    final msg = message;
     final hasThinking =
         allowThinking &&
         msg.thinking != null &&
@@ -258,53 +260,39 @@ class _AssistantMessageBlockState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasThinking) ...[
-          InkWell(
-            borderRadius: BorderRadius.circular(QingluanRadius.sm),
-            hoverColor: surfaces.hover,
-            splashColor: surfaces.pressed,
-            highlightColor: surfaces.pressed,
-            onTap: () => setState(() => _showThinking = !_showThinking),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _showThinking
-                        ? LucideIcons.chevronDown
-                        : LucideIcons.chevronRight,
-                    size: 16,
-                    color: surfaces.inkMuted,
+        if (hasThinking && executionExpanded)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: surfaces.subtle,
+              borderRadius: BorderRadius.circular(QingluanRadius.md),
+              border: Border.all(color: surfaces.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.thinkingContentLabel,
+                  style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
+                ),
+                const SizedBox(height: 4),
+                SelectableText(
+                  msg.thinking!,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: surfaces.inkSecondary,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    l10n.thinkingContentLabel,
-                    style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          if (_showThinking)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: surfaces.subtle,
-                borderRadius: BorderRadius.circular(QingluanRadius.md),
-                border: Border.all(color: surfaces.border),
-              ),
-              child: SelectableText(
-                msg.thinking!,
-                style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
-              ),
-            ),
-        ],
         if (msg.text.isNotEmpty) MessageMarkdown(text: msg.text),
         for (final attachment in msg.attachments)
           _TimelineAttachmentDisplay(attachment: attachment),
-        if (msg.toolCalls.isNotEmpty) ToolCalls(calls: msg.toolCalls),
+        for (final call in msg.toolCalls)
+          if (executionExpanded || !call.isSuccessful)
+            ToolCallAccordion(key: ValueKey(call.id), call: call),
         if (msg.isAborted || msg.hasError) ...[
           const SizedBox(height: 6),
           MessageOutcomeBanner(message: msg),
@@ -328,8 +316,7 @@ class _AssistantMessageBlockState
                           .showSnackBar(SnackBar(content: Text(l10n.copied)));
                     },
                   ),
-                  if (widget.onQuote != null)
-                    _quoteButton(l10n, surfaces, widget.onQuote),
+                  if (onQuote != null) _quoteButton(l10n, surfaces, onQuote),
                   if (msg.assistantName != null || msg.modelId != null) ...[
                     const SizedBox(width: 6),
                     Flexible(

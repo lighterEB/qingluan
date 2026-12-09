@@ -117,6 +117,19 @@
   "thinkingHigh": "深度思考",
   "thinkingXHigh": "极致思考",
   "thinkingContentLabel": "思考过程",
+  "executionProcessLabel": "执行过程",
+  "executionToolCount": "{count} 次工具调用",
+  "@executionToolCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "executionToolSuccessCount": "成功 {count} 次",
+  "@executionToolSuccessCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "executionToolFailureCount": "失败 {count} 次",
+  "@executionToolFailureCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "scrollToBottom": "回到底部",
   "copy": "复制",
   "copied": "已复制",
@@ -137,10 +150,6 @@
   "toolStatusCompleted": "已完成",
   "toolStatusFailed": "执行失败",
   "toolStatusDenied": "已拒绝",
-  "completedToolCalls": "已完成 {count} 次工具调用",
-  "@completedToolCalls": {
-    "placeholders": { "count": { "type": "int" } }
-  },
   "toolOutputTruncated": "工具输出已截断。",
   "inspectorChanges": "变更",
   "inspectorFiles": "文件",

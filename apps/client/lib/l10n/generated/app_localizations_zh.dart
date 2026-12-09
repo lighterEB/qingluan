@@ -310,6 +310,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thinkingContentLabel => '思考过程';
 
   @override
+  String get executionProcessLabel => '执行过程';
+
+  @override
+  String executionToolCount(int count) {
+    return '$count 次工具调用';
+  }
+
+  @override
+  String executionToolSuccessCount(int count) {
+    return '成功 $count 次';
+  }
+
+  @override
+  String executionToolFailureCount(int count) {
+    return '失败 $count 次';
+  }
+
+  @override
   String get scrollToBottom => '回到底部';
 
   @override
@@ -368,11 +386,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toolStatusDenied => '已拒绝';
-
-  @override
-  String completedToolCalls(int count) {
-    return '已完成 $count 次工具调用';
-  }
 
   @override
   String get toolOutputTruncated => '工具输出已截断。';

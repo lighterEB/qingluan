@@ -8,6 +8,7 @@ import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'approval_request_card.dart';
+import 'assistant_turn.dart';
 import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 import 'conversation_find.dart';
@@ -43,6 +44,8 @@ class MessageTimeline extends ConsumerStatefulWidget {
 class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   final _scrollController = ScrollController();
   final _sliverKey = GlobalKey();
+  final _selectedMessageKey = GlobalKey();
+  late List<List<TimelineMessageItem>> _rows;
   int _findGeneration = 0;
   bool _followBottom = true;
   TimelineScrollCommandNotifier? _scrollCommandNotifier;
@@ -50,6 +53,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   @override
   void initState() {
     super.initState();
+    _rows = groupTimelineMessages(widget.chatState.messages);
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -63,6 +67,9 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   @override
   void didUpdateWidget(covariant MessageTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.chatState.messages, widget.chatState.messages)) {
+      _rows = groupTimelineMessages(widget.chatState.messages);
+    }
     final oldLast = oldWidget.chatState.messages.lastOrNull;
     final newLast = widget.chatState.messages.lastOrNull;
     if (oldWidget.sessionId != widget.sessionId) {
@@ -74,6 +81,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         (oldWidget.chatState.messages.length !=
                 widget.chatState.messages.length ||
             oldLast?.text != newLast?.text ||
+            oldLast?.thinking != newLast?.thinking ||
             oldLast?.stopReason != newLast?.stopReason ||
             oldLast?.errorMessage != newLast?.errorMessage ||
             _toolCallsChanged(oldLast?.toolCalls, newLast?.toolCalls) ||
@@ -109,13 +117,20 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     final found = await revealTimelineItem(
       sliverKey: _sliverKey,
       controller: _scrollController,
-      targetIndex: () => widget.chatState.messages.indexWhere(
-        (message) => message.id == target.messageId,
+      targetIndex: () => _rows.indexWhere(
+        (row) => row.any((message) => message.id == target.messageId),
       ),
       isCurrent: current,
       topPadding: 20,
-      itemCount: widget.chatState.messages.length,
+      itemCount: _rows.length,
     );
+    if (found && current()) {
+      await WidgetsBinding.instance.endOfFrame;
+      final targetContext = _selectedMessageKey.currentContext;
+      if (current() && targetContext != null && targetContext.mounted) {
+        await Scrollable.ensureVisible(targetContext);
+      }
+    }
     if (!found && mounted && current()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.findLocateFailed)),
@@ -215,7 +230,6 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final session = ref.watch(sessionsProvider).selectedSession;
-    final messages = widget.chatState.messages;
     final approvals = widget.chatState.pendingApprovals;
     final notices = <Widget>[
       if (widget.chatState.retryNotice != null)
@@ -236,7 +250,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           contextOverflow: widget.chatState.contextOverflow,
         ),
     ];
-    final itemCount = messages.length + approvals.length + notices.length;
+    final itemCount = _rows.length + approvals.length + notices.length;
     final inset = conversationContentInset(MediaQuery.sizeOf(context).width);
 
     return NotificationListener<ScrollMetricsNotification>(
@@ -252,28 +266,46 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
               itemCount: itemCount,
               separatorBuilder: (_, _) => const SizedBox(height: 18),
               itemBuilder: (context, index) {
-                if (index < messages.length) {
+                if (index < _rows.length) {
+                  final row = _rows[index];
+                  final canQuote =
+                      session?.id == widget.sessionId &&
+                      !(session?.archived ?? true) &&
+                      !(session?.workspaceMissing ?? true);
+                  Widget buildMessage(
+                    TimelineMessageItem message,
+                    bool expanded,
+                  ) => _buildSearchHighlight(
+                    context,
+                    message,
+                    MessageBubble(
+                      message: message,
+                      sessionId: widget.sessionId,
+                      canQuote: canQuote,
+                      executionExpanded: expanded,
+                    ),
+                  );
                   return Center(
+                    key: ValueKey((widget.sessionId, row.first.id)),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
                         maxWidth: conversationContentMaxWidth,
                       ),
-                      child: _buildSearchHighlight(
-                        context,
-                        messages[index],
-                        MessageBubble(
-                          message: messages[index],
-                          sessionId: widget.sessionId,
-                          canQuote:
-                              session?.id == widget.sessionId &&
-                              !(session?.archived ?? true) &&
-                              !(session?.workspaceMissing ?? true),
-                        ),
-                      ),
+                      child: row.first.role == 'assistant'
+                          ? AssistantTurn(
+                              messages: row,
+                              buildMessage: buildMessage,
+                              status:
+                                  index == _rows.length - 1 &&
+                                      session?.id == widget.sessionId
+                                  ? session?.status
+                                  : null,
+                            )
+                          : buildMessage(row.first, false),
                     ),
                   );
                 }
-                final approvalIndex = index - messages.length;
+                final approvalIndex = index - _rows.length;
                 if (approvalIndex < approvals.length) {
                   return Center(
                     child: ConstrainedBox(
@@ -330,6 +362,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         ),
       ),
       child: Padding(
+        key: selected ? _selectedMessageKey : null,
         padding: EdgeInsets.only(left: widget.findOpen ? 7 : 0),
         child: child,
       ),
