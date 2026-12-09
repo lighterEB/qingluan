@@ -9,6 +9,7 @@ import 'package:re_highlight/styles/github.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'timeline_fold.dart';
 
 const _previewLines = 24;
 // Large source blocks remain readable without synchronously tokenizing them.
@@ -140,11 +141,12 @@ class _MessageCodeBlockState extends State<MessageCodeBlock> {
         ),
         if (foldable) ...[
           Divider(height: 1, color: surfaces.border),
-          TextButton(
-            onPressed: () => setState(() => _expanded = !_expanded),
-            child: Text(
-              _expanded ? l10n.collapseCode : l10n.expandCode(lines.length),
-            ),
+          TimelineFoldButton(
+            expanded: _expanded,
+            label: _expanded
+                ? l10n.collapseCode
+                : l10n.expandCode(lines.length),
+            onToggle: () => setState(() => _expanded = !_expanded),
           ),
         ],
       ],

@@ -6,6 +6,7 @@ import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
 import 'tool_call_details.dart';
+import 'timeline_fold.dart';
 
 class ToolCallAccordion extends StatefulWidget {
   const ToolCallAccordion({super.key, required this.call});
@@ -52,7 +53,10 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
               hoverColor: surfaces.hover,
               splashColor: surfaces.pressed,
               highlightColor: surfaces.pressed,
-              onTap: () => setState(() => _expanded = !_expanded),
+              onTap: () => toggleTimelineFold(
+                context,
+                () => setState(() => _expanded = !_expanded),
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

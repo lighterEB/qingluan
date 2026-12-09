@@ -1,6 +1,53 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+typedef TimelineRowPosition = ({int row, double top, double height});
+
+/// Read actual visible sliver children, excluding interleaved separators.
+TimelineRowPosition? timelineReadingRow(
+  GlobalKey key,
+  ScrollPosition position,
+  int count,
+) {
+  final render = key.currentContext?.findRenderObject();
+  if (render is! RenderSliverMultiBoxAdaptor) return null;
+  var child = render.firstChild;
+  while (child != null) {
+    final index = render.indexOf(child);
+    if (index.isEven && index ~/ 2 < count) {
+      final top = RenderAbstractViewport.of(child)
+          .getOffsetToReveal(child, 0)
+          .offset;
+      if (top + child.size.height > position.pixels) {
+        return (row: index ~/ 2, top: top, height: child.size.height);
+      }
+    }
+    child = render.childAfter(child);
+  }
+  return null;
+}
+
+TimelineRowPosition? laidOutTimelineRow(GlobalKey key, int row) {
+  final render = key.currentContext?.findRenderObject();
+  if (render is! RenderSliverMultiBoxAdaptor) return null;
+  var child = render.firstChild;
+  while (child != null) {
+    final index = render.indexOf(child);
+    if (index == row * 2) {
+      return (
+        row: row,
+        top: RenderAbstractViewport.of(child)
+            .getOffsetToReveal(child, 0)
+            .offset,
+        height: child.size.height,
+      );
+    }
+    if (index > row * 2) return null;
+    child = render.childAfter(child);
+  }
+  return null;
+}
+
 /// Locate a lazy, variable-height sliver item using the children actually
 /// laid out by Flutter. Offsets estimated from an unseen item's height are
 /// never treated as a successful result.
@@ -11,6 +58,7 @@ Future<bool> revealTimelineItem({
   required bool Function() isCurrent,
   required double topPadding,
   required int itemCount,
+  double rowOffset = 0,
 }) async {
   // Each unsuccessful step advances past at least one laid-out row or exits.
   for (var step = 0; step <= itemCount * 2; step++) {
@@ -32,7 +80,9 @@ Future<bool> revealTimelineItem({
       }
       if (child == null || render.indexOf(child) != target) return false;
       final viewport = RenderAbstractViewport.of(child);
-      final offset = viewport.getOffsetToReveal(child, 0).offset;
+      final offset =
+          viewport.getOffsetToReveal(child, 0).offset +
+          rowOffset.clamp(-topPadding, child.size.height - 1);
       position.jumpTo(
         offset.clamp(position.minScrollExtent, position.maxScrollExtent),
       );

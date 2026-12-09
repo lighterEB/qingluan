@@ -9,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_status_style.dart';
 import 'chat_models.dart';
+import 'timeline_fold.dart';
 
 /// Presentation-only rows. Preserve the original message identities and order.
 List<List<TimelineMessageItem>> groupTimelineMessages(
@@ -104,7 +105,10 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
             borderRadius: BorderRadius.circular(QingluanRadius.sm),
             hoverColor: surfaces.hover,
             onTap: hasDetails
-                ? () => setState(() => _expanded = !_expanded)
+                ? () => toggleTimelineFold(
+                    context,
+                    () => setState(() => _expanded = !_expanded),
+                  )
                 : null,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),

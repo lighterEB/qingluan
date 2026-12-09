@@ -131,6 +131,30 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "scrollToBottom": "回到底部",
+  "timelinePreviousTurn": "上一轮提问",
+  "timelineNextTurn": "下一轮提问",
+  "timelineCurrentTurn": "当前阅读轮次",
+  "timelineTurnNumber": "第 {number} 轮",
+  "@timelineTurnNumber": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "timelineTurnRange": "第 {first}–{last} 轮",
+  "@timelineTurnRange": {
+    "placeholders": {
+      "first": { "type": "int" },
+      "last": { "type": "int" }
+    }
+  },
+  "timelineJumpTurn": "跳转第 {number} 轮",
+  "@timelineJumpTurn": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "timelineGroupContains": "组内有{status}",
+  "@timelineGroupContains": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "timelineSearchMatch": "查找命中",
+  "timelineNewContent": "有新内容",
   "copy": "复制",
   "copied": "已复制",
   "quoteMessage": "引用到草稿",

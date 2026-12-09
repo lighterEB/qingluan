@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
 import 'tool_text_section.dart';
+import 'timeline_fold.dart';
 
 typedef ToolCallPreview = ({
   IconData icon,
@@ -123,7 +124,10 @@ class _ToolCallDetailsState extends State<ToolCallDetails> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => setState(() => _showParams = !_showParams),
+              onPressed: () => toggleTimelineFold(
+                context,
+                () => setState(() => _showParams = !_showParams),
+              ),
               child: Text(
                 _showParams
                     ? l10n.approvalHideFullParams

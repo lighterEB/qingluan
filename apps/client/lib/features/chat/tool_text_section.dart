@@ -9,6 +9,7 @@ import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'message_code_block.dart';
 import 'terminal_output.dart';
+import 'timeline_fold.dart';
 
 const _previewLines = 12;
 const _previewCharacters = 2000;
@@ -123,11 +124,10 @@ class _ToolTextSectionState extends State<ToolTextSection> {
           ),
           if (foldable) ...[
             Divider(height: 1, color: surfaces.border),
-            TextButton(
-              onPressed: () => setState(() => _expanded = !_expanded),
-              child: Text(
-                _expanded ? l10n.toolCollapseText : l10n.toolExpandText,
-              ),
+            TimelineFoldButton(
+              expanded: _expanded,
+              label: _expanded ? l10n.toolCollapseText : l10n.toolExpandText,
+              onToggle: () => setState(() => _expanded = !_expanded),
             ),
           ],
         ],

@@ -15,6 +15,20 @@ class TimelineScrollNotifier extends Notifier<bool> {
 final timelineAwayFromBottomProvider =
     NotifierProvider<TimelineScrollNotifier, bool>(TimelineScrollNotifier.new);
 
+class TimelineNewContentNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setNewContent(bool value) {
+    if (state != value) state = value;
+  }
+}
+
+final timelineNewContentProvider =
+    NotifierProvider<TimelineNewContentNotifier, bool>(
+      TimelineNewContentNotifier.new,
+    );
+
 typedef TimelineScrollCommand = void Function(String sessionId);
 
 /// 时间线的「回到底部」命令入口。

@@ -712,6 +712,60 @@ abstract class AppLocalizations {
   /// **'回到底部'**
   String get scrollToBottom;
 
+  /// No description provided for @timelinePreviousTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一轮提问'**
+  String get timelinePreviousTurn;
+
+  /// No description provided for @timelineNextTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一轮提问'**
+  String get timelineNextTurn;
+
+  /// No description provided for @timelineCurrentTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前阅读轮次'**
+  String get timelineCurrentTurn;
+
+  /// No description provided for @timelineTurnNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {number} 轮'**
+  String timelineTurnNumber(int number);
+
+  /// No description provided for @timelineTurnRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {first}–{last} 轮'**
+  String timelineTurnRange(int first, int last);
+
+  /// No description provided for @timelineJumpTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转第 {number} 轮'**
+  String timelineJumpTurn(int number);
+
+  /// No description provided for @timelineGroupContains.
+  ///
+  /// In zh, this message translates to:
+  /// **'组内有{status}'**
+  String timelineGroupContains(String status);
+
+  /// No description provided for @timelineSearchMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'查找命中'**
+  String get timelineSearchMatch;
+
+  /// No description provided for @timelineNewContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'有新内容'**
+  String get timelineNewContent;
+
   /// No description provided for @copy.
   ///
   /// In zh, this message translates to:

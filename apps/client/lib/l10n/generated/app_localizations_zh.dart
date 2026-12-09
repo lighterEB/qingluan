@@ -331,6 +331,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scrollToBottom => '回到底部';
 
   @override
+  String get timelinePreviousTurn => '上一轮提问';
+
+  @override
+  String get timelineNextTurn => '下一轮提问';
+
+  @override
+  String get timelineCurrentTurn => '当前阅读轮次';
+
+  @override
+  String timelineTurnNumber(int number) {
+    return '第 $number 轮';
+  }
+
+  @override
+  String timelineTurnRange(int first, int last) {
+    return '第 $first–$last 轮';
+  }
+
+  @override
+  String timelineJumpTurn(int number) {
+    return '跳转第 $number 轮';
+  }
+
+  @override
+  String timelineGroupContains(String status) {
+    return '组内有$status';
+  }
+
+  @override
+  String get timelineSearchMatch => '查找命中';
+
+  @override
+  String get timelineNewContent => '有新内容';
+
+  @override
   String get copy => '复制';
 
   @override
