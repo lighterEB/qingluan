@@ -118,6 +118,9 @@ export async function continueManagedInWorkspace(
   if (!workspaceId) {
     throw new ServiceError(400, 'invalid_workspace', '请选择目标工作区');
   }
+  if (!deps.workspaceStore.getById(workspaceId)) {
+    throw new ServiceError(404, 'workspace_not_found', '指定工作区不存在');
+  }
   return createContinuedWorkspaceSession({
     source,
     targetWorkspaceId: workspaceId,

@@ -1,13 +1,22 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { stat } from 'node:fs/promises';
+import { isAbsolute, relative, resolve, sep, extname } from 'node:path';
 
 import {
   DefaultPackageManager,
   SettingsManager,
+  loadSkills,
   type ResolvedResource,
 } from '@earendil-works/pi-coding-agent';
 
 import type { AssistantStore } from '../database/assistant-store.js';
-import { packageSkillMatcher } from './skill-identity.js';
+import { packageSkillMatcher, skillStableId } from './skill-identity.js';
+import {
+  isDirectResourcePath,
+  localResourcePaths,
+  setLocalResourcePaths,
+  withoutResourcePath,
+  type LocalResourceKind,
+} from './local-resource-paths.js';
 import type { RuntimeConfig } from '../config.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import { isDirectory } from '../fs-utils.js';
@@ -22,6 +31,11 @@ export interface ResourceScopeInput {
 export interface InstallResourceInput extends ResourceScopeInput {
   readonly source: string;
   readonly local?: boolean;
+}
+
+export interface LocalResourceInput extends ResourceScopeInput {
+  readonly kind: LocalResourceKind;
+  readonly path: string;
 }
 
 export interface ToggleResourceInput extends ResourceScopeInput {
@@ -109,6 +123,99 @@ export class ResourceService {
     }
     await settings.flush();
     return this.assistantStore.removeSkillReferences(matches);
+  }
+
+  async importLocal(input: LocalResourceInput): Promise<void> {
+    const { cwd, settings } = await this.scopeSettings(input);
+    if (!isAbsolute(input.path))
+      throw new ServiceError(400, 'invalid_source', '请选择本地资源文件');
+    const path = resolve(input.path);
+    const extension = extname(path).toLowerCase();
+    if (
+      !(await stat(path).catch(() => null))?.isFile() ||
+      (input.kind === 'skill'
+        ? extension !== '.md'
+        : !['.ts', '.js'].includes(extension))
+    ) {
+      throw new ServiceError(
+        400,
+        'invalid_source',
+        '请选择有效的技能 Markdown 或扩展 TypeScript/JavaScript 文件',
+      );
+    }
+    if (
+      input.kind === 'skill' &&
+      !loadSkills({
+        cwd,
+        agentDir: this.config.agentDir,
+        skillPaths: [path],
+        includeDefaults: false,
+      }).skills.length
+    ) {
+      throw new ServiceError(400, 'invalid_skill', '技能文件未通过检查');
+    }
+    const project = input.scope === 'workspace';
+    const base = project ? resolve(cwd, '.pi') : this.config.agentDir;
+    const entries = localResourcePaths(settings, project, input.kind);
+    const resolved = await this.createPackageManager(cwd, settings).resolve(
+      async () => 'skip',
+    );
+    const resources =
+      input.kind === 'skill' ? resolved.skills : resolved.extensions;
+    if (
+      resources.some(
+        (item) =>
+          item.metadata.scope === (project ? 'project' : 'user') &&
+          resolve(item.path) === path,
+      ) ||
+      entries.some((entry) => isDirectResourcePath(entry, base, path))
+    )
+      return;
+    setLocalResourcePaths(settings, project, input.kind, [...entries, path]);
+    await settings.flush();
+  }
+
+  async removeLocal(input: LocalResourceInput): Promise<string[]> {
+    const { cwd, settings } = await this.scopeSettings(input);
+    if (!isAbsolute(input.path))
+      throw new ServiceError(400, 'invalid_source', '请选择已导入的本地资源');
+    const path = resolve(input.path);
+    const project = input.scope === 'workspace';
+    const base = project ? resolve(cwd, '.pi') : this.config.agentDir;
+    const entries = localResourcePaths(settings, project, input.kind);
+    if (!entries.some((entry) => isDirectResourcePath(entry, base, path))) {
+      throw new ServiceError(
+        404,
+        'resource_not_imported',
+        '仅可移除手工导入的文件引用',
+      );
+    }
+    const skill =
+      input.kind === 'skill'
+        ? loadSkills({
+            cwd,
+            agentDir: this.config.agentDir,
+            skillPaths: [path],
+            includeDefaults: false,
+          }).skills[0]
+        : undefined;
+    setLocalResourcePaths(
+      settings,
+      project,
+      input.kind,
+      withoutResourcePath(entries, base, path),
+    );
+    await settings.flush();
+    if (!skill) return [];
+    const id = skillStableId(
+      project ? 'project' : 'user',
+      'local',
+      skill.name,
+      path,
+    );
+    return this.assistantStore.removeSkillReferences(
+      (candidate) => candidate === id,
+    );
   }
 
   async toggle(input: ToggleResourceInput): Promise<void> {

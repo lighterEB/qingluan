@@ -16,12 +16,14 @@ import { parseApprovalPolicy } from '../settings/approval-policy.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
-import { isDirectory } from '../fs-utils.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { parseStreamMessageSequence } from './session-events.js';
 import { isSessionRunBusy } from './session-execution.js';
 import { openManagedSessionEntry } from './session-runtime-factory.js';
-import type { ManagedSession } from './session-types.js';
+import {
+  isSessionWorkspaceMissing,
+  type ManagedSession,
+} from './session-types.js';
 
 export interface ManagedSessionOpenOptions {
   readonly cwd: string;
@@ -88,6 +90,15 @@ export class SessionRuntimeRegistry {
     if (!record) {
       throw new ServiceError(404, 'session_not_found', '未找到指定会话');
     }
+    if (
+      await isSessionWorkspaceMissing(record, this.options.config.freeChatDir)
+    ) {
+      throw new ServiceError(
+        409,
+        'workspace_missing',
+        '原工作区不可用，请选择新目录继续',
+      );
+    }
     const existing = this.options.managed.get(record.id);
     if (
       existing &&
@@ -104,13 +115,6 @@ export class SessionRuntimeRegistry {
       JSON.stringify(existing.assistant) === JSON.stringify(assistant)
     ) {
       return existing;
-    }
-    if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
-      throw new ServiceError(
-        409,
-        'workspace_missing',
-        '原工作区目录已不存在，请选择新目录继续',
-      );
     }
 
     if (existing) {
