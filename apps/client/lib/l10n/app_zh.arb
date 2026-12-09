@@ -422,6 +422,8 @@
   "resourceLoadError": "加载失败",
   "resourceConfirm": "确认",
   "workspacePathRequired": "请输入工作区目录路径",
+  "workspacePathHint": "输入路径或选择目录",
+  "workspaceDirectoryPickFailed": "无法打开目录选择器，请手动输入目录路径。",
   "providerRequiredFields": "请填写服务商标识与服务地址",
   "deleteProviderConfirm": "删除服务商「{name}」？",
   "@deleteProviderConfirm": {

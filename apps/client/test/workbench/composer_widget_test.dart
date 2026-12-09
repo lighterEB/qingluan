@@ -1,3 +1,4 @@
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,22 @@ import 'package:qingluan/features/session/session_models.dart';
 import 'package:qingluan/features/session/session_provider.dart';
 
 import 'workbench_test_support.dart';
+
+class _WorkspaceDirectorySelector extends FileSelectorPlatform {
+  String? path;
+  bool fail = false;
+  int calls = 0;
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async {
+    calls++;
+    if (fail) throw PlatformException(code: 'picker_failed');
+    return path;
+  }
+}
 
 void main() {
   _registerLaunchControlTests();
@@ -69,6 +86,66 @@ void _registerLaunchControlTests() {
     expect(container.read(sessionsProvider).draft.text, '检查项目结构');
     expect(fake.workspaces.single['path'], '/tmp/qa-project');
     expect(fake.submitCount, 0);
+  });
+
+  testWidgets('目录选择取消与失败保留输入，选中目录后添加并保留草稿', (tester) async {
+    final originalSelector = FileSelectorPlatform.instance;
+    final selector = _WorkspaceDirectorySelector();
+    FileSelectorPlatform.instance = selector;
+    addTearDown(() => FileSelectorPlatform.instance = originalSelector);
+    final fake = FakeRuntimeState()..workspaces.clear();
+    final container = await pumpWorkbench(
+      tester,
+      fake,
+      size: const Size(900, 600),
+    );
+    await tester.enterText(find.byType(TextField).last, '保留草稿');
+    await tester.tap(find.byType(ComposerWorkspaceTrigger));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '添加工作区'));
+    await tester.pumpAndSettle();
+
+    final pathField = find.widgetWithText(TextField, '目录路径');
+    final nameField = find.widgetWithText(TextField, '工作区名称');
+    final choose = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('选择目录'),
+    );
+    await tester.enterText(nameField, '测试工程');
+    await tester.enterText(pathField, '/tmp/manual');
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(selector.calls, 1);
+    expect(tester.widget<TextField>(pathField).controller!.text, '/tmp/manual');
+    expect(fake.workspaces, isEmpty);
+
+    selector.fail = true;
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(find.text('无法打开目录选择器，请手动输入目录路径。'), findsOneWidget);
+    expect(tester.widget<TextField>(pathField).controller!.text, '/tmp/manual');
+    expect(tester.widget<TextField>(nameField).controller!.text, '测试工程');
+
+    selector.fail = false;
+    selector.path = r'C:\Projects\QA Workspace';
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(selector.calls, 3);
+    expect(tester.widget<TextField>(pathField).controller!.text, selector.path);
+    expect(tester.widget<TextField>(nameField).controller!.text, '测试工程');
+    expect(find.text('无法打开目录选择器，请手动输入目录路径。'), findsNothing);
+    expect(fake.workspaces, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, '添加'));
+    await tester.pumpAndSettle();
+    expect(fake.workspaces.single['path'], selector.path);
+    expect(fake.workspaces.single['name'], '测试工程');
+    expect(
+      container.read(sessionsProvider).draft.workspaceId,
+      fake.workspaces.single['id'],
+    );
+    expect(container.read(sessionsProvider).draft.text, '保留草稿');
+    expect(fake.submitCount, 0);
+    expect(tester.takeException(), isNull);
   });
 }
 

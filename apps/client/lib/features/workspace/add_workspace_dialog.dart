@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +30,9 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
   final _pathController = TextEditingController();
   String? _error;
   bool _submitting = false;
+  bool _choosingDirectory = false;
+
+  bool get _busy => _submitting || _choosingDirectory;
 
   @override
   void dispose() {
@@ -37,7 +41,27 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
     super.dispose();
   }
 
+  Future<void> _chooseDirectory() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _choosingDirectory = true);
+    try {
+      final path = await getDirectoryPath();
+      if (mounted && path != null) {
+        setState(() {
+          _pathController.text = path;
+          _error = null;
+        });
+      }
+    } on Exception {
+      if (mounted) setState(() => _error = l10n.workspaceDirectoryPickFailed);
+    } finally {
+      if (mounted) setState(() => _choosingDirectory = false);
+    }
+  }
+
   Future<void> _submit() async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
     final path = _pathController.text.trim();
     if (path.isEmpty) {
@@ -67,6 +91,7 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.addWorkspace),
       content: SizedBox(
         width: 420,
@@ -76,6 +101,7 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
           children: [
             TextField(
               controller: _nameController,
+              enabled: !_busy,
               decoration: InputDecoration(
                 labelText: l10n.workspaceName,
                 border: const OutlineInputBorder(),
@@ -84,13 +110,22 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _pathController,
+              enabled: !_busy,
               autofocus: true,
               decoration: InputDecoration(
                 labelText: l10n.workspacePath,
-                hintText: '/path/to/workspace',
+                hintText: l10n.workspacePathHint,
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: TextButton.icon(
+                    onPressed: _busy ? null : _chooseDirectory,
+                    icon: const Icon(Icons.folder_open, size: 18),
+                    label: Text(l10n.resourceBrowse),
+                  ),
+                ),
                 border: const OutlineInputBorder(),
               ),
-              onSubmitted: (_) => _submitting ? null : _submit(),
+              onSubmitted: (_) => _submit(),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
@@ -107,10 +142,7 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
           onPressed: _submitting ? null : () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: Text(l10n.add),
-        ),
+        FilledButton(onPressed: _busy ? null : _submit, child: Text(l10n.add)),
       ],
     );
   }

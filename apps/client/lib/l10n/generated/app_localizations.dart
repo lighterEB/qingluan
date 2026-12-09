@@ -2284,6 +2284,18 @@ abstract class AppLocalizations {
   /// **'请输入工作区目录路径'**
   String get workspacePathRequired;
 
+  /// No description provided for @workspacePathHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入路径或选择目录'**
+  String get workspacePathHint;
+
+  /// No description provided for @workspaceDirectoryPickFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开目录选择器，请手动输入目录路径。'**
+  String get workspaceDirectoryPickFailed;
+
   /// No description provided for @providerRequiredFields.
   ///
   /// In zh, this message translates to:
