@@ -303,6 +303,7 @@
 - PR #12 首次 CI（`48252954086`）：macOS、Windows 通过；Linux Release 构建、包内 Runtime E2E 3/3、握手及 900×600 窗口提示通过，但普通关窗时客户端在 Xvfb/Mesa 软件 OpenGL 环境段错误（退出码 139）。现象与 [Flutter 上游关闭时崩溃报告](https://github.com/flutter/flutter/issues/132404#issuecomment-6923438805) 相似，没有本次调用栈，根因未确认。
 - Xvfb 冒烟改用 Flutter 自带的软件渲染，不再通过 Mesa 模拟 OpenGL；CI 连续执行三次，每次使用独立虚拟屏幕与临时数据，仍核对实际包内进程、窗口最小尺寸、普通关窗、客户端零退出码与 Runtime 退出。正式版默认渲染不变；这不代表 OpenGL、Wayland 或实机关窗问题已解决。
 - 同步远端 main（`22d2956`），保留对话工作台、通用组件主题和输入区修复的进度记录。macOS 本地复验：双端格式、静态检查、Runtime 构建、Client 锁文件校验通过，Client 137/137（含真实双进程）、Runtime 60/60、Pi 预研 26/26 全部通过。Linux 虚拟显示复验由 PR CI 执行；工作流变更必须人工合并。
+- 第一次 GitHub 复验（`48318883045`）的 Linux Release 构建和包内 E2E 3/3 通过，软件渲染启动时因 Impeller 文本无法由 Skia 绘制而中止。对照锁定 Flutter 3.50.1 源码，Linux runner 仅在显式选用软件渲染时通过 `FlDartProject` 关闭 Impeller；默认仍使用原渲染路径。冒烟脚本保留启动阶段的真实崩溃退出码，待再次复验。
 
 ### 通用组件主题专项（2026-12-09）
 

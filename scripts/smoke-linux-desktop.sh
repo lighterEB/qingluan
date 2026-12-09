@@ -35,7 +35,11 @@ app_pid=$!
 
 window=
 for ((i=0; i<60; i++)); do
-  kill -0 "$app_pid"
+  if ! kill -0 "$app_pid" 2>/dev/null; then
+    echo 'Desktop exited before its window and Runtime were ready' >&2
+    wait "$app_pid"
+    exit 1
+  fi
   window=$(wmctrl -lp 2>/dev/null | awk -v pid="$app_pid" '$3 == pid {print $1; exit}' || true)
   if [[ -n $window ]] && grep -q 'client.startup handshake' "$root/client.log"; then
     break
