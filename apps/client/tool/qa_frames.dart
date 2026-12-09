@@ -7,6 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qingluan/app/tokens.dart';
 
+/// Visual inspection requires real shadows, unlike deterministic golden tests.
+class QaScreenshotBinding extends AutomatedTestWidgetsFlutterBinding {
+  @override
+  bool get disableShadows => false;
+}
+
 Future<void> loadQaFonts() async {
   await _loadOptionalFont(QingluanFonts.sans, 'QINGLUAN_QA_SANS_FONT');
   await _loadOptionalFont(QingluanFonts.mono, 'QINGLUAN_QA_MONO_FONT');

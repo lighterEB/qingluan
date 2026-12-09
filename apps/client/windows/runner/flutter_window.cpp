@@ -1,5 +1,8 @@
 #include "flutter_window.h"
 
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -25,6 +28,28 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue> window_channel(
+      flutter_controller_->engine()->messenger(), "qingluan/window",
+      &flutter::StandardMethodCodec::GetInstance());
+  window_channel.SetMethodCallHandler(
+      [this](const auto& call, auto result) {
+        if (call.method_name() != "setFrameDarkMode") {
+          result->NotImplemented();
+          return;
+        }
+        const auto* dark = std::get_if<bool>(call.arguments());
+        if (!dark) {
+          result->Error("invalid_argument", "Expected a boolean brightness.");
+          return;
+        }
+        const HRESULT hr = SetFrameDarkMode(*dark);
+        if (FAILED(hr)) {
+          result->Error("window_theme", "DwmSetWindowAttribute failed.",
+                        flutter::EncodableValue(static_cast<int32_t>(hr)));
+          return;
+        }
+        result->Success();
+      });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_interruption_dialog.dart';
@@ -53,7 +54,7 @@ class _DiagnosticsPaneState extends ConsumerState<DiagnosticsPane> {
     );
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => QingluanAlertDialog(
         title: Text(l10n.diagnosticsCopy),
         content: SizedBox(
           width: 440,

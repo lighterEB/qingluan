@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'component_theme.dart';
 import 'surface_colors.dart';
 import 'tokens.dart';
 
@@ -67,7 +68,7 @@ ThemeData buildQingluanTheme(
     outlineVariant: surfaces.border,
   );
 
-  return ThemeData(
+  final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
@@ -77,6 +78,7 @@ ThemeData buildQingluanTheme(
     textTheme: _buildTextTheme(brightness, chatFontSize),
     extensions: [surfaces],
   );
+  return buildQingluanComponentTheme(base, surfaces);
 }
 
 /// 排版：桌面紧凑阶梯，正文两级跟随用户的对话字号设置。

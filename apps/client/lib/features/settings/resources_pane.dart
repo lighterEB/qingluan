@@ -2,6 +2,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
+import '../../app/select.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -270,7 +272,7 @@ class _ResourcesPaneState extends ConsumerState<ResourcesPane> {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => QingluanAlertDialog(
         title: Text(l10n.resourceRemoveFileTitle),
         content: Text(
           [
@@ -312,7 +314,7 @@ class _ResourcesPaneState extends ConsumerState<ResourcesPane> {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => QingluanAlertDialog(
         title: Text(l10n.resourceRemoveTitle),
         content: Text(
           [
@@ -376,31 +378,25 @@ class _ResourceFilters extends StatelessWidget {
         const SizedBox(width: 12),
         SizedBox(
           width: 136,
-          child: DropdownButtonFormField<String>(
-            initialValue: scope,
-            isExpanded: true,
-            decoration: const InputDecoration(isDense: true),
-            items: [
-              DropdownMenuItem(
-                value: 'all',
-                child: Text(l10n.resourceAllScopes),
-              ),
-              DropdownMenuItem(
+          child: QingluanSelect<String>(
+            value: scope,
+            label: l10n.resourceScope,
+            options: [
+              QingluanSelectOption(value: 'all', label: l10n.resourceAllScopes),
+              QingluanSelectOption(
                 value: 'user',
-                child: Text(l10n.resourceScopeUser),
+                label: l10n.resourceScopeUser,
               ),
-              DropdownMenuItem(
+              QingluanSelectOption(
                 value: 'workspace',
-                child: Text(l10n.resourceScopeWorkspace),
+                label: l10n.resourceScopeWorkspace,
               ),
-              DropdownMenuItem(
+              QingluanSelectOption(
                 value: 'builtin',
-                child: Text(l10n.resourceBuiltinScope),
+                label: l10n.resourceBuiltinScope,
               ),
             ],
-            onChanged: (value) {
-              if (value != null) onScope(value);
-            },
+            onChanged: onScope,
           ),
         ),
       ],

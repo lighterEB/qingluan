@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
+import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'assistant_models.dart';
@@ -110,7 +112,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
     final unavailableSkills = catalog.loading
         ? const <String>{}
         : _skillIds.difference(skills.map((skill) => skill.id).toSet());
-    return AlertDialog(
+    return QingluanAlertDialog(
       title: Text(
         widget.assistant == null ? l10n.assistantNew : l10n.assistantEdit,
       ),
@@ -144,31 +146,29 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
                 ),
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                initialValue: _modelKey,
-                decoration: InputDecoration(
-                  labelText: l10n.assistantDefaultModel,
-                ),
-                items: [
-                  DropdownMenuItem<String?>(
+              QingluanSelect<String?>(
+                value: _modelKey,
+                label: l10n.assistantDefaultModel,
+                options: [
+                  QingluanSelectOption<String?>(
                     value: null,
-                    child: Text(l10n.assistantFollowAppDefault),
+                    label: l10n.assistantFollowAppDefault,
                   ),
                   if (modelKey != null &&
                       !availableModels.any((model) => model.key == modelKey))
-                    DropdownMenuItem<String?>(
+                    QingluanSelectOption<String?>(
                       value: modelKey,
                       enabled: false,
-                      child: Text(
-                        '${modelKey.replaceFirst('::', ' / ')} · ${l10n.unavailableModelSuffix}',
-                      ),
+                      label:
+                          '${modelKey.replaceFirst('::', ' / ')} · ${l10n.unavailableModelSuffix}',
                     ),
                   for (final model in availableModels)
-                    DropdownMenuItem<String?>(
+                    QingluanSelectOption<String?>(
                       value: model.key,
-                      child: Text('${model.providerId} / ${model.name}'),
+                      label: '${model.providerId} / ${model.name}',
                     ),
                 ],
+                enabled: !_saving,
                 onChanged: (value) => setState(() => _modelKey = value),
               ),
               const SizedBox(height: 16),

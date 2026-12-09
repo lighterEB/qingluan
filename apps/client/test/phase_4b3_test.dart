@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/app/select.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/runtime/runtime_models.dart';
@@ -309,14 +310,19 @@ void main() {
       find
           .descendant(
             of: find.byType(AlertDialog),
-            matching: find.byType(DropdownButtonFormField<String>),
+            matching: find.byType(QingluanSelect<String>),
           )
           .first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('npm').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'npm'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'fixture-tools@1.0.0');
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.decoration?.labelText == '来源',
+      ),
+      'fixture-tools@1.0.0',
+    );
     await tester.pumpAndSettle();
     expect(
       tester

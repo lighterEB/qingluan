@@ -21,7 +21,6 @@ import 'providers_pane.dart';
 import 'resources_pane.dart';
 import 'settings_models.dart';
 import 'settings_nav.dart';
-import 'settings_theme.dart';
 
 /// 独立设置工作台页面（隐藏主对话侧栏，包含应用、Agent、自定义、系统四组设置）。
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -160,7 +159,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final baseTheme = Theme.of(context);
     final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
     final sections = _buildSections(l10n);
@@ -176,50 +174,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               .toList(growable: false);
     final activeItem = sections.firstWhere((s) => s.id == _selectedId);
 
-    return Theme(
-      data: buildSettingsTheme(baseTheme, surfaces),
-      child: DesktopCommands(
-        onSelectSettings: _selectSection,
-        canLeaveSettings: _canLeaveSection,
-        onFocusSettingsSearch: _searchFocus.requestFocus,
-        child: Scaffold(
-          backgroundColor: surfaces.chrome,
-          body: Padding(
-            padding: const EdgeInsets.all(QingluanSpacing.sm),
-            child: Material(
-              color: surfaces.sheet,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(QingluanRadius.lg),
-                side: BorderSide(color: surfaces.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  _buildTopBar(
-                    context,
-                    l10n,
-                    surfaces,
-                    runtimeState,
-                    activeItem,
+    return DesktopCommands(
+      onSelectSettings: _selectSection,
+      canLeaveSettings: _canLeaveSection,
+      onFocusSettingsSearch: _searchFocus.requestFocus,
+      child: Scaffold(
+        backgroundColor: surfaces.chrome,
+        body: Padding(
+          padding: const EdgeInsets.all(QingluanSpacing.sm),
+          child: Material(
+            color: surfaces.sheet,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(QingluanRadius.lg),
+              side: BorderSide(color: surfaces.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
+                Expanded(
+                  child: Row(
+                    children: [
+                      SettingsNavColumn(
+                        searchController: _searchController,
+                        searchFocus: _searchFocus,
+                        filtered: filtered,
+                        selectedId: _selectedId,
+                        onQueryChanged: (value) =>
+                            setState(() => _query = value),
+                        onSelect: _selectSection,
+                      ),
+                      Expanded(child: _buildPane(_selectedId)),
+                    ],
                   ),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        SettingsNavColumn(
-                          searchController: _searchController,
-                          searchFocus: _searchFocus,
-                          filtered: filtered,
-                          selectedId: _selectedId,
-                          onQueryChanged: (value) =>
-                              setState(() => _query = value),
-                          onSelect: _selectSection,
-                        ),
-                        Expanded(child: _buildPane(_selectedId)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
