@@ -50,6 +50,10 @@ class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
     if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.delete('/api/workspaces/$id');
     state = state.where((w) => w.id != id).toList(growable: false);
+    final sessions = ref.read(sessionsProvider);
+    if (sessions.draft.workspaceId == id) {
+      ref.read(sessionsProvider.notifier).updateDraftWorkspace(null);
+    }
   }
 
   Future<WorkspaceItem> updateTrust(String workspaceId, String decision) async {

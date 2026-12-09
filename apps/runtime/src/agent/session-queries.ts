@@ -1,7 +1,6 @@
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
-import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { SessionQueueSnapshot } from '../transport/events.js';
 import type { ApprovalGate } from './approval-gate.js';
@@ -12,6 +11,7 @@ import {
   readLoadedContextFile,
 } from './session-context.js';
 import {
+  isSessionWorkspaceMissing,
   toSessionSummarySync,
   type ContextFilePreviewDto,
   type ManagedSession,
@@ -22,6 +22,7 @@ import {
 
 export interface SessionQueryDeps {
   readonly agentDir: string;
+  readonly freeChatDir: string;
   readonly sessionStore: SessionStore;
   readonly managed: ReadonlyMap<string, ManagedSession>;
   readonly approvalGate: ApprovalGate;
@@ -63,8 +64,7 @@ async function buildSessionSummary(
   deps: SessionQueryDeps,
   record: SessionRecord,
 ): Promise<SessionSummaryDto> {
-  const missing =
-    record.workspaceId !== null ? !(await isDirectory(record.cwd)) : false;
+  const missing = await isSessionWorkspaceMissing(record, deps.freeChatDir);
   return toSessionSummarySync(
     record,
     deps.managed.get(record.id),
@@ -121,7 +121,7 @@ async function querySessionContext(
   sessionId: string,
 ): Promise<SessionContextDto> {
   const record = deps.getRecordOrThrow(sessionId);
-  if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
+  if (await isSessionWorkspaceMissing(record, deps.freeChatDir)) {
     return buildReadonlySessionContext(record);
   }
   try {
@@ -138,7 +138,7 @@ async function queryContextFile(
   filePath: string,
 ): Promise<ContextFilePreviewDto> {
   const record = deps.getRecordOrThrow(sessionId);
-  if (record.workspaceId !== null && !(await isDirectory(record.cwd))) {
+  if (await isSessionWorkspaceMissing(record, deps.freeChatDir)) {
     throw new ServiceError(
       409,
       'workspace_missing',

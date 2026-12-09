@@ -1,4 +1,8 @@
 import { basename, dirname, extname, join } from 'node:path';
+import {
+  isDirectResourcePath,
+  localResourcePaths,
+} from './local-resource-paths.js';
 import { readFile } from 'node:fs/promises';
 import type { AssistantStore } from '../database/assistant-store.js';
 
@@ -42,6 +46,9 @@ export interface ResourceItemDto {
   readonly origin: 'package' | 'top-level' | 'builtin';
   readonly enabled: boolean;
   readonly path: string;
+  readonly loaded?: boolean;
+  readonly removable?: boolean;
+  readonly referencingAssistants?: string[];
 }
 
 export interface PackageItemDto {
@@ -201,7 +208,7 @@ export class ResourceCatalogService {
 
   async list(workspaceId?: string): Promise<ResourceCatalogDto> {
     const { cwd, trusted } = await this.resolveScope(workspaceId);
-    const { packages, loader } = this.createLoader(cwd, trusted);
+    const { settings, packages, loader } = this.createLoader(cwd, trusted);
     await loader.reload();
     // loader.reload() 只暴露启用项；再次解析以取得配置停用的资源。
     const resolved = await packages.resolve(async () => 'skip');
@@ -211,8 +218,10 @@ export class ResourceCatalogService {
     const skillItems = skills.skills.map(toSkillItem);
     const knownSkillIds = new Set(skillItems.map((item) => item.id));
     for (const resource of resolved.skills) {
-      if (resource.enabled) continue;
-      const item = disabledSkillItem(resource);
+      const item = {
+        ...disabledSkillItem(resource),
+        enabled: resource.enabled,
+      };
       if (knownSkillIds.has(item.id)) continue;
       knownSkillIds.add(item.id);
       skillItems.push(item);
@@ -244,9 +253,16 @@ export class ResourceCatalogService {
 
     const configured = packages.listConfiguredPackages();
     const assistants = this.assistantStore.list();
+    const annotate = this.resourceAnnotator(
+      cwd,
+      settings,
+      skills,
+      extensions,
+      assistants,
+    );
     return {
-      skills: skillItems,
-      extensions: extensionItems,
+      skills: skillItems.map(annotate),
+      extensions: extensionItems.map(annotate),
       packages: await Promise.all(
         configured.map(async (item) => {
           const matches = packageSkillMatcher(
@@ -275,6 +291,43 @@ export class ResourceCatalogService {
           path: error.path,
         })),
       ].map((item) => ({ ...item })),
+    };
+  }
+
+  private resourceAnnotator(
+    cwd: string,
+    settings: SettingsManager,
+    skills: ReturnType<DefaultResourceLoader['getSkills']>,
+    extensions: ReturnType<DefaultResourceLoader['getExtensions']>,
+    assistants: ReturnType<AssistantStore['list']>,
+  ): (item: ResourceItemDto) => ResourceItemDto {
+    const actualSkills = new Set(
+      skills.skills.map((skill) => stableSkillId(skill)),
+    );
+    const actualExtensions = new Set(
+      extensions.extensions.map((ext) => ext.path),
+    );
+    return (item: ResourceItemDto): ResourceItemDto => {
+      const project = item.scope === 'workspace';
+      const base = project ? join(cwd, '.pi') : this.config.agentDir;
+      const entries = localResourcePaths(settings, project, item.kind);
+      return {
+        ...item,
+        loaded:
+          item.kind === 'skill'
+            ? actualSkills.has(item.id)
+            : actualExtensions.has(item.path),
+        removable:
+          item.origin === 'top-level' &&
+          item.source === 'local' &&
+          entries.some((entry) => isDirectResourcePath(entry, base, item.path)),
+        referencingAssistants:
+          item.kind === 'skill'
+            ? assistants
+                .filter((assistant) => assistant.skillIds?.includes(item.id))
+                .map((assistant) => assistant.name)
+            : [],
+      };
     };
   }
 

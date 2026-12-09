@@ -8,6 +8,7 @@ import '../inspector/inspector_provider.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../settings/settings_provider.dart';
+import '../settings/resources_provider.dart';
 import '../workspace/workspace_provider.dart';
 import 'attachment_models.dart';
 import 'chat_detail_merge.dart';
@@ -91,6 +92,16 @@ class ChatNotifier extends Notifier<ChatState> {
       if (!status.isBusy) {
         unawaited(loadSession(sessionId));
         _refreshInspectorIfActive(sessionId, includeTopBarGit: true);
+      }
+      return;
+    }
+
+    if (type == 'resources.reloaded') {
+      unawaited(ref.read(resourcesProvider.notifier).onReloaded());
+      final selectedId = ref.read(sessionsProvider).selectedSessionId;
+      if (selectedId != null &&
+          ref.read(inspectorProvider).tab == InspectorTab.context) {
+        _refreshInspectorIfActive(selectedId);
       }
       return;
     }
@@ -317,27 +328,6 @@ class ChatNotifier extends Notifier<ChatState> {
       (chat) =>
           chat.copyWith(clearCompactionError: true, contextOverflow: false),
     );
-  }
-
-  Future<String> queueMessage(
-    String sessionId,
-    String text,
-    QueueDelivery delivery,
-  ) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError(runtimeNotConnectedMessage);
-    final data = await api.postJson('/api/sessions/$sessionId/queue', {
-      'text': text,
-      'mode': delivery.wire,
-    });
-    return data['disposition'] as String;
-  }
-
-  Future<List<String>> retrieveQueue(String sessionId) async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null) throw StateError(runtimeNotConnectedMessage);
-    final data = await api.postJson('/api/sessions/$sessionId/queue/retrieve');
-    return (data['messages'] as List<dynamic>).cast<String>();
   }
 
   Future<bool> compactSession(String sessionId, {String? instructions}) async {

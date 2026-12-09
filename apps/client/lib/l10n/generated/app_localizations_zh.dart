@@ -33,7 +33,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get removeWorkspaceDesc => '仅从列表移除，不删除磁盘文件。';
+  String get removeWorkspaceDesc => '仅移除没有关联会话的工作区，不删除磁盘文件。';
+
+  @override
+  String get workspaceHasSessions => '该工作区仍有关联会话（包括归档会话），暂不能移除。原历史和文件均保留。';
+
+  @override
+  String get detachedWorkspaceChats => '待恢复的工作区对话';
 
   @override
   String get workspaceName => '工作区名称';
@@ -123,7 +129,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get archivedReadOnlyNotice => '此对话已归档';
 
   @override
-  String get missingWorkspaceNotice => '原工作区目录已不存在，仅支持只读查看历史。';
+  String get missingWorkspaceNotice => '原工作区不可用，仅支持只读查看历史。';
 
   @override
   String get runtimeDisconnectedBanner => '本地连接中断，当前无法发送消息或提交审批，草稿已保留。';
@@ -1082,8 +1088,19 @@ class AppLocalizationsZh extends AppLocalizations {
     int totalTokens,
     int inputTokens,
     int outputTokens,
+    int cacheReadTokens,
+    int cacheWriteTokens,
+    String cost,
   ) {
-    return '消息：$userMessages 轮提问 / $assistantMessages 条回复\n累计 Token：$totalTokens（输入 $inputTokens，输出 $outputTokens）';
+    return '消息：$userMessages 轮提问 / $assistantMessages 条回复\n累计 Token：$totalTokens（输入 $inputTokens，输出 $outputTokens）\n缓存读取：$cacheReadTokens · 写入：$cacheWriteTokens\n$cost';
+  }
+
+  @override
+  String get usageCostUnknown => '费用：未知（未获得完整计价数据）';
+
+  @override
+  String usageCostEstimate(String cost) {
+    return '费用参考：$cost USD（非实际账单）';
   }
 
   @override
@@ -1218,10 +1235,61 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resourcePackages => '扩展包';
 
   @override
-  String get resourceInstall => '导入扩展包';
+  String get resourceInstall => '导入资源';
 
   @override
-  String get resourceInstallTitle => '导入扩展包';
+  String get resourceInstallTitle => '导入资源';
+
+  @override
+  String get resourceImportSkill => '技能文件';
+
+  @override
+  String get resourceImportExtension => '扩展文件';
+
+  @override
+  String get resourceBrowseFile => '选择文件';
+
+  @override
+  String get resourceSkillFileHint => '选择技能 Markdown 文件的绝对路径。';
+
+  @override
+  String get resourceExtensionFileHint => '选择扩展 .ts 或 .js 文件的绝对路径。';
+
+  @override
+  String get resourceFileRisk => '保留源文件，仅保存引用。扩展可能以运行时进程权限执行代码；请确认来源可信。';
+
+  @override
+  String get resourceSearch => '搜索资源';
+
+  @override
+  String get resourceAllScopes => '全部范围';
+
+  @override
+  String get resourceBuiltinScope => '应用内置';
+
+  @override
+  String get resourceAvailable => '已发现可用';
+
+  @override
+  String get resourceLoaded => '目录检查已加载';
+
+  @override
+  String get resourceNotLoaded => '未通过加载检查';
+
+  @override
+  String get resourceStatusUnknown => '加载状态未知';
+
+  @override
+  String get resourceDisabled => '已停用';
+
+  @override
+  String get resourceRemoveFile => '移除引用';
+
+  @override
+  String get resourceRemoveFileTitle => '移除资源引用？';
+
+  @override
+  String get resourceRemoveFileDesc => '仅移除本地资源配置及对应助手引用，不删除源文件。';
 
   @override
   String get resourceInstallHint => '填写扩展包所在目录的绝对路径。';
@@ -1313,6 +1381,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modelParamsRequired => '请填写有效的模型参数';
+
+  @override
+  String get editCustomModel => '编辑自定义模型';
+
+  @override
+  String deleteCustomModelTitle(String name) {
+    return '删除模型「$name」？';
+  }
+
+  @override
+  String get deleteCustomModelDesc => '保留原会话和助手的模型选择及历史，后续使用时需选择可用模型。';
 
   @override
   String get modelProviderLabel => '所属服务商';

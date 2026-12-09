@@ -190,6 +190,21 @@ export class ProviderService {
     return addCustomModelRecord(this.customDeps, providerId, modelInput);
   }
 
+  async updateCustomModel(
+    providerId: string,
+    modelId: string,
+    input: CustomModelInput,
+  ): Promise<ModelSummary> {
+    if (input.id !== modelId) {
+      throw new ServiceError(
+        400,
+        'model_id_immutable',
+        '不能修改现有模型 ID，请添加新模型',
+      );
+    }
+    return addCustomModelRecord(this.customDeps, providerId, input, true);
+  }
+
   async deleteCustomModel(providerId: string, modelId: string): Promise<void> {
     return deleteCustomModelRecord(this.customDeps, providerId, modelId);
   }

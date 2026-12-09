@@ -72,7 +72,7 @@ async function createManagedAgentRuntime(options: {
       modelRuntime: options.providerService.modelRuntime,
       settingsManager,
       resourceLoaderOptions: {
-        noExtensions: !options.isWorkspaceSession,
+        noExtensions: false,
         noSkills: false,
         noPromptTemplates: true,
         noThemes: true,

@@ -28,7 +28,7 @@
   - 所有 `/api/*` HTTP 请求与 `/ws` 握手均校验 `Authorization: Bearer <token>`；缺失或无效返回 `401`（`{ "error": "unauthorized", "message": "..." }`）。
   - 若携带 `Origin`，只接受主机为 `127.0.0.1`、`localhost` 或 `[::1]` 的 HTTP/HTTPS 来源，其他来源返回 `403 forbidden_origin`。相同规则适用于 WS 握手。
 - **凭据不回传**：服务商 API Key 仅保存在本机 Runtime 数据目录 `agent/auth.json` 中，`/api/providers` 仅返回 `configured` 与 `authSource` 等非秘密元数据，不在响应或日志中回传完整密钥。
-- **路径与权限边界**：工作区文件列表、预览与 Git 查询通过 `realpath` 防止路径越界。自由对话使用独立 `free-chat` 工作目录，不加载项目上下文和项目扩展。会话级工具权限为 `always`（默认，每次询问）、`high_risk`（自动审批：工作目录内的常规文件读写与编辑自动执行；命令、未知工具、隐藏路径和越界等情况仍需审批）、`full_access`（完全访问：不经过青鸾工具审批）。完全访问不改变扩展拦截、工作区信任和系统权限；审批不是操作系统沙箱。旧数据库中的 `disabled` 迁移为 `always`。
+- **路径与权限边界**：工作区文件列表、预览与 Git 查询通过 `realpath` 防止路径越界。自由对话使用独立 `free-chat` 工作目录，不加载项目上下文和项目扩展；用户级扩展按 Pi 配置加载，青鸾禁用的内置扩展（MCP、codemode、tool-search）仍不启用。会话级工具权限为 `always`（默认，每次询问）、`high_risk`（自动审批：工作目录内的常规文件读写与编辑自动执行；命令、未知工具、隐藏路径和越界等情况仍需审批）、`full_access`（完全访问：不经过青鸾工具审批）。完全访问不改变扩展拦截、工作区信任和系统权限；审批不是操作系统沙箱。旧数据库中的 `disabled` 迁移为 `always`。
 - **消息附件与文件引用边界**：Fastify HTTP 请求体上限设为 `32 MiB`；消息附件校验数量（≤ 6）、单张图片（≤ 10 MiB，仅允许 PNG/JPEG/GIF/WEBP 魔数与 strict base64）、单个文本附件（≤ 256 KiB，仅允许有效 UTF-8 且拒绝二进制控制字节）与合计大小（≤ 20 MiB）；工作区文件引用（`fileRefs` ≤ 8）仅允许工作区会话，经 `realpath` 越界校验并以单文件 64 KiB 流式 UTF-8 截断读取；`/` 动态技能列表严格受项目可信状态约束。上述限制以本文件为唯一语义来源：Client 用于提前提示，Runtime 在信任边界执行权威校验，两端常量须与此保持一致。
 
 ## HTTP REST 契约（已实装）
@@ -45,14 +45,14 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `GET /api/workspaces` → `{ workspaces: WorkspaceItem[] }`（附带 `exists` 目录实际存在性、`hasProtectedResources`、`trustStatus: "trusted" | "denied" | "session_denied" | "undecided"`、`needsTrustPrompt`）
 - `POST /api/workspaces`（`{ path, name? }`）→ `201 { workspace }`
 - `PUT /api/workspaces/:id/trust`（`{ decision: "trust" | "deny" | "deny_once" | "reset" }`）→ `200 { workspace }`（忙碌工作区返回 `409 workspace_busy`；空闲时同步刷新工作区已打开会话的可信资源）
-- `DELETE /api/workspaces/:id` → `204`（该工作区存在忙碌会话时返回 `409 workspace_busy`）
+- `DELETE /api/workspaces/:id` → `204`（存在忙碌会话或相关新会话提交时返回 `409 workspace_busy`；存在任何关联会话（含归档）时返回 `409 workspace_has_sessions`，不改写历史 cwd、不删除磁盘文件）
 - `GET /api/workspaces/:id/files?q=` → `{ entries: WorkspaceFileEntry[], truncated: boolean }`
 - `GET /api/workspaces/:id/file-content?path=` → `{ preview: FilePreviewResult }`（文本截断上限 256 KiB，识别二进制文件）
 - `GET /api/workspaces/:id/git/status?sessionId=` → `{ status: GitStatusResult }`（`turnChanges` 为与该轮开始前快照相比有变化的文件，包含用户或其他任务同期修改；`workspaceChanges` 为其他工作区变更；非仓库返回 `isGitRepo: false`）
 - `GET /api/workspaces/:id/git/diff?path=&staged=` → `{ diff: GitDiffResult }`
 
 ### 会话、执行流与审批
-- `GET /api/sessions` → `{ sessions: SessionSummaryDto[] }`
+- `GET /api/sessions` → `{ sessions: SessionSummaryDto[] }`（缺失目录或旧版本遗留的空工作区 ID 与非自由对话 cwd 组合标记 `workspaceMissing: true`，历史可读，禁止按自由对话继续执行；可显式选择目标工作区创建延续会话）
 - `POST /api/sessions/submit`（`{ text, workspaceId?, assistantId?, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `201 SessionDetailDto`（首条消息即新建正式会话并开始执行；助手默认模型/思考深度在无显式选择时生效并写入会话快照；空消息返回 `400 empty_message`，无效权限策略返回 `400 invalid_policy`，助手不存在返回 `400 assistant_not_found`，模型不支持图片返回 `400 model_no_image_support`，附件不合法返回 `400 unsupported_attachment`，自由对话引用文件返回 `400 workspace_required`，二进制文件返回 `400 binary_file_not_supported`，工作区路径越界返回 `403`）
 - `GET /api/sessions/:id` → `SessionDetailDto`（`{ session, messages, pendingApprovals, queue }`；`queue` 为 `{ steering: string[], followUp: string[], returned: string[] }`）
 - `PATCH /api/sessions/:id`（`{ title?, archived?, assistantId?: string | null, approvalPolicy?: "always" | "high_risk" | "full_access" }`）→ `{ session }`（空标题返回 `400 invalid_title`，无效策略（含 `null`）返回 `400 invalid_policy`，忙碌返回 `409 session_busy`；策略或助手变更作用于后续轮次，并同时推送 `session.updated` 与 `context.updated`；`assistantId: null` 表示默认助手，无效助手返回 `400 assistant_not_found`，归档会话切换助手返回 `409 session_archived`）
@@ -65,7 +65,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason? }`）→ `{ resolved: true }`
 - `POST /api/sessions/:id/fork`（`{ entryId? }`）→ `201 SessionDetailDto`（基于 Pi 原生树分叉生成新独立会话）
 - `POST /api/sessions/:id/continue-in-workspace`（`{ workspaceId, archiveSource? }`）→ `201 SessionDetailDto`（通过 `forkFrom` 绑定目标工作目录并可选归档原自由对话）
-- `GET /api/sessions/:id/context` → `{ context: SessionContextDto }`（上下文占用、会话累计统计、当前可用工具及已加载上下文/系统提示词文件元数据 `kind` / `scope`）
+- `GET /api/sessions/:id/context` → `{ context: SessionContextDto }`（上下文占用、会话累计统计、当前可用工具及已加载上下文/系统提示词文件元数据 `kind` / `scope`。累计统计读取 Pi 持久化历史，包含输入、输出、缓存读写 Token；`stats.cost` 为 USD 参考值或 `null`，缺少完整计价信息不填零。目录不可用或运行时恢复失败时仍读取历史统计，`contextUsage: null`，工具及上下文文件列表为空。）
 - `GET /api/sessions/:id/context-file?path=` → `{ file: ContextFilePreviewDto }`（仅允许读取该会话已加载列表白名单内的文件，256 KiB 截断）
 - `POST /api/sessions/:id/compact`（`{ instructions? }`）→ `200 { compaction: { summary, firstKeptEntryId, tokensBefore } }`（空闲、未归档、工作区存在时触发手动上下文压缩；失败保留原历史并返回 `400 compaction_failed`）
 - `GET /api/commands?workspaceId=&sessionId=&assistantId=` → `{ commands: CommandCatalogItem[] }`（返回内置 `/new`、`/name`、`/compact` 及当前可信作用域、助手技能选择下的 Pi `/skill:<name>` 命令与 `available` 状态；新草稿可传 `assistantId`，正式会话以自身绑定及运行中的配置为准）
@@ -79,9 +79,11 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `skillIds`：`null` 表示全部当前可用技能，数组表示显式选择（`[]` 表示不使用技能），PATCH 省略表示保持原选择。迁移 v6 将旧版空数组转换为 `null`，防止卸载最后一个已选技能时扩大技能范围。
 - `GET /api/assistants/resources?workspaceId=` → `{ resources: SkillCandidateDto[] }`（仅返回当前作用域实际发现的技能，受项目可信状态约束）
   - `id` 为不透明标识。工作区技能绑定到发现路径；旧版工作区技能标识不再生效，需在助手设置中重新选择。用户级技能标识保持不变。同名资源不替代原选择。
-- `GET /api/resources?workspaceId=` → `{ resources: { skills, extensions, packages, diagnostics } }`（来源、作用范围、配置启用状态与加载诊断；包条目包含 `source`、`scope`、`filtered`、`installedPath`、`version`（清单声明版本或 null）、`referencingAssistants`。`enabled` 为配置状态，不保证扩展已成功加载。启停不改变已打开的会话运行时；任务空闲后可重载。）
+- `GET /api/resources?workspaceId=` → `{ resources: { skills, extensions, packages, diagnostics } }`（来源、作用范围、配置启用状态与加载诊断；包条目包含 `source`、`scope`、`filtered`、`installedPath`、`version`（清单声明版本或 null）、`referencingAssistants`。资源条目额外返回 `loaded`（本次目录加载检查结果）、`removable`（可移除的独立文件引用）、`referencingAssistants`；`enabled` 为配置状态，不代表某个已打开会话实际生效。启停不改变已打开的会话运行时；任务空闲后可重载。）
 - `POST /api/resources/install`（`{ source, scope: "user" | "workspace", workspaceId?, local? }`）→ `{ installed: true }`（`source` 支持 `npm:包名@版本`、Git URL/`git:` 来源及本地目录，`local` 显式区分本地与远程。`400 invalid_source`、`400 source_not_found`、`400 install_failed`；工作区级变更要求 `workspaceId` 且工作区可信。安装成功后相关空闲运行时按需重建。）
 - `POST /api/resources/remove`（同上结构）→ `{ removed: true, affectedAssistantIds: string[] }`（未找到 `404 package_not_found`；原生卸载成功后清理所属作用域的助手技能引用，保留其他技能及本地导入源、会话历史）
+- `POST /api/resources/import-file`（`{ kind: "skill" | "extension", path, scope: "user" | "workspace", workspaceId? }`）→ `{ imported: true }`。选择绝对路径技能 Markdown 文件或扩展 .ts/.js 文件；技能经 Pi 检查，重复同范围来源不重复写入。无效文件返回 `400 invalid_source` 或 `400 invalid_skill`。
+- `POST /api/resources/remove-file`（同上）→ `{ removed: true, affectedAssistantIds: string[] }`。只移除手工配置的文件路径及对应助手技能引用，不删除源文件；非可移除引用返回 `404 resource_not_imported`。两接口沿用包变更的忙碌、串行和信任约束。
 - `POST /api/resources/toggle`（`{ kind: "skill" | "extension", path, source?, enabled, scope, workspaceId? }`）→ `{ updated: true }`（保存指定资源的原生筛选配置，下一次资源目录查询返回对应 `enabled` 状态；未找到可管理资源 `404 resource_not_found`）
 - `POST /api/resources/reload` → `{ reloaded: boolean, reason?: "busy", activeTasks }`（有运行中任务时返回忙碌状态；准备或打开运行时与资源变更冲突时返回 `409 session_busy` 或 `409 resources_busy`。成功后释放空闲会话运行时并在下次使用按新配置重建。）
 - 安装、卸载和重载要求相关任务空闲（用户级为全局，工作区级为相应工作区），正在接受新会话或准备消息时亦会拒绝冲突操作；资源配置变更串行执行，忙碌错误 `409 session_busy`/`409 resources_busy`。工作区缺失或未选择返回 `400`，未信任返回 `409 workspace_untrusted`。不承诺热替换已接受的任务。
@@ -90,7 +92,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`（存在使用该服务商的任务时，修改连接配置或删除服务商返回 `409 provider_busy`）
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`（存在使用该服务商的任务时返回 `409 provider_busy`）
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
-- `GET /api/models` / `POST /api/providers/:id/models` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`；`PATCH /api/models/:providerId/:modelId` 仅支持 `{ enabled: boolean }` 启停模型，不支持修改模型其他属性）
+- `GET /api/models` / `POST /api/providers/:id/models` / `PUT /api/models/:providerId/:modelId` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`；`PATCH /api/models/:providerId/:modelId` 支持 `{ enabled: boolean }` 启停模型；PUT 使用新增自定义模型的参数结构，编辑名称、输入能力、思考档位、上下文与输出上限，不改变服务商和模型 ID（改 ID 返回 `400 model_id_immutable`），保留启停状态；忙碌服务商的编辑和删除返回 `409 provider_busy`）
 - `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`，设置为 `full_access` 返回 `400 invalid_policy`。）
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`。脱敏复制由 Client 使用当前连接状态、版本、平台及本次实际查询的计数生成白名单摘要，不复制 PID、地址、端口、凭据、路径、原始错误、日志或会话；查询失败计数为未知，不自动上传。
 
@@ -115,7 +117,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 | `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问，或自动审批检测到需确认的操作时，挂起对应工具调用并等待用户决定；载荷包含可选真实 `cwd` 与 `approvalPolicy` |
 | `approval.resolved` | `sessionId, approvalId, toolCallId?, decision` | 审批完成（`allow` / `deny` / `cancelled`），可选附带关联 `toolCallId` 供客户端精确收敛工具状态 |
 | `context.updated` | `sessionId` | 上下文统计或加载文件更新 |
-| `resources.reloaded` | — | 资源重载完成，客户端应刷新技能与扩展目录 |
+| `resources.reloaded` | — | 资源重载完成（配置变更锁释放后推送），客户端刷新资源目录与助手技能候选并更新重载反馈；已打开检视器按需刷新 |
 
 说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化）。主动停止归一化与被阻断审批终态分别通过 Pi 自定义条目 `qingluan:message-aborted`、`qingluan:approval-resolution` 持久化，会话卸载重载后仍按结构化 `stopReason`（`'aborted'`）与工具状态（`'denied'` / `'cancelled'` / `'pending_approval'`）还原，不依赖匹配英文错误文案。`tool.start` 携带对应 assistant 的 `messageId`，`message.complete` 为 assistant 附带已提取的 `toolCalls`，且同一会话内历史快照与实时流式消息 ID 保持一致。会话摘要与详情的 `assistantId` 表示当前绑定，`modelProvider` / `modelId` / `thinkingLevel` 为最近执行的实际选择，`modelOverrideProvider` / `modelOverrideId` / `thinkingOverride` 表示持久化的显式覆盖（`null` 为继承）。新增轮次通过 Pi 自定义条目 `qingluan:turn-assistant` 保存助手 ID 与名称，历史及实时 assistant 消息可携带 `assistantId` / `assistantName`，不追溯填充旧历史。迁移 v5 将原会话的模型和思考深度实际值保留为显式覆盖，以免升级改变原有选择。
 

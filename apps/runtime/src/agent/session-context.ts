@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { basename, resolve, sep } from 'node:path';
 
 import { SessionManager } from '@earendil-works/pi-coding-agent';
+import type { Usage } from '@earendil-works/pi-ai';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
@@ -93,32 +94,73 @@ function collectLoadedContextEntries(
   return entries;
 }
 
+// Keep the same cumulative history scope as Pi 1.8.0 getSessionStats().
+function historyStats(reader: SessionManager): SessionContextDto['stats'] {
+  let userMessages = 0;
+  let assistantMessages = 0;
+  let totalMessages = 0;
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let cacheReadTokens = 0;
+  let cacheWriteTokens = 0;
+  let cost = 0;
+  let costKnown = true;
+  const addUsage = (usage: Usage): void => {
+    inputTokens += usage.input;
+    outputTokens += usage.output;
+    cacheReadTokens += usage.cacheRead;
+    cacheWriteTokens += usage.cacheWrite;
+    cost += usage.cost.total;
+    if (
+      usage.cost.total === 0 &&
+      usage.cost.totalFromProvider !== true &&
+      usage.input + usage.output + usage.cacheRead + usage.cacheWrite > 0
+    ) {
+      costKnown = false;
+    }
+  };
+  for (const entry of reader.getEntries()) {
+    if (
+      entry.type === 'usage' ||
+      entry.type === 'compaction' ||
+      entry.type === 'branch_summary'
+    ) {
+      if (entry.usage) addUsage(entry.usage);
+      continue;
+    }
+    if (entry.type !== 'message') continue;
+    totalMessages++;
+    const message = entry.message;
+    if (message.role === 'user') userMessages++;
+    else if (message.role === 'assistant') {
+      assistantMessages++;
+      addUsage(message.usage);
+    } else if (message.role === 'toolResult' && message.usage) {
+      addUsage(message.usage);
+    }
+  }
+  return {
+    userMessages,
+    assistantMessages,
+    totalMessages,
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    totalTokens:
+      inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens,
+    cost: costKnown ? cost : null,
+  };
+}
+
 export function buildReadonlySessionContext(
   record: SessionRecord,
 ): SessionContextDto {
   const reader = SessionManager.open(record.sessionFile);
-  let userMessages = 0;
-  let assistantMessages = 0;
-  for (const entry of reader.getBranch()) {
-    if (entry.type !== 'message') continue;
-    const role = (entry.message as unknown as Record<string, unknown>).role;
-    if (role === 'user') userMessages += 1;
-    else if (role === 'assistant') assistantMessages += 1;
-  }
   return {
     sessionId: record.id,
     contextUsage: null,
-    stats: {
-      userMessages,
-      assistantMessages,
-      totalMessages: userMessages + assistantMessages,
-      inputTokens: 0,
-      outputTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      totalTokens: 0,
-      cost: 0,
-    },
+    stats: historyStats(reader),
     availableTools: [],
     contextFiles: [],
   };
@@ -130,7 +172,7 @@ export function buildManagedSessionContext(
 ): SessionContextDto {
   const session = managed.runtime.session;
   const usage = session.getContextUsage();
-  const stats = session.getSessionStats();
+  const stats = historyStats(session.sessionManager);
   const activeNames = new Set(session.getActiveToolNames());
   const availableTools = session
     .getAllTools()
@@ -150,17 +192,7 @@ export function buildManagedSessionContext(
           percent: usage.percent,
         }
       : null,
-    stats: {
-      userMessages: stats.userMessages,
-      assistantMessages: stats.assistantMessages,
-      totalMessages: stats.totalMessages,
-      inputTokens: stats.tokens.input,
-      outputTokens: stats.tokens.output,
-      cacheReadTokens: stats.tokens.cacheRead,
-      cacheWriteTokens: stats.tokens.cacheWrite,
-      totalTokens: stats.tokens.total,
-      cost: stats.cost,
-    },
+    stats,
     availableTools,
     contextFiles,
   };

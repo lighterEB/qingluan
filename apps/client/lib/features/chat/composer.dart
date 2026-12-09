@@ -18,6 +18,7 @@ import 'chat_models.dart';
 import 'chat_provider.dart';
 import 'composer_queue_panel.dart';
 import 'session_queue.dart';
+import 'session_queue_api.dart';
 import 'composer_actions.dart';
 import 'composer_attachments.dart';
 import 'composer_commands.dart';
@@ -208,13 +209,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     }
     final sessionId = session.id;
     final drafts = _sessionDrafts;
-    final chat = ref.read(chatProvider.notifier);
+    final queue = ref.read(sessionQueueApiProvider);
     await _runInputAction(() async {
-      final disposition = await chat.queueMessage(
-        sessionId,
-        input.text,
-        delivery,
-      );
+      final disposition = await queue.enqueue(sessionId, input.text, delivery);
       if (identical(drafts[sessionId], input)) {
         drafts[sessionId] = input.copyWith(text: '');
       }
@@ -234,9 +231,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     final sessionId = session.id;
     final input = _input;
     final drafts = _sessionDrafts;
-    final chat = ref.read(chatProvider.notifier);
+    final queue = ref.read(sessionQueueApiProvider);
     await _runInputAction(() async {
-      final messages = await chat.retrieveQueue(sessionId);
+      final messages = await queue.retrieve(sessionId);
       if (messages.isEmpty) return;
       final current = drafts[sessionId] ?? input;
       drafts[sessionId] = current.copyWith(

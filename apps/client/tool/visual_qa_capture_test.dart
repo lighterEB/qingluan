@@ -477,9 +477,17 @@ Future<void> _captureResourceSettings(WidgetTester tester, String theme) async {
       tester,
       'client-resources-expanded-${_viewport(size)}-$theme',
     );
-    await _tap(tester, find.widgetWithText(FilledButton, '导入扩展包'));
+    await _tap(tester, find.widgetWithText(FilledButton, '导入资源'));
     await _capture(tester, 'client-resources-local-${_viewport(size)}-$theme');
-    await _tap(tester, find.byType(DropdownButtonFormField<String>).first);
+    await _tap(
+      tester,
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(DropdownButtonFormField<String>),
+          )
+          .first,
+    );
     await _tap(tester, find.text('npm'));
     await tester.enterText(
       find.byType(TextField).last,

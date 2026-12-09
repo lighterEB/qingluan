@@ -75,15 +75,18 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 
 在 `apps/client` 执行 `flutter analyze` 和 `flutter test`。要执行真实双进程 E2E 和 SP-10 进程基线，先构建 Runtime，并将 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE` 指向仓库锁定版本的 Node.js。验收 Windows 包内 Runtime 时，可把 `QINGLUAN_NODE_PATH` 指向产物中的 `node.exe`、`QINGLUAN_RUNTIME_ENTRY` 指向产物中的 `runtime/dist/main.js`，然后运行 `flutter test --no-pub test/runtime_e2e_test.dart`。macOS/Windows 发布目录的 E2E 同时检查包内 Node 是否能启动所携带的 npm CLI。
 
-两项独立走查需显式运行，不进入默认 `flutter test`：
+独立走查需显式运行，不进入默认 `flutter test`：
 
 - `flutter test --no-pub tool/visual_qa_capture_test.dart`：使用模拟会话与 API 响应渲染深浅主题对照帧，包括正式会话助手切换、继承菜单及草稿保留。尺寸、图标及系统字体配置见[设计 QA 清单](../../docs/handoff/design-qa-checklist.md#可重复的截图复验)。
 - `flutter test --no-pub --concurrency=1 tool/runtime_workbench_test.dart`：设定 `QINGLUAN_NODE_PATH`、`QINGLUAN_RUNTIME_ENTRY` 和指向新空目录的 `PI_CODING_AGENT_DIR`。使用临时工作区、真实 Flutter 工作台、Node/Pi、HTTP/WS 和 Git，仅用回环 SSE 模拟模型。覆盖新建、添加工作区、流式输出、审批拒绝和允许、磁盘写入、Git 统计、文件预览、切换工作区和恢复旧会话、保留草稿、续聊和停止；可用 `QINGLUAN_QA_OUTPUT_DIR` 保存各检查点。这个走查不是原生窗口或第三方模型服务商验收。
 
-开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。
-### 扩展包管理
+- `flutter test --no-pub tool/conversation_long_history_test.dart`：生成 1000 轮、2000 条可变高度历史及代码块，检查实际懒挂载、远距定位、流式阅读锚点、会话切换与返回最新；输出真实测试进程耗时、pump 次数、可见挂载数与 RSS。它不是原生帧率基准，目前性能仍为合并阻塞项。
+- 专项视觉可分别执行 `tool/visual_code_capture_test.dart`、`tool/visual_tool_capture_test.dart`、`tool/visual_timeline_capture_test.dart`、`tool/visual_artifact_capture_test.dart` 和 `tool/visual_queue_capture_test.dart`；`tool/visual_artifact_browser_test.dart` 需通过 `QINGLUAN_QA_CHROME` 指向可用 Chrome，检查真实浏览器静态预览及外部资源隔离。当前 F 综合验收结果见[开发进度](../../docs/progress.md)。
 
-在设置 → 扩展中选择 npm（可带版本）、Git（可带标签或引用）或本地目录。工作区级安装、卸载及启停需先信任该工作区。展开扩展包可查看来源、配置范围、实际清单版本、包内技能和扩展、关联助手。安装及卸载需相关任务空闲，操作后相关会话按需重建；启停保存配置后可重载。卸载清理所选作用域的助手技能引用，不删除本地导入源或会话历史。外部包可执行代码，请确认来源可信；不是系统沙箱。npm/Git 网络安装回归使用临时回环注册表和 Git HTTP 仓库，详见 `apps/runtime/test/package-management.test.ts`。真实第三方来源的网络与认证取决于本机环境。
+开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。
+### 扩展资源管理
+
+在设置 → 扩展中选择 npm（可带版本）、Git（可带标签或引用）或本地目录安装包，也可导入独立技能 Markdown 文件和扩展 .ts/.js 文件。资源搜索和作用域筛选使用实际目录；配置开关与本次目录检查的加载状态分开显示，失败可查看诊断。独立文件移除引用不删除源文件，并清理相关助手技能选择。工作区级安装、卸载及启停需先信任该工作区。展开扩展包可查看来源、配置范围、实际清单版本、包内技能和扩展、关联助手。安装及卸载需相关任务空闲，操作后相关会话按需重建；启停保存配置后可重载。卸载清理所选作用域的助手技能引用，不删除本地导入源或会话历史。外部包可执行代码，请确认来源可信；不是系统沙箱。npm/Git 网络安装回归使用临时回环注册表和 Git HTTP 仓库，详见 `apps/runtime/test/package-management.test.ts`。真实第三方来源的网络与认证取决于本机环境。
 ### 全局命令面板与快捷键
 
 工作台及设置顶栏的搜索按钮或 Cmd+K（macOS）/ Ctrl+K（Windows、Linux）打开命令面板；按会话标题、工作区、常用操作搜索，不包含归档会话，也不代替输入区的 Pi `/` 菜单。上下键选择，Enter 执行，Esc 关闭。设置 → 快捷键可重新录制新建对话、搜索和侧栏切换，检测重复及保留的系统/文本编辑键，恢复默认；与外观偏好一起保存到本地 `appearance.json`，不新增 Runtime 接口。Cmd/Ctrl+, 打开设置或聚焦设置搜索。原生系统快捷键冲突与输入法仍需实机验收。
@@ -98,3 +101,6 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 ### 添加工作区
 
 侧栏或新建对话的工作区菜单打开「添加工作区」，点击「选择目录」调用系统目录选择器，也可手动输入目录路径。取消选择或选择器不可用时保留输入；确认添加后仍由 Runtime 校验目录。新建对话添加成功后自动选择该工作区，保留原草稿。
+### 4B 收口行为
+
+工作区包含关联会话（含归档）时不允许移除；旧版本遗留的孤立会话与缺失目录会话可读历史，不能继续原目录执行，恢复时可直接添加目标工作区并创建延续会话。模型设置支持自定义模型参数编辑，服务商和 ID 固定，删除需确认。上下文检视器显示 Pi 历史累计输入、输出、缓存读写 Token 和 USD 费用参考，计价不完整时明确未知；只读历史仍可显示累计统计。

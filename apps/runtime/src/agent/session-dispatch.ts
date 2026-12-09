@@ -292,7 +292,8 @@ export async function dispatchFollowUpMessage(
     if (
       !current ||
       current.provider !== model.provider ||
-      current.id !== model.id
+      current.id !== model.id ||
+      JSON.stringify(current) !== JSON.stringify(model)
     ) {
       await managed.runtime.session.setModel(model);
     }

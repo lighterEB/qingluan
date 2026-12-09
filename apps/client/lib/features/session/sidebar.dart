@@ -48,6 +48,25 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
 
   Future<void> _confirmRemoveWorkspace(WorkspaceItem ws) async {
     final l10n = AppLocalizations.of(context)!;
+    if (ref
+        .read(sessionsProvider)
+        .sessions
+        .any((session) => session.workspaceId == ws.id)) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.removeWorkspaceConfirm(ws.name)),
+          content: Text(l10n.workspaceHasSessions),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.confirm),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -211,6 +230,20 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
             onRemoveWorkspace: () => _confirmRemoveWorkspace(ws),
             onSelectSession: _selectSession,
           ),
+        if (active.any((s) => s.workspaceId == null && s.workspaceMissing)) ...[
+          const SizedBox(height: 8),
+          SidebarSectionHeader(title: l10n.detachedWorkspaceChats),
+          for (final s in active.where(
+            (s) => s.workspaceId == null && s.workspaceMissing,
+          ))
+            SidebarSessionTile(
+              session: s,
+              selected: sessionsState.selectedSessionId == s.id,
+              connected: connected,
+              workspaces: workspaces,
+              onSelect: () => _selectSession(s),
+            ),
+        ],
         const SizedBox(height: 8),
         SidebarSectionHeader(
           title: l10n.freeChat,

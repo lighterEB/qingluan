@@ -9,6 +9,9 @@ class ResourceItem {
     required this.origin,
     required this.enabled,
     required this.path,
+    this.loaded,
+    this.removable = false,
+    this.referencingAssistants = const [],
   });
 
   final String id;
@@ -20,6 +23,9 @@ class ResourceItem {
   final String origin;
   final bool enabled;
   final String path;
+  final bool? loaded;
+  final bool removable;
+  final List<String> referencingAssistants;
 
   factory ResourceItem.fromJson(Map<String, dynamic> json) {
     return ResourceItem(
@@ -32,6 +38,11 @@ class ResourceItem {
       origin: json['origin'] as String? ?? 'top-level',
       enabled: json['enabled'] as bool? ?? true,
       path: json['path'] as String? ?? '',
+      loaded: json['loaded'] as bool?,
+      removable: json['removable'] as bool? ?? false,
+      referencingAssistants:
+          (json['referencingAssistants'] as List<dynamic>? ?? const [])
+              .cast<String>(),
     );
   }
 }

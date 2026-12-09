@@ -156,6 +156,7 @@ export async function addCustomModel(
   deps: CustomProviderDeps,
   providerId: string,
   modelInput: CustomModelInput,
+  edit = false,
 ): Promise<ModelSummary> {
   const customMap = deps.settingsStore.getCustomProviders();
   const custom = customMap[providerId];
@@ -170,8 +171,12 @@ export async function addCustomModel(
   if (!id) {
     throw new ServiceError(400, 'invalid_model_id', '模型 ID 不能为空');
   }
-  if (custom.models.some((m) => m.id === id)) {
+  const exists = custom.models.some((m) => m.id === id);
+  if (!edit && exists) {
     throw new ServiceError(409, 'model_exists', '该模型 ID 已存在');
+  }
+  if (edit && !exists) {
+    throw new ServiceError(404, 'model_not_found', '未找到可编辑的自定义模型');
   }
   const nextModel: CustomModelInput = {
     id,
@@ -190,7 +195,9 @@ export async function addCustomModel(
   };
   customMap[providerId] = {
     ...custom,
-    models: [...custom.models, nextModel],
+    models: edit
+      ? custom.models.map((m) => (m.id === id ? nextModel : m))
+      : [...custom.models, nextModel],
   };
   deps.settingsStore.setCustomProviders(customMap);
   await syncModelsJsonAndRefresh(deps);
