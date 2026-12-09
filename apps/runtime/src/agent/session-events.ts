@@ -9,11 +9,11 @@ import {
   extractText,
   extractThinking,
   extractToolCalls,
+  isToolResultTruncated,
 } from './session-event-content.js';
 import { mapMessageAttachments } from './message-attachment-history.js';
 import type { MessageAttachmentMetadata } from './message-attachment-history.js';
 
-const TOOL_OUTPUT_TRUNCATION_CHARS = 8192;
 const STREAM_MESSAGE_ID_PREFIX = 'stream-';
 
 export function formatStreamMessageId(sessionId: string, seq: number): string {
@@ -270,7 +270,8 @@ function handleToolAndRetryEvent(
       output: extractText(partial?.content),
     });
   } else if (event.type === 'tool_execution_end') {
-    const res = event.result as { content?: unknown } | undefined;
+    const res = event.result as
+      { content?: unknown; details?: unknown } | undefined;
     const text = extractText(res?.content);
     wsHub.broadcast({
       type: 'tool.end',
@@ -278,7 +279,7 @@ function handleToolAndRetryEvent(
       toolCallId: event.toolCallId,
       output: text,
       isError: event.isError,
-      truncated: text.length > TOOL_OUTPUT_TRUNCATION_CHARS,
+      truncated: isToolResultTruncated(res?.details),
     });
   } else if (event.type === 'auto_retry_start') {
     wsHub.broadcast({

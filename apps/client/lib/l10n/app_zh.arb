@@ -151,6 +151,27 @@
   "toolStatusFailed": "执行失败",
   "toolStatusDenied": "已拒绝",
   "toolOutputTruncated": "工具输出已截断。",
+  "toolCommandLabel": "命令",
+  "toolInputLabel": "输入参数",
+  "toolOutputLabel": "输出",
+  "toolSearchPattern": "搜索模式",
+  "toolFilePath": "文件路径",
+  "toolSearchPath": "搜索范围",
+  "toolReadOffset": "起始行 {offset}",
+  "@toolReadOffset": {
+    "placeholders": { "offset": { "type": "int" } }
+  },
+  "toolReadLimit": "最多 {count} 行",
+  "@toolReadLimit": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "toolEditRequests": "请求替换 {count} 处",
+  "@toolEditRequests": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "toolCopyOutput": "复制输出",
+  "toolExpandText": "展开全部内容",
+  "toolCollapseText": "收起内容",
   "inspectorChanges": "变更",
   "inspectorFiles": "文件",
   "inspectorContext": "上下文",

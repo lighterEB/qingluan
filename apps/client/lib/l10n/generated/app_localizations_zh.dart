@@ -391,6 +391,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolOutputTruncated => '工具输出已截断。';
 
   @override
+  String get toolCommandLabel => '命令';
+
+  @override
+  String get toolInputLabel => '输入参数';
+
+  @override
+  String get toolOutputLabel => '输出';
+
+  @override
+  String get toolSearchPattern => '搜索模式';
+
+  @override
+  String get toolFilePath => '文件路径';
+
+  @override
+  String get toolSearchPath => '搜索范围';
+
+  @override
+  String toolReadOffset(int offset) {
+    return '起始行 $offset';
+  }
+
+  @override
+  String toolReadLimit(int count) {
+    return '最多 $count 行';
+  }
+
+  @override
+  String toolEditRequests(int count) {
+    return '请求替换 $count 处';
+  }
+
+  @override
+  String get toolCopyOutput => '复制输出';
+
+  @override
+  String get toolExpandText => '展开全部内容';
+
+  @override
+  String get toolCollapseText => '收起内容';
+
+  @override
   String get inspectorChanges => '变更';
 
   @override

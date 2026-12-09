@@ -107,8 +107,8 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 | `message.delta` | `sessionId, messageId, kind ("text" \| "thinking"), delta` | 助手文本或思考过程流式增量 |
 | `message.complete` | `sessionId, message` | 消息生成结束并落定完整内容及 stopReason |
 | `tool.start` | `sessionId, messageId, toolCall` | 工具调用卡片启动 |
-| `tool.update` | `sessionId, toolCallId, output` | 工具输出流式增量 |
-| `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（工具状态含 `running` / `pending_approval` / `completed` / `failed` / `denied` / `cancelled`） |
+| `tool.update` | `sessionId, toolCallId, output` | 工具当前累计输出快照，客户端替换对应调用的输出 |
+| `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（工具状态含 `running` / `pending_approval` / `completed` / `failed` / `denied` / `cancelled`）；`truncated` 依据 Pi 工具真实 `details.truncation.truncated`、搜索/目录数量上限或行截断元数据，历史映射使用同一规则，不按输出长度推断。`output` 保留 SDK 返回的文本，客户端折叠不改变截断标记。 |
 | `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问，或自动审批检测到需确认的操作时，挂起对应工具调用并等待用户决定；载荷包含可选真实 `cwd` 与 `approvalPolicy` |
 | `approval.resolved` | `sessionId, approvalId, toolCallId?, decision` | 审批完成（`allow` / `deny` / `cancelled`），可选附带关联 `toolCallId` 供客户端精确收敛工具状态 |
 | `context.updated` | `sessionId` | 上下文统计或加载文件更新 |

@@ -832,6 +832,78 @@ abstract class AppLocalizations {
   /// **'工具输出已截断。'**
   String get toolOutputTruncated;
 
+  /// No description provided for @toolCommandLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令'**
+  String get toolCommandLabel;
+
+  /// No description provided for @toolInputLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入参数'**
+  String get toolInputLabel;
+
+  /// No description provided for @toolOutputLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出'**
+  String get toolOutputLabel;
+
+  /// No description provided for @toolSearchPattern.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模式'**
+  String get toolSearchPattern;
+
+  /// No description provided for @toolFilePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件路径'**
+  String get toolFilePath;
+
+  /// No description provided for @toolSearchPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索范围'**
+  String get toolSearchPath;
+
+  /// No description provided for @toolReadOffset.
+  ///
+  /// In zh, this message translates to:
+  /// **'起始行 {offset}'**
+  String toolReadOffset(int offset);
+
+  /// No description provided for @toolReadLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 {count} 行'**
+  String toolReadLimit(int count);
+
+  /// No description provided for @toolEditRequests.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求替换 {count} 处'**
+  String toolEditRequests(int count);
+
+  /// No description provided for @toolCopyOutput.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制输出'**
+  String get toolCopyOutput;
+
+  /// No description provided for @toolExpandText.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开全部内容'**
+  String get toolExpandText;
+
+  /// No description provided for @toolCollapseText.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起内容'**
+  String get toolCollapseText;
+
   /// No description provided for @inspectorChanges.
   ///
   /// In zh, this message translates to:

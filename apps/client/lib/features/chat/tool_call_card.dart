@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +5,7 @@ import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
+import 'tool_call_details.dart';
 
 class ToolCallAccordion extends StatefulWidget {
   const ToolCallAccordion({super.key, required this.call});
@@ -34,11 +33,7 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
       'completed' => (surfaces.success, l10n.toolStatusCompleted),
       _ => (scheme.primary, l10n.toolStatusRunning),
     };
-    final outputColor = call.isError && call.status == 'failed'
-        ? scheme.error
-        : (call.status == 'denied' || call.status == 'cancelled'
-              ? surfaces.inkSecondary
-              : surfaces.ink);
+    final preview = toolCallPreview(call, l10n);
 
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -73,12 +68,19 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                       color: surfaces.inkMuted,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      call.name,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: surfaces.ink,
+                    Icon(preview.icon, size: 14, color: surfaces.inkMuted),
+                    const SizedBox(width: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112),
+                      child: Text(
+                        call.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: surfaces.ink,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -89,16 +91,12 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        call.input['path']?.toString() ??
-                            call.input['command']?.toString() ??
-                            '',
+                        preview.summary,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           color: surfaces.inkMuted,
-                          fontFamily: QingluanFonts.mono,
-                          fontFamilyFallback: QingluanFonts.monoFallback,
                         ),
                       ),
                     ),
@@ -115,45 +113,9 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
               ),
             ),
             if (_expanded)
-              Container(
+              Padding(
                 padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SelectableText(
-                      const JsonEncoder.withIndent('  ').convert(call.input),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontFamily: QingluanFonts.mono,
-                        fontFamilyFallback: QingluanFonts.monoFallback,
-                        color: surfaces.inkSecondary,
-                      ),
-                    ),
-                    if (call.output != null && call.output!.isNotEmpty) ...[
-                      const Divider(height: 12),
-                      SelectableText(
-                        call.output!,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontFamily: QingluanFonts.mono,
-                          fontFamilyFallback: QingluanFonts.monoFallback,
-                          color: outputColor,
-                        ),
-                      ),
-                      if (call.truncated)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            l10n.toolOutputTruncated,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: surfaces.inkMuted,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ],
-                ),
+                child: ToolCallDetails(call: call, preview: preview),
               ),
           ],
         ),
