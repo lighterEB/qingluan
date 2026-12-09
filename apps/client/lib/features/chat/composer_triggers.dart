@@ -24,12 +24,14 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
     required this.enabled,
     required this.draft,
     required this.workspaces,
+    this.compact = false,
   });
 
   final SessionSummary? session;
   final bool enabled;
   final DraftState draft;
   final List<WorkspaceItem> workspaces;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,19 +45,17 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
         .firstOrNull;
     final label = wsName ?? l10n.freeChat;
 
+    final icon = targetWsId == null
+        ? LucideIcons.messageSquare
+        : LucideIcons.folder;
+
     if (session != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              session!.isFreeChat
-                  ? LucideIcons.messageSquare
-                  : LucideIcons.folder,
-              size: 14,
-              color: context.surfaces.inkMuted,
-            ),
+            Icon(icon, size: 14, color: context.surfaces.inkMuted),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -74,25 +74,39 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
     }
 
     return MenuAnchor(
-      builder: (context, controller, child) => TextButton.icon(
-        onPressed: enabled
-            ? () => controller.isOpen ? controller.close() : controller.open()
-            : null,
-        icon: Icon(
-          targetWsId == null ? LucideIcons.messageSquare : LucideIcons.folder,
-          size: 14,
-        ),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12),
-        ),
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        ),
-      ),
+      builder: (context, controller, child) {
+        void toggle() =>
+            controller.isOpen ? controller.close() : controller.open();
+        if (compact) {
+          return TextButton(
+            onPressed: enabled ? toggle : null,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+          );
+        }
+        return TextButton.icon(
+          onPressed: enabled ? toggle : null,
+          icon: Icon(icon, size: 14),
+          label: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          ),
+        );
+      },
       menuChildren: [
         MenuItemButton(
           leadingIcon: const Icon(LucideIcons.messageSquare, size: 16),
@@ -136,37 +150,49 @@ class ComposerAssistantTrigger extends ConsumerWidget {
     required this.assistantId,
     required this.enabled,
     required this.onSelected,
+    this.compact = false,
   });
 
   final String? assistantId;
   final bool enabled;
   final ValueChanged<String?> onSelected;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final assistants = ref.watch(assistantsProvider).assistants;
     final current = ref.watch(assistantsProvider).assistantFor(assistantId);
+    final label = current?.name ?? l10n.assistantDefaultLabel;
     return MenuAnchor(
-      builder: (context, controller, child) => TextButton.icon(
-        onPressed: enabled
-            ? () => controller.isOpen ? controller.close() : controller.open()
-            : null,
-        icon: const Icon(LucideIcons.bot, size: 14),
-        label: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 100),
-          child: Text(
-            current?.name ?? l10n.assistantDefaultLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12),
+      builder: (context, controller, child) {
+        void toggle() =>
+            controller.isOpen ? controller.close() : controller.open();
+        if (compact) {
+          return _ComposerCompactIconButton(
+            tooltip: label,
+            icon: LucideIcons.bot,
+            onPressed: enabled ? toggle : null,
+          );
+        }
+        return TextButton.icon(
+          onPressed: enabled ? toggle : null,
+          icon: const Icon(LucideIcons.bot, size: 14),
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 100),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
-        ),
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        ),
-      ),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          ),
+        );
+      },
       menuChildren: [
         for (final assistant in assistants)
           MenuItemButton(
@@ -247,33 +273,42 @@ class ComposerThinkingTrigger extends StatelessWidget {
     required this.enabled,
     required this.currentLevel,
     required this.onSelected,
+    this.compact = false,
   });
 
   final ModelItem activeModel;
   final bool enabled;
   final String currentLevel;
   final ValueChanged<String?> onSelected;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final effective = effectiveComposerThinkingLevel(activeModel, currentLevel);
 
+    final label = thinkingLevelLabel(l10n, effective);
     return MenuAnchor(
-      builder: (context, controller, child) => TextButton.icon(
-        onPressed: enabled
-            ? () => controller.isOpen ? controller.close() : controller.open()
-            : null,
-        icon: const Icon(LucideIcons.brain, size: 14),
-        label: Text(
-          thinkingLevelLabel(l10n, effective),
-          style: const TextStyle(fontSize: 12),
-        ),
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        ),
-      ),
+      builder: (context, controller, child) {
+        void toggle() =>
+            controller.isOpen ? controller.close() : controller.open();
+        if (compact) {
+          return _ComposerCompactIconButton(
+            tooltip: label,
+            icon: LucideIcons.brain,
+            onPressed: enabled ? toggle : null,
+          );
+        }
+        return TextButton.icon(
+          onPressed: enabled ? toggle : null,
+          icon: const Icon(LucideIcons.brain, size: 14),
+          label: Text(label, style: const TextStyle(fontSize: 12)),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          ),
+        );
+      },
       menuChildren: [
         MenuItemButton(
           onPressed: () => onSelected(null),
@@ -363,6 +398,33 @@ class ComposerArchivedReadOnlyBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ComposerCompactIconButton extends StatelessWidget {
+  const _ComposerCompactIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 16),
+      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
     );
   }
 }

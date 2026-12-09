@@ -80,124 +80,129 @@ class ComposerActions extends ConsumerWidget {
         session != null && session.status == SessionRunStatus.stopping;
     final permissionEnabled =
         enabled && !isBusy && (session == null || connected);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Wrap(
-            spacing: QingluanSpacing.xs,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ComposerAttachmentButton(onPick: onPick),
-              ComposerPermissionTrigger(
-                key: ValueKey((session?.id, draft.workspaceId)),
-                selected: approvalPolicy,
-                enabled: permissionEnabled,
-                onSelected: (policy) {
-                  if (policy == approvalPolicy) return;
-                  if (session == null) {
-                    sessions.updateDraftApprovalPolicy(policy);
-                  } else {
-                    unawaited(
-                      onRunInputAction(
-                        () => sessions.updateSessionApprovalPolicy(
-                          session.id,
-                          policy,
-                        ),
-                      ),
-                    );
-                  }
-                },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 640;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Wrap(
+                spacing: QingluanSpacing.xs,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ComposerAttachmentButton(onPick: onPick),
+                  ComposerPermissionTrigger(
+                    key: ValueKey((session?.id, draft.workspaceId)),
+                    selected: approvalPolicy,
+                    enabled: permissionEnabled,
+                    onSelected: (policy) {
+                      if (policy == approvalPolicy) return;
+                      if (session == null) {
+                        sessions.updateDraftApprovalPolicy(policy);
+                      } else {
+                        unawaited(
+                          onRunInputAction(
+                            () => sessions.updateSessionApprovalPolicy(
+                              session.id,
+                              policy,
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  ComposerWorkspaceTrigger(
+                    session: session,
+                    enabled: enabled,
+                    draft: draft,
+                    workspaces: workspaces,
+                    compact: compact,
+                  ),
+                  ComposerAssistantTrigger(
+                    assistantId: assistantId,
+                    enabled: permissionEnabled,
+                    compact: compact,
+                    onSelected: (id) {
+                      if (id == (assistant?.id ?? assistantId)) return;
+                      if (session == null) {
+                        sessions.updateDraftAssistant(id);
+                      } else {
+                        unawaited(
+                          onRunInputAction(
+                            () =>
+                                sessions.updateSessionAssistant(session.id, id),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: compact ? 108 : 180),
+                    child: ComposerModelTrigger(
+                      available: enabled ? bundle.availableModels : const [],
+                      active: activeModel,
+                      unavailableLabel: unavailableModelLabel,
+                      onSelected: (model) {
+                        if (session == null) {
+                          sessions.updateDraftModel(
+                            model?.providerId,
+                            model?.modelId,
+                          );
+                        } else {
+                          onUpdateSessionInput(
+                            (input) => input.copyWith(
+                              modelProvider: model?.providerId,
+                              modelId: model?.modelId,
+                              clearModel: model == null,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  if (activeModel != null &&
+                      activeModel.reasoning &&
+                      activeModel.thinkingLevels.length > 1)
+                    ComposerThinkingTrigger(
+                      activeModel: activeModel,
+                      enabled: enabled,
+                      compact: compact,
+                      currentLevel: thinkingLevel,
+                      onSelected: (level) {
+                        if (session == null) {
+                          sessions.updateDraftThinking(level);
+                        } else {
+                          onUpdateSessionInput(
+                            (input) => input.copyWith(
+                              thinkingLevel: level,
+                              clearThinking: level == null,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                ],
               ),
-              ComposerWorkspaceTrigger(
-                session: session,
-                enabled: enabled,
-                draft: draft,
-                workspaces: workspaces,
-              ),
-              ComposerAssistantTrigger(
-                assistantId: assistantId,
-                enabled: permissionEnabled,
-                onSelected: (id) {
-                  if (id == (assistant?.id ?? assistantId)) return;
-                  if (session == null) {
-                    sessions.updateDraftAssistant(id);
-                  } else {
-                    unawaited(
-                      onRunInputAction(
-                        () => sessions.updateSessionAssistant(session.id, id),
-                      ),
-                    );
-                  }
-                },
-              ),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width <= 1040
-                      ? 112
-                      : 180,
-                ),
-                child: ComposerModelTrigger(
-                  available: enabled ? bundle.availableModels : const [],
-                  active: activeModel,
-                  unavailableLabel: unavailableModelLabel,
-                  onSelected: (model) {
-                    if (session == null) {
-                      sessions.updateDraftModel(
-                        model?.providerId,
-                        model?.modelId,
-                      );
-                    } else {
-                      onUpdateSessionInput(
-                        (input) => input.copyWith(
-                          modelProvider: model?.providerId,
-                          modelId: model?.modelId,
-                          clearModel: model == null,
-                        ),
-                      );
-                    }
-                  },
-                ),
-              ),
-              if (activeModel != null &&
-                  activeModel.reasoning &&
-                  activeModel.thinkingLevels.length > 1)
-                ComposerThinkingTrigger(
-                  activeModel: activeModel,
-                  enabled: enabled,
-                  currentLevel: thinkingLevel,
-                  onSelected: (level) {
-                    if (session == null) {
-                      sessions.updateDraftThinking(level);
-                    } else {
-                      onUpdateSessionInput(
-                        (input) => input.copyWith(
-                          thinkingLevel: level,
-                          clearThinking: level == null,
-                        ),
-                      );
-                    }
-                  },
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        if (isBusy && !isStopping)
-          ComposerQueueActions(onSteer: onSteer, onFollowUp: onFollowUp),
-        _ComposerPrimaryAction(
-          isBusy: isBusy,
-          isStopping: isStopping,
-          connected: connected,
-          onSubmit: onSubmit,
-          onStop: session == null
-              ? null
-              : () => unawaited(
-                  onRunInputAction(() => chat.stopSession(session.id)),
-                ),
-        ),
-      ],
+            ),
+            const SizedBox(width: 8),
+            if (isBusy && !isStopping)
+              ComposerQueueActions(onSteer: onSteer, onFollowUp: onFollowUp),
+            _ComposerPrimaryAction(
+              isBusy: isBusy,
+              isStopping: isStopping,
+              connected: connected,
+              onSubmit: onSubmit,
+              onStop: session == null
+                  ? null
+                  : () => unawaited(
+                      onRunInputAction(() => chat.stopSession(session.id)),
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:qingluan/features/chat/composer_actions.dart';
 import 'package:qingluan/features/chat/composer_triggers.dart';
 import 'package:qingluan/features/session/session_models.dart';
 import 'package:qingluan/features/session/session_provider.dart';
@@ -28,6 +29,7 @@ class _WorkspaceDirectorySelector extends FileSelectorPlatform {
 
 void main() {
   _registerLaunchControlTests();
+  _registerCompactToolbarTest();
   _registerDraftInputTests();
   _registerPermissionPolicyTest();
   _registerPromptSuggestionTest();
@@ -145,6 +147,41 @@ void _registerLaunchControlTests() {
     );
     expect(container.read(sessionsProvider).draft.text, '保留草稿');
     expect(fake.submitCount, 0);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+void _registerCompactToolbarTest() {
+  testWidgets('检视器压缩对话区时输入区操作保持单行并保留工作区名称', (tester) async {
+    final container = await pumpWorkbench(
+      tester,
+      FakeRuntimeState(),
+      size: const Size(1080, 768),
+    );
+    container.read(sessionsProvider.notifier).setInspectorOpen(true);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('inspector_docked')), findsOneWidget);
+    expect(tester.getSize(find.byType(ComposerActions)).height, lessThan(40));
+    final permission = find.byTooltip('选择工具权限');
+    for (final control in [
+      find.byType(ComposerWorkspaceTrigger),
+      find.byType(ComposerAssistantTrigger),
+      find.byType(ComposerModelTrigger),
+      find.byType(ComposerThinkingTrigger),
+    ]) {
+      expect(
+        tester.getCenter(control).dy,
+        closeTo(tester.getCenter(permission).dy, 1),
+      );
+    }
+    expect(
+      find.descendant(
+        of: find.byType(ComposerWorkspaceTrigger),
+        matching: find.text('自由对话'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }
