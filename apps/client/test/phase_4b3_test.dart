@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/app/select.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/runtime/runtime_models.dart';
@@ -304,9 +305,9 @@ void main() {
     expect(find.text(source), findsNothing);
     await tester.tap(find.widgetWithText(FilledButton, '导入扩展包'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownMenu<String>).first);
+    await tester.tap(find.byType(QingluanSelect<String>).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('npm').last);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'npm'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byWidgetPredicate(

@@ -247,6 +247,10 @@ ThemeData _controlTheme(ThemeData base, QingluanSurfaceColors surfaces) {
       style: IconButton.styleFrom(
         shape: smShape,
         foregroundColor: surfaces.inkMuted,
+        minimumSize: const Size(32, 32),
+        padding: const EdgeInsets.all(4),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ).copyWith(overlayColor: _overlay(base, surfaces)),
     ),
     switchTheme: SwitchThemeData(

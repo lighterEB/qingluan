@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../chat/chat_provider.dart';
@@ -114,17 +115,16 @@ Future<void> showContinueInWorkspaceDialog(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownMenu<String>(
-                selectOnly: true,
-                expandedInsets: EdgeInsets.zero,
-                menuHeight: 300,
-                initialSelection: selectedId,
-                label: Text(l10n.selectWorkspace),
-                dropdownMenuEntries: valid
-                    .map((w) => DropdownMenuEntry(value: w.id, label: w.name))
+              QingluanSelect<String>(
+                value: selectedId,
+                label: l10n.selectWorkspace,
+                options: valid
+                    .map(
+                      (w) => QingluanSelectOption(value: w.id, label: w.name),
+                    )
                     .toList(growable: false),
-                onSelected: (value) {
-                  if (value != null) setState(() => selectedId = value);
+                onChanged: (value) {
+                  setState(() => selectedId = value);
                 },
               ),
               if (session.isFreeChat) ...[

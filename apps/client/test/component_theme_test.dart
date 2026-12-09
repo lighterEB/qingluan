@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/alert_dialog.dart';
+import 'package:qingluan/app/select.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/app/tokens.dart';
 
@@ -22,20 +23,19 @@ void main() {
                       title: const Text('配置模型'),
                       content: SizedBox(
                         width: 280,
-                        child: DropdownMenu<String>(
-                          selectOnly: true,
-                          expandedInsets: EdgeInsets.zero,
-                          initialSelection: 'default',
-                          dropdownMenuEntries: const [
-                            DropdownMenuEntry(value: 'default', label: '默认'),
-                            DropdownMenuEntry(
+                        child: QingluanSelect<String>(
+                          value: 'default',
+                          label: '模型',
+                          options: const [
+                            QingluanSelectOption(value: 'default', label: '默认'),
+                            QingluanSelectOption(
                               value: 'disabled',
                               label: '不可用',
                               enabled: false,
                             ),
-                            DropdownMenuEntry(value: 'custom', label: '自定义'),
+                            QingluanSelectOption(value: 'custom', label: '自定义'),
                           ],
-                          onSelected: (value) => selected = value,
+                          onChanged: (value) => selected = value,
                         ),
                       ),
                       actions: [
@@ -70,7 +70,7 @@ void main() {
         tester.widget<AlertDialog>(dialog).titlePadding,
         const EdgeInsets.fromLTRB(18, QingluanSpacing.lg, 18, 0),
       );
-      await tester.tap(find.byType(DropdownMenu<String>));
+      await tester.tap(find.byType(QingluanSelect<String>));
       await tester.pumpAndSettle();
       expect(find.text('不可用'), findsOneWidget);
       await tester.tap(find.text('不可用'));

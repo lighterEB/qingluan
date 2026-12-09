@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -164,32 +165,28 @@ class _ModelDefaultsCard extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final modelPicker = DropdownMenu<String>(
-            selectOnly: true,
-            expandedInsets: EdgeInsets.zero,
-            menuHeight: 300,
-            initialSelection: defaultModelValue,
-            label: Text(l10n.defaultModelLabel),
-            dropdownMenuEntries: [
-              DropdownMenuEntry<String>(
+          final modelPicker = QingluanSelect<String>(
+            value: defaultModelValue,
+            label: l10n.defaultModelLabel,
+            options: [
+              QingluanSelectOption<String>(
                 value: '__auto__',
                 label: l10n.defaultModelAuto,
               ),
               if (defaultModelUnavailable)
-                DropdownMenuEntry<String>(
+                QingluanSelectOption<String>(
                   value: defaultModelValue,
                   enabled: false,
                   label: '$unavailableLabel · ${l10n.unavailableModelSuffix}',
                 ),
               ...bundle.availableModels.map(
-                (m) => DropdownMenuEntry<String>(
+                (m) => QingluanSelectOption<String>(
                   value: m.key,
                   label: '${m.name} (${m.providerId})',
                 ),
               ),
             ],
-            onSelected: (value) {
-              if (value == null) return;
+            onChanged: (value) {
               if (value == '__auto__') {
                 notifier.updateAppSettings(defaultModel: {'mode': 'auto'});
               } else {
@@ -204,29 +201,24 @@ class _ModelDefaultsCard extends StatelessWidget {
               }
             },
           );
-          final thinkingPicker = DropdownMenu<String>(
-            selectOnly: true,
-            expandedInsets: EdgeInsets.zero,
-            menuHeight: 300,
-            initialSelection:
+          final thinkingPicker = QingluanSelect<String>(
+            value:
                 allModelThinkingLevels.contains(
                   bundle.settings.defaultThinkingLevel,
                 )
                 ? bundle.settings.defaultThinkingLevel
                 : 'medium',
-            label: Text(l10n.defaultThinkingLabel),
-            dropdownMenuEntries: allModelThinkingLevels
+            label: l10n.defaultThinkingLabel,
+            options: allModelThinkingLevels
                 .map(
-                  (level) => DropdownMenuEntry<String>(
+                  (level) => QingluanSelectOption<String>(
                     value: level,
                     label: thinkingLevelLabel(l10n, level),
                   ),
                 )
                 .toList(growable: false),
-            onSelected: (value) {
-              if (value != null) {
-                notifier.updateAppSettings(defaultThinkingLevel: value);
-              }
+            onChanged: (value) {
+              notifier.updateAppSettings(defaultThinkingLevel: value);
             },
           );
           return Column(

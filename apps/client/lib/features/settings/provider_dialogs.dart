@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
@@ -121,17 +122,16 @@ class _AddCustomProviderDialogState
           ),
         ),
         const SizedBox(height: 12),
-        DropdownMenu<String>(
-          selectOnly: true,
-          expandedInsets: EdgeInsets.zero,
-          menuHeight: 300,
-          initialSelection: _selectedApi,
-          label: Text(l10n.providerApiTypeLabel),
-          dropdownMenuEntries: providerApiOptions
-              .map((api) => DropdownMenuEntry<String>(value: api, label: api))
+        QingluanSelect<String>(
+          value: _selectedApi,
+          label: l10n.providerApiTypeLabel,
+          options: providerApiOptions
+              .map(
+                (api) => QingluanSelectOption<String>(value: api, label: api),
+              )
               .toList(growable: false),
-          onSelected: (value) {
-            if (value != null) setState(() => _selectedApi = value);
+          onChanged: (value) {
+            setState(() => _selectedApi = value);
           },
         ),
         const SizedBox(height: 12),

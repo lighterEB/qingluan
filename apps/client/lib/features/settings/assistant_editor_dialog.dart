@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -145,36 +146,30 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
                 ),
               ),
               const SizedBox(height: 16),
-              DropdownMenu<String>(
-                selectOnly: true,
-                expandedInsets: EdgeInsets.zero,
-                menuHeight: 300,
-                initialSelection: _modelKey ?? '',
-                label: Text(l10n.assistantDefaultModel),
-                dropdownMenuEntries: [
-                  DropdownMenuEntry<String>(
-                    value: '',
+              QingluanSelect<String?>(
+                value: _modelKey,
+                label: l10n.assistantDefaultModel,
+                options: [
+                  QingluanSelectOption<String?>(
+                    value: null,
                     label: l10n.assistantFollowAppDefault,
                   ),
                   if (modelKey != null &&
                       !availableModels.any((model) => model.key == modelKey))
-                    DropdownMenuEntry<String>(
+                    QingluanSelectOption<String?>(
                       value: modelKey,
                       enabled: false,
                       label:
                           '${modelKey.replaceFirst('::', ' / ')} · ${l10n.unavailableModelSuffix}',
                     ),
                   for (final model in availableModels)
-                    DropdownMenuEntry<String>(
+                    QingluanSelectOption<String?>(
                       value: model.key,
                       label: '${model.providerId} / ${model.name}',
                     ),
                 ],
-                onSelected: (value) {
-                  if (value != null) {
-                    setState(() => _modelKey = value.isEmpty ? null : value);
-                  }
-                },
+                enabled: !_saving,
+                onChanged: (value) => setState(() => _modelKey = value),
               ),
               const SizedBox(height: 16),
               Text(l10n.assistantSkills),

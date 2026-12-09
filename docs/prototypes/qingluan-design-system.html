@@ -386,7 +386,7 @@ footer{border-top:1px solid var(--ql-border);padding-top:18px;color:var(--ql-ink
   <div class="sec-head"><div class="sec-num">10 / GOVERNANCE</div><h2>落地与维护</h2></div>
   <div class="grid g2">
     <div class="card"><h4>事实来源</h4><p>本文件（视觉规范）+ design.md（业务约束）+ v5.9 原型（交互基线）+ 品牌规范（标识与色彩来源）。</p></div>
-    <div class="card"><h4>Flutter 映射</h4><p>L1 → ColorScheme；L2 → ThemeExtension + context.surfaces；L3 → 主题或 tokens.dart 具名常量；通用组件由 component_theme.dart 集中映射，弹窗仅补齐官方主题未开放的内边距。</p></div>
+    <div class="card"><h4>Flutter 映射</h4><p>L1 → ColorScheme；L2 → ThemeExtension + context.surfaces；L3 → 主题或 tokens.dart 具名常量；通用组件由 component_theme.dart 集中映射。弹窗补齐官方主题未开放的内边距；固定选择通过 QingluanSelect 组合官方菜单与输入装饰，选择值由业务驱动，可搜索选择保留 DropdownMenu。选择器与单行输入共享紧凑密度，默认字号高度差不超过 4。</p></div>
     <div class="card"><h4>变更流程</h4><p>改令牌/组件 → 更新本文 → 同步原型与 design.md → 更新实现 → 深浅主题与桌面实测 → 更新开发进度。</p></div>
     <div class="card"><h4>验收对照</h4><p>按第 8 节差距清单逐项复核，已消除项标注版本与日期；不通过改统计数字假装完成。</p></div>
   </div>

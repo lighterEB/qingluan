@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
@@ -127,17 +128,16 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        DropdownMenu<String>(
-          selectOnly: true,
-          expandedInsets: EdgeInsets.zero,
-          menuHeight: 300,
-          initialSelection: _selectedProviderId,
-          label: Text(l10n.modelProviderLabel),
-          dropdownMenuEntries: widget.customProviders
-              .map((p) => DropdownMenuEntry<String>(value: p.id, label: p.name))
+        QingluanSelect<String>(
+          value: _selectedProviderId,
+          label: l10n.modelProviderLabel,
+          options: widget.customProviders
+              .map(
+                (p) => QingluanSelectOption<String>(value: p.id, label: p.name),
+              )
               .toList(growable: false),
-          onSelected: (value) {
-            if (value != null) setState(() => _selectedProviderId = value);
+          onChanged: (value) {
+            setState(() => _selectedProviderId = value);
           },
         ),
         const SizedBox(height: 10),

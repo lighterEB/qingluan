@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -21,6 +22,7 @@ import 'package:qingluan/features/settings/settings_screen.dart';
 import '../test/workbench/workbench_test_support.dart';
 import 'qa_frames.dart';
 import 'data_diagnostics_capture.dart';
+import 'settings_component_capture.dart';
 
 const _captureBoundaryKey = Key('visual-qa-boundary');
 const _windowSizes = [
@@ -157,7 +159,7 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  QaScreenshotBinding();
   setUpAll(loadQaFonts);
 
   for (final theme in [ThemeMode.light, ThemeMode.dark]) {
@@ -303,7 +305,7 @@ Future<void> _captureSizes(
 Future<void> _tap(WidgetTester tester, Finder target) async {
   final reachable = target.hitTestable();
   expect(reachable, findsWidgets, reason: '$target must be reachable');
-  await tester.tap(reachable.first);
+  await tester.tap(reachable.first, kind: PointerDeviceKind.mouse);
   await tester.pumpAndSettle();
 }
 
@@ -448,7 +450,8 @@ Future<void> _captureLaunchAndSettings(
     );
     await _capture(tester, 'client-settings-$section-1280x800-$theme');
   }
-  await _captureResourceSettings(tester, theme);
+  await captureModelSelects(tester, theme, _tap, _capture);
+  await captureResourceSettings(tester, theme, _tap, _capture);
   await _tap(tester, find.text('快捷键'));
   await _capture(tester, 'client-shortcuts-1280x800-$theme');
   tester.view.physicalSize = _windowSizes.first;
@@ -461,37 +464,4 @@ Future<void> _captureLaunchAndSettings(
   await captureDataAndDiagnostics(tester, theme, _capture);
   await _tap(tester, find.text('返回对话'));
   expect(find.byType(SettingsScreen), findsNothing);
-}
-
-Future<void> _captureResourceSettings(WidgetTester tester, String theme) async {
-  const source = 'npm:@example/review-tools@1.0.0';
-  await _tap(
-    tester,
-    find.descendant(of: find.byType(SettingsScreen), matching: find.text('扩展')),
-  );
-  await _tap(tester, find.text(source));
-  expect(find.text('review-code'), findsOneWidget);
-  for (final size in [_windowSizes.first, _referenceSize]) {
-    tester.view.physicalSize = size;
-    await _capture(
-      tester,
-      'client-resources-expanded-${_viewport(size)}-$theme',
-    );
-    await _tap(tester, find.widgetWithText(FilledButton, '导入扩展包'));
-    await _capture(tester, 'client-resources-local-${_viewport(size)}-$theme');
-    await _tap(tester, find.byType(DropdownMenu<String>).first);
-    await _tap(tester, find.text('npm').last);
-    await tester.enterText(
-      find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.decoration?.labelText == '来源',
-      ),
-      '@example/review-tools@1.0.0',
-    );
-    await _capture(tester, 'client-resources-npm-${_viewport(size)}-$theme');
-    await _tap(tester, find.widgetWithText(TextButton, '取消'));
-  }
-  await tester.ensureVisible(find.widgetWithText(TextButton, '卸载'));
-  await _tap(tester, find.widgetWithText(TextButton, '卸载'));
-  await _capture(tester, 'client-resources-remove-1280x800-$theme');
-  await _tap(tester, find.widgetWithText(TextButton, '取消'));
 }

@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
@@ -94,23 +95,19 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DropdownMenu<String>(
-                selectOnly: true,
-                expandedInsets: EdgeInsets.zero,
-                menuHeight: 300,
-                initialSelection: _sourceType,
-                label: Text(l10n.resourceSourceType),
-                dropdownMenuEntries: [
-                  DropdownMenuEntry(
+              QingluanSelect<String>(
+                value: _sourceType,
+                label: l10n.resourceSourceType,
+                options: [
+                  QingluanSelectOption(
                     value: 'local',
                     label: l10n.resourceSourceLocal,
                   ),
-                  const DropdownMenuEntry(value: 'npm', label: 'npm'),
-                  const DropdownMenuEntry(value: 'git', label: 'Git'),
+                  const QingluanSelectOption(value: 'npm', label: 'npm'),
+                  const QingluanSelectOption(value: 'git', label: 'Git'),
                 ],
                 enabled: !_saving,
-                onSelected: (value) {
-                  if (value == null) return;
+                onChanged: (value) {
                   setState(() {
                     _sourceType = value;
                     _source.clear();
@@ -141,27 +138,24 @@ class _InstallPackageDialogState extends ConsumerState<InstallPackageDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              DropdownMenu<String>(
-                selectOnly: true,
-                expandedInsets: EdgeInsets.zero,
-                menuHeight: 300,
-                initialSelection: scope,
-                label: Text(l10n.resourceScope),
-                dropdownMenuEntries: [
-                  DropdownMenuEntry(
+              QingluanSelect<String>(
+                value: scope,
+                label: l10n.resourceScope,
+                options: [
+                  QingluanSelectOption(
                     value: 'user',
                     label: l10n.resourceScopeUser,
                   ),
                   if (workspaceAvailable)
-                    DropdownMenuEntry(
+                    QingluanSelectOption(
                       value: 'workspace',
                       label:
                           '${l10n.resourceScopeWorkspace} · ${workspace!.name}',
                     ),
                 ],
                 enabled: !_saving,
-                onSelected: (value) {
-                  if (value != null) setState(() => _scope = value);
+                onChanged: (value) {
+                  setState(() => _scope = value);
                 },
               ),
               if (!workspaceAvailable) ...[
