@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/rendering.dart' show ScrollDirection;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
@@ -15,10 +14,10 @@ import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 import 'conversation_find.dart';
 import 'timeline_find_scroll.dart';
-import 'timeline_scroll_state.dart';
-import 'timeline_ruler.dart';
-import 'timeline_message_list.dart';
 import 'timeline_fold.dart';
+import 'timeline_message_list.dart';
+import 'timeline_ruler.dart';
+import 'timeline_scroll_state.dart';
 
 class MessageTimeline extends ConsumerStatefulWidget {
   const MessageTimeline({
@@ -142,7 +141,13 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         _scheduleSync();
       }
     }
-    if (!widget.findOpen && oldWidget.findOpen) _scheduleSync();
+    if (!widget.findOpen && oldWidget.findOpen) {
+      _followBottom =
+          !_locating &&
+          _scrollController.hasClients &&
+          _scrollController.position.extentAfter == 0;
+      _scheduleSync();
+    }
   }
 
   int _rowIndex(String id) =>
@@ -227,6 +232,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     }
     _restoring = false;
     if (saved != null && _scrollController.position.maxScrollExtent >= saved) {
+      _followBottom = false;
       _scrollController.jumpTo(saved);
     } else {
       _scrollToBottom();
@@ -239,7 +245,9 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     final pos = _scrollController.position;
     if (!_jumpingToEnd) {
       _followBottom =
-          !widget.findOpen && pos.maxScrollExtent - pos.pixels <= 36;
+          !widget.findOpen &&
+          pos.userScrollDirection != ScrollDirection.forward &&
+          pos.extentAfter == 0;
     }
     _scheduleSync();
   }
@@ -262,9 +270,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   void _syncReadingPosition() {
     final pos = _scrollController.position;
-    final atBottom = pos.maxScrollExtent - pos.pixels <= 36;
-    // Content growth can temporarily leave a following viewport above the end.
-    _followBottom = !widget.findOpen && (atBottom || _followBottom);
+    final atBottom = pos.extentAfter == 0;
+    // Layout changes can move the end, but must not change whether we follow it.
     if (_followBottom && !atBottom) {
       _scrollToBottom();
       return;
@@ -286,7 +293,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           widget.sessionId,
           pos.pixels,
           anchor: _readingAnchor,
-          followLatest: atBottom,
+          followLatest: _followBottom,
         );
     if (ref.read(timelineAwayFromBottomProvider) != away) {
       ref.read(timelineAwayFromBottomProvider.notifier).setAwayFromBottom(away);
@@ -354,6 +361,9 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     if (notification.depth == 0 &&
         notification.direction != ScrollDirection.idle) {
       _listController.cancelPositioning();
+      if (notification.direction == ScrollDirection.forward) {
+        _followBottom = false;
+      }
       if (_locating) {
         _findGeneration++;
         _locating = false;
@@ -401,25 +411,19 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         ),
         if (_anchors.length >= 3)
           Positioned(
-            right: 0,
+            right: 2,
             top: 12,
             bottom: 12,
-            width: inset,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxHeight < 144) return const SizedBox.shrink();
-                return ValueListenableBuilder(
-                  valueListenable: _readingRow,
-                  builder: (context, position, _) => position.scrollable
-                      ? TimelineRuler(
-                          anchors: _anchors,
-                          active: activeTimelineTurn(_anchors, position.row),
-                          onNavigate: (anchor) =>
-                              unawaited(_navigate(anchor.id)),
-                        )
-                      : const SizedBox.shrink(),
-                );
-              },
+            width: inset - 2,
+            child: ValueListenableBuilder(
+              valueListenable: _readingRow,
+              builder: (context, position, _) => position.scrollable
+                  ? TimelineRuler(
+                      anchors: _anchors,
+                      active: activeTimelineTurn(_anchors, position.row),
+                      onNavigate: (anchor) => unawaited(_navigate(anchor.id)),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
       ],
