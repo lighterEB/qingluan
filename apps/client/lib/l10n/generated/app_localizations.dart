@@ -976,6 +976,60 @@ abstract class AppLocalizations {
   /// **'上下文'**
   String get inspectorContext;
 
+  /// No description provided for @inspectorArtifact.
+  ///
+  /// In zh, this message translates to:
+  /// **'产物'**
+  String get inspectorArtifact;
+
+  /// No description provided for @artifactHtmlTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'HTML 代码'**
+  String get artifactHtmlTitle;
+
+  /// No description provided for @artifactOpenPanel.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看产物'**
+  String get artifactOpenPanel;
+
+  /// No description provided for @artifactSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'源码'**
+  String get artifactSource;
+
+  /// No description provided for @artifactPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览'**
+  String get artifactPreview;
+
+  /// No description provided for @artifactOpenBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器打开静态预览'**
+  String get artifactOpenBrowser;
+
+  /// No description provided for @artifactRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取文件'**
+  String get artifactRefresh;
+
+  /// No description provided for @artifactStaticNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'静态预览 · 不执行脚本、不加载外部资源；应用内仅支持基础 HTML 和行内样式。浏览器可查看样式表。'**
+  String get artifactStaticNotice;
+
+  /// No description provided for @artifactPreviewUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容超过预览大小或复杂度限制，仅查看源码。'**
+  String get artifactPreviewUnavailable;
+
   /// No description provided for @turnChangesGroup.
   ///
   /// In zh, this message translates to:

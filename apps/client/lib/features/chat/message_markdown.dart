@@ -11,9 +11,10 @@ import 'message_code_block.dart';
 import 'message_image.dart';
 
 class MessageMarkdown extends StatelessWidget {
-  const MessageMarkdown({super.key, required this.text});
+  const MessageMarkdown({super.key, required this.text, this.onOpenHtml});
 
   final String text;
+  final ValueChanged<String>? onOpenHtml;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +28,7 @@ class MessageMarkdown extends StatelessWidget {
       fitContent: false,
       softLineBreak: true,
       extensionSet: md.ExtensionSet.gitHubFlavored,
-      builders: {'pre': _CodeBlockBuilder()},
+      builders: {'pre': _CodeBlockBuilder(onOpenHtml)},
       checkboxBuilder: (checked) => Icon(
         checked ? LucideIcons.squareCheck : LucideIcons.square,
         size: (body.fontSize ?? 14) + 1,
@@ -131,6 +132,10 @@ TextStyle _codeStyle(TextStyle? body) => (body ?? const TextStyle()).copyWith(
 );
 
 class _CodeBlockBuilder extends MarkdownElementBuilder {
+  _CodeBlockBuilder(this.onOpenHtml);
+
+  final ValueChanged<String>? onOpenHtml;
+
   @override
   Widget visitElementAfterWithContext(
     BuildContext context,
@@ -144,6 +149,10 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
     final language = syntax != null && syntax.startsWith('language-')
         ? syntax.substring(9)
         : null;
-    return MessageCodeBlock(code: code, language: language);
+    return MessageCodeBlock(
+      code: code,
+      language: language,
+      onOpenHtml: onOpenHtml,
+    );
   }
 }

@@ -37,6 +37,7 @@ class FakeRuntimeState {
   int sessionAssistantPatchCount = 0;
   bool rejectAssistantPatch = false;
   final Map<String, List<Map<String, dynamic>>> messagesBySession = {};
+  final Map<String, Map<String, dynamic>> filePreviews = {};
   final List<Map<String, dynamic>> workspaces = [
     {
       'id': 'ws-1',
@@ -77,6 +78,12 @@ class FakeRuntimeState {
         return _handlePatch(path, request.body);
       }
       if (request.method == 'POST') return _handlePost(path, request.body);
+      if (path.endsWith('/file-content')) {
+        final file = filePreviews[request.url.queryParameters['path']];
+        return file == null
+            ? http.Response('{}', 404)
+            : _jsonResponse({'preview': file});
+      }
       return _handleGet(path);
     });
   }

@@ -9,6 +9,7 @@ import 'package:re_highlight/styles/github.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../inspector/html_artifact.dart';
 import 'timeline_fold.dart';
 
 const _previewLines = 24;
@@ -38,11 +39,68 @@ TextSpan highlightCode(
   return renderer.span ?? TextSpan(text: code, style: style);
 }
 
+/// Shared selectable code body for conversation and artifact source views.
+class NumberedCodeSource extends StatelessWidget {
+  const NumberedCodeSource({super.key, required this.lines, this.language});
+
+  final List<String> lines;
+  final String? language;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    final theme = Theme.of(context);
+    final style = (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
+      color: surfaces.ink,
+      fontFamily: QingluanFonts.mono,
+      fontFamilyFallback: QingluanFonts.monoFallback,
+      height: 1.5,
+    );
+    final strut = StrutStyle.fromTextStyle(style, forceStrutHeight: true);
+    final span = highlightCode(
+      lines.join('\n'),
+      language,
+      style,
+      theme.brightness == Brightness.dark,
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            List.generate(lines.length, (index) => '${index + 1}').join('\n'),
+            key: const Key('code_line_numbers'),
+            textAlign: TextAlign.right,
+            style: style.copyWith(color: surfaces.inkMuted),
+            strutStyle: strut,
+          ),
+          const SizedBox(width: 14),
+          SelectableText.rich(
+            span,
+            key: const Key('code_source'),
+            style: style,
+            strutStyle: strut,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class MessageCodeBlock extends StatefulWidget {
-  const MessageCodeBlock({super.key, required this.code, this.language});
+  const MessageCodeBlock({
+    super.key,
+    required this.code,
+    this.language,
+    this.onOpenHtml,
+  });
 
   final String code;
   final String? language;
+  final ValueChanged<String>? onOpenHtml;
 
   @override
   State<MessageCodeBlock> createState() => _MessageCodeBlockState();
@@ -68,19 +126,6 @@ class _MessageCodeBlockState extends State<MessageCodeBlock> {
     final visible = foldable && !_expanded
         ? lines.take(_previewLines).toList()
         : lines;
-    final style = (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
-      color: surfaces.ink,
-      fontFamily: QingluanFonts.mono,
-      fontFamilyFallback: QingluanFonts.monoFallback,
-      height: 1.5,
-    );
-    final strut = StrutStyle.fromTextStyle(style, forceStrutHeight: true);
-    final span = highlightCode(
-      visible.join('\n'),
-      widget.language,
-      style,
-      theme.brightness == Brightness.dark,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -97,6 +142,15 @@ class _MessageCodeBlockState extends State<MessageCodeBlock> {
                 ),
               ),
             ),
+            if (isHtmlLanguage(widget.language) && widget.onOpenHtml != null)
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(LucideIcons.panelRightOpen, size: 15),
+                label: Text(l10n.artifactOpenPanel),
+                onPressed: () => widget.onOpenHtml!(source),
+              ),
             IconButton(
               visualDensity: VisualDensity.compact,
               iconSize: 15,
@@ -112,33 +166,7 @@ class _MessageCodeBlockState extends State<MessageCodeBlock> {
           ],
         ),
         Divider(height: 1, color: surfaces.border),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                List.generate(
-                  visible.length,
-                  (index) => '${index + 1}',
-                ).join('\n'),
-                key: const Key('code_line_numbers'),
-                textAlign: TextAlign.right,
-                style: style.copyWith(color: surfaces.inkMuted),
-                strutStyle: strut,
-              ),
-              const SizedBox(width: 14),
-              SelectableText.rich(
-                span,
-                key: const Key('code_source'),
-                style: style,
-                strutStyle: strut,
-              ),
-            ],
-          ),
-        ),
+        NumberedCodeSource(lines: visible, language: widget.language),
         if (foldable) ...[
           Divider(height: 1, color: surfaces.border),
           TimelineFoldButton(

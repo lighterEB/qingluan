@@ -477,6 +477,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get inspectorContext => '上下文';
 
   @override
+  String get inspectorArtifact => '产物';
+
+  @override
+  String get artifactHtmlTitle => 'HTML 代码';
+
+  @override
+  String get artifactOpenPanel => '查看产物';
+
+  @override
+  String get artifactSource => '源码';
+
+  @override
+  String get artifactPreview => '预览';
+
+  @override
+  String get artifactOpenBrowser => '在浏览器打开静态预览';
+
+  @override
+  String get artifactRefresh => '重新读取文件';
+
+  @override
+  String get artifactStaticNotice =>
+      '静态预览 · 不执行脚本、不加载外部资源；应用内仅支持基础 HTML 和行内样式。浏览器可查看样式表。';
+
+  @override
+  String get artifactPreviewUnavailable => '内容超过预览大小或复杂度限制，仅查看源码。';
+
+  @override
   String get turnChangesGroup => '本轮开始后检测到的变更';
 
   @override

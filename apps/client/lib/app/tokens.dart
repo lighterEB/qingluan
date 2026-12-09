@@ -114,6 +114,8 @@ abstract final class QingluanFonts {
     'Cascadia Code',
     'SF Mono',
     'Noto Sans Mono',
+    sans,
+    ...sansFallback,
     'monospace',
   ];
 }

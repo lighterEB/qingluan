@@ -14,6 +14,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | --- | --- |
 | 客户端 | Flutter 3.50.1 Stable / Dart 3.14.0 |
 | 对话富文本 | `flutter_markdown_plus` 1.0.12（社区维护）、`markdown`（^7.3.0，锁文件 7.3.1）；代码块采用纯 Dart `re_highlight` 0.0.3（MIT、Highlight.js 语法规则），不使用 WebView 或代码编辑器；网页链接由 `url_launcher`（^6.3.2，锁文件 6.3.3）打开 |
+| HTML 静态产物 | `html` 0.15.7 解析、`flutter_widget_from_html_core` 0.17.2 原生 Widget 渲染；仅允许静态显示标签与受限行内样式。浏览器预览由 Client 独立短时回环 HTTP 服务提供清理后的快照、内联样式表及限制性 CSP；不使用 WebView，不接入 Runtime HTTP 路由。 |
 | UI | Material Design 3、官方 `material_ui` 包（^1.1.0，锁文件 1.11.1） |
 | 图标 | I4 混合体系：官方 `flutter_svg`（^2.5.1）渲染 7 个核心 SVG；`lucide_icons_flutter`（^4.0.5，MIT，IconData）承载全部通用图标，锁文件已同步 |
 | 文件与剪贴板 | `desktop_drop`（^0.8.4）、`file_selector`（^1.1.0）、`pasteboard`（^0.6.2） |

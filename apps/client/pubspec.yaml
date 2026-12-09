@@ -15,8 +15,10 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   flutter_markdown_plus: 1.0.12
+  flutter_widget_from_html_core: 0.17.2
   flutter_svg: ^2.5.1
   go_router: ^18.1.4
+  html: 0.15.7
   http: ^1.6.0
   intl: any
   lucide_icons_flutter: ^4.0.5

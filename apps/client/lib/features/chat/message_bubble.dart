@@ -7,6 +7,8 @@ import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../inspector/html_artifact.dart';
+import '../inspector/inspector_provider.dart';
 import '../session/session_composer_drafts.dart';
 import 'chat_models.dart';
 import 'message_image.dart';
@@ -287,7 +289,15 @@ class _AssistantMessageBlock extends ConsumerWidget {
               ],
             ),
           ),
-        if (msg.text.isNotEmpty) MessageMarkdown(text: msg.text),
+        if (msg.text.isNotEmpty)
+          MessageMarkdown(
+            text: msg.text,
+            onOpenHtml: (source) => ref
+                .read(inspectorProvider.notifier)
+                .openArtifact(
+                  HtmlArtifact(title: l10n.artifactHtmlTitle, source: source),
+                ),
+          ),
         for (final attachment in msg.attachments)
           _TimelineAttachmentDisplay(attachment: attachment),
         for (final call in msg.toolCalls)
