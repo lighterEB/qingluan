@@ -73,7 +73,7 @@ class SessionSummary {
   final String? modelOverrideId;
   final String? thinkingOverride;
 
-  bool get isFreeChat => workspaceId == null;
+  bool get isFreeChat => workspaceId == null && !workspaceMissing;
 
   factory SessionSummary.fromJson(Map<String, dynamic> json) {
     return SessionSummary(

@@ -165,9 +165,28 @@ function registerModelRoutes(
     }),
   );
 
+  app.put<{
+    Params: { providerId: string; modelId: string };
+    Body: CustomModelInput;
+  }>(
+    '/api/models/:providerId/:modelId',
+    { schema: { body: addCustomModelBodySchema } },
+    async (request) => {
+      assertProviderNotBusy(request.params.providerId, deps);
+      return {
+        model: await deps.providerService.updateCustomModel(
+          request.params.providerId,
+          request.params.modelId,
+          request.body,
+        ),
+      };
+    },
+  );
+
   app.delete<{ Params: { providerId: string; modelId: string } }>(
     '/api/models/:providerId/:modelId',
     async (request, reply) => {
+      assertProviderNotBusy(request.params.providerId, deps);
       await deps.providerService.deleteCustomModel(
         request.params.providerId,
         request.params.modelId,

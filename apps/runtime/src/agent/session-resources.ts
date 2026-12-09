@@ -10,7 +10,7 @@ import {
 } from './assistant-config.js';
 import { loadDefaultSkills } from './command-catalog.js';
 import { isDirectory } from '../fs-utils.js';
-import type { ManagedSession } from './session-types.js';
+import { isDetachedWorkspace, type ManagedSession } from './session-types.js';
 
 export async function loadSessionSkillsById(
   deps: {
@@ -24,6 +24,7 @@ export async function loadSessionSkillsById(
   sessionId: string,
 ): Promise<Skill[]> {
   const record = deps.getRecordOrThrow(sessionId);
+  if (isDetachedWorkspace(record, deps.config.freeChatDir)) return [];
   const managed = deps.managed.has(sessionId)
     ? await deps.ensureManagedSession(record)
     : undefined;

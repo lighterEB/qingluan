@@ -165,6 +165,7 @@ export class QingluanSessionCoordinator {
     this.queries = new SessionQueryService({
       ...shared,
       agentDir: config.agentDir,
+      freeChatDir: config.freeChatDir,
       ensureManagedSession,
       messageIdForEntry: (sid, eid) =>
         this.runtimeRegistry.messageIdForEntry(sid, eid),
@@ -176,10 +177,10 @@ export class QingluanSessionCoordinator {
   }
 
   isWorkspaceBusy(workspaceId: string): boolean {
-    return isWorkspaceSessionBusy(
-      this.execDeps,
-      this.sessionStore,
-      workspaceId,
+    return (
+      [...this.pendingSubmissions].some(
+        (input) => input.workspaceId === workspaceId,
+      ) || isWorkspaceSessionBusy(this.execDeps, this.sessionStore, workspaceId)
     );
   }
 
@@ -352,13 +353,13 @@ export class QingluanSessionCoordinator {
         '请在相关任务结束后安装或卸载扩展包',
       );
     }
-    return this.saveResourceConfiguration(async () => {
+    const result = await this.saveResourceConfiguration(async () => {
       for (const record of records)
         await this.runtimeRegistry.dispose(record.id);
-      const result = await operation();
-      this.wsHub.broadcast({ type: 'resources.reloaded' });
-      return result;
+      return operation();
     });
+    this.wsHub.broadcast({ type: 'resources.reloaded' });
+    return result;
   }
 
   async saveResourceConfiguration<T>(operation: () => Promise<T>): Promise<T> {

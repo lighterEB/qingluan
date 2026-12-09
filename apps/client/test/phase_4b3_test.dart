@@ -194,7 +194,7 @@ void main() {
     expect(find.text('扩展'), findsWidgets);
     expect(find.text('/tmp/demo'), findsWidgets);
     expect(find.text('demo'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, '导入扩展包'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '导入资源'), findsOneWidget);
     expect(find.widgetWithText(TextButton, '重载资源'), findsOneWidget);
     expect(find.byType(SwitchListTile), findsNWidgets(2));
     expect(tester.takeException(), isNull);
@@ -276,6 +276,7 @@ void main() {
     await tester.tap(find.text(source));
     await tester.pumpAndSettle();
     expect(find.text('alpha'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(SwitchListTile, 'alpha'));
     await tester.tap(find.widgetWithText(SwitchListTile, 'alpha'));
     await tester.pumpAndSettle();
     expect(requests.last['enabled'], isFalse);
@@ -302,9 +303,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.last['path'], '/api/resources/remove');
     expect(find.text(source), findsNothing);
-    await tester.tap(find.widgetWithText(FilledButton, '导入扩展包'));
+    await tester.tap(find.widgetWithText(FilledButton, '导入资源'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(DropdownButtonFormField<String>),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('npm').last);
     await tester.pumpAndSettle();
