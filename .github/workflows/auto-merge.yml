@@ -77,3 +77,16 @@ jobs:
           # The API rejects the merge if the PR head changes after verification.
           gh api --method PUT "repos/$REPO/pulls/$pr_number/merge" \
             -f sha="$tested_head" -f merge_method=merge --jq '.merged' | grep -x true
+
+          # Fallback cleanup in case repository auto-delete did not remove the merged head ref.
+          head_ref=$(jq -r '.head.ref' <<< "$pr")
+          if [[ -n "$head_ref" && "$head_ref" != "main" && "$head_ref" =~ ^[A-Za-z0-9._/-]+$ && "$head_ref" != *".."* ]]; then
+            delete_err=""
+            if ! delete_err=$(gh api --method DELETE "repos/$REPO/git/refs/heads/$head_ref" 2>&1); then
+              if grep -qiE 'Reference does not exist|Not Found|HTTP 404|HTTP 422' <<< "$delete_err"; then
+                echo "Source branch $head_ref was already deleted."
+              else
+                echo "Warning: merged PR #$pr_number, but failed to delete source branch $head_ref: $delete_err" >&2
+              fi
+            fi
+          fi

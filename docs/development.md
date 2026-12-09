@@ -277,18 +277,26 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 CI 另外在 macOS 与 Windows 原生 runner 上执行 Runtime 和 Client 测试、Release 构建、包内 Node.js 版本检查及包内 Runtime 双进程测试；Windows 平台工程尚不存在的分支显式跳过 Windows 原生步骤。不生成安装程序、不做分发签名、不上传产物、不自动发布；Linux CI 不代表 Linux 桌面平台已交付。私有仓库的原生 runner 消耗 Actions 分钟额度。
 
-采用 main 主干和短期 feat/、fix/、refactor/ 分支，不使用复杂 Git Flow。提交采用 Conventional Commits，如 feat(agent): add session support。单次提交保持明确意图；不提交凭据、用户数据、构建产物或无权公开的源码。
+采用 main 主干和短期 `feat/`、`fix/`、`refactor/`、`docs/` 分支，不使用复杂 Git Flow。提交采用 Conventional Commits，如 `feat(agent): add session support`。单次提交保持明确意图；不提交凭据、用户数据、构建产物或无权公开的源码。
 
-每个完成的阶段在文档同步和适用验收通过后及时形成独立、可追溯的提交，并推送当前工作分支至已配置的远端分支，不累积多个完成阶段后再统一提交。提交前核对差异及暂存范围，保留无关改动；推送后核对提交标识、远端分支及工作区状态。默认不强推、不擅自合并分支；遇到冲突、权限或网络问题如实报告，保留可恢复的本地提交，不宣称已推送。用户明确要求暂停提交或推送时优先遵守，并记录未交付状态。
+分支与工作树边界：
+- 主仓库目录默认保持在干净的 `main`，不在主目录长期停留于功能分支开发。开始新任务前先执行 `git fetch origin --prune`，从最新 `origin/main` 创建具名短期分支；多个任务并行时各自使用独立 worktree（如 `git worktree add -b <branch> <path> origin/main`），不在 detached HEAD 上长期积累改动。
+- 严禁修改、重置、切换或删除其他正在使用的 worktree；当前工作树内遇到无关未提交改动时保留并说明，不夹带进本次提交。
+
+每个完成的阶段在文档同步和适用验收通过后及时形成独立、可追溯的提交，并推送当前短期分支至远端，不累积多个完成阶段后再统一提交。禁止直接向 `main` 提交或推送；若开发阶段处于 detached HEAD，提交推送前须先切出具名短期分支。提交前核对差异及暂存范围；推送后核对提交标识、远端分支及工作区状态。默认不强推、不擅自合并分支；遇到冲突、权限或网络问题如实报告，保留可恢复的本地提交，不宣称已推送。用户明确要求暂停提交、推送或仅保留工作树待审查时优先遵守，并记录未交付状态。
 
 
-### PR 与自动合并
+### PR、自动合并与收尾清理
 
-- 不直接向 main 推送。阶段验收后推送短期分支，通过 `gh pr create --base main --fill` 创建 PR，后续提交更新同一个 PR。获得本次或项目持续自动合并授权后，创建 PR 时加 `--label auto-merge`，或在 CI 完成前执行 `gh pr edit <PR> --add-label auto-merge`。
-- [自动合并工作流](../.github/workflows/auto-merge.yml) 仅由默认分支上可信的工作流执行；同仓库、非 Draft、目标 main、具有 `auto-merge` 标签、当前头提交及目标基线与通过的 CI 一致、三项 CI 均成功时才请求合并。工作流改动须人工审查和合并；不检出 PR 代码、不读取 PR 产物。合并请求附带已验证的头提交 SHA。
-- CI 失败、PR 变化、main 前进、合并冲突或标签缺失时不合并。必要时合并最新 main 到功能分支并推送，重新运行 CI；CI 完成后才补标签的 PR 需重新运行 CI。多个 PR 并行时按最新 main 复验。合并后 `git pull --ff-only` 同步本地 main。
+- 不直接向 main 推送。阶段验收后推送短期分支，并在同一步通过 `gh pr create --base main --fill` 创建或关联 PR（尚在迭代或待进一步验证时加 `--draft` 建为 Draft PR），后续提交更新同一个 PR，避免遗留无 PR 追踪的远端孤儿分支。获得本次或项目持续自动合并授权后，创建 PR 时加 `--label auto-merge`，或在 CI 完成前执行 `gh pr edit <PR> --add-label auto-merge`。
+- [自动合并工作流](../.github/workflows/auto-merge.yml) 仅由默认分支上可信的工作流执行；同仓库、非 Draft、目标 main、具有 `auto-merge` 标签、当前头提交及目标基线与通过的 CI 一致、必需 CI Job 均成功时才请求合并，并在合并成功后兜底删除同仓库非 `main` 源分支（若仓库设置已自动删除则忽略）。工作流改动须人工审查和合并；不检出 PR 代码、不读取 PR 产物。合并请求附带已验证的头提交 SHA。
+- 增删或重命名 `.github/workflows/ci.yml` 中的必需 Job（例如新增原生平台构建）时，须在同一 PR 内同步检查并更新 `.github/workflows/auto-merge.yml` 的 Job 校验清单与本文说明；该类 PR 按规则须人工审查合并，避免合入后导致自动合并静默失效。
+- CI 失败、PR 变化、main 前进、合并冲突或标签缺失时不合并。并行开发导致 `main` 前进、或 CI 完成后才补加 `auto-merge` 标签使自动合并跳过时，由负责推进该 PR 的开发者或 Agent 合并/变基最新 `origin/main`、推送并确认重跑 CI。
 - 自动合并使用 GitHub 内置令牌，不保存额外凭据；GitHub 不会为该令牌产生的合并再次触发 main 的 push CI，以合并前验证为准。外部直接写入 main 与合并请求之间仍存在无法由此工作流消除的竞态。
 - 私有仓库当前套餐不支持原生分支保护和自动合并；此流程不是服务端强制保护，不能禁止其他有权限者直接推送或手工合并。使用原生保护前仍遵循上述规范。首次启用或更新工作流的 PR 必须先通过 CI 并手工合并到 main。
+- **合并或关闭后的清理**：
+  - PR 合并后：确认远端源分支已删除（若仍存在则执行 `git push origin --delete <branch>`），将本地 `main` 通过 `git pull --ff-only` 或 `git fetch origin main:main` 同步到最新 `origin/main` 并执行 `git fetch origin --prune`；确认对应独立 worktree 无未提交改动及待留存验收证据后，执行 `git worktree remove <path>` 并用 `git branch -d <branch>` 安全删除本地分支。
+  - PR 关闭且确认不再继续（例如提交已随其他 PR 并入 `main` 或确认废弃）时：先核实提交去向（已并入可用 `git merge-base --is-ancestor` 核验），再一并清理远端分支、本地分支与对应空闲 worktree。
 
 交付检查：功能正确性、命名与编码风格、类型及异步生命周期、职责拆分及文件、函数和类的行数限制、无多余抽象与防御、有效测试、性能、依赖及冗余、不合理的硬编码、安全、UI/UX、Client / Runtime 一致性及相关文档同步。运行受影响的格式化、静态检查、构建和测试，明确未执行项；不宣称未经验证的结果。控制改动范围，不夹带无关重构。
 

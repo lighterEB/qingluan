@@ -324,10 +324,11 @@
 | **通用组件主题专项** | 已整合 PR #11，Runtime 57/57、SDK 26/26、Client 108/108、深浅主题视觉 2/2 通过；集成代码三平台 CI、Windows 标题栏整改本机 Release、深浅启动页四尺寸与退出通过；整改提交 CI、原生弹窗/菜单与运行中主题切换及其他 DPI 待验收。 |
 | **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、安装程序签名与干净系统验证、OS 安全凭据存储、真实服务商端到端验收、退出策略及无障碍/性能验收。 |
 
-### 自动化交付配置（2026-12-07）
+### 自动化交付配置与协作流程收敛（2026-12-07 / 2026-12-09）
 
 - PR #1 已通过 Linux 双端检查、macOS 原生构建及包内 Runtime 双进程测试；Windows 工程未在该 PR 中，原生步骤按预期跳过。官方 Flutter 归档 SHA-256、YAML、Bash 与 actionlint 已核验。配置已合入 main（`a3deb87`）。
 - Windows PR #2 的 Linux 双端检查、macOS 与 Windows 原生构建及包内 Runtime 测试均通过，自动合并已完成（`3546e3c`）。
+- 2026-12-09 修订 `AGENTS.md`、`docs/development.md` 与 `.github/workflows/auto-merge.yml`：按任务类型分层收敛文档阅读清单并补回 `docs/design-system.md`；明确主目录保持干净 `main`、并行任务独立 worktree 隔离、首次推送即建/关联 PR、并行 PR 回并重跑责任、`ci.yml` 与 `auto-merge.yml` Job 列表同步约束，以及 PR 合并/关闭后的分支与 worktree 清理规则；在 `auto-merge.yml` 合并成功后增加源分支兜底删除（忽略已删 404/422）。同期清理 9 个已并入 `main` 的历史远端/本地分支及 2 个过期 worktree，保留全部进行中分支与 worktree。因涉及 workflow 改动，本 PR 须人工审查合并。
 - 当前私有仓库套餐不支持原生分支保护或 Auto Merge，自动合并工作流不是服务端强制分支保护。
 
 ## 维护方式
