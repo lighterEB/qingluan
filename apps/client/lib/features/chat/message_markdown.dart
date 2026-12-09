@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -8,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'message_code_block.dart';
 import 'message_image.dart';
 
 class MessageMarkdown extends StatelessWidget {
@@ -144,60 +144,6 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
     final language = syntax != null && syntax.startsWith('language-')
         ? syntax.substring(9)
         : null;
-    return _CodeBlock(code: code, language: language);
-  }
-}
-
-class _CodeBlock extends StatelessWidget {
-  const _CodeBlock({required this.code, this.language});
-
-  final String code;
-  final String? language;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final theme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                language ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.labelSmall?.copyWith(color: surfaces.inkMuted),
-              ),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              iconSize: 15,
-              icon: const Icon(LucideIcons.copy),
-              tooltip: l10n.copyCode,
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: code));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(l10n.copied)));
-              },
-            ),
-          ],
-        ),
-        Divider(height: 1, color: surfaces.border),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.all(12),
-          child: SelectableText(
-            code,
-            style: _codeStyle(theme.bodySmall)
-                .copyWith(color: surfaces.ink, height: 1.5),
-          ),
-        ),
-      ],
-    );
+    return MessageCodeBlock(code: code, language: language);
   }
 }

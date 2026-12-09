@@ -790,6 +790,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copyCode => '复制代码';
 
   @override
+  String expandCode(int count) {
+    return '展开全部 $count 行';
+  }
+
+  @override
+  String get collapseCode => '收起代码';
+
+  @override
   String get loadExternalImage => '加载外部图片';
 
   @override

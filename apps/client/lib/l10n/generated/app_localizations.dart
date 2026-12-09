@@ -1612,6 +1612,18 @@ abstract class AppLocalizations {
   /// **'复制代码'**
   String get copyCode;
 
+  /// No description provided for @expandCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开全部 {count} 行'**
+  String expandCode(int count);
+
+  /// No description provided for @collapseCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起代码'**
+  String get collapseCode;
+
   /// No description provided for @loadExternalImage.
   ///
   /// In zh, this message translates to:

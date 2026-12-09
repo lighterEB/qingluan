@@ -291,6 +291,11 @@
   "permissionSelectTooltip": "选择工具权限",
   "securityBoundaryNote": "完全访问只能为当前会话单独开启。工具以应用的本地权限运行，审批不等同于系统沙箱。",
   "copyCode": "复制代码",
+  "expandCode": "展开全部 {count} 行",
+  "@expandCode": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "collapseCode": "收起代码",
   "loadExternalImage": "加载外部图片",
   "imagePreview": "预览图片",
   "imageUnavailable": "图片无法显示",

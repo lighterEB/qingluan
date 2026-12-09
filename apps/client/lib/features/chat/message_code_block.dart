@@ -1,0 +1,153 @@
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:re_highlight/languages/all.dart';
+import 'package:re_highlight/re_highlight.dart';
+import 'package:re_highlight/styles/github-dark.dart';
+import 'package:re_highlight/styles/github.dart';
+
+import '../../app/theme.dart';
+import '../../app/tokens.dart';
+import '../../l10n/generated/app_localizations.dart';
+
+const _previewLines = 24;
+// Large source blocks remain readable without synchronously tokenizing them.
+const _maxHighlightCharacters = 48000;
+final _highlighter = Highlight()..registerLanguages(builtinAllLanguages);
+
+TextSpan highlightCode(
+  String code,
+  String? language,
+  TextStyle style,
+  bool dark,
+) {
+  final name = language?.trim().toLowerCase();
+  if (name == null ||
+      name.isEmpty ||
+      code.length > _maxHighlightCharacters ||
+      _highlighter.getLanguage(name) == null) {
+    return TextSpan(text: code, style: style);
+  }
+  final result = _highlighter.highlight(code: code, language: name);
+  final renderer = TextSpanRenderer(
+    style,
+    dark ? githubDarkTheme : githubTheme,
+  );
+  result.render(renderer);
+  return renderer.span ?? TextSpan(text: code, style: style);
+}
+
+class MessageCodeBlock extends StatefulWidget {
+  const MessageCodeBlock({super.key, required this.code, this.language});
+
+  final String code;
+  final String? language;
+
+  @override
+  State<MessageCodeBlock> createState() => _MessageCodeBlockState();
+}
+
+class _MessageCodeBlockState extends State<MessageCodeBlock> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    final theme = Theme.of(context);
+    final source = widget.code;
+    // Markdown adds a terminal newline. Keep it in clipboard data, not as a
+    // phantom numbered line at the end of the displayed code.
+    final lines =
+        (source.endsWith('\n')
+                ? source.substring(0, source.length - 1)
+                : source)
+            .split('\n');
+    final foldable = lines.length > _previewLines;
+    final visible = foldable && !_expanded
+        ? lines.take(_previewLines).toList()
+        : lines;
+    final style = (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
+      color: surfaces.ink,
+      fontFamily: QingluanFonts.mono,
+      fontFamilyFallback: QingluanFonts.monoFallback,
+      height: 1.5,
+    );
+    final strut = StrutStyle.fromTextStyle(style, forceStrutHeight: true);
+    final span = highlightCode(
+      visible.join('\n'),
+      widget.language,
+      style,
+      theme.brightness == Brightness.dark,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                widget.language ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: surfaces.inkMuted,
+                ),
+              ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              iconSize: 15,
+              icon: const Icon(LucideIcons.copy),
+              tooltip: l10n.copyCode,
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: source));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(l10n.copied)));
+              },
+            ),
+          ],
+        ),
+        Divider(height: 1, color: surfaces.border),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                List.generate(
+                  visible.length,
+                  (index) => '${index + 1}',
+                ).join('\n'),
+                key: const Key('code_line_numbers'),
+                textAlign: TextAlign.right,
+                style: style.copyWith(color: surfaces.inkMuted),
+                strutStyle: strut,
+              ),
+              const SizedBox(width: 14),
+              SelectableText.rich(
+                span,
+                key: const Key('code_source'),
+                style: style,
+                strutStyle: strut,
+              ),
+            ],
+          ),
+        ),
+        if (foldable) ...[
+          Divider(height: 1, color: surfaces.border),
+          TextButton(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(
+              _expanded ? l10n.collapseCode : l10n.expandCode(lines.length),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
