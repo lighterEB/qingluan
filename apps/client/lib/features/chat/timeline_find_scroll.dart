@@ -63,6 +63,7 @@ Future<bool> revealTimelineItem({
   required double topPadding,
   double rowOffset = 0,
   bool smooth = false,
+  GlobalKey? selectedMessageKey,
 }) async {
   await WidgetsBinding.instance.endOfFrame;
   if (!isCurrent() || !controller.hasClients || !listController.isAttached) {
@@ -94,6 +95,13 @@ Future<bool> revealTimelineItem({
     await animateOrJumpTimeline(controller, offset, disableAnimations: false);
   } else {
     position.jumpTo(offset);
+  }
+  if (selectedMessageKey != null && isCurrent()) {
+    await WidgetsBinding.instance.endOfFrame;
+    final targetContext = selectedMessageKey.currentContext;
+    if (isCurrent() && targetContext != null && targetContext.mounted) {
+      await Scrollable.ensureVisible(targetContext);
+    }
   }
   return true;
 }

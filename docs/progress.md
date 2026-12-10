@@ -1,8 +1,13 @@
 # 开发进度
 
-更新日期：2026-12-10。当前阶段：**4B-3、4B-4（PR #8）、目录选择修复（PR #9）与 4B 专项收口（PR #11）已合入 main；通用组件主题专项（PR #10）已合入 main，保留原生组件验收边界；对话工作台专项（PR #13）本地综合验收与三项 CI 通过，已合入 main（`5e193e7`）**。此前阶段 4C 的 Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统与 macOS/Linux 仍待验收。当前 Pi SDK 为 1.8.0。
+更新日期：2026-12-10。当前阶段：**4B-3、4B-4（PR #8）、目录选择修复（PR #9）、4B 专项收口（PR #11）、通用组件主题（PR #10）、对话工作台（PR #13）与滚动和导航尺修复（PR #15）已合入 main；4C-1 Linux 原生工程及 Runtime 打包（PR #12）已合入 main；对话窗口精修分支正在同步最新主干。** Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统、macOS 与 Linux 实机交互及正式分发仍待验收。当前 Pi SDK 为 1.8.0。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 对话底部滚动与导航尺修正（2026-12-09）
+
+- 底部向上轻滚即暂停跟随，手动滚回底部或点击返回按钮后恢复。旧逻辑在离底 36px 内仍会自动回落；回归先复现 8px 滚轮输入被拉回，并验证修复后滚轮、触控板、流式增量与手动恢复跟随。右侧导航尺使用 12px 间距的长短刻线和当前轮次描边，保留悬停、点击、拖动、状态着色及密集标记合并。无新增依赖或 Runtime 协议变更。
+- Client 格式、静态分析和全量 **136/136** 通过（含真实双进程用例）；千轮历史压力复验 **1/1**，真实 Node/Pi 工作台走查 **1/1**。深浅主题 Widget 截图 **2/2**，已核对 1280×800 及 900×600 布局、当前轮次框、状态与搜索；证据位于 `apps/client/build/visual-qa/timeline-scroll-and-ruler/`。macOS Debug 构建与隔离启动通过；本机未授权界面自动化，未在原生窗口操作对话滚动及导航尺。跨平台 CI 待验证。
 
 ## 对话工作台交互与内容渲染专项（2026-12-09）
 
@@ -36,8 +41,8 @@
   - Windows 独立 NTFS 工作树的 Client `lib`/`test`/`tool` 与当前分支逐文件一致，包内 Runtime `dist` 与 WSL 构建一致；Windows 原生 Dart VM 专项 18/18 通过，含真实 Node/Pi 工作台及此前失败的 `cwd` 断言。未重新构建修复后 Windows Release 或复验原生窗口像素；macOS 原生构建/启动及真机输入、物理滚动等仍待补验。真实中文字体 Widget 截图 6 张逐张复核，位于 `apps/client/build/visual-qa/chat-window-polish-repair/`。
   - 已同步架构、协议、设计、设计系统、功能矩阵及 handoff 组件、QA 清单和视觉验收说明；封版 v5.9 HTML 原型保留为历史基线，新增真实运行行为以更新后的设计规范为准。工程终检另发现 `_ChatComposerState` 410 行、`_MessageTimelineState` 440 行，均超过单类 400 行限制，属于本分支既有待收口项，本次未扩大修改范围。未提交、推送、合并；工程规模及原生平台验收仍为合并前检查项。
 - **对话窗口工程规范收口（2026-12-10，`feat/chat-window-polish`）**：队列提交与取回归入 `composer_submit.dart`，时间线视口独立为 `timeline_viewport.dart`，行内阅读锚点恢复归入 `timeline_find_scroll.dart`；`_ChatComposerState` 410→388 行、`_MessageTimelineState` 440→394 行，修改范围内普通文件与类未再超限。无新增依赖、无协议或用户交互语义变化。Client 格式检查（183 文件）、静态分析、全量 145/145 及千轮历史、真实双进程工作台、Widget 视觉专项 3/3 通过。真实中文字体六张截图与上一轮逐像素一致，证据见 `apps/client/build/visual-qa/chat-window-polish-final/`。千轮首次打开 909ms、末轮至首轮 717ms、20 次流式增量 1217ms、切换恢复 712ms、返回最新 372ms；2–5 个消息 Widget 挂载，RSS 400–480 MiB 为测试进程数据。Windows x64 Release 重建成功（152.1s）；首次打包因临时 PATH 缺少已安装 Node.js 失败，补齐环境变量后通过，未改打包逻辑。独立 NTFS 副本的 Client 源码、测试、工具目录及包内 Runtime dist 与 WSL 工作树逐文件一致，包内 Node.js 26.13.1、npm 11.20.0 及 Runtime 核验通过；Windows 专项 24/24 通过（含包内真实双进程工作台）。独立临时数据目录中浅色、深色配置分别在 1298ms、1135ms 检测到主窗口、包内 Node 子进程及 SQLite 数据库；正常关闭分别耗时 247ms、288ms，退出码均为 0，Runtime 无残留。原生视觉脚本被 PowerShell 执行策略阻止，未修改系统策略；当前显示环境为 960×600（可用高度 552px），完整原生像素、实窗交互、系统输入及物理滚动仍未验收。此前两处类规模阻塞已解除；macOS 原生及跨平台 CI 待验收。未提交、推送或合并。
-- 未验收：当前 WSL 无原生桌面会话、仓库尚无 Linux 平台工程；macOS/Windows 原生构建交由 PR CI 验证，实窗口、系统 IME、外部浏览器系统打开与系统字体回退、队列异步扩展极端竞态及跨重启恢复仍待实测或后续设计。单条消息和工具的原生耗时按可用字段展示；整轮耗时及变更统计待可靠运行时记录支持，不以消息间隔伪造。
-
+- **对话窗口专项主干整合（2026-12-10）**：专项代码已提交 `3aaee95`，同步 main `24cdb6c`（Linux 原生工程 PR #12、导航尺与滚动修复 PR #15），解决时间线与四份设计/进度文档共五处冲突。保留轻滚离底暂停跟随、手动滚回底部恢复跟随、紧凑刻线及选中描边，同时保持线性滚轮动画、索引式懒布局和已拆分视口；持续呼吸动画场景沿用既有有限帧测试，不放宽滚动断言。格式检查（183 文件）、静态分析、Client 全量 148/148、千轮历史/真实双进程/Widget 视觉专项 3/3 通过；六张对话窗口固定场景截图与整合前逐像素一致。千轮首次打开 1061ms、末轮至首轮 796ms、20 次流式更新 1295ms、切换恢复 733ms、返回最新 342ms，实际挂载 2–5 个消息 Widget。证据见 `apps/client/build/visual-qa/chat-window-polish-integrated/`。本次未修改 Runtime、依赖或 main 的 CI 工作流；整合后原生三平台 Release 与生命周期检查交由 PR CI，原生实窗视觉及物理输入仍未验收。
+- 未验收：当时的专项基线尚未纳入 Linux 原生工程；更新后的 main 已包含 Linux，三平台 CI 尚需针对本次整合验收，实窗口、系统 IME、外部浏览器系统打开与系统字体回退、队列异步扩展极端竞态及跨重启恢复仍待实测或后续设计。单条消息和工具的原生耗时按可用字段展示；整轮耗时及变更统计待可靠运行时记录支持，不以消息间隔伪造。
 ## 已完成的阶段
 
 | 阶段 | 成果 | 当前状态 |
@@ -55,7 +60,8 @@
 | **视觉规范首轮落地（P0/P1 部分）** | 建立 `app/tokens.dart`（间距/圆角/阴影/动效/字体栈具名常量）；`theme.dart` 补全 L2 表面令牌至 23 项并接入字体栈与排版阶梯；引入 `flutter_svg ^2.5.1`，新增 `app/icons.dart` 语义入口并注册 7 个 I4 SVG 资产，替换发送、新建会话、工作区、工具审批等高频图标；输入区改双层细边框 + `QingluanElevation.md`；状态芯片补图标与状态色，`design-system.md` 差距状态同步更新。 | 格式、静态检查与 25 项测试通过；当时受 SPM 环境限制，后续构建复验见下 |
 | **视觉规范第二轮落地（可见改造）** | 引入 `lucide_icons_flutter ^4.0.5`（MIT、IconData）全量替换 78 处通用图标，零残留 Material Icons；37 处散落圆角收敛到 `QingluanRadius`；5 处 InkWell 接入 hover/pressed 令牌；发射台按 v5.9 重做（品牌头 + 3 条快捷提示，点击填入草稿并同步输入框，新增 ARB 文案与 widget 测试）；消息区底部 96px 渐变淡出层由 `timelineAwayFromBottomProvider` 驱动，接入 `QingluanMotion`。`QingluanSurfaceColors` 拆出 `surface_colors.dart`（theme.dart 291→98 行）。`design-system.md`、`architecture.md`、`icon-mapping.md` 同步。 | 格式、静态检查与 26 项测试通过（含新增发射台交互测试）；后续构建复验见下 |
 | **阶段 4B-3 首批（助手与资源管理）** | **Runtime**：新增 `assistants` 表与 `sessions.assistant_id`（迁移 v3）；`AssistantStore` 提供助手 CRUD、内置默认助手保护、复制与名称唯一校验；`resolveAssistantDefaults` 将会话显式选择 > 助手默认 > 应用默认的模型与思考深度写入轮次快照，助手提示词经 `appendSystemPrompt` 注入，`skillIds` 通过 `skillsOverride` 过滤可用技能；新增 `/api/assistants`、`/api/resources`（技能/扩展/包发现、本地安装与卸载、启停、`/reload`）及 `resources.reloaded` 事件。<br>**Client**：设置工作台新增「自定义」分组下的助手与扩展面板（助手列表/编辑/复制/删除、技能多选、模型跟随应用默认；扩展包导入/卸载、技能与扩展启停、重载状态提示），首批发射台输入区新增助手选择（当时联动清空模型覆盖，现已改为保留显式选择）。 | 格式、静态检查与 Runtime 29/29、Client 38 通过（+3 跳过） |
-| **阶段 4C（Windows 部分）** | Win32 桌面工程、按 DPI 的最小窗口、包内 Node.js 与生产 Runtime、按用户 Inno Setup 安装程序；安装、覆盖升级、卸载保留用户数据、启动与退出已在本机验证。 | 安装包未签名；干净系统、ARM64、原生拖放/粘贴/IME、物理缩放拖动及 macOS/Linux 未完成 |
+| **阶段 4C（Windows 部分）** | Win32 桌面工程、按 DPI 的最小窗口、包内 Node.js 与生产 Runtime、按用户 Inno Setup 安装程序；安装、覆盖升级、卸载保留用户数据、启动与退出已在本机验证。 | 安装包未签名；干净系统、ARM64、原生拖放/粘贴/IME、物理缩放拖动及 macOS/Linux 实机交互未完成 |
+| **阶段 4C-1（Linux 本地验收）** | GTK x64 原生 Release、包内 Runtime、900×600 窗口约束及普通关窗；仓库外带空格目录运行通过。 | PR #12 三项 CI 通过并合入 main；实机交互、发行版兼容与安装分发待完成 |
 
 ## 阶段 4A / 4B-1 / 4B-2 验证结果与明确未验证项
 
@@ -75,16 +81,16 @@
 
 ### 明确未验证 / 待后续补验项
 - **macOS Release 实窗口 GUI 巡检与公证分发**：macOS Release 独立打包、签名校验与脱仓运行时启动已验证，待补 Finder 双击实窗口 GUI 视觉巡检及公证分发验证；Pi SDK 1.8.0 升级和退出链路未在 macOS 复验。
-- **Windows 与 Linux 桌面构建与打包**：Windows x64 原生构建、仓库外启动/退出、按用户安装程序的安装/覆盖升级/卸载保留数据已在本机验证；安装包签名、干净系统、ARM64、原生拖放/系统粘贴/IME 和物理缩放拖动仍待验收。Linux 工程尚未加入。
+- **Windows 与 Linux 桌面构建与打包**：Windows x64 原生构建、仓库外启动/退出、按用户安装程序的安装/覆盖升级/卸载保留数据已在本机验证；安装包签名、干净系统、ARM64、原生拖放/系统粘贴/IME 和物理缩放拖动仍待验收。Linux x64 原生 Release、包内 Runtime E2E、仓库外运行及 Xvfb 下正常关窗通过；原生 CI 已接入并通过；实机交互和安装分发待完成。
 - **外部真实 LLM 服务商与系统钥匙串安全存储**：当前验证基于本地模拟 SSE 服务商完成；真实远程服务商模型响应差异与 OS 原生安全凭据存储（macOS Keychain、Windows Credential Manager 等）待补。Pi 1.8.0 已提供可注入 `CredentialStore` 的入口，但迁移尚未实现。
-- **阶段 4B-4 合并与阶段 4C 能力**：扩展包管理 PR #5 已通过三平台 CI；扩展命令与交互请求、独立包更新管理留待 v1.1。命令面板、快捷键、会话内查找、数据管理与脱敏诊断已通过三平台 CI 并合入 main；4B 专项收口已通过三平台 CI 并合入 main（PR #11），Linux 最小窗口约束及三平台分发验收仍待完成。macOS 与 Windows 最小窗口已调整为 `900×600`；Windows 已在 150% 缩放下核对最小跟踪尺寸，窄窗检视器改为浮窗卡片，物理拖动与 macOS 实机仍待验收。
+- **阶段 4B-4 合并与阶段 4C 能力**：扩展包管理 PR #5 已通过三平台 CI；扩展命令与交互请求、独立包更新管理留待 v1.1。命令面板、快捷键、会话内查找、数据管理与脱敏诊断已通过三平台 CI 并合入 main；4B 专项收口 PR #11 已通过三平台 CI 并合并。Linux 最小窗口约束已在 X11 验证，三平台分发验收仍待完成。macOS 与 Windows 最小窗口已调整为 `900×600`；Windows 已在 150% 缩放下核对最小跟踪尺寸，窄窗检视器改为浮窗卡片，物理拖动与 macOS 实机仍待验收。
 - **视觉性能与无障碍验收**：局部模糊待性能实测，菜单与弹层阴影、屏幕阅读器、系统缩放和三平台视觉巡检仍需专项验收。
 
 ### 已确认的后续决策
 
 - **Markdown 与代码块渲染**（`P01-07`）：当时选择 `flutter_markdown` 并按 M3 主题定制代码块。原包停维后已迁移至社区维护的 `flutter_markdown_plus`，见下方依赖升级记录。
 - **关闭窗口时的任务处理**（`P08-14`）：使用「返回应用 / 停止任务并退出」，默认返回应用，不做退出后后台继续运行；重启同样明确提示会停止任务。Windows 已在原生窗口验证，macOS 待实机复验。
-- **Windows / Linux 平台工程**：在阶段 4C 推进。Windows 已加入工程和打包规则；Linux 尚未加入。
+- **Windows / Linux 平台工程**：在阶段 4C 推进。Windows 与 Linux 已加入工程和打包规则；Linux x64 本地原生验收与 PR #12 原生 CI 通过，已合入 main。
 
 ### 工程清理复验
 
@@ -310,6 +316,18 @@
 - Runtime 57/57（新增 4 项）、SDK 26/26、类型、Lint、格式与构建通过；Client 模型与资源专项 5/5、静态分析通过。Client 完整回归 100/100，深浅主题视觉走查 2/2（104 张截图，资源专项 14 张）；实际核对 900×600 浅色资源页、1280×800 深色资源页、900×600 深色导入弹窗，未见布局溢出。证据位于 `apps/client/build/visual-qa/closure-20261209/`，为 Widget 截图而非原生系统窗口。全量 Client 回归含真实双进程 E2E；本轮未重复执行真实 Runtime 工作台视觉走查。测试仅使用临时历史、资源和模拟服务商。
 - 剩余首版建议：原地工作区重定位、用户自定义会话排序筛选、扩展依赖及工具归属详情、用户/项目配置有效值详情、单轮费用细分及通知仍未实现或未完成评审；不改变已批准版本范围。实际原生文件选择及第三方扩展兼容性仍待实机验收。
 
+### 4C-1 Linux 桌面工程（2026-12-09）
+
+- 以 PR #11 合并后的 main `37e818f` 为基线，新建 `feat/linux-desktop`。使用锁定 Flutter 3.50.1 官方 Linux 模板及既有标识、图标；默认 1280×800、最小 900×600。Flutter GTK FlView 处理普通关窗并沿用 Client 既有退出流程。无新增 Dart/Node 依赖。
+- CMake Profile/Release 调用 `scripts/bundle-linux-runtime.sh`，核对锁定 Node 26.13.1 与 Flutter 目标架构，复制对应 Node、npm/npx 与许可证，使用独立 npm ci --omit=dev --ignore-scripts 安装生产依赖，保留 Pi 1.8.0 原生包入口。运行时优先使用所选 Node 目录，Git 使用系统 Git。
+- 用户安装所需原生工具链后，Ubuntu 24.04.3 WSL2 的 Flutter Doctor Linux 检查通过；Clang 18.1.3、CMake 3.28.3、Ninja 1.11.1、GTK 3.24.41。Linux x64 Release 实际构建通过，整目录约 379 MiB，位于 `apps/client/build/linux/x64/release/bundle/`，动态库检查未见缺失。Client 格式、静态分析、完整回归 102/102（路径测试新增 2 项）、包内 Runtime E2E 3/3 通过。
+- Xvfb/Openbox 原生窗口冒烟通过：验证 900×600 最小尺寸、临时数据 SQLite 创建、实际包内 Node 子进程、普通关窗及子进程退出；完整 Release 复制到仓库外带空格的临时目录再次通过。未使用真实用户数据。此为虚拟显示环境下的原生窗口检查，不代替 Linux 物理桌面、活动任务关窗、输入法、系统剪贴板、拖放、文件选择、无障碍、视觉、其他发行版与 ARM64 验收。
+- PR #12 首次 CI（`48252954086`）：macOS、Windows 通过；Linux Release 构建、包内 Runtime E2E 3/3、握手及 900×600 窗口提示通过，但普通关窗时客户端在 Xvfb/Mesa 软件 OpenGL 环境段错误（退出码 139）。现象与 [Flutter 上游关闭时崩溃报告](https://github.com/flutter/flutter/issues/132404#issuecomment-6923438805) 相似，没有本次调用栈，根因未确认。
+- Xvfb 冒烟改用 Flutter 自带的软件渲染，不再通过 Mesa 模拟 OpenGL；CI 连续执行三次，每次使用独立虚拟屏幕与临时数据，仍核对实际包内进程、窗口最小尺寸、普通关窗、客户端零退出码与 Runtime 退出。正式版默认渲染不变；这不代表 OpenGL、Wayland 或实机关窗问题已解决。
+- 同步远端 main（`22d2956`），保留对话工作台、通用组件主题和输入区修复的进度记录。macOS 本地复验：双端格式、静态检查、Runtime 构建、Client 锁文件校验通过，Client 137/137（含真实双进程）、Runtime 60/60、Pi 预研 26/26 全部通过。Linux 虚拟显示复验由 PR CI 执行；工作流变更必须人工合并。
+- 第一次 GitHub 复验（`48318883045`）的 Linux Release 构建和包内 E2E 3/3 通过，软件渲染启动时因 Impeller 文本无法由 Skia 绘制而中止。对照锁定 Flutter 3.50.1 源码，Linux runner 仅在显式选用软件渲染时通过 `FlDartProject` 关闭 Impeller；默认仍使用原渲染路径。冒烟脚本保留启动阶段的真实崩溃退出码。
+- 第二次 GitHub 复验（`48321703653`）：Linux Release、包内 Runtime E2E 3/3 与 Xvfb/Skia 连续三次普通关窗通过，客户端和内置 Runtime 均正常退出；Windows 通过，macOS ARM64 托管作业因未分配 runner 取消，macOS 本地 Release 构建与包内 E2E 3/3 通过。PR #15 合入 `1d34e65` 后同步主干，按新基线运行三项 CI。
+
 ### 通用组件主题专项（2026-12-09）
 
 - 保留官方 Material 3 与 `material_ui`，以 `app/tokens.dart`、语义色和 `app/component_theme.dart` 统一弹窗、菜单、下拉框、输入框、按钮、开关、复选框、分段选择、Chip、Tooltip、SnackBar 与滚动条。移除设置页独立主题；不新增组件库、依赖或 Runtime 协议。
@@ -325,11 +343,11 @@
 
 ### 对外分发门槛（未完成）
 
-- **退出策略**：已接入查询和确认。Windows 原生验证正常关窗和活动任务确认，待复验 macOS 关窗与 Cmd+Q、Linux 平台接入及异常状态实机覆盖。
+- **退出策略**：已接入查询和确认。Windows 原生验证正常关窗和活动任务确认，Linux 普通关窗及子进程退出已在 Xvfb 验证；待复验 macOS 关窗与 Cmd+Q、Linux 活动任务/取消关窗及三平台异常状态实机覆盖。
 - **安装与签名**：Windows 安装/覆盖升级/卸载保留数据已在开发机验证，待代码签名、干净系统、ARM64；macOS 公证与 Linux 安装包未完成。
 - **系统凭据存储**：Pi 1.8.0 的 `ModelRuntime.create` 接受 `CredentialStore`，可用 `AuthStorage.fromStorage` 接入系统凭据；当前仍为明文 `agent/auth.json`。Windows Credential Manager 单条通用凭据约 2560 字节，需按服务商分条或采用 DPAPI 加密文件，待选型与三平台验证。
 - **真实远程服务商**：尚未完成真实远程服务商端到端验收，需要可用的端点与凭据。
-- **平台交互与无障碍**：Windows 原生拖放、粘贴、IME、物理缩放/拖动、干净系统；macOS/Linux 实窗口与退出；屏幕阅读器、系统缩放和性能测量。
+- **平台交互与无障碍**：Windows 原生拖放、粘贴、IME、物理缩放/拖动、干净系统；macOS/Linux 原生视觉与实机交互（Linux 虚拟显示正常关窗已通过）；屏幕阅读器、系统缩放和性能测量。
 
 ## 待完成与下一阶段
 
@@ -337,8 +355,9 @@
 | --- | --- |
 | **阶段 4B-3（已合并）** | PR #4 与 #5 三平台 CI 通过；助手生命周期、npm/Git/本地包安装、包内独立启停、卸载引用清理完成。扩展命令、交互请求、包更新管理为 v1.1 建议。 |
 | **阶段 4B-4（已合并）** | PR #8 三平台 CI 通过；全局命令面板、快捷键、会话内查找、归档数据管理、脱敏诊断摘要已交付。PR #9 目录选择修复已合并。 |
-| **4B 专项收口** | 工作区会话边界、模型编辑、历史用量、独立资源导入与重载同步；Runtime 57/57、SDK 26/26、Client 专项 5/5、完整回归 100/100、视觉 2/2 均通过；已通过 PR #11 合入 main。 |
+| **4B 专项收口（已合并）** | 工作区会话边界、模型编辑、历史用量、独立资源导入与重载同步；Runtime 57/57、SDK 26/26、Client 专项 5/5、完整回归 100/100、视觉 2/2 均通过；PR #11 三平台 CI 通过并合并至 `37e818f`。 |
 | **通用组件主题专项** | 已整合 PR #11，Runtime 57/57、SDK 26/26、Client 108/108、深浅主题视觉 2/2 通过；集成代码三平台 CI、Windows 标题栏整改本机 Release、深浅启动页四尺寸与退出通过；整改提交 CI、原生弹窗/菜单与运行中主题切换及其他 DPI 待验收。 |
+| **4C-1 Linux 桌面工程** | GTK x64 工程、窗口约束、内置 Runtime 打包与原生 CI 接入；WSL2 本地验收及 GitHub Xvfb/Skia 启动、关窗三次复验通过；PR #12 三项 CI 通过并合入 main（`24cdb6c`）；默认渲染实机验收仍待完成。 |
 | **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、安装程序签名与干净系统验证、OS 安全凭据存储、真实服务商端到端验收、退出策略及无障碍/性能验收。 |
 
 ### 自动化交付配置（2026-12-07）

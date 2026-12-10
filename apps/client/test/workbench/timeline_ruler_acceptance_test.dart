@@ -123,7 +123,7 @@ void main() {
             'timeline_anchor-',
           ),
     );
-    expect(marks.evaluate().length, lessThanOrEqualTo(22));
+    expect(marks.evaluate().length, lessThanOrEqualTo(29));
     await _tap(tester, _mark('u10'));
     expect(target?.id, 'u10');
     await _tap(tester, _mark('u999'));

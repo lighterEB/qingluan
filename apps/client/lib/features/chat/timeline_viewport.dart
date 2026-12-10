@@ -36,7 +36,8 @@ class TimelineViewport extends StatelessWidget {
     builder: (context, constraints) {
       final contentInset =
           inset ?? conversationContentInset(constraints.maxWidth);
-      final canShowRuler = anchors.length >= 3 && constraints.maxHeight >= 144;
+      final canShowRuler =
+          anchors.length >= 3 && constraints.maxHeight - 24 >= 144;
       return ValueListenableBuilder<bool>(
         valueListenable: scrollable,
         builder: (context, canScroll, _) {
@@ -57,10 +58,10 @@ class TimelineViewport extends StatelessWidget {
               ),
               if (showRuler)
                 Positioned(
-                  right: 0,
+                  right: 2,
                   top: 12,
                   bottom: 12,
-                  width: contentInset,
+                  width: contentInset - 2,
                   child: ValueListenableBuilder<int>(
                     valueListenable: readingRow,
                     builder: (context, row, _) => TimelineRuler(

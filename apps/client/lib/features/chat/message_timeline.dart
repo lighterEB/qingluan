@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/rendering.dart' show ScrollDirection;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
@@ -146,7 +145,13 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
         _scheduleSync();
       }
     }
-    if (!widget.findOpen && oldWidget.findOpen) _scheduleSync();
+    if (!widget.findOpen && oldWidget.findOpen) {
+      _followBottom =
+          !_locating &&
+          _scrollController.hasClients &&
+          _scrollController.position.extentAfter == 0;
+      _scheduleSync();
+    }
   }
 
   int _rowIndex(String id) =>
@@ -177,14 +182,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
       topPadding: 20,
       rowOffset: rowOffset,
       smooth: smooth && !disableAnimations,
+      selectedMessageKey: match ? _selectedMessageKey : null,
     );
-    if (found && match && current()) {
-      await WidgetsBinding.instance.endOfFrame;
-      final targetContext = _selectedMessageKey.currentContext;
-      if (current() && targetContext != null && targetContext.mounted) {
-        await Scrollable.ensureVisible(targetContext);
-      }
-    }
     if (!mounted || !current()) return;
     _locating = false;
     _restoring = false;
@@ -240,6 +239,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     }
     _restoring = false;
     if (saved != null && _scrollController.position.maxScrollExtent >= saved) {
+      _followBottom = false;
       _scrollController.jumpTo(saved);
     } else {
       _scrollToBottom();
@@ -252,7 +252,9 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     final pos = _scrollController.position;
     if (!_jumpingToEnd) {
       _followBottom =
-          !widget.findOpen && pos.maxScrollExtent - pos.pixels <= 36;
+          !widget.findOpen &&
+          pos.userScrollDirection != ScrollDirection.forward &&
+          pos.extentAfter == 0;
     }
     _scheduleSync();
   }
@@ -275,9 +277,8 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   void _syncReadingPosition() {
     final pos = _scrollController.position;
-    final atBottom = pos.maxScrollExtent - pos.pixels <= 36;
-    // Content growth can temporarily leave a following viewport above the end.
-    _followBottom = !widget.findOpen && (atBottom || _followBottom);
+    final atBottom = pos.extentAfter == 0;
+    // Layout changes can move the end, but must not change whether we follow it.
     if (_followBottom && !atBottom) {
       _scrollToBottom();
       return;
@@ -300,7 +301,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
           widget.sessionId,
           pos.pixels,
           anchor: _readingAnchor,
-          followLatest: atBottom,
+          followLatest: _followBottom,
         );
     if (ref.read(timelineAwayFromBottomProvider) != away) {
       ref.read(timelineAwayFromBottomProvider.notifier).setAwayFromBottom(away);
@@ -387,28 +388,29 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     if (notification.depth == 0 &&
         notification.direction != ScrollDirection.idle) {
       _scrollController.cancelWheel();
-      _listController.cancelPositioning();
-      _jumpingToEnd = false;
-      if (_locating) {
-        _findGeneration++;
-        _locating = false;
-        _restoring = false;
+      _cancelNavigationForUserInput();
+      if (notification.direction == ScrollDirection.forward) {
         _followBottom = false;
-        _scheduleSync();
       }
     }
     return false;
   }
 
   void _onWheelDelta(double delta) {
+    _cancelNavigationForUserInput();
+    if (delta < 0) _followBottom = false;
+  }
+
+  void _cancelNavigationForUserInput() {
     _listController.cancelPositioning();
+    _jumpingToEnd = false;
     if (_locating) {
       _findGeneration++;
       _locating = false;
       _restoring = false;
+      _followBottom = false;
+      _scheduleSync();
     }
-    _jumpingToEnd = false;
-    if (delta < 0) _followBottom = false;
   }
 
   @override

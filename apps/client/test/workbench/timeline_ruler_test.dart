@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
@@ -116,6 +117,10 @@ void main() {
     await container.read(chatProvider.notifier).loadSession('long');
     await tester.pumpAndSettle();
     expect(find.byType(TimelineRuler), findsOneWidget);
+    expect(
+      tester.getCenter(_mark('u1')).dy - tester.getCenter(_mark('u0')).dy,
+      lessThan(16),
+    );
     expect(_item('u0'), findsNothing);
     await _tap(tester, _mark('u0'));
     _visible(tester, 'u0');
@@ -140,6 +145,72 @@ void main() {
     final ruler = tester.widget<TimelineRuler>(find.byType(TimelineRuler));
     expect(ruler.active, 5);
     expect(ruler.anchors[5].matched, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('底部轻滚立即暂停跟随，手动滚回底部后恢复跟随', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.add({'id': 'long', 'title': '正在回复', 'status': 'running'})
+      ..messagesBySession['long'] = _history(14);
+    final container = await pumpWorkbench(
+      tester,
+      fake,
+      size: const Size(900, 600),
+    );
+    container.read(sessionsProvider.notifier).selectSession('long');
+    await container.read(chatProvider.notifier).loadSession('long');
+    await _settle(tester);
+    final position = _controller(tester).position;
+    final bottom = position.maxScrollExtent;
+    expect(position.pixels, closeTo(bottom, 1));
+
+    Future<void> wheel(double dy) => tester.sendEventToBinding(
+      PointerScrollEvent(
+        kind: PointerDeviceKind.mouse,
+        position: tester.getCenter(_scroll),
+        scrollDelta: Offset(0, dy),
+      ),
+    );
+
+    void appendReply() {
+      container.read(runtimeControllerProvider.notifier).emitEventForTest({
+        'type': 'message.delta',
+        'sessionId': 'long',
+        'messageId': 'a13',
+        'kind': 'text',
+        'delta': '\n\n新增段落，继续输出。',
+      });
+    }
+
+    await wheel(-8);
+    await _settle(tester);
+    expect(position.pixels, closeTo(bottom - 8, 1));
+    expect(find.byKey(const Key('timeline_back_to_bottom')), findsOneWidget);
+    appendReply();
+    await _settle(tester);
+    expect(position.pixels, closeTo(bottom - 8, 1));
+    expect(container.read(timelineNewContentProvider), isTrue);
+
+    await wheel(120);
+    await _settle(tester);
+    final resumedBottom = position.maxScrollExtent;
+    expect(position.pixels, closeTo(resumedBottom, 1));
+    expect(container.read(timelineNewContentProvider), isFalse);
+    appendReply();
+    await _settle(tester);
+    expect(position.maxScrollExtent, greaterThan(resumedBottom));
+    expect(position.pixels, closeTo(position.maxScrollExtent, 1));
+
+    final beforePan = position.pixels;
+    await tester.drag(
+      _scroll,
+      const Offset(0, 26),
+      kind: PointerDeviceKind.trackpad,
+    );
+    appendReply();
+    await _settle(tester);
+    expect(beforePan - position.pixels, inInclusiveRange(1, 26));
+    expect(container.read(timelineNewContentProvider), isTrue);
     expect(tester.takeException(), isNull);
   });
 
