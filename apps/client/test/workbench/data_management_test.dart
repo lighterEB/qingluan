@@ -86,7 +86,7 @@ void main() {
     expect(state.sessions.every((session) => !session.archived), isTrue);
     expect(state.selectedSessionId, isNull);
     expect(state.draft.text, '新建草稿');
-    expect(state.scrollOffsets.containsKey('old'), isFalse);
+    expect(container.read(sessionScrollStoreProvider).offsetFor('old'), isNull);
     expect(drafts.containsKey('old'), isFalse);
     expect(drafts['active']!.text, '保留草稿');
     expect(drafts['restored']!.text, '恢复草稿');

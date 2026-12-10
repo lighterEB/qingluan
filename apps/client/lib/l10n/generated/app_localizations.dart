@@ -2970,6 +2970,114 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'复制差异'**
   String get gitCopyDiff;
+
+  /// No description provided for @retryAttemptNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求失败，正在第 {attempt}/{maxAttempts} 次重试…'**
+  String retryAttemptNotice(int attempt, int maxAttempts);
+
+  /// No description provided for @activityRequesting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在请求模型…'**
+  String get activityRequesting;
+
+  /// No description provided for @activityThinking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在思考…'**
+  String get activityThinking;
+
+  /// No description provided for @activityResponding.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在生成回复…'**
+  String get activityResponding;
+
+  /// No description provided for @activityPreparingTool.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备调用 {toolName}…'**
+  String activityPreparingTool(String toolName);
+
+  /// No description provided for @activityRunningTool.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在执行 {toolName}…'**
+  String activityRunningTool(String toolName);
+
+  /// No description provided for @activityRunningTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在执行 {count} 项工具…'**
+  String activityRunningTools(int count);
+
+  /// No description provided for @activityWaitingApproval.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待审批 {toolName}'**
+  String activityWaitingApproval(String toolName);
+
+  /// No description provided for @activityStopping.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在停止…'**
+  String get activityStopping;
+
+  /// No description provided for @copyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制失败'**
+  String get copyFailed;
+
+  /// No description provided for @quoted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已引用'**
+  String get quoted;
+
+  /// No description provided for @manageAssistants.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理助手'**
+  String get manageAssistants;
+
+  /// No description provided for @loadingConversation.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载对话…'**
+  String get loadingConversation;
+
+  /// No description provided for @messageMetaDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'耗时 {duration}'**
+  String messageMetaDuration(String duration);
+
+  /// No description provided for @messageMetaThinking.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考：{level}'**
+  String messageMetaThinking(String level);
+
+  /// No description provided for @messageMetaUsage.
+  ///
+  /// In zh, this message translates to:
+  /// **'Token：{total}（输入 {input}，输出 {output}）'**
+  String messageMetaUsage(int total, int input, int output);
+
+  /// No description provided for @messageMetaCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存读取 {read} · 写入 {write}'**
+  String messageMetaCache(int read, int write);
+
+  /// No description provided for @messageMetaReasoning.
+  ///
+  /// In zh, this message translates to:
+  /// **'含推理 {reasoning}'**
+  String messageMetaReasoning(int reasoning);
 }
 
 class _AppLocalizationsDelegate

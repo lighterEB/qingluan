@@ -101,10 +101,20 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
-    final connected = ref.watch(runtimeControllerProvider).isConnected;
-    final sessionsState = ref.watch(sessionsProvider);
+    final connected = ref.watch(
+      runtimeControllerProvider.select((state) => state.isConnected),
+    );
+    final sidebarState = ref.watch(
+      sessionsProvider.select(
+        (state) => (
+          sessions: state.sessions,
+          selectedSessionId: state.selectedSessionId,
+          searchQuery: state.searchQuery,
+        ),
+      ),
+    );
     final workspaces = ref.watch(workspacesProvider);
-    final query = sessionsState.searchQuery.trim().toLowerCase();
+    final query = sidebarState.searchQuery.trim().toLowerCase();
     ref.listen(sessionsProvider.select((state) => state.searchQuery), (
       _,
       text,
@@ -112,7 +122,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
       if (_searchController.text != text) _searchController.text = text;
     });
 
-    final visible = sessionsState.sessions
+    final visible = sidebarState.sessions
         .where((s) => query.isEmpty || s.title.toLowerCase().contains(query))
         .toList(growable: false);
     final pending = visible
@@ -146,7 +156,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
             _buildTopControls(
               l10n,
               surfaces,
-              sessionsState.searchQuery.isNotEmpty,
+              sidebarState.searchQuery.isNotEmpty,
             ),
             Expanded(
               child: query.isNotEmpty && visible.isEmpty
@@ -162,7 +172,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
                     )
                   : _buildSessionList(
                       l10n,
-                      sessionsState,
+                      sidebarState.selectedSessionId,
                       workspaces,
                       connected,
                       pending,
@@ -180,7 +190,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
 
   Widget _buildSessionList(
     AppLocalizations l10n,
-    SessionsState sessionsState,
+    String? selectedSessionId,
     List<WorkspaceItem> workspaces,
     bool connected,
     List<SessionSummary> pending,
@@ -198,7 +208,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
           for (final s in pending)
             SidebarSessionTile(
               session: s,
-              selected: sessionsState.selectedSessionId == s.id,
+              selected: selectedSessionId == s.id,
               connected: connected,
               workspaces: workspaces,
               onSelect: () => _selectSession(s),
@@ -222,7 +232,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
           SidebarWorkspaceGroup(
             workspace: ws,
             items: active.where((s) => s.workspaceId == ws.id).toList(),
-            selectedSessionId: sessionsState.selectedSessionId,
+            selectedSessionId: selectedSessionId,
             connected: connected,
             allWorkspaces: workspaces,
             onNewDraft: () => ref
@@ -239,7 +249,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
           ))
             SidebarSessionTile(
               session: s,
-              selected: sessionsState.selectedSessionId == s.id,
+              selected: selectedSessionId == s.id,
               connected: connected,
               workspaces: workspaces,
               onSelect: () => _selectSession(s),
@@ -266,7 +276,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
         for (final s in freeChats)
           SidebarSessionTile(
             session: s,
-            selected: sessionsState.selectedSessionId == s.id,
+            selected: selectedSessionId == s.id,
             connected: connected,
             workspaces: workspaces,
             onSelect: () => _selectSession(s),
@@ -275,7 +285,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
           SidebarArchivedSection(
             archived: archived,
             expanded: _archivedExpanded,
-            selectedSessionId: sessionsState.selectedSessionId,
+            selectedSessionId: selectedSessionId,
             connected: connected,
             workspaces: workspaces,
             onToggle: () =>

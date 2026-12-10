@@ -1,20 +1,16 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
+import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
-import '../../core/runtime/runtime_providers.dart';
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../inspector/html_artifact.dart';
-import '../inspector/inspector_provider.dart';
 import '../session/session_composer_drafts.dart';
+import 'assistant_message_block.dart';
 import 'chat_models.dart';
 import 'message_image.dart';
-import 'message_markdown.dart';
-import 'timeline_notices.dart';
-import 'tool_call_card.dart';
+import 'message_timestamp.dart';
 
 class MessageBubble extends ConsumerWidget {
   const MessageBubble({
@@ -23,12 +19,18 @@ class MessageBubble extends ConsumerWidget {
     this.sessionId = '',
     this.canQuote = false,
     this.executionExpanded = false,
+    this.showMeta = true,
+    this.searchMatched = false,
+    this.searchSelected = false,
   });
 
   final TimelineMessageItem message;
   final String sessionId;
   final bool canQuote;
   final bool executionExpanded;
+  final bool showMeta;
+  final bool searchMatched;
+  final bool searchSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,15 +44,21 @@ class MessageBubble extends ConsumerWidget {
               .request(sessionId, visibleText)
         : null;
     if (message.role == 'user') {
-      return _UserMessageBubble(message: message, onQuote: onQuote);
+      return _UserMessageBubble(
+        message: message,
+        onQuote: onQuote,
+        searchMatched: searchMatched,
+        searchSelected: searchSelected,
+      );
     }
     if (message.role == 'compaction') {
       return _CompactionNotice(message: message);
     }
-    return _AssistantMessageBlock(
+    return AssistantMessageBlock(
       message: message,
       onQuote: onQuote,
       executionExpanded: executionExpanded,
+      showMeta: showMeta,
     );
   }
 }
@@ -63,30 +71,74 @@ final _messageActionStyle = IconButton.styleFrom(
   visualDensity: VisualDensity.standard,
 );
 
-IconButton _quoteButton(
+Widget buildMessageQuoteButton(
   AppLocalizations l10n,
   QingluanSurfaceColors surfaces,
-  VoidCallback? onPressed,
-) => IconButton(
-  iconSize: 14,
-  padding: EdgeInsets.zero,
-  style: _messageActionStyle,
+  VoidCallback onPressed,
+) => ActionFeedbackIconButton(
+  icon: LucideIcons.quote,
   tooltip: l10n.quoteMessage,
-  icon: Icon(LucideIcons.quote, color: surfaces.inkMuted),
-  onPressed: onPressed,
+  doneTooltip: l10n.quoted,
+  iconSize: 13.5,
+  color: surfaces.inkMuted,
+  style: _messageActionStyle,
+  duration: const Duration(milliseconds: 1000),
+  onTrigger: () {
+    onPressed();
+    return true;
+  },
+);
+
+Widget buildMessageCopyButton(
+  AppLocalizations l10n,
+  QingluanSurfaceColors surfaces,
+  String text,
+) => CopyFeedbackButton(
+  textProvider: () => text,
+  tooltip: l10n.copy,
+  iconSize: 13.5,
+  color: surfaces.inkMuted,
+  style: _messageActionStyle,
+);
+
+Widget _timestampText(
+  ({String label, String tooltip}) stamp,
+  QingluanSurfaceColors surfaces,
+) => Tooltip(
+  message: stamp.tooltip,
+  child: Text(
+    stamp.label,
+    key: const Key('message_timestamp'),
+    style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
+  ),
 );
 
 class _UserMessageBubble extends StatelessWidget {
-  const _UserMessageBubble({required this.message, this.onQuote});
+  const _UserMessageBubble({
+    required this.message,
+    this.onQuote,
+    this.searchMatched = false,
+    this.searchSelected = false,
+  });
 
   final TimelineMessageItem message;
   final VoidCallback? onQuote;
+  final bool searchMatched;
+  final bool searchSelected;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
     final displayText = message.displayText ?? message.text;
+    final stamp = formatMessageTimestamp(message.timestamp);
+    final border = searchSelected
+        ? Border.all(color: scheme.primary, width: 1.8)
+        : searchMatched
+        ? Border.all(color: surfaces.borderStrong, width: 1.5)
+        : Border.all(color: surfaces.border);
+    final showFooter = displayText.isNotEmpty || stamp != null;
     return LayoutBuilder(
       builder: (context, constraints) {
         final ratio = constraints.maxWidth < 680 ? 0.86 : 0.78;
@@ -94,68 +146,64 @@ class _UserMessageBubble extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * ratio),
-            child: Container(
-              key: const Key('user_message_bubble'),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: surfaces.subtle,
-                borderRadius: BorderRadius.circular(QingluanRadius.bubble),
-                border: Border.all(color: surfaces.border),
-              ),
-              child: IntrinsicWidth(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final attachment in message.attachments)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _TimelineAttachmentDisplay(
-                          attachment: attachment,
-                        ),
-                      ),
-                    for (final fileRef in message.fileRefs)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: _FileReferenceLabel(path: fileRef),
-                      ),
-                    if (displayText.isNotEmpty)
-                      SelectableText(
-                        displayText,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: surfaces.ink),
-                      ),
-                    if (displayText.isNotEmpty)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (onQuote != null)
-                              _quoteButton(l10n, surfaces, onQuote),
-                            IconButton(
-                              iconSize: 14,
-                              padding: EdgeInsets.zero,
-                              style: _messageActionStyle,
-                              tooltip: l10n.copy,
-                              icon: Icon(
-                                LucideIcons.copy,
-                                color: surfaces.inkMuted,
-                              ),
-                              onPressed: () {
-                                Clipboard.setData(
-                                  ClipboardData(text: displayText),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(l10n.copied)),
-                                );
-                              },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  key: const Key('user_message_bubble'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surfaces.subtle,
+                    borderRadius: BorderRadius.circular(QingluanRadius.bubble),
+                    border: border,
+                  ),
+                  child: IntrinsicWidth(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final attachment in message.attachments)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: TimelineAttachmentDisplay(
+                              attachment: attachment,
                             ),
-                          ],
-                        ),
-                      ),
-                  ],
+                          ),
+                        for (final fileRef in message.fileRefs)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: _FileReferenceLabel(path: fileRef),
+                          ),
+                        if (displayText.isNotEmpty)
+                          SelectableText(
+                            displayText,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: surfaces.ink),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                if (showFooter)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3, right: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (stamp != null) _timestampText(stamp, surfaces),
+                        if (stamp != null && displayText.isNotEmpty)
+                          const SizedBox(width: 4),
+                        if (displayText.isNotEmpty)
+                          buildMessageCopyButton(l10n, surfaces, displayText),
+                        if (onQuote case final quote?)
+                          buildMessageQuoteButton(l10n, surfaces, quote),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         );
@@ -164,8 +212,8 @@ class _UserMessageBubble extends StatelessWidget {
   }
 }
 
-class _TimelineAttachmentDisplay extends StatelessWidget {
-  const _TimelineAttachmentDisplay({required this.attachment});
+class TimelineAttachmentDisplay extends StatelessWidget {
+  const TimelineAttachmentDisplay({super.key, required this.attachment});
 
   final TimelineAttachmentItem attachment;
 
@@ -230,121 +278,6 @@ class _FileReferenceLabel extends StatelessWidget {
             style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _AssistantMessageBlock extends ConsumerWidget {
-  const _AssistantMessageBlock({
-    required this.message,
-    required this.executionExpanded,
-    this.onQuote,
-  });
-
-  final TimelineMessageItem message;
-  final VoidCallback? onQuote;
-  final bool executionExpanded;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final allowThinking = ref.watch(
-      appearanceProvider.select((a) => a.showThinking),
-    );
-    final msg = message;
-    final hasThinking =
-        allowThinking &&
-        msg.thinking != null &&
-        msg.thinking!.trim().isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (hasThinking && executionExpanded)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: surfaces.subtle,
-              borderRadius: BorderRadius.circular(QingluanRadius.md),
-              border: Border.all(color: surfaces.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.thinkingContentLabel,
-                  style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
-                ),
-                const SizedBox(height: 4),
-                SelectableText(
-                  msg.thinking!,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: surfaces.inkSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (msg.text.isNotEmpty)
-          MessageMarkdown(
-            text: msg.text,
-            onOpenHtml: (source) => ref
-                .read(inspectorProvider.notifier)
-                .openArtifact(
-                  HtmlArtifact(title: l10n.artifactHtmlTitle, source: source),
-                ),
-          ),
-        for (final attachment in msg.attachments)
-          _TimelineAttachmentDisplay(attachment: attachment),
-        for (final call in msg.toolCalls)
-          if (executionExpanded || !call.isSuccessful)
-            ToolCallAccordion(key: ValueKey(call.id), call: call),
-        if (msg.isAborted || msg.hasError) ...[
-          const SizedBox(height: 6),
-          MessageOutcomeBanner(message: msg),
-        ],
-        if (msg.text.isNotEmpty)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    iconSize: 14,
-                    padding: EdgeInsets.zero,
-                    style: _messageActionStyle,
-                    tooltip: l10n.copy,
-                    icon: Icon(LucideIcons.copy, color: surfaces.inkMuted),
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: msg.text));
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(l10n.copied)));
-                    },
-                  ),
-                  if (onQuote != null) _quoteButton(l10n, surfaces, onQuote),
-                  if (msg.assistantName != null || msg.modelId != null) ...[
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        [msg.assistantName, msg.modelId].nonNulls.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: surfaces.inkMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }

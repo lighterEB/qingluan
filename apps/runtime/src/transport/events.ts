@@ -15,6 +15,18 @@ export interface SessionStatusSummary {
   readonly errorMessage?: string;
 }
 
+export interface TimelineMessageUsage {
+  readonly input: number;
+  readonly output: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+  readonly reasoning?: number;
+  readonly totalTokens: number;
+}
+
+export type SessionActivityPhase =
+  'requesting' | 'thinking' | 'responding' | 'preparing_tool';
+
 export interface TimelineToolCall {
   readonly id: string;
   readonly name: string;
@@ -22,6 +34,7 @@ export interface TimelineToolCall {
   readonly output?: string;
   readonly isError?: boolean;
   readonly truncated?: boolean;
+  readonly durationMs?: number;
   readonly status:
     | 'pending_approval'
     | 'running'
@@ -41,6 +54,9 @@ export interface TimelineMessage {
   readonly timestamp: string;
   readonly modelProvider?: string;
   readonly modelId?: string;
+  readonly thinkingLevel?: string;
+  readonly durationMs?: number;
+  readonly usage?: TimelineMessageUsage;
   readonly assistantId?: string;
   readonly assistantName?: string;
   readonly stopReason?: string;
@@ -98,6 +114,15 @@ export type RuntimeWsEvent =
       readonly queue: SessionQueueSnapshot;
     }
   | {
+      readonly type: 'session.activity';
+      readonly sessionId: string;
+      readonly phase: SessionActivityPhase;
+      readonly toolName?: string;
+      readonly modelProvider?: string;
+      readonly modelId?: string;
+      readonly thinkingLevel?: string;
+    }
+  | {
       readonly type: 'session.retry';
       readonly sessionId: string;
       readonly phase: 'start' | 'end';
@@ -153,6 +178,7 @@ export type RuntimeWsEvent =
       readonly output: string;
       readonly isError: boolean;
       readonly truncated: boolean;
+      readonly durationMs?: number;
     }
   | {
       readonly type: 'approval.requested';

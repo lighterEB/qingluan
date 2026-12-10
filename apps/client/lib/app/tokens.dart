@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 const settingsContentMaxWidth = 720.0;
 const conversationContentMaxWidth = 760.0;
 
-double conversationContentInset(double windowWidth) =>
-    windowWidth <= 1040 ? QingluanSpacing.lg : QingluanSpacing.xxl;
+double conversationContentInset(double stageWidth) =>
+    stageWidth <= conversationContentMaxWidth
+    ? QingluanSpacing.lg
+    : QingluanSpacing.xxl;
 
 /// 派生样式令牌：间距、圆角、阴影、动效。
 ///

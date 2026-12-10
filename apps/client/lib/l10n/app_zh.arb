@@ -638,5 +638,77 @@
   "gitStatusCopied": "已复制",
   "gitDiffEmpty": "暂无文本差异",
   "gitDiffTruncated": "差异内容较大，仅展示前 128 KiB。",
-  "gitCopyDiff": "复制差异"
+  "gitCopyDiff": "复制差异",
+  "retryAttemptNotice": "请求失败，正在第 {attempt}/{maxAttempts} 次重试…",
+  "@retryAttemptNotice": {
+    "placeholders": {
+      "attempt": { "type": "int" },
+      "maxAttempts": { "type": "int" }
+    }
+  },
+  "activityRequesting": "正在请求模型…",
+  "activityThinking": "正在思考…",
+  "activityResponding": "正在生成回复…",
+  "activityPreparingTool": "正在准备调用 {toolName}…",
+  "@activityPreparingTool": {
+    "placeholders": {
+      "toolName": { "type": "String" }
+    }
+  },
+  "activityRunningTool": "正在执行 {toolName}…",
+  "@activityRunningTool": {
+    "placeholders": {
+      "toolName": { "type": "String" }
+    }
+  },
+  "activityRunningTools": "正在执行 {count} 项工具…",
+  "@activityRunningTools": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "activityWaitingApproval": "等待审批 {toolName}",
+  "@activityWaitingApproval": {
+    "placeholders": {
+      "toolName": { "type": "String" }
+    }
+  },
+  "activityStopping": "正在停止…",
+  "copyFailed": "复制失败",
+  "quoted": "已引用",
+  "manageAssistants": "管理助手",
+  "loadingConversation": "正在加载对话…",
+  "messageMetaDuration": "耗时 {duration}",
+  "@messageMetaDuration": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "messageMetaThinking": "思考：{level}",
+  "@messageMetaThinking": {
+    "placeholders": {
+      "level": { "type": "String" }
+    }
+  },
+  "messageMetaUsage": "Token：{total}（输入 {input}，输出 {output}）",
+  "@messageMetaUsage": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "input": { "type": "int" },
+      "output": { "type": "int" }
+    }
+  },
+  "messageMetaCache": "缓存读取 {read} · 写入 {write}",
+  "@messageMetaCache": {
+    "placeholders": {
+      "read": { "type": "int" },
+      "write": { "type": "int" }
+    }
+  },
+  "messageMetaReasoning": "含推理 {reasoning}",
+  "@messageMetaReasoning": {
+    "placeholders": {
+      "reasoning": { "type": "int" }
+    }
+  }
 }

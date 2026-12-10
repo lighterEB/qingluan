@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
@@ -111,8 +112,21 @@ void main() {
     await tester.tap(
       find.descendant(of: fileTile, matching: find.byTooltip('复制相对路径')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(clipboardPayload, {'text': 'lib/deep/nested.dart'});
-    expect(find.text('已复制'), findsOneWidget);
+    expect(
+      find.descendant(of: fileTile, matching: find.byTooltip('已复制')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: fileTile, matching: find.byIcon(LucideIcons.check)),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(
+      find.descendant(of: fileTile, matching: find.byTooltip('复制相对路径')),
+      findsOneWidget,
+    );
   });
 }

@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -81,14 +80,6 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
     }
   }
 
-  Future<void> _copyText(String text) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context)!.copied)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -133,7 +124,6 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
                   approval: item,
                   workingDir: workingDir,
                   effectivePolicy: effectivePolicy,
-                  onCopy: _copyText,
                 ),
                 const SizedBox(height: 10),
                 _ApprovalActionsRow(

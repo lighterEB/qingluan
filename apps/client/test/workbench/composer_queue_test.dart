@@ -22,9 +22,14 @@ Map<String, dynamic> _session(String id, String status) => {
   'status': status,
 };
 
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.tap(target);
-  await tester.pumpAndSettle();
+  await _settle(tester);
 }
 
 void main() {
@@ -117,16 +122,16 @@ void main() {
           'sessionId': 'run',
           'queue': fake.queueFor('run'),
         });
-        await tester.pumpAndSettle();
+        await _settle(tester);
       }
 
       sessions.selectSession('run');
       await chat.loadSession('run');
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.byTooltip('停止执行'), findsOneWidget);
       await tester.enterText(_composer, '引导内容');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(fake.queueRequests, isEmpty);
       expect(fake.stopCount, 0);
       expect(fake.messageCount, 0);

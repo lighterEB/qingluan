@@ -5,8 +5,9 @@ import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'chat_models.dart';
-import 'tool_call_details.dart';
+import 'message_timestamp.dart';
 import 'timeline_fold.dart';
+import 'tool_call_details.dart';
 
 class ToolCallAccordion extends StatefulWidget {
   const ToolCallAccordion({super.key, required this.call});
@@ -104,6 +105,19 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                         ),
                       ),
                     ),
+                    if (call.durationMs != null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        formatDurationMs(call.durationMs!),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontFamily: QingluanFonts.mono,
+                          fontFamilyFallback: QingluanFonts.monoFallback,
+                          color: surfaces.inkMuted,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 8),
                     Container(
                       width: 7,
                       height: 7,
@@ -116,11 +130,25 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                 ),
               ),
             ),
-            if (_expanded)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                child: ToolCallDetails(call: call, preview: preview),
-              ),
+            AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : QingluanMotion.standard,
+              curve: QingluanMotion.easing,
+              alignment: Alignment.topCenter,
+              child: _expanded
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Divider(height: 1, color: surfaces.borderSubtle),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                          child: ToolCallDetails(call: call, preview: preview),
+                        ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ],
         ),
       ),

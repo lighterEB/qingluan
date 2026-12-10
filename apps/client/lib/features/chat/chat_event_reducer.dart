@@ -1,12 +1,16 @@
+import 'chat_delta_buffer.dart';
 import 'chat_models.dart';
 import 'session_queue.dart';
+
+typedef SessionRetryAttempt = ({int attempt, int maxAttempts});
 
 class SessionChatState {
   const SessionChatState({
     this.messages = const [],
     this.pendingApprovals = const [],
     this.queue = const SessionQueueSnapshot(),
-    this.retryNotice,
+    this.activity,
+    this.retryAttempt,
     this.compacting = false,
     this.compactionError,
     this.contextOverflow = false,
@@ -16,7 +20,8 @@ class SessionChatState {
   final List<TimelineMessageItem> messages;
   final List<PendingApprovalItem> pendingApprovals;
   final SessionQueueSnapshot queue;
-  final String? retryNotice;
+  final SessionActivitySnapshot? activity;
+  final SessionRetryAttempt? retryAttempt;
   final bool compacting;
   final String? compactionError;
   final bool contextOverflow;
@@ -26,7 +31,9 @@ class SessionChatState {
     List<TimelineMessageItem>? messages,
     List<PendingApprovalItem>? pendingApprovals,
     SessionQueueSnapshot? queue,
-    String? retryNotice,
+    SessionActivitySnapshot? activity,
+    bool clearActivity = false,
+    SessionRetryAttempt? retryAttempt,
     bool clearRetry = false,
     bool? compacting,
     String? compactionError,
@@ -38,7 +45,8 @@ class SessionChatState {
       messages: messages ?? this.messages,
       pendingApprovals: pendingApprovals ?? this.pendingApprovals,
       queue: queue ?? this.queue,
-      retryNotice: clearRetry ? null : (retryNotice ?? this.retryNotice),
+      activity: clearActivity ? null : (activity ?? this.activity),
+      retryAttempt: clearRetry ? null : (retryAttempt ?? this.retryAttempt),
       compacting: compacting ?? this.compacting,
       compactionError: clearCompactionError
           ? null
@@ -73,6 +81,11 @@ SessionChatState reduceChatSessionEvent(
           event['queue'] as Map<String, dynamic>?,
         ),
       );
+    case 'session.activity':
+      final nextActivity = SessionActivitySnapshot.fromJson(event);
+      return nextActivity == current.activity
+          ? current
+          : current.copyWith(activity: nextActivity);
     case 'message.start':
     case 'message.delta':
     case 'message.complete':
@@ -94,6 +107,7 @@ SessionChatState reduceChatSessionEvent(
           output: event['output'] as String? ?? '',
           isError: isError,
           truncated: event['truncated'] as bool? ?? false,
+          durationMs: event['durationMs'] as int?,
           status: (call.status == 'denied' || call.status == 'cancelled')
               ? call.status
               : (isError ? 'failed' : 'completed'),
@@ -109,6 +123,37 @@ SessionChatState reduceChatSessionEvent(
     default:
       return current;
   }
+}
+
+SessionChatState applyCoalescedDeltas(
+  SessionChatState current,
+  Iterable<CoalescedDelta> deltas,
+) {
+  List<TimelineMessageItem>? updated;
+  var activity = current.activity;
+  for (final item in deltas) {
+    if (item.delta.isEmpty) continue;
+    final list = updated ?? current.messages;
+    final index = list.lastIndexWhere((m) => m.id == item.messageId);
+    if (index == -1) continue;
+    final target = list[index];
+    if (target.stopReason != null || target.errorMessage != null) continue;
+    updated ??= [...current.messages];
+    updated[index] = item.kind == 'thinking'
+        ? target.copyWith(thinking: '${target.thinking ?? ''}${item.delta}')
+        : target.copyWith(text: '${target.text}${item.delta}');
+    final phase = item.kind == 'thinking' ? 'thinking' : 'responding';
+    if (activity?.phase != phase) {
+      activity = SessionActivitySnapshot(
+        phase: phase,
+        modelProvider: activity?.modelProvider ?? target.modelProvider,
+        modelId: activity?.modelId ?? target.modelId,
+        thinkingLevel: activity?.thinkingLevel ?? target.thinkingLevel,
+      );
+    }
+  }
+  if (updated == null) return current;
+  return current.copyWith(messages: updated, activity: activity);
 }
 
 SessionChatState _reduceMessageEvent(
@@ -127,23 +172,12 @@ SessionChatState _reduceMessageEvent(
       return current.copyWith(messages: [...current.messages, msg]);
     case 'message.delta':
       final msgId = event['messageId'] as String?;
-      final kind = event['kind'] as String?;
+      final kind = event['kind'] as String? ?? 'text';
       final delta = event['delta'] as String? ?? '';
       if (msgId == null || delta.isEmpty) return current;
-      final next = current.messages
-          .map((m) {
-            if (m.id != msgId ||
-                m.stopReason != null ||
-                m.errorMessage != null) {
-              return m;
-            }
-            if (kind == 'thinking') {
-              return m.copyWith(thinking: '${m.thinking ?? ''}$delta');
-            }
-            return m.copyWith(text: '${m.text}$delta');
-          })
-          .toList(growable: false);
-      return current.copyWith(messages: next);
+      return applyCoalescedDeltas(current, [
+        (sessionId: '', messageId: msgId, kind: kind, delta: delta),
+      ]);
     case 'message.complete':
       final completed = TimelineMessageItem.fromJson(
         event['message'] as Map<String, dynamic>,
@@ -237,7 +271,9 @@ SessionChatState _reduceApprovalAndRetryEvent(
       if (phase == 'start') {
         final attempt = event['attempt'] as int? ?? 1;
         final max = event['maxAttempts'] as int? ?? 1;
-        return current.copyWith(retryNotice: '请求失败，正在第 $attempt/$max 次重试…');
+        return current.copyWith(
+          retryAttempt: (attempt: attempt, maxAttempts: max),
+        );
       }
       return current.copyWith(clearRetry: true);
     default:
@@ -350,6 +386,7 @@ ToolCallItem _mergeToolCall(ToolCallItem existing, ToolCallItem incoming) {
     output: existing.output ?? incoming.output,
     isError: hasResolvedState ? existing.isError : incoming.isError,
     truncated: hasResolvedState ? existing.truncated : incoming.truncated,
+    durationMs: existing.durationMs ?? incoming.durationMs,
     status: existing.status == 'running' ? incoming.status : existing.status,
   );
 }

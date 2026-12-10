@@ -121,21 +121,42 @@ class _ToolCallDetailsState extends State<ToolCallDetails> {
             ),
           ),
         if (structured)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => toggleTimelineFold(
-                context,
-                () => setState(() => _showParams = !_showParams),
-              ),
-              child: Text(
-                _showParams
-                    ? l10n.approvalHideFullParams
-                    : l10n.approvalShowFullParams,
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: surfaces.inkSecondary,
+                ),
+                onPressed: () => toggleTimelineFold(
+                  context,
+                  () => setState(() => _showParams = !_showParams),
+                ),
+                icon: Icon(
+                  _showParams
+                      ? LucideIcons.chevronDown
+                      : LucideIcons.chevronRight,
+                  size: 13,
+                ),
+                label: Text(
+                  _showParams
+                      ? l10n.approvalHideFullParams
+                      : l10n.approvalShowFullParams,
+                  style: const TextStyle(fontSize: 11.5),
+                ),
               ),
             ),
           ),
-        if (!structured || _showParams)
+        if (!structured || _showParams) ...[
+          if (structured) const SizedBox(height: 4),
           ToolTextSection(
             key: const ValueKey('tool_parameters'),
             label: l10n.toolInputLabel,
@@ -143,8 +164,9 @@ class _ToolCallDetailsState extends State<ToolCallDetails> {
             copyTooltip: l10n.approvalCopyParams,
             language: 'json',
           ),
+        ],
         if (output != null && output.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           ToolTextSection(
             key: const ValueKey('tool_output'),
             label: l10n.toolOutputLabel,

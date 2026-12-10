@@ -7,12 +7,12 @@ import '../../core/runtime/runtime_providers.dart';
 import '../inspector/inspector_provider.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
-import '../settings/settings_provider.dart';
 import '../settings/resources_provider.dart';
-import '../workspace/workspace_provider.dart';
 import 'attachment_models.dart';
+import 'chat_delta_buffer.dart';
 import 'chat_detail_merge.dart';
 import 'chat_event_reducer.dart';
+import 'chat_workspace_sync.dart';
 import 'session_queue.dart';
 
 class ChatState {
@@ -24,6 +24,45 @@ class ChatState {
     if (sessionId == null) return const SessionChatState();
     return bySession[sessionId] ?? const SessionChatState();
   }
+
+  ChatState withoutTransientActivity() {
+    final sessions = bySession;
+    if (!sessions.values.any(
+      (chat) =>
+          chat.activity != null || chat.retryAttempt != null || chat.compacting,
+    )) {
+      return this;
+    }
+    return ChatState(
+      bySession: {
+        for (final entry in sessions.entries)
+          entry.key: entry.value.copyWith(
+            clearActivity: true,
+            clearRetry: true,
+            compacting: false,
+          ),
+      },
+    );
+  }
+
+  ChatState withDeltas(List<CoalescedDelta> batch) {
+    if (batch.isEmpty) return this;
+    final grouped = <String, List<CoalescedDelta>>{};
+    for (final item in batch) {
+      grouped.putIfAbsent(item.sessionId, () => []).add(item);
+    }
+    final map = bySession;
+    Map<String, SessionChatState>? mutable;
+    for (final entry in grouped.entries) {
+      final current = map[entry.key] ?? const SessionChatState();
+      final updated = applyCoalescedDeltas(current, entry.value);
+      if (!identical(updated, current)) {
+        mutable ??= Map<String, SessionChatState>.from(map);
+        mutable[entry.key] = updated;
+      }
+    }
+    return mutable == null ? this : ChatState(bySession: mutable);
+  }
 }
 
 final chatProvider = NotifierProvider<ChatNotifier, ChatState>(
@@ -32,6 +71,9 @@ final chatProvider = NotifierProvider<ChatNotifier, ChatState>(
 
 class ChatNotifier extends Notifier<ChatState> {
   StreamSubscription<Map<String, dynamic>>? _wsSub;
+  late final ChatDeltaBuffer _deltaBuffer = ChatDeltaBuffer(
+    onFlush: _flushDeltas,
+  );
   final _resolvedApprovalIds = <String, Set<String>>{};
   final _detailRequests = <String, Object>{};
   final _stopRequests = <String>{};
@@ -42,34 +84,47 @@ class ChatNotifier extends Notifier<ChatState> {
     _wsSub?.cancel();
     _wsSub = controller.events.listen(_handleWsEvent);
     ref.onDispose(() {
+      _deltaBuffer.dispose();
       unawaited(_wsSub?.cancel());
       _wsSub = null;
     });
 
     ref.listen<RuntimeConnectionState>(runtimeControllerProvider, (prev, next) {
+      if (prev?.isConnected == true && !next.isConnected) {
+        _deltaBuffer.flush();
+        final cleared = state.withoutTransientActivity();
+        if (!identical(cleared, state)) state = cleared;
+      }
       if (next.isConnected && prev?.isConnected != true) {
-        unawaited(_resyncAfterConnect());
+        unawaited(resyncChatAfterConnect(ref, loadSession));
       }
     });
 
     return const ChatState();
   }
 
-  Future<void> _resyncAfterConnect() async {
-    await Future.wait([
-      ref.read(workspacesProvider.notifier).refresh(),
-      ref.read(sessionsProvider.notifier).refresh(),
-      ref.read(settingsBundleProvider.notifier).refreshAll(),
-    ]);
-    final selectedId = ref.read(sessionsProvider).selectedSessionId;
-    if (selectedId != null) {
-      await loadSession(selectedId);
-      _refreshGitStatusForSession(selectedId);
-    }
+  void _flushDeltas(List<CoalescedDelta> batch) {
+    if (!ref.mounted || batch.isEmpty) return;
+    final updated = state.withDeltas(batch);
+    if (!identical(updated, state)) state = updated;
   }
 
   void _handleWsEvent(Map<String, dynamic> event) {
     final type = event['type'] as String?;
+    if (type == 'message.delta') {
+      final sessionId = event['sessionId'] as String?;
+      final msgId = event['messageId'] as String?;
+      final delta = event['delta'] as String? ?? '';
+      if (sessionId == null || msgId == null || delta.isEmpty) return;
+      _deltaBuffer.add(
+        sessionId: sessionId,
+        messageId: msgId,
+        kind: event['kind'] as String? ?? 'text',
+        delta: delta,
+      );
+      return;
+    }
+    _deltaBuffer.flush();
     if (type == 'session.status') {
       final sessionId = event['sessionId'] as String?;
       if (sessionId == null) return;
@@ -82,16 +137,20 @@ class ChatNotifier extends Notifier<ChatState> {
             status: status,
             errorMessage: errMsg,
           );
-      if (status == SessionRunStatus.failed &&
-          isContextOverflowErrorMessage(errMsg)) {
+      if (!status.isBusy) {
+        final overflow =
+            status == SessionRunStatus.failed &&
+            isContextOverflowErrorMessage(errMsg);
         _updateSessionState(
           sessionId,
-          (chat) => chat.copyWith(contextOverflow: true),
+          (chat) => chat.copyWith(
+            clearActivity: true,
+            clearRetry: true,
+            contextOverflow: overflow ? true : null,
+          ),
         );
-      }
-      if (!status.isBusy) {
         unawaited(loadSession(sessionId));
-        _refreshInspectorIfActive(sessionId, includeTopBarGit: true);
+        refreshChatInspectorIfActive(ref, sessionId, includeTopBarGit: true);
       }
       return;
     }
@@ -101,7 +160,7 @@ class ChatNotifier extends Notifier<ChatState> {
       final selectedId = ref.read(sessionsProvider).selectedSessionId;
       if (selectedId != null &&
           ref.read(inspectorProvider).tab == InspectorTab.context) {
-        _refreshInspectorIfActive(selectedId);
+        refreshChatInspectorIfActive(ref, selectedId);
       }
       return;
     }
@@ -115,7 +174,7 @@ class ChatNotifier extends Notifier<ChatState> {
       final sessionId = event['sessionId'] as String?;
       if (sessionId != null &&
           ref.read(inspectorProvider).tab == InspectorTab.context) {
-        _refreshInspectorIfActive(sessionId);
+        refreshChatInspectorIfActive(ref, sessionId);
       }
       return;
     }
@@ -144,45 +203,8 @@ class ChatNotifier extends Notifier<ChatState> {
         event['aborted'] != true &&
         (event['errorMessage'] as String?) == null) {
       unawaited(loadSession(sessionId));
-      _refreshInspectorIfActive(sessionId);
+      refreshChatInspectorIfActive(ref, sessionId);
     }
-  }
-
-  void _refreshInspectorIfActive(
-    String sessionId, {
-    bool includeTopBarGit = false,
-  }) {
-    final sessions = ref.read(sessionsProvider);
-    if (sessions.selectedSessionId != sessionId) return;
-    final inspector = ref.read(inspectorProvider.notifier);
-    if (sessions.inspectorOpen) {
-      unawaited(inspector.refreshActiveTab());
-      if (includeTopBarGit &&
-          ref.read(inspectorProvider).tab != InspectorTab.changes) {
-        _refreshGitStatusForSession(sessionId);
-      }
-    } else if (includeTopBarGit) {
-      _refreshGitStatusForSession(sessionId);
-    }
-  }
-
-  void _refreshGitStatusForSession(String sessionId) {
-    final session = ref.read(sessionsProvider).selectedSession;
-    if (session == null ||
-        session.id != sessionId ||
-        session.workspaceId == null ||
-        session.workspaceMissing) {
-      return;
-    }
-    unawaited(
-      ref
-          .read(inspectorProvider.notifier)
-          .loadGitStatus(
-            session.workspaceId,
-            sessionId: session.id,
-            silentError: true,
-          ),
-    );
   }
 
   void _updateSessionState(
@@ -199,6 +221,7 @@ class ChatNotifier extends Notifier<ChatState> {
   }
 
   void forgetSession(String id) {
+    _deltaBuffer.discardSession(id);
     _detailRequests.remove(id);
     _resolvedApprovalIds.remove(id);
     _stopRequests.remove(id);
@@ -211,29 +234,33 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> loadSession(String sessionId) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    _deltaBuffer.flush();
     final request = Object();
     _detailRequests[sessionId] = request;
-    final queueAtRequest = state.forSession(sessionId).queue;
-    final approvalIdsAtRequest = state
-        .forSession(sessionId)
-        .pendingApprovals
+    final current = state.forSession(sessionId);
+    final queueAtRequest = current.queue;
+    final approvalIdsAtRequest = current.pendingApprovals
         .map((approval) => approval.approvalId)
         .toSet();
-    _updateSessionState(sessionId, (chat) => chat.copyWith(loading: true));
+    final showLoading = current.messages.isEmpty;
+    if (showLoading) {
+      _updateSessionState(sessionId, (chat) => chat.copyWith(loading: true));
+    }
     try {
       final data = await api.getJson('/api/sessions/$sessionId');
       if (!ref.mounted || _detailRequests[sessionId] != request) return;
+      _deltaBuffer.flush();
       if (ref.read(runtimeApiProvider) == api) {
         _applyDetailPayload(
           data,
           approvalIdsAtRequest: approvalIdsAtRequest,
           queueAtRequest: queueAtRequest,
         );
-      } else {
+      } else if (showLoading) {
         _updateSessionState(sessionId, (chat) => chat.copyWith(loading: false));
       }
     } catch (_) {
-      if (ref.mounted && _detailRequests[sessionId] == request) {
+      if (ref.mounted && _detailRequests[sessionId] == request && showLoading) {
         _updateSessionState(sessionId, (chat) => chat.copyWith(loading: false));
       }
     } finally {

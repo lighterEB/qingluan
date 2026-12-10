@@ -190,7 +190,22 @@ void _registerApprovalReconnectTest() {
       hasLength(2),
     );
 
+    runtime.emitEventForTest({
+      'type': 'session.activity',
+      'sessionId': 'session-1',
+      'phase': 'thinking',
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      container.read(chatProvider).forSession('session-1').activity?.phase,
+      'thinking',
+    );
+
     runtime.disconnect();
+    expect(
+      container.read(chatProvider).forSession('session-1').activity,
+      isNull,
+    );
     reconnecting = true;
     runtime.setExternalEndpointForTest(_endpoint);
     await detailRequested.future;
@@ -206,6 +221,7 @@ void _registerApprovalReconnectTest() {
 
     final recovered = container.read(chatProvider).forSession('session-1');
     expect(recovered.loading, isFalse);
+    expect(recovered.activity, isNull);
     expect(recovered.pendingApprovals.map((approval) => approval.approvalId), [
       'approval-pending',
       'approval-just-arrived',

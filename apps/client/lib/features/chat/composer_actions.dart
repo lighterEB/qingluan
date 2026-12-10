@@ -124,7 +124,11 @@ class _ComposerOptions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = this.session;
     final activeModel = this.activeModel;
-    final draft = ref.watch(sessionsProvider.select((s) => s.draft));
+    final draft = ref.watch(
+      sessionsProvider.select(
+        (s) => session == null ? s.draft : DraftState.empty,
+      ),
+    );
     final workspaces = ref.watch(workspacesProvider);
     final bundle = ref.watch(settingsBundleProvider);
     final settings = bundle.settings;
@@ -211,6 +215,8 @@ class _ComposerOptions extends ConsumerWidget {
                 child: ComposerModelTrigger(
                   available: enabled ? bundle.availableModels : const [],
                   active: activeModel,
+                  followsAssistantDefault:
+                      input.modelProvider == null && input.modelId == null,
                   unavailableLabel: unavailableModelLabel,
                   compact: compact,
                   onSelected: (model) => _selectModel(sessions, model),
@@ -225,6 +231,7 @@ class _ComposerOptions extends ConsumerWidget {
                 enabled: enabled,
                 compact: compact,
                 currentLevel: thinkingLevel,
+                followsAssistantDefault: input.thinkingLevel == null,
                 onSelected: (level) => _selectThinking(sessions, level),
               ),
           ],
