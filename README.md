@@ -6,6 +6,8 @@
 
 青鸾参考 DaWaltz 的产品经验独立开发，面向个人 AI 对话与 Agent 工作。v1.0.0 首版仅面向桌面端（macOS、Windows、Linux）；移动端（Android、iOS）延期。
 
+当前处于 0.x Alpha 开发阶段，目标版本见 [VERSION](VERSION)，尚未正式发布。日常开发不递增版本；阶段性验收后集中发布，见[版本变更记录](CHANGELOG.md)和[发布规范](docs/release-management.md)。
+
 ## 产品架构
 
 - 桌面端为完整应用，统一安装、启动、配置与升级，内置 Flutter 客户端、Node.js 运行环境和直接集成 Pi SDK 的青鸾运行时（Runtime）。
@@ -31,6 +33,7 @@
 
 - [架构与技术栈](docs/architecture.md)
 - [开发与工程规范](docs/development.md)
+- [版本管理与发布规范](docs/release-management.md)
 - [产品设计规范](docs/design.md)
 - [设计规范系统](docs/design-system.md)
 - [中文语言与产品文案规范](docs/copywriting.md)

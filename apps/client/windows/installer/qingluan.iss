@@ -1,7 +1,7 @@
 ﻿; 青鸾 Windows 安装程序。构建前先执行 flutter build windows --release，
 ; 再用 scripts/build-windows-installer.ps1 传入版本、Release 目录和输出目录。
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #error AppVersion is required
 #endif
 #ifndef ReleaseDir
   #error ReleaseDir 未定义

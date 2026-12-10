@@ -35,6 +35,9 @@ jobs:
           cache: npm
           cache-dependency-path: apps/runtime/package-lock.json
 
+      - name: Check product version consistency
+        run: node scripts/version.mjs --check
+
       - name: Check Runtime and prepare integration tests
         working-directory: apps/runtime
         run: |
@@ -142,6 +145,10 @@ jobs:
           cache: npm
           cache-dependency-path: apps/runtime/package-lock.json
 
+      - name: Check product version consistency
+        if: steps.platform.outputs.present == 'true'
+        run: node scripts/version.mjs --check
+
       - name: Build and test Runtime
         if: steps.platform.outputs.present == 'true'
         working-directory: apps/runtime
@@ -199,6 +206,22 @@ jobs:
           }
           if (-not (Test-Path $node) -or -not (Test-Path $entry)) {
             throw 'Packaged Node.js or Runtime entry is missing'
+          }
+          $version = (Get-Content ../../VERSION -Raw).Trim()
+          $nativeVersion = $version.Split('-')[0]
+          if ($env:PLATFORM -eq 'windows') {
+            $info = (Get-Item (Join-Path $bundle 'qingluan.exe')).VersionInfo
+            $actualVersion = "$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart)"
+            if ($actualVersion -ne $nativeVersion -or $info.FilePrivatePart -ne 1) {
+              throw "Windows native version mismatch: $($info.FileVersion)"
+            }
+          } else {
+            $plist = Join-Path $bundle '../Info.plist'
+            $actualVersion = & /usr/bin/plutil -extract CFBundleShortVersionString raw $plist
+            $actualBuild = & /usr/bin/plutil -extract CFBundleVersion raw $plist
+            if ($actualVersion -ne $nativeVersion -or $actualBuild -ne '1') {
+              throw "macOS native version mismatch: $actualVersion ($actualBuild)"
+            }
           }
           $expected = (Get-Content ../runtime/package.json -Raw | ConvertFrom-Json).engines.node
           $actual = & $node -p 'process.versions.node'

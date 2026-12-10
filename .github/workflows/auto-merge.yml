@@ -57,6 +57,9 @@ jobs:
           jq -e 'length < 3000 and all(.[]; (.filename | startswith(".github/workflows/") | not) and ((.previous_filename // "") | startswith(".github/workflows/") | not))' <<< "$files" >/dev/null ||
             skip 'Workflow changes or an incomplete file listing require manual review.'
 
+          jq -e 'all(.[]; .filename != "VERSION" and (.previous_filename // "") != "VERSION")' <<< "$files" >/dev/null ||
+            skip 'Product version changes require manual review and merge.'
+
           pr=$(gh api "repos/$REPO/pulls/$pr_number")
           jq -e --arg repo "$REPO" --arg head "$tested_head" --arg base "$tested_base" '
             .state == "open" and .draft == false and
