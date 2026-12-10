@@ -273,9 +273,13 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 提交 pubspec.lock 和 package-lock.json；CI 使用 npm ci。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
-开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。对 `main` 的拉取请求、推送及手动触发会在 Linux runner 上检查 Runtime 和 Client：按 `mise.toml` 锁定 Node.js，用已校验的官方归档安装锁定 Flutter，检查两端格式和静态分析，运行 Runtime 集成与预研测试、Flutter 测试及 Dart ↔ Node 双进程用例。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，并检查 Runtime 入口已生成；测试只使用本地模型替身，不读取模型密钥。升级 Flutter 时同步更新归档版本与校验值。Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
+开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。私有仓库内指向 `main` 的同仓库 PR、`main` 推送和手动触发会运行三项作业。Linux 和 Windows 使用专用自托管 runner（`qingluan-linux` / `qingluan-windows`），均以独立非管理员账号 `qingluan-ci` 运行；不在自托管 runner 上执行 fork PR 或不可信代码，保持仓库的 fork PR 工作流关闭，只向受信任人员授予仓库写权限。macOS 仍使用 GitHub 托管的 `macos-26`，受 Actions 额度及 runner 容量限制。
 
-CI 另外在 macOS 与 Windows 原生 runner 上执行 Runtime 和 Client 测试、Release 构建、包内 Node.js 版本检查及包内 Runtime 双进程测试；Windows 平台工程尚不存在的分支显式跳过 Windows 原生步骤。Linux 的 `Runtime and Client checks` 在双端检查后执行 GTK Release 原生构建、包内 Node 版本检查和双进程 E2E，并在 Xvfb 下连续三次检查窗口最小尺寸、客户端正常关窗和 Runtime 子进程退出；任何一次失败即失败，保持原三项 CI 作业门槛。虚拟显示使用 Flutter 软件渲染，不改发布包默认渲染，不代替 OpenGL、Wayland、实机视觉、输入法、拖放、文件选择与发行版兼容验收。CI 不生成安装程序、不做分发签名、不上传产物、不自动发布。私有仓库的原生 runner 消耗 Actions 分钟额度。
+三平台均按 `mise.toml` 锁定 Node.js，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建及包内 Node.js 版本和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出；任何一次失败即失败。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，测试只使用本地模型替身，不读取模型密钥。Xvfb 下使用 Flutter 软件渲染，不改变发布包默认渲染，不代替 OpenGL、Wayland 或实机交互验收。CI 不生成安装程序、不做分发签名、不上传产物、不自动发布。
+
+自托管主机预装原生构建工具和经过校验的 Flutter SDK。Linux 从 runner 账号的 `~/.cache/qingluan-ci/flutter-<版本>` 加载，Windows 从 runner 根目录的 `toolchains/flutter` 加载，并用独立作业临时目录检查符号链接能力。作业检查 Flutter 修订及 Dart 版本，不提权安装系统包，不修改系统安全设置。升级 Flutter 时先更新两台主机的隔离 SDK，再同步工作流中的版本、修订及 macOS 官方归档和校验值。
+
+Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
 
 采用 main 主干和短期 feat/、fix/、refactor/ 分支，不使用复杂 Git Flow。提交采用 Conventional Commits，如 feat(agent): add session support。单次提交保持明确意图；不提交凭据、用户数据、构建产物或无权公开的源码。
 
