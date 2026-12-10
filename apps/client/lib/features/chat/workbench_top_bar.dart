@@ -21,8 +21,9 @@ import 'workbench_banners.dart';
 class WorkbenchTopBar extends ConsumerWidget {
   const WorkbenchTopBar({
     super.key,
-    required this.sessionsState,
-    required this.inspectorState,
+    required this.sidebarCollapsed,
+    required this.inspectorOpen,
+    required this.inspectorTab,
     required this.session,
     required this.inspectorToggleFocus,
     required this.onToggleInspector,
@@ -30,8 +31,9 @@ class WorkbenchTopBar extends ConsumerWidget {
     this.onFindConversation,
   });
 
-  final SessionsState sessionsState;
-  final InspectorState inspectorState;
+  final bool sidebarCollapsed;
+  final bool inspectorOpen;
+  final InspectorTab inspectorTab;
   final SessionSummary? session;
   final FocusNode inspectorToggleFocus;
   final VoidCallback? onToggleInspector;
@@ -43,6 +45,12 @@ class WorkbenchTopBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final workspaces = ref.watch(workspacesProvider);
+    final gitStatus = ref.watch(
+      inspectorProvider.select((state) => state.gitStatus),
+    );
+    final searchShortcut = ref.watch(
+      appearanceProvider.select((state) => state.shortcuts),
+    );
     final activeSession = session;
     final workspace = activeSession?.workspaceId == null
         ? null
@@ -53,7 +61,7 @@ class WorkbenchTopBar extends ConsumerWidget {
         activeSession != null &&
             activeSession.workspaceId != null &&
             !activeSession.workspaceMissing
-        ? inspectorState.gitStatus
+        ? gitStatus
         : null;
     final hasGitRepo = git != null && git.isGitRepo;
     final branch = hasGitRepo ? git.branch?.trim() : null;
@@ -61,9 +69,7 @@ class WorkbenchTopBar extends ConsumerWidget {
     final totalChanges = hasGitRepo ? git.totalChangedFileCount : 0;
     final showChangesBtn =
         hasGitRepo && totalChanges > 0 && onOpenChanges != null;
-    final changesActive =
-        sessionsState.inspectorOpen &&
-        inspectorState.tab == InspectorTab.changes;
+    final changesActive = inspectorOpen && inspectorTab == InspectorTab.changes;
 
     return Container(
       height: 44,
@@ -80,7 +86,7 @@ class WorkbenchTopBar extends ConsumerWidget {
           final compactChanges = width < 420;
           return Row(
             children: [
-              if (sessionsState.sidebarCollapsed)
+              if (sidebarCollapsed)
                 IconButton(
                   iconSize: 18,
                   tooltip: l10n.expandSidebar,
@@ -101,7 +107,7 @@ class WorkbenchTopBar extends ConsumerWidget {
               IconButton(
                 iconSize: 18,
                 tooltip:
-                    '${l10n.paletteTitle} (${ref.watch(appearanceProvider).shortcuts.label(DesktopShortcut.search, Theme.of(context).platform)})',
+                    '${l10n.paletteTitle} (${searchShortcut.label(DesktopShortcut.search, Theme.of(context).platform)})',
                 icon: const Icon(LucideIcons.command),
                 onPressed: () => DesktopCommands.openPalette(context),
               ),
@@ -127,7 +133,7 @@ class WorkbenchTopBar extends ConsumerWidget {
                 iconSize: 18,
                 tooltip: l10n.toggleInspector,
                 focusNode: inspectorToggleFocus,
-                isSelected: sessionsState.inspectorOpen,
+                isSelected: inspectorOpen,
                 icon: const Icon(LucideIcons.panelRight),
                 onPressed: onToggleInspector,
               ),
@@ -274,8 +280,8 @@ class _SessionMetaRow extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(width: 8),
-        if (session.archived)
+        if (session.archived) ...[
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
@@ -287,9 +293,11 @@ class _SessionMetaRow extends StatelessWidget {
               l10n.archivedSection,
               style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
             ),
-          )
-        else
+          ),
+        ] else if (session.status != SessionRunStatus.idle) ...[
+          const SizedBox(width: 8),
           SessionStatusChip(status: session.status),
+        ],
       ],
     );
   }

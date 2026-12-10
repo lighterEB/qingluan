@@ -138,16 +138,18 @@ void _registerInspectorFocusTest() {
       ..sessions.add({'id': 'running', 'title': '进行中的任务', 'status': 'running'});
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await tester.tap(find.text('进行中的任务'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     final toggle = find.byWidgetPredicate(
       (widget) => widget is IconButton && widget.tooltip == '切换检视器',
     );
     final toggleFocus = tester.widget<IconButton>(toggle).focusNode!;
     toggleFocus.requestFocus();
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     final action = find.byKey(const Key('composer_primary_action'));
     expect(tester.widget<IconButton>(action).onPressed, isNotNull);
@@ -161,7 +163,8 @@ void _registerInspectorFocusTest() {
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('inspector_overlay')), findsNothing);
     expect(toggleFocus.hasPrimaryFocus, isTrue);
   });

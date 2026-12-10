@@ -1,6 +1,79 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+class TimelineMessageUsage {
+  const TimelineMessageUsage({
+    required this.input,
+    required this.output,
+    this.cacheRead = 0,
+    this.cacheWrite = 0,
+    this.reasoning,
+    required this.totalTokens,
+  });
+
+  final int input;
+  final int output;
+  final int cacheRead;
+  final int cacheWrite;
+  final int? reasoning;
+  final int totalTokens;
+
+  static TimelineMessageUsage? tryFromJson(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    final input = json['input'];
+    final output = json['output'];
+    final total = json['totalTokens'];
+    if (input is! int || output is! int || total is! int) return null;
+    return TimelineMessageUsage(
+      input: input,
+      output: output,
+      cacheRead: json['cacheRead'] as int? ?? 0,
+      cacheWrite: json['cacheWrite'] as int? ?? 0,
+      reasoning: json['reasoning'] as int?,
+      totalTokens: total,
+    );
+  }
+}
+
+class SessionActivitySnapshot {
+  const SessionActivitySnapshot({
+    required this.phase,
+    this.toolName,
+    this.modelProvider,
+    this.modelId,
+    this.thinkingLevel,
+  });
+
+  final String phase;
+  final String? toolName;
+  final String? modelProvider;
+  final String? modelId;
+  final String? thinkingLevel;
+
+  factory SessionActivitySnapshot.fromJson(Map<String, dynamic> json) {
+    return SessionActivitySnapshot(
+      phase: json['phase'] as String? ?? '',
+      toolName: json['toolName'] as String?,
+      modelProvider: json['modelProvider'] as String?,
+      modelId: json['modelId'] as String?,
+      thinkingLevel: json['thinkingLevel'] as String?,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SessionActivitySnapshot &&
+      other.phase == phase &&
+      other.toolName == toolName &&
+      other.modelProvider == modelProvider &&
+      other.modelId == modelId &&
+      other.thinkingLevel == thinkingLevel;
+
+  @override
+  int get hashCode =>
+      Object.hash(phase, toolName, modelProvider, modelId, thinkingLevel);
+}
+
 class ToolCallItem {
   const ToolCallItem({
     required this.id,
@@ -9,6 +82,7 @@ class ToolCallItem {
     this.output,
     this.isError = false,
     this.truncated = false,
+    this.durationMs,
     required this.status,
   });
 
@@ -18,6 +92,7 @@ class ToolCallItem {
   final String? output;
   final bool isError;
   final bool truncated;
+  final int? durationMs;
   final String status;
 
   bool get isSuccessful => status == 'completed' && !isError;
@@ -30,6 +105,7 @@ class ToolCallItem {
       output: json['output'] as String?,
       isError: json['isError'] as bool? ?? false,
       truncated: json['truncated'] as bool? ?? false,
+      durationMs: json['durationMs'] as int?,
       status: json['status'] as String? ?? 'running',
     );
   }
@@ -38,6 +114,7 @@ class ToolCallItem {
     String? output,
     bool? isError,
     bool? truncated,
+    int? durationMs,
     String? status,
   }) {
     return ToolCallItem(
@@ -47,6 +124,7 @@ class ToolCallItem {
       output: output ?? this.output,
       isError: isError ?? this.isError,
       truncated: truncated ?? this.truncated,
+      durationMs: durationMs ?? this.durationMs,
       status: status ?? this.status,
     );
   }
@@ -62,6 +140,9 @@ class TimelineMessageItem {
     required this.timestamp,
     this.modelProvider,
     this.modelId,
+    this.thinkingLevel,
+    this.durationMs,
+    this.usage,
     this.assistantId,
     this.assistantName,
     this.stopReason,
@@ -79,6 +160,9 @@ class TimelineMessageItem {
   final String timestamp;
   final String? modelProvider;
   final String? modelId;
+  final String? thinkingLevel;
+  final int? durationMs;
+  final TimelineMessageUsage? usage;
   final String? assistantId;
   final String? assistantName;
   final String? stopReason;
@@ -108,6 +192,11 @@ class TimelineMessageItem {
       timestamp: json['timestamp'] as String? ?? '',
       modelProvider: json['modelProvider'] as String?,
       modelId: json['modelId'] as String?,
+      thinkingLevel: json['thinkingLevel'] as String?,
+      durationMs: json['durationMs'] as int?,
+      usage: TimelineMessageUsage.tryFromJson(
+        json['usage'] as Map<String, dynamic>?,
+      ),
       assistantId: json['assistantId'] as String?,
       assistantName: json['assistantName'] as String?,
       stopReason: json['stopReason'] as String?,
@@ -124,6 +213,9 @@ class TimelineMessageItem {
     String? text,
     String? displayText,
     String? thinking,
+    String? thinkingLevel,
+    int? durationMs,
+    TimelineMessageUsage? usage,
     String? stopReason,
     String? errorMessage,
     List<ToolCallItem>? toolCalls,
@@ -139,6 +231,9 @@ class TimelineMessageItem {
       timestamp: timestamp,
       modelProvider: modelProvider,
       modelId: modelId,
+      thinkingLevel: thinkingLevel ?? this.thinkingLevel,
+      durationMs: durationMs ?? this.durationMs,
+      usage: usage ?? this.usage,
       assistantId: assistantId,
       assistantName: assistantName,
       stopReason: stopReason ?? this.stopReason,

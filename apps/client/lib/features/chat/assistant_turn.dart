@@ -6,8 +6,6 @@ import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../session/session_models.dart';
-import '../session/session_status_style.dart';
 import 'chat_models.dart';
 import 'timeline_fold.dart';
 
@@ -42,13 +40,15 @@ class AssistantTurn extends ConsumerStatefulWidget {
     super.key,
     required this.messages,
     required this.buildMessage,
-    this.status,
   });
 
   final List<TimelineMessageItem> messages;
-  final Widget Function(TimelineMessageItem message, bool expanded)
+  final Widget Function(
+    TimelineMessageItem message,
+    bool expanded, {
+    bool showMeta,
+  })
   buildMessage;
-  final SessionRunStatus? status;
 
   @override
   ConsumerState<AssistantTurn> createState() => _AssistantTurnState();
@@ -73,71 +73,69 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
     final hasDetails = hasThinking || calls.isNotEmpty;
     final successful = calls.where((call) => call.isSuccessful).length;
     final failed = calls.where((call) => call.status == 'failed').length;
-    final status = widget.status;
-    final statusStyle = status == null
-        ? null
-        : sessionStatusStyle(context, status);
     final summary = [
       l10n.executionProcessLabel,
       if (calls.isNotEmpty) l10n.executionToolCount(calls.length),
       if (successful > 0) l10n.executionToolSuccessCount(successful),
       if (failed > 0) l10n.executionToolFailureCount(failed),
     ].join(' · ');
-    final visibleMessages = widget.messages.where(
-      (message) =>
-          message.role != 'assistant' ||
-          message.text.isNotEmpty ||
-          message.attachments.isNotEmpty ||
-          message.isAborted ||
-          message.hasError ||
-          (_expanded &&
-              (message.toolCalls.isNotEmpty ||
-                  (showThinking &&
-                      (message.thinking?.trim().isNotEmpty ?? false)))) ||
-          message.toolCalls.any((call) => !call.isSuccessful),
-    );
+    final visibleMessages = widget.messages
+        .where(
+          (message) =>
+              message.role != 'assistant' ||
+              message.text.isNotEmpty ||
+              message.attachments.isNotEmpty ||
+              message.isAborted ||
+              message.hasError ||
+              (_expanded &&
+                  (message.toolCalls.isNotEmpty ||
+                      (showThinking &&
+                          (message.thinking?.trim().isNotEmpty ?? false)))) ||
+              message.toolCalls.any((call) => !call.isSuccessful),
+        )
+        .toList(growable: false);
+    String? lastTextMessageId;
+    for (final message in visibleMessages.reversed) {
+      if (message.role == 'assistant' && message.text.isNotEmpty) {
+        lastTextMessageId = message.id;
+        break;
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasDetails || status?.isBusy == true)
+        if (hasDetails)
           InkWell(
             key: const Key('assistant_turn_toggle'),
             borderRadius: BorderRadius.circular(QingluanRadius.sm),
             hoverColor: surfaces.hover,
-            onTap: hasDetails
-                ? () => toggleTimelineFold(
-                    context,
-                    () => setState(() => _expanded = !_expanded),
-                  )
-                : null,
+            onTap: () => toggleTimelineFold(
+              context,
+              () => setState(() => _expanded = !_expanded),
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
               child: Row(
                 children: [
-                  if (hasDetails) ...[
-                    Icon(
-                      _expanded
-                          ? LucideIcons.chevronDown
-                          : LucideIcons.chevronRight,
-                      size: 16,
-                      color: surfaces.inkMuted,
-                    ),
-                    const SizedBox(width: 6),
-                  ],
+                  Icon(
+                    _expanded
+                        ? LucideIcons.chevronDown
+                        : LucideIcons.chevronRight,
+                    size: 15,
+                    color: surfaces.inkMuted,
+                  ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      hasDetails ? summary : '',
+                      summary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: surfaces.inkSecondary,
                       ),
                     ),
                   ),
-                  if (statusStyle != null && status != SessionRunStatus.idle)
-                    Text(
-                      statusStyle.label,
-                      style: TextStyle(fontSize: 12, color: statusStyle.color),
-                    ),
                 ],
               ),
             ),
@@ -146,7 +144,11 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
           Padding(
             key: ValueKey(message.id),
             padding: const EdgeInsets.only(top: 4),
-            child: widget.buildMessage(message, _expanded),
+            child: widget.buildMessage(
+              message,
+              _expanded,
+              showMeta: message.id == lastTextMessageId,
+            ),
           ),
       ],
     );

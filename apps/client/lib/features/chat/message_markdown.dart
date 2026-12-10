@@ -91,7 +91,7 @@ class MessageMarkdown extends StatelessWidget {
         ),
         codeblockPadding: EdgeInsets.zero,
         codeblockDecoration: BoxDecoration(
-          color: surfaces.subtle,
+          color: surfaces.codeBg,
           border: Border.all(color: surfaces.border),
           borderRadius: BorderRadius.circular(QingluanRadius.md),
         ),

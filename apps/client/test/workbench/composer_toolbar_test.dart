@@ -84,7 +84,8 @@ void _registerBusyToolbarTest() {
       queue,
     ]);
     await tester.tap(queue);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(fake.queueRequests.single['mode'], 'followUp');
     expect(fake.stopCount, 0);
   });

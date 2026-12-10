@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -81,49 +80,44 @@ class _ToolTextSectionState extends State<ToolTextSection> {
       decoration: BoxDecoration(
         color: surfaces.codeBg,
         borderRadius: BorderRadius.circular(QingluanRadius.sm),
-        border: Border.all(color: surfaces.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 10, right: 4),
+            padding: const EdgeInsets.fromLTRB(10, 4, 4, 0),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     widget.label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: surfaces.inkSecondary,
-                    ),
+                    style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
                   ),
                 ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
+                CopyFeedbackButton(
+                  textProvider: () => widget.ansi
+                      ? plainTerminalOutput(widget.text)
+                      : widget.text,
                   tooltip: widget.copyTooltip,
-                  iconSize: 14,
-                  icon: const Icon(LucideIcons.copy),
-                  onPressed: () async {
-                    final text = widget.ansi
-                        ? plainTerminalOutput(widget.text)
-                        : widget.text;
-                    await Clipboard.setData(ClipboardData(text: text));
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(l10n.copied)));
-                  },
+                  iconSize: 13.5,
+                  color: surfaces.inkMuted,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(24),
+                    maximumSize: const Size.square(24),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.standard,
+                  ),
                 ),
               ],
             ),
           ),
-          Divider(height: 1, color: surfaces.border),
           Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
             child: SelectableText.rich(span, style: style),
           ),
           if (foldable) ...[
-            Divider(height: 1, color: surfaces.border),
+            Divider(height: 1, color: surfaces.borderSubtle),
             TimelineFoldButton(
               expanded: _expanded,
               label: _expanded ? l10n.toolCollapseText : l10n.toolExpandText,

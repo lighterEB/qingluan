@@ -1,7 +1,6 @@
-import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -107,9 +106,11 @@ class GitDiffViewer extends StatelessWidget {
                   ),
                 ),
                 if (diff.diff.isNotEmpty)
-                  IconButton(
-                    iconSize: 13,
+                  CopyFeedbackButton(
+                    textProvider: () => diff.diff,
                     tooltip: l10n.gitCopyDiff,
+                    iconSize: 13,
+                    color: surfaces.inkMuted,
                     style: IconButton.styleFrom(
                       minimumSize: const Size.square(24),
                       maximumSize: const Size.square(24),
@@ -118,13 +119,6 @@ class GitDiffViewer extends StatelessWidget {
                       visualDensity: VisualDensity.standard,
                       foregroundColor: surfaces.inkMuted,
                     ),
-                    icon: const Icon(LucideIcons.copy),
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: diff.diff));
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(l10n.copied)));
-                    },
                   ),
               ],
             ),

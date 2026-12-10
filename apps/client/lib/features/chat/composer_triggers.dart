@@ -13,8 +13,23 @@ import '../settings/settings_models.dart';
 import '../workspace/add_workspace_dialog.dart';
 import '../workspace/workspace_models.dart';
 
+export 'composer_status_bars.dart';
+
 String effectiveComposerThinkingLevel(ModelItem model, String requested) {
   return model.thinkingLevels.contains(requested) ? requested : 'off';
+}
+
+ButtonStyle _composerTriggerStyle(
+  BuildContext context, {
+  EdgeInsetsGeometry? padding,
+}) {
+  final surfaces = context.surfaces;
+  return TextButton.styleFrom(
+    visualDensity: VisualDensity.compact,
+    foregroundColor: surfaces.inkSecondary,
+    disabledForegroundColor: surfaces.inkDisabled,
+    padding: padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+  );
 }
 
 class ComposerWorkspaceTrigger extends ConsumerWidget {
@@ -69,6 +84,7 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
 
     return MenuAnchor(
       builder: (context, controller, child) => _composerLabelButton(
+        context,
         label: label,
         icon: compact ? null : icon,
         onPressed: enabled
@@ -155,24 +171,30 @@ class ComposerAssistantTrigger extends ConsumerWidget {
               style: const TextStyle(fontSize: 12),
             ),
           ),
-          style: TextButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          ),
+          style: _composerTriggerStyle(context),
         );
       },
       menuChildren: [
         for (final assistant in assistants)
           MenuItemButton(
+            trailingIcon: assistant.id == current?.id
+                ? const Icon(LucideIcons.check, size: 16)
+                : null,
             onPressed: () => onSelected(assistant.id),
             child: Text(assistant.name),
           ),
+        if (assistants.isNotEmpty) const Divider(height: 1),
+        MenuItemButton(
+          leadingIcon: const Icon(LucideIcons.settings2, size: 15),
+          onPressed: () => context.go('/settings?section=assistants'),
+          child: Text(l10n.manageAssistants),
+        ),
       ],
     );
   }
 }
 
-class ComposerModelTrigger extends StatelessWidget {
+class ComposerModelTrigger extends StatefulWidget {
   const ComposerModelTrigger({
     super.key,
     required this.available,
@@ -180,6 +202,7 @@ class ComposerModelTrigger extends StatelessWidget {
     required this.unavailableLabel,
     required this.onSelected,
     required this.compact,
+    this.followsAssistantDefault = false,
   });
 
   final List<ModelItem> available;
@@ -187,36 +210,127 @@ class ComposerModelTrigger extends StatelessWidget {
   final String? unavailableLabel;
   final ValueChanged<ModelItem?> onSelected;
   final bool compact;
+  final bool followsAssistantDefault;
+
+  @override
+  State<ComposerModelTrigger> createState() => _ComposerModelTriggerState();
+}
+
+class _ComposerModelTriggerState extends State<ComposerModelTrigger> {
+  static const _filterThreshold = 8;
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilter() {
+    if (_query.isEmpty && _searchController.text.isEmpty) return;
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  bool _isSelectedModel(ModelItem model) {
+    final active = widget.active;
+    return !widget.followsAssistantDefault &&
+        active != null &&
+        active.providerId == model.providerId &&
+        active.modelId == model.modelId;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    final active = widget.active;
+    final unavailableLabel = widget.unavailableLabel;
     final label =
         active?.name ??
         (unavailableLabel == null
             ? l10n.selectModel
             : '$unavailableLabel · ${l10n.unavailableModelSuffix}');
+    final normalized = _query.trim().toLowerCase();
+    final filtered = normalized.isEmpty
+        ? widget.available
+        : widget.available
+              .where(
+                (m) =>
+                    m.name.toLowerCase().contains(normalized) ||
+                    m.modelId.toLowerCase().contains(normalized) ||
+                    m.providerId.toLowerCase().contains(normalized),
+              )
+              .toList(growable: false);
     return MenuAnchor(
+      onClose: _clearFilter,
+      style: const MenuStyle(
+        maximumSize: WidgetStatePropertyAll(Size(360, 320)),
+      ),
       builder: (context, controller, child) => _composerLabelButton(
+        context,
         label: label,
-        icon: compact ? null : LucideIcons.cpu,
-        onPressed: available.isEmpty
+        icon: widget.compact ? null : LucideIcons.cpu,
+        onPressed: widget.available.isEmpty
             ? null
             : () => controller.isOpen ? controller.close() : controller.open(),
       ),
       menuChildren: [
-        MenuItemButton(
-          onPressed: () => onSelected(null),
-          child: Text(l10n.followAssistantDefault),
-        ),
-        if (unavailableLabel != null)
+        if (widget.available.length > _filterThreshold)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+            child: TextField(
+              key: const Key('composer_model_search'),
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value),
+              style: const TextStyle(fontSize: 12),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: l10n.searchModels,
+                prefixIcon: Icon(
+                  LucideIcons.search,
+                  size: 14,
+                  color: surfaces.inkMuted,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 28,
+                  minHeight: 28,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 6,
+                ),
+              ),
+            ),
+          ),
+        if (normalized.isEmpty)
+          MenuItemButton(
+            trailingIcon: widget.followsAssistantDefault
+                ? const Icon(LucideIcons.check, size: 16)
+                : null,
+            onPressed: () {
+              _clearFilter();
+              widget.onSelected(null);
+            },
+            child: Text(l10n.followAssistantDefault),
+          ),
+        if (normalized.isEmpty && unavailableLabel != null)
           MenuItemButton(
             onPressed: null,
             child: Text('$unavailableLabel · ${l10n.unavailableModelSuffix}'),
           ),
-        for (final m in available)
+        if (filtered.isEmpty)
+          MenuItemButton(onPressed: null, child: Text(l10n.noMatchingModels)),
+        for (final m in filtered)
           MenuItemButton(
-            onPressed: () => onSelected(m),
+            trailingIcon: _isSelectedModel(m)
+                ? const Icon(LucideIcons.check, size: 16)
+                : null,
+            onPressed: () {
+              _clearFilter();
+              widget.onSelected(m);
+            },
             child: Text('${m.name} (${m.providerId})'),
           ),
       ],
@@ -224,7 +338,8 @@ class ComposerModelTrigger extends StatelessWidget {
   }
 }
 
-Widget _composerLabelButton({
+Widget _composerLabelButton(
+  BuildContext context, {
   required String label,
   required IconData? icon,
   required VoidCallback? onPressed,
@@ -232,8 +347,8 @@ Widget _composerLabelButton({
   onPressed: onPressed,
   icon: icon == null ? null : Icon(icon, size: 14),
   label: _composerLabel(label),
-  style: TextButton.styleFrom(
-    visualDensity: VisualDensity.compact,
+  style: _composerTriggerStyle(
+    context,
     padding: EdgeInsets.symmetric(
       horizontal: icon == null ? 6 : 8,
       vertical: 4,
@@ -260,6 +375,7 @@ class ComposerThinkingTrigger extends StatelessWidget {
     required this.currentLevel,
     required this.onSelected,
     this.compact = false,
+    this.followsAssistantDefault = false,
   });
 
   final ModelItem activeModel;
@@ -267,6 +383,7 @@ class ComposerThinkingTrigger extends StatelessWidget {
   final String currentLevel;
   final ValueChanged<String?> onSelected;
   final bool compact;
+  final bool followsAssistantDefault;
 
   @override
   Widget build(BuildContext context) {
@@ -289,101 +406,26 @@ class ComposerThinkingTrigger extends StatelessWidget {
           onPressed: enabled ? toggle : null,
           icon: const Icon(LucideIcons.brain, size: 14),
           label: Text(label, style: const TextStyle(fontSize: 12)),
-          style: TextButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          ),
+          style: _composerTriggerStyle(context),
         );
       },
       menuChildren: [
         MenuItemButton(
+          trailingIcon: followsAssistantDefault
+              ? const Icon(LucideIcons.check, size: 16)
+              : null,
           onPressed: () => onSelected(null),
           child: Text(l10n.followAssistantDefault),
         ),
         for (final level in activeModel.thinkingLevels)
           MenuItemButton(
+            trailingIcon: !followsAssistantDefault && effective == level
+                ? const Icon(LucideIcons.check, size: 16)
+                : null,
             onPressed: () => onSelected(level),
             child: Text(thinkingLevelLabel(l10n, level)),
           ),
       ],
-    );
-  }
-}
-
-class ComposerNoModelNotice extends StatelessWidget {
-  const ComposerNoModelNotice({super.key, this.unavailableSelection = false});
-
-  final bool unavailableSelection;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    return Container(
-      margin: const EdgeInsets.only(top: 6, bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(QingluanRadius.md),
-        border: Border.all(color: surfaces.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              unavailableSelection
-                  ? l10n.modelUnavailableNotice
-                  : l10n.noModelNotice,
-              style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: () => context.go(
-              unavailableSelection
-                  ? '/settings?section=models'
-                  : '/settings?section=providers',
-            ),
-            child: Text(
-              unavailableSelection
-                  ? l10n.settingsModels
-                  : l10n.configureProviders,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class ComposerArchivedReadOnlyBar extends StatelessWidget {
-  const ComposerArchivedReadOnlyBar({super.key, required this.onRestore});
-
-  final VoidCallback? onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 760),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: surfaces.sheet,
-          borderRadius: BorderRadius.circular(QingluanRadius.xl),
-          border: Border.all(color: surfaces.borderStrong),
-        ),
-        child: Row(
-          children: [
-            Text(
-              l10n.archivedReadOnlyNotice,
-              style: TextStyle(color: surfaces.inkSecondary),
-            ),
-            const Spacer(),
-            OutlinedButton(onPressed: onRestore, child: Text(l10n.restoreChat)),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -401,6 +443,7 @@ class _ComposerCompactIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
@@ -408,6 +451,8 @@ class _ComposerCompactIconButton extends StatelessWidget {
       visualDensity: VisualDensity.compact,
       style: IconButton.styleFrom(
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: surfaces.inkSecondary,
+        disabledForegroundColor: surfaces.inkDisabled,
       ),
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 32, height: 32),

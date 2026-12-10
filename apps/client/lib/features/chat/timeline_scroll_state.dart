@@ -14,7 +14,8 @@ bool timelineContentChanged(SessionChatState previous, SessionChatState next) {
       oldLast?.errorMessage != newLast?.errorMessage ||
       _toolCallsChanged(oldLast?.toolCalls, newLast?.toolCalls) ||
       previous.pendingApprovals.length != next.pendingApprovals.length ||
-      previous.retryNotice != next.retryNotice ||
+      previous.activity != next.activity ||
+      previous.retryAttempt != next.retryAttempt ||
       previous.compactionError != next.compactionError ||
       previous.contextOverflow != next.contextOverflow ||
       previous.compacting != next.compacting;

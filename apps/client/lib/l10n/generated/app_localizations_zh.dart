@@ -1525,4 +1525,78 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gitCopyDiff => '复制差异';
+
+  @override
+  String retryAttemptNotice(int attempt, int maxAttempts) {
+    return '请求失败，正在第 $attempt/$maxAttempts 次重试…';
+  }
+
+  @override
+  String get activityRequesting => '正在请求模型…';
+
+  @override
+  String get activityThinking => '正在思考…';
+
+  @override
+  String get activityResponding => '正在生成回复…';
+
+  @override
+  String activityPreparingTool(String toolName) {
+    return '正在准备调用 $toolName…';
+  }
+
+  @override
+  String activityRunningTool(String toolName) {
+    return '正在执行 $toolName…';
+  }
+
+  @override
+  String activityRunningTools(int count) {
+    return '正在执行 $count 项工具…';
+  }
+
+  @override
+  String activityWaitingApproval(String toolName) {
+    return '等待审批 $toolName';
+  }
+
+  @override
+  String get activityStopping => '正在停止…';
+
+  @override
+  String get copyFailed => '复制失败';
+
+  @override
+  String get quoted => '已引用';
+
+  @override
+  String get manageAssistants => '管理助手';
+
+  @override
+  String get loadingConversation => '正在加载对话…';
+
+  @override
+  String messageMetaDuration(String duration) {
+    return '耗时 $duration';
+  }
+
+  @override
+  String messageMetaThinking(String level) {
+    return '思考：$level';
+  }
+
+  @override
+  String messageMetaUsage(int total, int input, int output) {
+    return 'Token：$total（输入 $input，输出 $output）';
+  }
+
+  @override
+  String messageMetaCache(int read, int write) {
+    return '缓存读取 $read · 写入 $write';
+  }
+
+  @override
+  String messageMetaReasoning(int reasoning) {
+    return '含推理 $reasoning';
+  }
 }

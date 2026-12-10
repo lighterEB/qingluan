@@ -168,9 +168,14 @@ void main() {
     final end = Offset(track.center.dx, track.top);
     await tester.dragFrom(start, end - start);
     await tester.pumpAndSettle();
-    expect(_item('u0').hitTestable(), findsOneWidget);
+    final firstBubble = find.descendant(
+      of: _item('u0'),
+      matching: find.byKey(const Key('user_message_bubble')),
+    );
+    // 短消息右对齐，整行中心可能是空白；验证实际气泡可见且可交互。
+    expect(firstBubble.hitTestable(), findsOneWidget);
     expect(_item('u59'), findsNothing);
-    final anchor = container.read(sessionsProvider).readingAnchors['long'];
+    final anchor = container.read(sessionScrollStoreProvider).anchorFor('long');
     expect(anchor?.messageId, 'u0');
     for (final size in const [
       Size(1024, 768),
@@ -180,7 +185,11 @@ void main() {
     ]) {
       tester.view.physicalSize = size;
       await tester.pumpAndSettle();
-      expect(_item('u0').hitTestable(), findsOneWidget);
+      expect(firstBubble.hitTestable(), findsOneWidget);
+      expect(
+        container.read(sessionScrollStoreProvider).anchorFor('long')?.messageId,
+        'u0',
+      );
       expect(find.byType(TimelineRuler), findsOneWidget);
       expect(tester.takeException(), isNull);
     }

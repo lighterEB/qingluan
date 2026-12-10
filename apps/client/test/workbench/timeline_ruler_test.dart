@@ -42,9 +42,15 @@ void _visible(WidgetTester tester, String id) {
   expect(rect.bottom, greaterThan(view.top));
 }
 
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
-  await tester.pumpAndSettle();
+  await _settle(tester);
 }
 
 void main() {
@@ -153,7 +159,7 @@ void main() {
     );
     container.read(sessionsProvider.notifier).selectSession('long');
     await container.read(chatProvider.notifier).loadSession('long');
-    await tester.pumpAndSettle();
+    await _settle(tester);
     final position = _controller(tester).position;
     final bottom = position.maxScrollExtent;
     expect(position.pixels, closeTo(bottom, 1));
@@ -177,21 +183,21 @@ void main() {
     }
 
     await wheel(-8);
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(position.pixels, closeTo(bottom - 8, 1));
     expect(find.byKey(const Key('timeline_back_to_bottom')), findsOneWidget);
     appendReply();
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(position.pixels, closeTo(bottom - 8, 1));
     expect(container.read(timelineNewContentProvider), isTrue);
 
     await wheel(120);
-    await tester.pumpAndSettle();
+    await _settle(tester);
     final resumedBottom = position.maxScrollExtent;
     expect(position.pixels, closeTo(resumedBottom, 1));
     expect(container.read(timelineNewContentProvider), isFalse);
     appendReply();
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(position.maxScrollExtent, greaterThan(resumedBottom));
     expect(position.pixels, closeTo(position.maxScrollExtent, 1));
 
@@ -202,7 +208,7 @@ void main() {
       kind: PointerDeviceKind.trackpad,
     );
     appendReply();
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(beforePan - position.pixels, inInclusiveRange(1, 26));
     expect(container.read(timelineNewContentProvider), isTrue);
     expect(tester.takeException(), isNull);
@@ -225,12 +231,14 @@ void main() {
     final chat = container.read(chatProvider.notifier);
     sessions.selectSession('long');
     await chat.loadSession('long');
-    await tester.pumpAndSettle();
+    await _settle(tester);
     await _tap(tester, _mark('u3'));
     final scroll = _controller(tester);
     scroll.jumpTo(scroll.offset + 75);
-    await tester.pumpAndSettle();
-    final anchor = container.read(sessionsProvider).readingAnchors['long']!;
+    await _settle(tester);
+    final anchor = container
+        .read(sessionScrollStoreProvider)
+        .anchorFor('long')!;
     final relativeY =
         tester.getTopLeft(_item(anchor.messageId)).dy -
         tester.getTopLeft(_scroll).dy;
@@ -242,16 +250,16 @@ void main() {
       'kind': 'text',
       'delta': '\n\n新内容',
     });
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(scroll.offset, closeTo(before, 1));
     expect(container.read(timelineNewContentProvider), isTrue);
     expect(find.byKey(const Key('timeline_new_content')), findsOneWidget);
     sessions.selectSession('short');
     await chat.loadSession('short');
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.byType(TimelineRuler), findsNothing);
     sessions.selectSession('long');
-    await tester.pumpAndSettle();
+    await _settle(tester);
     _visible(tester, anchor.messageId);
     expect(
       tester.getTopLeft(_item(anchor.messageId)).dy -
@@ -259,14 +267,14 @@ void main() {
       closeTo(relativeY, 2),
     );
     expect(
-      container.read(sessionsProvider).readingAnchors['long']!.messageId,
+      container.read(sessionScrollStoreProvider).anchorFor('long')!.messageId,
       anchor.messageId,
     );
     await _tap(tester, find.byKey(const Key('timeline_back_to_bottom')));
     expect(container.read(timelineNewContentProvider), isFalse);
     expect(
-      container.read(sessionsProvider).readingAnchors.containsKey('long'),
-      isFalse,
+      container.read(sessionScrollStoreProvider).anchorFor('long'),
+      isNull,
     );
     expect(tester.takeException(), isNull);
   });

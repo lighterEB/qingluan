@@ -6,10 +6,18 @@ import type {
 import type { SessionRunStatus, TimelineMessage } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import {
+  SessionActivityTracker,
+  handleCompactionEvent,
+} from './session-event-activity.js';
+import {
+  extractAssistantMeta,
+  extractDurationMs,
   extractText,
   extractThinking,
   extractToolCalls,
+  extractToolCallStartName,
   isToolResultTruncated,
+  toIsoTimestamp,
 } from './session-event-content.js';
 import { mapMessageAttachments } from './message-attachment-history.js';
 import type { MessageAttachmentMetadata } from './message-attachment-history.js';
@@ -59,6 +67,7 @@ interface BridgeState {
   lastAssistantRawStopReason?: string;
   lastAssistantRawMessage?: object;
   lastAssistantError?: string;
+  readonly activity: SessionActivityTracker;
 }
 
 function isNormalAssistantStopReason(reason: string | undefined): boolean {
@@ -111,14 +120,23 @@ function handleMessageStart(
     msg.role === 'user'
       ? mapMessageAttachments(state.activeMessageMetadata, msg.content)
       : [];
+  const assistantMeta =
+    msg.role === 'assistant' ? extractAssistantMeta(msg) : undefined;
+  if (assistantMeta) {
+    state.activity.setModel({
+      modelProvider: assistantMeta.modelProvider,
+      modelId: assistantMeta.modelId,
+      thinkingLevel: assistantMeta.thinkingLevel,
+    });
+    state.activity.emit(sessionId, wsHub, 'requesting');
+  }
   const payload: TimelineMessage = {
     id: state.activeMessageId,
     role: msg.role,
     ...(msg.role === 'assistant' ? callbacks.getTurnAssistant?.() : {}),
     text: extractText(msg.content),
-    timestamp: new Date().toISOString(),
-    modelProvider: typeof msg.provider === 'string' ? msg.provider : undefined,
-    modelId: typeof msg.model === 'string' ? msg.model : undefined,
+    timestamp: toIsoTimestamp(msg.timestamp),
+    ...assistantMeta,
     ...(state.activeMessageMetadata
       ? { displayText: state.activeMessageMetadata.displayText }
       : {}),
@@ -135,6 +153,16 @@ function handleMessageUpdate(
 ): void {
   if (!state.activeMessageId || state.activeRole !== 'assistant') return;
   const sub = event.assistantMessageEvent;
+  if (sub.type === 'thinking_start' || sub.type === 'thinking_delta') {
+    state.activity.emit(sessionId, wsHub, 'thinking');
+  } else if (sub.type === 'text_start' || sub.type === 'text_delta') {
+    state.activity.emit(sessionId, wsHub, 'responding');
+  } else if (sub.type === 'toolcall_start') {
+    const toolName = extractToolCallStartName(
+      sub as unknown as Record<string, unknown>,
+    );
+    state.activity.emit(sessionId, wsHub, 'preparing_tool', toolName);
+  }
   if (sub.type !== 'text_delta' && sub.type !== 'thinking_delta') return;
   wsHub.broadcast({
     type: 'message.delta',
@@ -217,6 +245,8 @@ function broadcastMessageComplete(
 ): void {
   const toolCalls =
     msg.role === 'assistant' ? extractToolCalls(msg.content) : [];
+  const assistantMeta =
+    msg.role === 'assistant' ? extractAssistantMeta(msg) : undefined;
   wsHub.broadcast({
     type: 'message.complete',
     sessionId,
@@ -226,10 +256,8 @@ function broadcastMessageComplete(
       ...options.assistant,
       text: extractText(msg.content),
       ...(thinking ? { thinking } : {}),
-      timestamp: new Date().toISOString(),
-      modelProvider:
-        typeof msg.provider === 'string' ? msg.provider : undefined,
-      modelId: typeof msg.model === 'string' ? msg.model : undefined,
+      timestamp: toIsoTimestamp(msg.timestamp),
+      ...assistantMeta,
       ...(options.metadata
         ? { displayText: options.metadata.displayText }
         : {}),
@@ -249,6 +277,7 @@ function handleToolAndRetryEvent(
   callbacks: SessionEventBridgeCallbacks,
 ): void {
   if (event.type === 'tool_execution_start') {
+    state.activity.clearKey();
     const waitingApproval =
       callbacks.hasPendingApproval?.(event.toolCallId) ?? false;
     wsHub.broadcast({
@@ -274,6 +303,7 @@ function handleToolAndRetryEvent(
     const res = event.result as
       { content?: unknown; details?: unknown } | undefined;
     const text = extractText(res?.content);
+    const durationMs = extractDurationMs(event.durationMs);
     wsHub.broadcast({
       type: 'tool.end',
       sessionId,
@@ -281,6 +311,7 @@ function handleToolAndRetryEvent(
       output: text,
       isError: event.isError,
       truncated: isToolResultTruncated(res?.details),
+      ...(durationMs !== undefined ? { durationMs } : {}),
     });
   } else if (event.type === 'auto_retry_start') {
     wsHub.broadcast({
@@ -303,45 +334,6 @@ function handleToolAndRetryEvent(
   }
 }
 
-function handleCompactionEvent(
-  sessionId: string,
-  event: AgentSessionEvent,
-  wsHub: WsHub,
-): boolean {
-  if (event.type === 'compaction_start') {
-    wsHub.broadcast({
-      type: 'session.compaction',
-      sessionId,
-      phase: 'start',
-      reason: event.reason,
-    });
-    return true;
-  }
-  if (event.type === 'compaction_end') {
-    wsHub.broadcast({
-      type: 'session.compaction',
-      sessionId,
-      phase: 'end',
-      reason: event.reason,
-      ...(event.result
-        ? {
-            summary: event.result.summary,
-            tokensBefore: event.result.tokensBefore,
-          }
-        : {}),
-      aborted: event.aborted,
-      willRetry: event.willRetry,
-      ...(event.errorMessage ? { errorMessage: event.errorMessage } : {}),
-    });
-    if (event.result && !event.aborted && !event.errorMessage) {
-      wsHub.broadcast({ type: 'context.updated', sessionId });
-      wsHub.broadcast({ type: 'session.updated', sessionId });
-    }
-    return true;
-  }
-  return false;
-}
-
 export function attachSessionEventBridge(
   sessionId: string,
   session: AgentSession,
@@ -354,6 +346,7 @@ export function attachSessionEventBridge(
     activeMessageId: null,
     lastAssistantMessageId: null,
     activeRole: null,
+    activity: new SessionActivityTracker(),
   };
 
   return session.subscribe((event: AgentSessionEvent) => {
@@ -367,13 +360,29 @@ export function attachSessionEventBridge(
       state.lastAssistantRawStopReason = undefined;
       state.lastAssistantRawMessage = undefined;
       state.lastAssistantError = undefined;
+      state.activity.reset();
+      state.activity.setModel(
+        session.model
+          ? {
+              modelProvider: session.model.provider,
+              modelId: session.model.id,
+              thinkingLevel: session.thinkingLevel,
+            }
+          : undefined,
+      );
       if (callbacks.getStatus() !== 'stopping') {
         callbacks.setStatus('running');
       }
+      state.activity.emit(sessionId, wsHub, 'requesting');
+      return;
+    }
+    if (event.type === 'turn_start') {
+      state.activity.emit(sessionId, wsHub, 'requesting');
       return;
     }
     if (event.type === 'agent_settled') {
       state.lastAssistantMessageId = null;
+      state.activity.reset();
       let finalStatus: SessionRunStatus = 'completed';
       let finalError: string | undefined;
       if (event.aborted) {
