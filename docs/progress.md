@@ -4,6 +4,12 @@
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## Windows 安装器双安装范围（2026-12-11）
+
+- 独立 `feat/windows-installer-scope` 分支，沿用原 AppId；Inno Setup 7.1.1 提供当前用户与全用户安装范围，继承既有安装范围及目录，拦截另一范围的重复安装；安装后不自动启动，避免提权运行。用户数据目录不变。
+- Windows 实机隔离安装器测试 8/8 通过：两种范围分别验证安装、版本回退覆盖、跨范围重复安装拦截、卸载及测试数据保留；使用独立测试标识，不覆盖现有青鸾。完整 Windows x64 Release、包内 E2E 3/3 及正式安装器编译通过，原生版本 `0.1.0+1`，产物 `Qingluan-0.1.0-alpha.1-x64-setup.exe`（56.3 MB，未签名）。完整应用实机安装、UAC 交互和真实会话数据迁移尚未验收。
+- 首次完整构建因 Node.js 官方归档下载失败中断，复用 Windows Runner 缓存并校验锁定 SHA-256 后构建通过；安装器脚本以当前 PowerShell 进程的 RemoteSigned 策略执行，未修改系统策略。
+
 ## 版本管理专项（2026-12-10）
 
 - 基于 main `619fa13` 创建独立 `chore/version-management` 工作树，将当前开发目标设为 `0.1.0-alpha.1`，保留 v1.0 首版功能范围。根目录 VERSION 为唯一来源，Client、Runtime 和 Flutter 原生数字版本由脚本同步，Windows 安装程序读取完整版本并校验包内 Runtime 与可执行文件数字版本；Client 与 Runtime 版本不一致时拒绝启动。建立 CHANGELOG 待发布区、CI 版本检查及版本变更人工合并约束；未创建发布 Tag 或 Release。

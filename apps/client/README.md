@@ -94,7 +94,11 @@ Remove-Item Env:QINGLUAN_STARTUP_TRACE
 powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 ```
 
-需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，完整版本取自根目录 VERSION。安装程序按当前用户安装到 `%LOCALAPPDATA%\Programs\Qingluan`，创建开始菜单快捷方式；用户数据保存在 `%APPDATA%\Qingluan`，覆盖升级和卸载不会删除。安装包尚未签名，Windows SmartScreen 会提示。不得单独覆盖安装包版本；验证不同版本升级时须构建对应版本的真实 Client 和 Runtime。
+需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，完整版本取自根目录 VERSION。安装包尚未签名，Windows SmartScreen 会提示。不得单独覆盖安装包版本；验证不同版本升级时须构建对应版本的真实 Client 和 Runtime。
+
+首次安装可选择「仅为我安装」（默认，无需管理员权限，默认目录 `%LOCALAPPDATA%\Programs\Qingluan`）或「为所有用户安装」（需管理员授权，默认目录 `%ProgramFiles%\Qingluan`）。开始菜单与可选桌面快捷方式随安装范围创建。覆盖升级沿用原安装范围和目录；先正常退出青鸾再运行新安装包，无须卸载旧版。命令行部署支持 Inno Setup 的 `/CURRENTUSER` 和 `/ALLUSERS`，不得在更新时擅自改变范围。检测到另一范围已有安装时拒绝继续；如需主动切换，先卸载原安装，再选择新范围。在使用另一管理员账户提权的环境中，应先由原用户确认并处理其个人安装；安装器不枚举或删除其他用户的安装。
+
+两种模式下，各用户配置、凭据与会话均保存在各自的 `%APPDATA%\Qingluan`；安装和卸载不删除这些数据。安装完成后从开始菜单或桌面快捷方式启动，安装器不直接启动 Agent，避免继承管理员权限。自动更新尚未实现。
 
 ## 助手与会话
 

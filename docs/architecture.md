@@ -35,6 +35,8 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 
 Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。Windows 的 CMake 安装步骤在 Profile／Release 目录中放置目标架构的官方 `node.exe`、生产 Runtime 和桌面依赖；仅在发布暂存目录让 Pi SDK 的包根入口指向同版本随附的合并产物，减少冷启动时触发实时扫描的文件。开发态、macOS 及 Linux 不改写 Pi 依赖，Runtime 仍由 `tsc` 编译。Linux 使用 Flutter GTK runner，CMake 在 Profile／Release 的可迁移 bundle 中放置与目标架构一致的锁定 Node.js、配套 npm/npx、生产 Runtime、Flutter 库、图标与许可文件。Ubuntu 24.04 x64 WSL2 原生构建、包内双进程、仓库外带空格目录启动及虚拟显示环境正常关窗已通过；不要求用户安装 Node/Pi，不宣称所有发行版兼容。Windows x64 已验证整包在本机脱离仓库启动，并使用 Inno Setup 生成按用户安装程序（`%LOCALAPPDATA%\Programs\Qingluan`），安装、覆盖升级和卸载保留 `%APPDATA%\Qingluan` 用户数据已在本机验证。签名、干净系统测试和 ARM64 实机验证待完成。各阶段的验证范围和待验收项见[开发进度](progress.md)。
 
+Windows 安装器沿用同一 AppId，提供仅当前用户与全用户安装范围；应用文件分别位于用户程序目录或 Program Files，Runtime、客户端与各用户数据的边界不变。安装范围选择、覆盖更新与卸载行为见[版本管理与发布规范](release-management.md#更新与兼容性)，实际验收见[开发进度](progress.md)。
+
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
 
 ## 运行架构

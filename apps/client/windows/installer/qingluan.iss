@@ -20,10 +20,13 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=Qingluan
-DefaultDirName={localappdata}\Programs\Qingluan
+DefaultDirName={autopf}\Qingluan
+UsePreviousAppDir=yes
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+UsePreviousPrivileges=yes
 OutputDir={#OutputDir}
 OutputBaseFilename=Qingluan-{#AppVersion}-x64-setup
 SetupIconFile=..\runner\resources\app_icon.ico
@@ -50,8 +53,28 @@ Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
-[Run]
-Filename: "{app}\{#AppExeName}"; Description: "启动{#AppName}"; Flags: nowait postinstall skipifsilent
+; 用户数据位于各 Windows 用户的 %APPDATA%\Qingluan，不写入安装目录。
+; 卸载不删除用户数据。安装完成后从开始菜单启动，避免继承安装程序权限。
 
-; 用户数据位于 %APPDATA%\Qingluan，不写入安装目录。
-; 卸载只移除安装目录和快捷方式，不删除用户数据。
+[Code]
+function InitializeSetup: Boolean;
+var
+  UninstallKey: String;
+  OtherScopeInstalled: Boolean;
+begin
+  UninstallKey := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' +
+    ExpandConstant('{#AppId}') + '_is1';
+  if IsAdminInstallMode then
+    OtherScopeInstalled := RegKeyExists(HKCU64, UninstallKey)
+  else
+    OtherScopeInstalled := RegKeyExists(HKLM64, UninstallKey);
+
+  Result := not OtherScopeInstalled;
+  if not Result then
+  begin
+    Log('Installation blocked: Qingluan exists in the other installation scope.');
+    SuppressibleMsgBox(
+      '检测到另一安装范围已安装青鸾。请先卸载原安装，再选择新的安装范围。用户数据将保留。',
+      mbError, MB_OK, IDOK);
+  end;
+end;
