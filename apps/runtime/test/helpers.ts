@@ -11,6 +11,8 @@ import { PI_SDK_VERSION, type RuntimeConfig } from '../src/config.js';
 import { buildRuntimeServer } from '../src/server.js';
 import type { RuntimeWsEvent } from '../src/transport/events.js';
 
+const TEST_DIRECTORY_REMOVAL_RETRIES = 5;
+
 export type FakeModelHandler = (
   response: ServerResponse,
   requestNumber: number,
@@ -214,7 +216,12 @@ export async function createTestRuntime(t: TestContext) {
 
   t.after(async () => {
     await server.close();
-    await rm(root, { recursive: true, force: true });
+    // Windows can briefly lock SQLite's temporary files after the database closes.
+    await rm(root, {
+      recursive: true,
+      force: true,
+      maxRetries: TEST_DIRECTORY_REMOVAL_RETRIES,
+    });
   });
 
   async function api<T = unknown>(

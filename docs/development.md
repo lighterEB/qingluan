@@ -275,9 +275,17 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 提交 pubspec.lock 和 package-lock.json；CI 使用 npm ci。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
-开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。对 `main` 的拉取请求、推送及手动触发会在 Linux runner 上检查 Runtime 和 Client：按 `mise.toml` 锁定 Node.js，用已校验的官方归档安装锁定 Flutter，检查两端格式和静态分析，运行 Runtime 集成与预研测试、Flutter 测试及 Dart ↔ Node 双进程用例。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，并检查 Runtime 入口已生成；测试只使用本地模型替身，不读取模型密钥。升级 Flutter 时同步更新归档版本与校验值。Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
+开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。私有仓库内指向 `main` 的同仓库 PR、`main` 推送、`v*` 标签和手动触发按下述规则选择验收平台。Linux 和 Windows 使用专用自托管 runner（`qingluan-linux` / `qingluan-windows`），均以独立非管理员账号 `qingluan-ci` 运行；不在自托管 runner 上执行 fork PR 或不可信代码，保持仓库的 fork PR 工作流关闭，只向受信任人员授予仓库写权限。macOS 使用 GitHub 托管的 `macos-26`，不需要额外的本机设备，受 Actions 额度及 runner 容量限制。
 
-CI 另外在 macOS 与 Windows 原生 runner 上执行 Runtime 和 Client 测试、Release 构建、包内 Node.js 版本检查及包内 Runtime 双进程测试；Windows 平台工程尚不存在的分支显式跳过 Windows 原生步骤。Linux 的 `Runtime and Client checks` 在双端检查后执行 GTK Release 原生构建、包内 Node 版本检查和双进程 E2E，并在 Xvfb 下连续三次检查窗口最小尺寸、客户端正常关窗和 Runtime 子进程退出；任何一次失败即失败，保持原三项 CI 作业门槛。虚拟显示使用 Flutter 软件渲染，不改发布包默认渲染，不代替 OpenGL、Wayland、实机视觉、输入法、拖放、文件选择与发行版兼容验收。CI 不生成安装程序、不做分发签名、不上传产物、不自动发布。私有仓库的原生 runner 消耗 Actions 分钟额度。
+- Linux 和 Windows 是所有 CI 的必验平台；CI scope 作业使用 [变更范围规则](../.github/ci-scope.py) 判断是否追加 macOS。普通界面、业务、测试、文档及 Linux/Windows 专项变更仅运行双平台。macOS 原生工程、共享启动和运行时核心、依赖及锁文件、发布打包和未知路径默认三平台。重命名同时检查原路径与新路径。
+- 代码审查发现跨平台关键影响未被路径规则覆盖时，给 PR 添加 `macos-required` 标签并重新运行 CI；范围作业读取当前标签。工作流及 CI 策略变更必须人工审查；仅涉及调度、工具链接入或策略的修改可以双平台验收，若修改 macOS 构建逻辑必须明确追加 macOS 检查。
+- 手动 `CI` 默认 `full=true`，`v*` 标签始终三平台。`full=false` 仅用于双平台诊断，不能作为完整发布验收。发布前须对同一候选提交取得三平台真实成功记录。macOS 未调度不等于通过；必要的 macOS 检查取消、失败或不可用时不得合并关键变更或发布完整版本。
+
+实际调度的平台均按 `mise.toml` 锁定 Node.js，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建及包内 Node.js 版本和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出；任何一次失败即失败。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，测试只使用本地模型替身，不读取模型密钥。Xvfb 下使用 Flutter 软件渲染，不改变发布包默认渲染，不代替 OpenGL、Wayland 或实机交互验收。CI 不生成安装程序、不做分发签名、不上传产物、不自动发布。
+
+自托管主机预装原生构建工具和经过校验的 Flutter SDK。Linux 从 runner 账号的 `~/.cache/qingluan-ci/flutter-<版本>` 加载，Windows 从 runner 根目录的 `toolchains/flutter` 加载，并用独立作业临时目录检查符号链接能力。作业检查 Flutter 修订及 Dart 版本，不提权安装系统包，不修改系统安全设置。升级 Flutter 时先更新两个自托管环境的隔离 SDK，再同步工作流中的版本、修订及 macOS 官方归档和校验值。
+
+Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
 
 采用 main 主干和短期 feat/、fix/、refactor/ 分支，不使用复杂 Git Flow。提交采用 Conventional Commits，如 feat(agent): add session support。单次提交保持明确意图；不提交凭据、用户数据、构建产物或无权公开的源码。
 
@@ -287,7 +295,7 @@ CI 另外在 macOS 与 Windows 原生 runner 上执行 Runtime 和 Client 测试
 ### PR 与自动合并
 
 - 不直接向 main 推送。阶段验收后推送短期分支，通过 `gh pr create --base main --fill` 创建 PR，后续提交更新同一个 PR。获得本次或项目持续自动合并授权后，创建 PR 时加 `--label auto-merge`，或在 CI 完成前执行 `gh pr edit <PR> --add-label auto-merge`。
-- [自动合并工作流](../.github/workflows/auto-merge.yml) 仅由默认分支上可信的工作流执行；同仓库、非 Draft、目标 main、具有 `auto-merge` 标签、当前头提交及目标基线与通过的 CI 一致、三项 CI 均成功时才请求合并。工作流改动须人工审查和合并；不检出 PR 代码、不读取 PR 产物。合并请求附带已验证的头提交 SHA。
+- [自动合并工作流](../.github/workflows/auto-merge.yml) 仅由默认分支上可信的工作流执行；同仓库、非 Draft、目标 main、具有 `auto-merge` 标签、当前头提交及目标基线与通过的 CI 一致、CI scope 和规定平台全部成功时才请求合并。自动合并使用已核验 main SHA 上的范围规则独立重算 PR 变更范围和当前标签，不信任 PR 产物或范围输出；工作流和 CI 策略改动须人工审查和合并。不检出 PR 代码、不读取 PR 产物，合并请求附带已验证的头提交 SHA。自动合并仍在 GitHub 托管 Linux 环境运行，不能因额度不足而迁入执行 PR 代码的持久自托管 runner；不可用时人工核对相同门禁及授权后合并。
 - CI 失败、PR 变化、main 前进、合并冲突或标签缺失时不合并。必要时合并最新 main 到功能分支并推送，重新运行 CI；CI 完成后才补标签的 PR 需重新运行 CI。多个 PR 并行时按最新 main 复验。合并后 `git pull --ff-only` 同步本地 main。
 - 自动合并使用 GitHub 内置令牌，不保存额外凭据；GitHub 不会为该令牌产生的合并再次触发 main 的 push CI，以合并前验证为准。外部直接写入 main 与合并请求之间仍存在无法由此工作流消除的竞态。
 - 私有仓库当前套餐不支持原生分支保护和自动合并；此流程不是服务端强制保护，不能禁止其他有权限者直接推送或手工合并。使用原生保护前仍遵循上述规范。首次启用或更新工作流的 PR 必须先通过 CI 并手工合并到 main。
