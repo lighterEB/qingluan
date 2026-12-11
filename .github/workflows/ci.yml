@@ -5,7 +5,13 @@ on:
     branches: [main]
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run all three platforms (required for release validation)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -20,8 +26,69 @@ env:
   DART_VERSION: '3.14.0'
 
 jobs:
+  scope:
+    name: CI scope
+    if: github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, Linux, X64, qingluan-linux]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test CI scope policy
+        run: python3 .github/test-ci-scope.py
+
+      - name: Select desktop platforms
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FULL: ${{ inputs.full }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            macos=true
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            macos="$FULL"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Include both sides of renames; compare the exact PR snapshot.
+            macos=$(git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" -- | python3 .github/ci-scope.py)
+            current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '[.base.sha,.head.sha,any(.labels[]; .name == "macos-required")] | @tsv')
+            IFS=$'\t' read -r base head required <<< "$current"
+            [[ "$base" == "$BASE_SHA" && "$head" == "$HEAD_SHA" ]] || { echo 'PR changed; rerun against the current base and head.' >&2; exit 1; }
+            if [[ "$required" == true ]]; then macos=true; fi
+          elif [[ "$GITHUB_EVENT_NAME" == push ]] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            macos=$(git diff --no-renames --name-only -z "$BEFORE_SHA" "$GITHUB_SHA" -- | python3 .github/ci-scope.py)
+          else
+            macos=true
+          fi
+
+          windows='{"platform":"windows","runner":["self-hosted","Windows","X64","qingluan-windows"]}'
+          mac='{"platform":"macos","runner":["macos-26"],"archive":"stable/macos/flutter_macos_arm64_3.50.1-stable.zip","sha256":"872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715"}'
+          case "$macos" in
+            true) matrix="{\"include\":[$windows,$mac]}" ;;
+            false) matrix="{\"include\":[$windows]}" ;;
+            *) echo 'Invalid CI scope' >&2; exit 1 ;;
+          esac
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "macOS required: $macos"
+          if [[ "$macos" == false ]]; then echo 'macOS not scheduled; native macOS validation remains unverified for this commit.'; fi
+
   checks:
     name: Runtime and Client checks
+    needs: scope
     # Persistent runners are reserved for trusted branches of the private repository.
     if: github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, Linux, X64, qingluan-linux]
@@ -104,19 +171,12 @@ jobs:
 
   desktop:
     name: Desktop (${{ matrix.platform }})
-    if: github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    needs: scope
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: macos
-            runner: [macos-26]
-            archive: stable/macos/flutter_macos_arm64_3.50.1-stable.zip
-            sha256: 872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715
-          - platform: windows
-            runner: [self-hosted, Windows, X64, qingluan-windows]
+      matrix: ${{ fromJSON(needs.scope.outputs.matrix) }}
     defaults:
       run:
         shell: pwsh
