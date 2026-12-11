@@ -27,7 +27,7 @@
 
 
 
-[GitHub Actions CI](.github/workflows/ci.yml) 在对 `main` 的拉取请求和推送时运行两端检查及集成测试，并构建已有的原生桌面平台。通过检查且显式授权的 PR 由[自动合并工作流](.github/workflows/auto-merge.yml)处理；配置及限制见[开发与工程规范](docs/development.md)。不自动发布应用。
+[GitHub Actions CI](.github/workflows/ci.yml) 对 `main` 的拉取请求和推送执行 Linux、Windows 自托管测试与原生构建；涉及 macOS 或跨平台关键变更、完整手动验收及版本标签时追加 GitHub 托管 macOS 验证。通过检查且显式授权的 PR 由[自动合并工作流](.github/workflows/auto-merge.yml)处理；配置及限制见[开发与工程规范](docs/development.md)。不自动发布应用。
 
 人工开发者及 AI Coding Agent 应先阅读 [AGENTS.md](AGENTS.md)。
 
