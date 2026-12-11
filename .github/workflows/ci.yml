@@ -5,7 +5,13 @@ on:
     branches: [main]
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run all three platforms (required for release validation)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -14,10 +20,78 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DART_VERSION: '3.14.0'
+
 jobs:
+  scope:
+    name: CI scope
+    if: github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, Linux, X64, qingluan-linux]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test CI scope policy
+        run: python3 .github/test-ci-scope.py
+
+      - name: Select desktop platforms
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FULL: ${{ inputs.full }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            macos=true
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            macos="$FULL"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Include both sides of renames; compare the exact PR snapshot.
+            macos=$(git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" -- | python3 .github/ci-scope.py)
+            current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '[.base.sha,.head.sha,any(.labels[]; .name == "macos-required")] | @tsv')
+            IFS=$'\t' read -r base head required <<< "$current"
+            [[ "$base" == "$BASE_SHA" && "$head" == "$HEAD_SHA" ]] || { echo 'PR changed; rerun against the current base and head.' >&2; exit 1; }
+            if [[ "$required" == true ]]; then macos=true; fi
+          elif [[ "$GITHUB_EVENT_NAME" == push ]] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            macos=$(git diff --no-renames --name-only -z "$BEFORE_SHA" "$GITHUB_SHA" -- | python3 .github/ci-scope.py)
+          else
+            macos=true
+          fi
+
+          windows='{"platform":"windows","runner":["self-hosted","Windows","X64","qingluan-windows"]}'
+          mac='{"platform":"macos","runner":["macos-26"],"archive":"stable/macos/flutter_macos_arm64_3.50.1-stable.zip","sha256":"872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715"}'
+          case "$macos" in
+            true) matrix="{\"include\":[$windows,$mac]}" ;;
+            false) matrix="{\"include\":[$windows]}" ;;
+            *) echo 'Invalid CI scope' >&2; exit 1 ;;
+          esac
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "macOS required: $macos"
+          if [[ "$macos" == false ]]; then echo 'macOS not scheduled; native macOS validation remains unverified for this commit.'; fi
+
   checks:
     name: Runtime and Client checks
-    runs-on: ubuntu-24.04
+    needs: scope
+    # Persistent runners are reserved for trusted branches of the private repository.
+    if: github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, Linux, X64, qingluan-linux]
     timeout-minutes: 35
     defaults:
       run:
@@ -32,31 +106,35 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: mise.toml
-          cache: npm
-          cache-dependency-path: apps/runtime/package-lock.json
+          package-manager-cache: false
+
+      - name: Verify self-hosted Linux toolchain
+        run: |
+          test "$(id -un)" = qingluan-ci
+          for tool in clang cmake ninja pkg-config xvfb-run openbox wmctrl xprop xauth; do
+            command -v "$tool"
+          done
+          pkg-config --modversion gtk+-3.0 liblzma
+          sdk="$HOME/.cache/qingluan-ci/flutter-$FLUTTER_VERSION"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          "$sdk/bin/flutter" --version --machine | node -e '
+            const assert = require("node:assert/strict");
+            const version = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            assert.equal(version.frameworkVersion, process.env.FLUTTER_VERSION);
+            assert.equal(version.dartSdkVersion, process.env.DART_VERSION);
+          '
+          printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
 
       - name: Check Runtime and prepare integration tests
         working-directory: apps/runtime
         run: |
-          npm ci
+          npm ci --foreground-scripts
           npm run format:check
           npm run lint
           npm run typecheck
           npm run build
           npm test
           npm run test:spikes
-
-      - name: Install locked Flutter SDK
-        env:
-          FLUTTER_VERSION: '3.50.1'
-          FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
-        run: |
-          archive="$RUNNER_TEMP/flutter.tar.xz"
-          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
-          printf '%s  %s\n' "$FLUTTER_SHA256" "$archive" | sha256sum --check
-          tar -xJf "$archive" -C "$RUNNER_TEMP"
-          printf '%s\n' "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
       - name: Check Client and run Dart–Node integration tests
         working-directory: apps/client
@@ -69,13 +147,7 @@ jobs:
           test -x "$node_path"
           test -f ../runtime/dist/main.js
           export QINGLUAN_NODE_PATH="$node_path" QINGLUAN_SPIKE_NODE="$node_path"
-          flutter test --no-pub --reporter expanded
-
-      - name: Install Linux native build and smoke dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-            xvfb openbox wmctrl x11-utils
+          flutter test --no-pub --reporter expanded --concurrency=2
 
       - name: Build Linux desktop Release
         working-directory: apps/client
@@ -99,20 +171,12 @@ jobs:
 
   desktop:
     name: Desktop (${{ matrix.platform }})
+    needs: scope
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: macos
-            runner: macos-26
-            archive: stable/macos/flutter_macos_arm64_3.50.1-stable.zip
-            sha256: 872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715
-          - platform: windows
-            runner: windows-2025
-            archive: stable/windows/flutter_windows_3.50.1-stable.zip
-            sha256: 33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb
+      matrix: ${{ fromJSON(needs.scope.outputs.matrix) }}
     defaults:
       run:
         shell: pwsh
@@ -123,37 +187,70 @@ jobs:
           persist-credentials: false
 
       - name: Check platform source
-        id: platform
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
-          $present = Test-Path "apps/client/$env:PLATFORM"
-          if (-not $present -and $env:PLATFORM -ne 'windows') {
+          if (-not (Test-Path "apps/client/$env:PLATFORM" -PathType Container)) {
             throw "Missing $env:PLATFORM project"
           }
-          "present=$($present.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-          if (-not $present) { Write-Output 'Windows project not yet on this branch; native checks deferred.' }
 
       - name: Install locked Node.js
-        if: steps.platform.outputs.present == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: mise.toml
-          cache: npm
+          cache: ${{ matrix.platform == 'macos' && 'npm' || '' }}
           cache-dependency-path: apps/runtime/package-lock.json
+          package-manager-cache: false
+
+      - name: Verify self-hosted Windows toolchain
+        if: matrix.platform == 'windows'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $principal = [Security.Principal.WindowsPrincipal]$identity
+          if (($identity.Name -split '\\')[-1] -ne 'qingluan-ci' -or $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            throw 'Expected dedicated non-administrator CI account'
+          }
+
+          # The dedicated runner uses <runner root>/_work/_temp.
+          $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:RUNNER_TEMP)
+          $sdk = Join-Path $runnerRoot 'toolchains/flutter'
+          $revision = git -C $sdk rev-parse HEAD
+          if ($revision -ne $env:FLUTTER_REVISION) { throw 'Flutter revision mismatch' }
+          $version = & (Join-Path $sdk 'bin/flutter.bat') --version --machine | Out-String | ConvertFrom-Json
+          if ($version.frameworkVersion -ne $env:FLUTTER_VERSION -or $version.dartSdkVersion -ne $env:DART_VERSION) {
+            throw 'Flutter/Dart version mismatch'
+          }
+          (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
+
+          $temp = Join-Path $env:RUNNER_TEMP "qingluan-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          New-Item -ItemType Directory -Path $temp | Out-Null
+          "TEMP=$temp" >> $env:GITHUB_ENV
+          "TMP=$temp" >> $env:GITHUB_ENV
+          $env:TEMP = $env:TMP = $temp
+          @'
+          const fs = require('node:fs');
+          const { tmpdir } = require('node:os');
+          const { join } = require('node:path');
+          const root = fs.mkdtempSync(join(tmpdir(), 'symlink-check-'));
+          try {
+            fs.symlinkSync(join(root, 'missing'), join(root, 'link'), 'file');
+          } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+          }
+          '@ | node
 
       - name: Build and test Runtime
-        if: steps.platform.outputs.present == 'true'
         working-directory: apps/runtime
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          npm ci
+          npm ci --foreground-scripts
           npm run build
           npm test
           npm run test:spikes
 
-      - name: Install locked Flutter SDK
-        if: steps.platform.outputs.present == 'true'
+      - name: Install locked macOS Flutter SDK
+        if: matrix.platform == 'macos'
         env:
           FLUTTER_ARCHIVE: ${{ matrix.archive }}
           FLUTTER_SHA256: ${{ matrix.sha256 }}
@@ -168,7 +265,6 @@ jobs:
           (Join-Path $env:RUNNER_TEMP 'flutter/bin') >> $env:GITHUB_PATH
 
       - name: Test Client and build native Release
-        if: steps.platform.outputs.present == 'true'
         working-directory: apps/client
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -182,7 +278,6 @@ jobs:
           flutter build $env:PLATFORM --release --no-pub
 
       - name: Verify packaged Runtime
-        if: steps.platform.outputs.present == 'true'
         working-directory: apps/client
         env:
           PLATFORM: ${{ matrix.platform }}
