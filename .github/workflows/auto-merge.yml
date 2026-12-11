@@ -46,16 +46,9 @@ jobs:
           tested_head=$(jq -r '.pull_requests[0].head.sha' <<< "$run")
           tested_base=$(jq -r '.pull_requests[0].base.sha' <<< "$run")
 
-          jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" | jq -s '[.[].jobs[]]')
-          jq -e '
-            ([.[] | select(.conclusion == "success") | .name] | sort) ==
-            (["Runtime and Client checks", "Desktop (macos)", "Desktop (windows)"] | sort)
-            and all(.[]; .conclusion == "success")
-          ' <<< "$jobs" >/dev/null || skip 'Required CI jobs did not all succeed.'
-
           files=$(gh api --paginate "repos/$REPO/pulls/$pr_number/files?per_page=100" | jq -s '[.[][]]')
-          jq -e 'length < 3000 and all(.[]; (.filename | startswith(".github/workflows/") | not) and ((.previous_filename // "") | startswith(".github/workflows/") | not))' <<< "$files" >/dev/null ||
-            skip 'Workflow changes or an incomplete file listing require manual review.'
+          jq -e 'length < 3000 and all(.[]; (.filename | startswith(".github/") | not) and ((.previous_filename // "") | startswith(".github/") | not))' <<< "$files" >/dev/null ||
+            skip 'CI policy or workflow changes or an incomplete file listing require manual review.'
 
           pr=$(gh api "repos/$REPO/pulls/$pr_number")
           jq -e --arg repo "$REPO" --arg head "$tested_head" --arg base "$tested_base" '
@@ -65,14 +58,35 @@ jobs:
             any(.labels[]; .name == "auto-merge")
           ' <<< "$pr" >/dev/null || skip 'PR is not authorized, has changed, or targets a stale base.'
 
-          # Never auto-merge removal of the Windows platform that CI may defer.
-          jq -e 'all(.[]; ((.status == "removed" and .filename == "apps/client/windows/CMakeLists.txt") or (.previous_filename == "apps/client/windows/CMakeLists.txt")) | not)' <<< "$files" >/dev/null ||
-            skip 'Removing the Windows project requires manual review.'
+          # Native project removal or rename always requires manual review.
+          jq -e 'all(.[]; (((.status == "removed") and (.filename | test("^apps/client/(windows|linux|macos)/(CMakeLists[.]txt|Runner[.]xcodeproj/project[.]pbxproj)$"))) or ((.previous_filename // "") | test("^apps/client/(windows|linux|macos)/(CMakeLists[.]txt|Runner[.]xcodeproj/project[.]pbxproj)$"))) | not)' <<< "$files" >/dev/null ||
+            skip 'Removing or renaming a native project requires manual review.'
 
           main_sha=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
           [ "$main_sha" = "$tested_base" ] || skip 'main has changed; update the PR and rerun CI.'
           [ "$(gh api "repos/$REPO/compare/$main_sha...$tested_head" --jq .status)" = ahead ] ||
             skip 'PR is not up to date with main.'
+
+          # Independently classify the exact PR paths using policy at trusted main.
+          # Never execute the PR's policy or consume its outputs or artifacts.
+          jq -e --argjson count "$(jq '.changed_files' <<< "$pr")" 'length == $count' <<< "$files" >/dev/null ||
+            skip 'Incomplete PR file listing.'
+          policy="$RUNNER_TEMP/ci-scope.py"
+          gh api "repos/$REPO/contents/.github/ci-scope.py?ref=$main_sha" --jq .content | base64 -d > "$policy"
+          macos=$(jq -j '.[] | (.filename + "\u0000"), ((.previous_filename // empty) + "\u0000")' <<< "$files" | python3 -I "$policy")
+          if jq -e 'any(.labels[]; .name == "macos-required")' <<< "$pr" >/dev/null; then macos=true; fi
+          case "$macos" in true|false) ;; *) skip 'Invalid CI scope.' ;; esac
+
+          jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" | jq -s '[.[].jobs[]]')
+          jq -e --arg macos "$macos" '
+            (["CI scope", "Runtime and Client checks", "Desktop (windows)"] +
+              (if $macos == "true" then ["Desktop (macos)"] else [] end)) as $required |
+            ([.[] | select(.conclusion == "success") | .name] | sort) as $passed |
+            all(.[]; .conclusion == "success") and
+            (($required - $passed) | length) == 0 and
+            (($passed - ($required + ["Desktop (macos)"])) | length) == 0 and
+            ($passed | length) == ($passed | unique | length)
+          ' <<< "$jobs" >/dev/null || skip 'Required CI jobs did not all succeed.'
 
           # The API rejects the merge if the PR head changes after verification.
           gh api --method PUT "repos/$REPO/pulls/$pr_number/merge" \
