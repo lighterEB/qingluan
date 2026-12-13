@@ -14,7 +14,7 @@ Your desktop AI agent workspace, powered by Pi.
 ![Status: Alpha](https://img.shields.io/badge/Status-Alpha-D0A860)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-087F8C)
 
-[Features](#features) · [Getting started](#getting-started) · [Contributing](#contributing)
+[Preview](#preview) · [Features](#features) · [Getting started](#getting-started) · [Contributing](#contributing)
 
 </div>
 
@@ -23,6 +23,16 @@ Your desktop AI agent workspace, powered by Pi.
 Qingluan brings everyday conversations, knowledge exploration, and project collaboration into one desktop workspace. Choose the models that suit your tasks, let AI explore files and understand projects, and authorize it to take action when needed.
 
 One application, ready to work. No separate Pi installation or agent service to configure.
+
+## Preview
+
+![Qingluan workspace in light mode](assets/marketing/workspace-light.png)
+
+![Qingluan workspace in dark mode](assets/marketing/workspace-dark.png)
+
+Light and dark themes · Workspaces and sessions · Markdown replies · Agent execution history
+
+*Screenshots of the desktop application with a demo project and sample conversations.*
 
 ## Features
 

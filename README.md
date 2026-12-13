@@ -14,7 +14,7 @@
 ![Status: Alpha](https://img.shields.io/badge/Status-Alpha-D0A860)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-087F8C)
 
-[核心特性](#核心特性) · [快速开始](#快速开始) · [参与贡献](#参与贡献)
+[产品预览](#产品预览) · [核心特性](#核心特性) · [快速开始](#快速开始) · [参与贡献](#参与贡献)
 
 </div>
 
@@ -23,6 +23,16 @@
 青鸾让日常对话、知识探索和项目协作在同一个桌面工作台中展开。选择适合自己的模型，让 AI 阅读文件、理解项目、协助解决问题，并在你的授权下执行任务。
 
 一个应用，随时开始。无须单独部署 Pi 或配置 Agent 服务。
+
+## 产品预览
+
+![青鸾浅色主题工作台](assets/marketing/workspace-light.png)
+
+![青鸾深色主题工作台](assets/marketing/workspace-dark.png)
+
+深浅主题 · 工作区与会话 · Markdown 回复 · Agent 执行记录
+
+*实际桌面应用截图，使用演示项目与示例会话。*
 
 ## 核心特性
 
