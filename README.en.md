@@ -61,9 +61,9 @@ Qingluan runs on your computer. When using cloud models, requests and relevant c
 
 ## Contributing
 
-Bug reports, suggestions, and pull requests are welcome through [GitHub Issues](https://github.com/lighterEB/qingluan/issues).
+Bug reports, suggestions, and pull requests are welcome through [GitHub Issues](https://github.com/lighterEB/qingluan/issues). Read the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). For vulnerabilities, see our [security policy](SECURITY.md).
 
-See the [build guide](apps/client/README.md), [architecture](docs/architecture.md), [development guidelines](docs/development.md), and [collaboration rules](AGENTS.md).
+Developers can consult the [build guide](apps/client/README.md) and [architecture](docs/architecture.md).
 
 ## Acknowledgements
 

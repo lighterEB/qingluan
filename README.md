@@ -61,9 +61,9 @@
 
 ## 参与贡献
 
-欢迎通过 [Issues](https://github.com/lighterEB/qingluan/issues) 反馈问题、分享建议或提交 Pull Request。
+欢迎通过 [Issues](https://github.com/lighterEB/qingluan/issues) 反馈问题、分享建议或提交 Pull Request。参与前请阅读[贡献指南](CONTRIBUTING.md)与[社区行为规范](CODE_OF_CONDUCT.md)。安全漏洞请参阅[安全报告指南](SECURITY.md)。
 
-开发者可查阅[构建指南](apps/client/README.md)、[架构文档](docs/architecture.md)、[开发规范](docs/development.md)与[协作约束](AGENTS.md)。
+开发者可查阅[构建指南](apps/client/README.md)与[架构文档](docs/architecture.md)。
 
 ## 致谢
 
