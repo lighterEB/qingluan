@@ -16,12 +16,13 @@ class ProviderDetailPanel extends StatelessWidget {
     required this.baseUrlController,
     required this.apiKeyController,
     required this.selectedApi,
+    required this.directoryProtocol,
+    required this.onDirectoryProtocolChanged,
     required this.dirty,
     required this.busy,
     required this.providerInUse,
     required this.feedback,
     required this.feedbackIsError,
-    required this.onToggleEnabled,
     required this.onNameChanged,
     required this.onBaseUrlChanged,
     required this.onApiKeyChanged,
@@ -38,12 +39,13 @@ class ProviderDetailPanel extends StatelessWidget {
   final TextEditingController baseUrlController;
   final TextEditingController apiKeyController;
   final String selectedApi;
+  final String directoryProtocol;
+  final ValueChanged<String> onDirectoryProtocolChanged;
   final bool dirty;
   final bool busy;
   final bool providerInUse;
   final String? feedback;
   final bool feedbackIsError;
-  final ValueChanged<bool> onToggleEnabled;
   final VoidCallback onNameChanged;
   final VoidCallback onBaseUrlChanged;
   final VoidCallback onApiKeyChanged;
@@ -63,36 +65,8 @@ class ProviderDetailPanel extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    provider.name,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.providerSummaryMeta(provider.id, provider.modelCount),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: surfaces.inkSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Switch(
-              value: provider.enabled,
-              onChanged: settingsLocked ? null : onToggleEnabled,
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
         if (providerInUse) ...[
           Text(
             l10n.providerBusyNotice,
@@ -173,6 +147,17 @@ class ProviderDetailPanel extends StatelessWidget {
             onChanged: (_) => onBaseUrlChanged(),
           ),
           const SizedBox(height: 12),
+          QingluanSelect<String>(
+            value: directoryProtocol,
+            label: l10n.modelDirectoryProtocol,
+            options: const [
+              QingluanSelectOption(value: 'openai', label: 'OpenAI'),
+              QingluanSelectOption(value: 'anthropic', label: 'Anthropic'),
+            ],
+            enabled: !settingsLocked,
+            onChanged: onDirectoryProtocolChanged,
+          ),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: settingsLocked || !dirty ? null : onSaveCustom,
             child: Text(l10n.save),
@@ -212,32 +197,30 @@ class ProviderDetailPanel extends StatelessWidget {
             style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
           ),
           const SizedBox(height: 12),
-          Row(
+          TextField(
+            controller: apiKeyController,
+            onChanged: (_) => onApiKeyChanged(),
+            obscureText: true,
+            readOnly: settingsLocked,
+            decoration: InputDecoration(
+              labelText: l10n.apiKeyLabel,
+              hintText: 'sk-...',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: TextField(
-                  controller: apiKeyController,
-                  onChanged: (_) => onApiKeyChanged(),
-                  obscureText: true,
-                  readOnly: settingsLocked,
-                  decoration: InputDecoration(
-                    labelText: l10n.apiKeyLabel,
-                    hintText: 'sk-...',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
               FilledButton(
                 onPressed: settingsLocked ? null : onSaveApiKey,
                 child: Text(l10n.saveApiKey),
               ),
-              if (provider.authSource == 'api_key') ...[
-                const SizedBox(width: 8),
+              if (provider.authSource == 'api_key')
                 OutlinedButton(
                   onPressed: settingsLocked ? null : onRemoveApiKey,
                   child: Text(l10n.removeApiKey),
                 ),
-              ],
             ],
           ),
         ],

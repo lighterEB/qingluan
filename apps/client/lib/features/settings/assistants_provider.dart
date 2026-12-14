@@ -113,6 +113,7 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
     String? modelId,
     String? thinkingLevel,
     bool clearModel = false,
+    bool clearThinking = false,
     List<String>? skillIds,
     bool useAllSkills = false,
   }) async {
@@ -126,12 +127,14 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
       if (clearModel) ...{
         'modelProvider': null,
         'modelId': null,
-        'thinkingLevel': null,
       } else ...{
         'modelProvider': ?modelProvider,
         'modelId': ?modelId,
-        'thinkingLevel': ?thinkingLevel,
       },
+      if (clearThinking)
+        'thinkingLevel': null
+      else
+        'thinkingLevel': ?thinkingLevel,
       if (useAllSkills) 'skillIds': null else 'skillIds': ?skillIds,
     });
     await refresh();

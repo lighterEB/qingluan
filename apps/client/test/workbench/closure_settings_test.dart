@@ -13,6 +13,7 @@ import 'workbench_test_support.dart';
 class _ClosureRuntime extends FakeRuntimeState {
   int resourceReads = 0;
   final modelChanges = <Map<String, dynamic>>[];
+  int modelChecks = 0;
   final resourceChanges = <Map<String, dynamic>>[];
   final resources = <Map<String, dynamic>>[
     {
@@ -54,6 +55,8 @@ class _ClosureRuntime extends FakeRuntimeState {
     'reasoning': true,
     'supportsImages': true,
     'thinkingLevels': ['off', 'low'],
+    'thinkingLevelMap': {'low': 'minimal'},
+    'compat': {'supportsStore': false},
     'contextWindow': 16384,
     'maxTokens': 512,
   };
@@ -87,6 +90,16 @@ class _ClosureRuntime extends FakeRuntimeState {
       if (path == '/api/models') {
         return _json({
           'models': [?customModel],
+        });
+      }
+      if (path == '/api/models/custom/fixed-id/check') {
+        modelChecks++;
+        return _json({
+          'result': {
+            'ok': modelChecks == 1,
+            'message': modelChecks == 1 ? '文本推理请求成功' : '模型调用失败',
+            'latencyMs': 120,
+          },
         });
       }
       if (path == '/api/models/custom/fixed-id') {
@@ -159,11 +172,30 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('模型验证需显式确认，展示真实结果且不修改模型', (tester) async {
+    final fake = _ClosureRuntime();
+    await pumpWorkbench(tester, fake, size: const Size(900, 600));
+    await _tap(tester, find.text('设置'));
+    await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+    await _tap(tester, find.byTooltip('验证模型'));
+    expect(fake.modelChecks, 0);
+    await _tap(tester, find.widgetWithText(FilledButton, '发送测试请求'));
+    expect(fake.modelChecks, 1);
+    expect(find.text('文本推理请求成功'), findsOneWidget);
+    expect(find.text('耗时 120 ms'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(FilledButton, '发送测试请求'));
+    expect(fake.modelChecks, 2);
+    expect(find.text('模型调用失败'), findsOneWidget);
+    expect(fake.modelChanges, isEmpty);
+    await _tap(tester, find.widgetWithText(TextButton, '取消'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('模型编辑保留身份和能力参数，删除确认取消不发请求', (tester) async {
     final fake = _ClosureRuntime();
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await _tap(tester, find.text('设置'));
-    await _tap(tester, find.widgetWithText(ListTile, '模型'));
+    await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
     final edit = find.byTooltip('编辑自定义模型');
     await _tap(tester, edit);
     final dialog = find.byType(AlertDialog);
@@ -186,6 +218,8 @@ void main() {
     expect(fake.modelChanges.single['maxTokens'], 512);
     expect(fake.modelChanges.single['supportsImages'], true);
     expect(fake.modelChanges.single['thinkingLevels'], ['off', 'low']);
+    expect(fake.modelChanges.single['thinkingLevelMap'], {'low': 'minimal'});
+    expect(fake.modelChanges.single['compat'], {'supportsStore': false});
     expect(find.text('Edited model'), findsOneWidget);
     await _tap(tester, find.byTooltip('删除'));
     await _tap(tester, find.widgetWithText(TextButton, '取消'));

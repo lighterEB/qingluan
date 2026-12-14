@@ -33,14 +33,10 @@ class ComposerNoModelNotice extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () => context.go(
-              unavailableSelection
-                  ? '/settings?section=models'
-                  : '/settings?section=providers',
-            ),
+            onPressed: () => context.go('/settings?section=providers'),
             child: Text(
               unavailableSelection
-                  ? l10n.settingsModels
+                  ? l10n.settingsProviders
                   : l10n.configureProviders,
             ),
           ),

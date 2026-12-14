@@ -720,7 +720,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearance => '外观';
 
   @override
-  String get settingsProviders => '模型服务商';
+  String get settingsProviders => '模型服务';
+
+  @override
+  String get providerModelList => '模型列表';
+
+  @override
+  String get providerConnectionSettings => '连接配置';
 
   @override
   String get settingsModels => '模型';
@@ -811,7 +817,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fontSizeLarge => '较大 (15)';
 
   @override
-  String get addCustomProvider => '添加兼容服务商';
+  String get addCustomProvider => '添加自定义服务商';
+
+  @override
+  String get modelDirectoryProtocol => '模型目录协议';
+
+  @override
+  String get directoryRefresh => '刷新目录';
+
+  @override
+  String get directoryRefreshing => '正在刷新…';
+
+  @override
+  String get directoryRefreshNoNewModels => '目录已刷新，暂无新增模型。';
+
+  @override
+  String get importDirectoryModels => '导入新增模型';
+
+  @override
+  String get directoryModelMissing => '目录未返回 · 不可用';
+
+  @override
+  String get discoverModels => '获取模型';
+
+  @override
+  String get discoveringModels => '正在获取模型…';
+
+  @override
+  String get discoveredModels => '选择要添加的模型';
+
+  @override
+  String get emptyModelDirectory => '未发现模型，可保存服务商后手动添加。';
+
+  @override
+  String get importModelLimits => '为选中模型设置上下文和最大输出。初始按文本输入、关闭推理配置，保存后可单独调整。';
+
+  @override
+  String get selectAllDiscoveredModels => '全选';
+
+  @override
+  String get clearDiscoveredModelsSelection => '取消全选';
+
+  @override
+  String get backToConnection => '返回连接配置';
 
   @override
   String get providerIdLabel => '服务商标识';
@@ -898,6 +946,78 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get supportsReasoningLabel => '支持思考深度';
+
+  @override
+  String get capabilitySourcePi => 'Pi 模型目录';
+
+  @override
+  String get capabilitySourceManual => '手动配置';
+
+  @override
+  String get capabilitySourceUnconfirmed => '能力待确认';
+
+  @override
+  String useCatalogReference(String provider) {
+    return '采用 Pi 目录参考（$provider）';
+  }
+
+  @override
+  String get modelAdvancedOptions => '高级兼容配置';
+
+  @override
+  String get modelCheck => '验证模型';
+
+  @override
+  String get modelCheckDescription => '发送一条简短的文本请求以验证推理接口，可能产生少量费用。不调用工具或修改对话。';
+
+  @override
+  String get modelChecking => '正在验证模型…';
+
+  @override
+  String get modelCheckStart => '发送测试请求';
+
+  @override
+  String modelCheckLatency(int ms) {
+    return '耗时 $ms ms';
+  }
+
+  @override
+  String get thinkingMappingHint => '可将思考档位映射为服务商接受的值。留空使用同名值，关闭档位沿用 Pi 默认值。';
+
+  @override
+  String get thinkingMax => '最高思考深度';
+
+  @override
+  String thinkingMappingLabel(String level) {
+    return '$level 映射值';
+  }
+
+  @override
+  String get compatDeveloperRole => 'Developer 角色';
+
+  @override
+  String get compatStore => 'store 参数';
+
+  @override
+  String get compatReasoningEffort => 'reasoning_effort 参数';
+
+  @override
+  String get compatStreamingUsage => '流式用量统计';
+
+  @override
+  String get compatMaxOutputTokens => 'max_output_tokens 参数';
+
+  @override
+  String get compatAuto => '自动（Pi 默认）';
+
+  @override
+  String get compatYes => '支持';
+
+  @override
+  String get compatNo => '不支持';
+
+  @override
+  String get compatOutputTokenField => '输出 Token 参数';
 
   @override
   String get approvalPolicyLabel => '默认工具权限';

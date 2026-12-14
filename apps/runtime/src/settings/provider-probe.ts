@@ -26,7 +26,9 @@ export async function probeProviderEndpoint(
   const started = Date.now();
   const probeUrl = `${summary.baseUrl.replace(/\/+$/, '')}/models`;
   const headers: Record<string, string> =
-    summary.api === 'anthropic-messages'
+    (summary.directoryProtocol ??
+      (summary.api === 'anthropic-messages' ? 'anthropic' : 'openai')) ===
+    'anthropic'
       ? { 'x-api-key': apiKey, 'anthropic-version': ANTHROPIC_API_VERSION }
       : { authorization: `Bearer ${apiKey}` };
 
@@ -35,6 +37,7 @@ export async function probeProviderEndpoint(
       method: 'GET',
       headers,
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      redirect: 'error',
     });
     return {
       ok: response.ok,

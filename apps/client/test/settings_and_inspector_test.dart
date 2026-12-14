@@ -157,6 +157,8 @@ void _registerProviderLockTest() {
       _buildDarkTestApp(container, const ProvidersPane()),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('连接配置'));
+    await tester.pumpAndSettle();
     final saveKey = find.widgetWithText(FilledButton, '保存密钥');
     expect(tester.widget<FilledButton>(saveKey).onPressed, isNull);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);

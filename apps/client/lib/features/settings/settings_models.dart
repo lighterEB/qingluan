@@ -28,8 +28,63 @@ String thinkingLevelLabel(AppLocalizations l10n, String level) {
     'medium' => l10n.thinkingMedium,
     'high' => l10n.thinkingHigh,
     'xhigh' => l10n.thinkingXHigh,
+    'max' => l10n.thinkingMax,
     _ => level,
   };
+}
+
+class DiscoveredModel {
+  const DiscoveredModel({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  factory DiscoveredModel.fromJson(Map<String, dynamic> json) {
+    return DiscoveredModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+    );
+  }
+}
+
+class DirectoryRefreshResult {
+  const DirectoryRefreshResult({
+    required this.models,
+    required this.refreshedAt,
+    required this.missingCount,
+  });
+  final List<DiscoveredModel> models;
+  final String refreshedAt;
+  final int missingCount;
+
+  factory DirectoryRefreshResult.fromJson(Map<String, dynamic> json) =>
+      DirectoryRefreshResult(
+        models: (json['models'] as List<dynamic>)
+            .map(
+              (model) =>
+                  DiscoveredModel.fromJson(model as Map<String, dynamic>),
+            )
+            .toList(growable: false),
+        refreshedAt: json['refreshedAt'] as String,
+        missingCount: json['missingCount'] as int,
+      );
+}
+
+class ModelCheckInfo {
+  const ModelCheckInfo({
+    required this.ok,
+    required this.latencyMs,
+    required this.message,
+  });
+  final bool ok;
+  final int latencyMs;
+  final String message;
+
+  factory ModelCheckInfo.fromJson(Map<String, dynamic> json) => ModelCheckInfo(
+    ok: json['ok'] as bool,
+    latencyMs: json['latencyMs'] as int,
+    message: json['message'] as String,
+  );
 }
 
 class ProviderCheckInfo {
@@ -66,6 +121,8 @@ class ProviderItem {
     required this.enabled,
     this.api,
     this.baseUrl,
+    this.directoryProtocol,
+    this.directoryRefreshedAt,
     required this.configured,
     this.authSource,
     required this.modelCount,
@@ -78,6 +135,12 @@ class ProviderItem {
   final bool enabled;
   final String? api;
   final String? baseUrl;
+  final String? directoryProtocol;
+  final String? directoryRefreshedAt;
+
+  String get effectiveDirectoryProtocol =>
+      directoryProtocol ??
+      (api == 'anthropic-messages' ? 'anthropic' : 'openai');
   final bool configured;
   final String? authSource;
   final int modelCount;
@@ -92,6 +155,8 @@ class ProviderItem {
       enabled: json['enabled'] as bool? ?? true,
       api: json['api'] as String?,
       baseUrl: json['baseUrl'] as String?,
+      directoryProtocol: json['directoryProtocol'] as String?,
+      directoryRefreshedAt: json['directoryRefreshedAt'] as String?,
       configured: json['configured'] as bool? ?? false,
       authSource: json['authSource'] as String?,
       modelCount: json['modelCount'] as int? ?? 0,
@@ -101,6 +166,46 @@ class ProviderItem {
     );
   }
 }
+
+class CatalogReference {
+  const CatalogReference({
+    required this.providerId,
+    required this.reasoning,
+    required this.supportsImages,
+    required this.contextWindow,
+    required this.maxTokens,
+    required this.thinkingLevels,
+    required this.thinkingLevelMap,
+  });
+
+  final String providerId;
+  final bool reasoning;
+  final bool supportsImages;
+  final int contextWindow;
+  final int maxTokens;
+  final List<String> thinkingLevels;
+  final Map<String, String> thinkingLevelMap;
+
+  factory CatalogReference.fromJson(Map<String, dynamic> json) =>
+      CatalogReference(
+        providerId: json['providerId'] as String,
+        reasoning: json['reasoning'] as bool,
+        supportsImages: json['supportsImages'] as bool,
+        contextWindow: json['contextWindow'] as int,
+        maxTokens: json['maxTokens'] as int,
+        thinkingLevels: List<String>.from(json['thinkingLevels'] as List),
+        thinkingLevelMap: Map<String, String>.from(
+          json['thinkingLevelMap'] as Map? ?? const {},
+        ),
+      );
+}
+
+String capabilitySourceLabel(AppLocalizations l10n, ModelItem model) =>
+    switch (model.capabilitySource) {
+      'pi' => l10n.capabilitySourcePi,
+      'unconfirmed' => l10n.capabilitySourceUnconfirmed,
+      _ => l10n.capabilitySourceManual,
+    };
 
 class ModelItem {
   const ModelItem({
@@ -113,6 +218,12 @@ class ModelItem {
     required this.available,
     required this.reasoning,
     this.supportsImages = false,
+    this.discovered = false,
+    this.directoryMissing = false,
+    this.capabilitySource = 'manual',
+    this.catalogReference,
+    this.thinkingLevelMap = const {},
+    this.compat = const {},
     required this.thinkingLevels,
     required this.contextWindow,
     required this.maxTokens,
@@ -127,6 +238,12 @@ class ModelItem {
   final bool available;
   final bool reasoning;
   final bool supportsImages;
+  final bool discovered;
+  final bool directoryMissing;
+  final String capabilitySource;
+  final CatalogReference? catalogReference;
+  final Map<String, String> thinkingLevelMap;
+  final Map<String, dynamic> compat;
   final List<String> thinkingLevels;
   final int contextWindow;
   final int maxTokens;
@@ -147,6 +264,20 @@ class ModelItem {
       available: json['available'] as bool? ?? false,
       reasoning: json['reasoning'] as bool? ?? false,
       supportsImages: json['supportsImages'] as bool? ?? false,
+      discovered: json['discovered'] as bool? ?? false,
+      directoryMissing: json['directoryMissing'] as bool? ?? false,
+      capabilitySource:
+          json['capabilitySource'] as String? ??
+          ((json['isCustom'] as bool? ?? false) ? 'manual' : 'pi'),
+      catalogReference: json['catalogReference'] == null
+          ? null
+          : CatalogReference.fromJson(
+              json['catalogReference'] as Map<String, dynamic>,
+            ),
+      thinkingLevelMap: Map<String, String>.from(
+        json['thinkingLevelMap'] as Map? ?? const {},
+      ),
+      compat: Map<String, dynamic>.from(json['compat'] as Map? ?? const {}),
       thinkingLevels: levels,
       contextWindow: json['contextWindow'] as int? ?? 128000,
       maxTokens: json['maxTokens'] as int? ?? 8192,

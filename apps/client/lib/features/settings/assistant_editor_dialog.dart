@@ -8,6 +8,8 @@ import '../../l10n/generated/app_localizations.dart';
 import 'assistant_models.dart';
 import 'assistants_provider.dart';
 import 'settings_provider.dart';
+import 'settings_models.dart';
+import 'add_model_dialog.dart' show allModelThinkingLevels;
 
 /// 新建或编辑助手的配置弹窗。
 class AssistantEditorDialog extends ConsumerStatefulWidget {
@@ -88,6 +90,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           modelId: parts.length == 2 ? parts[1] : null,
           thinkingLevel: _thinkingLevel,
           clearModel: parts.length != 2,
+          clearThinking: _thinkingLevel == null,
           useAllSkills: _useAllSkills,
           skillIds: _skillIds.toList(growable: false),
         );
@@ -107,6 +110,11 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
     final models = ref.watch(settingsBundleProvider.select((b) => b.models));
     final availableModels = models.where((model) => model.available);
     final modelKey = _modelKey;
+    final selectedModel = models
+        .where((model) => model.key == modelKey)
+        .firstOrNull;
+    final levels = selectedModel?.thinkingLevels ?? allModelThinkingLevels;
+    final savedLevel = _thinkingLevel;
     final catalog = ref.watch(assistantsProvider);
     final skills = catalog.skills;
     final unavailableSkills = catalog.loading
@@ -169,7 +177,41 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
                     ),
                 ],
                 enabled: !_saving,
-                onChanged: (value) => setState(() => _modelKey = value),
+                onChanged: (value) => setState(() {
+                  _modelKey = value;
+                  final selected = models
+                      .where((model) => model.key == value)
+                      .firstOrNull;
+                  if (selected != null &&
+                      !selected.thinkingLevels.contains(_thinkingLevel)) {
+                    _thinkingLevel = null;
+                  }
+                }),
+              ),
+              const SizedBox(height: 16),
+              QingluanSelect<String?>(
+                value: savedLevel,
+                label: l10n.defaultThinkingLabel,
+                options: [
+                  QingluanSelectOption<String?>(
+                    value: null,
+                    label: l10n.assistantFollowAppDefault,
+                  ),
+                  if (savedLevel != null && !levels.contains(savedLevel))
+                    QingluanSelectOption<String?>(
+                      value: savedLevel,
+                      enabled: false,
+                      label:
+                          '${thinkingLevelLabel(l10n, savedLevel)} · ${l10n.unavailableModelSuffix}',
+                    ),
+                  for (final level in levels)
+                    QingluanSelectOption<String?>(
+                      value: level,
+                      label: thinkingLevelLabel(l10n, level),
+                    ),
+                ],
+                enabled: !_saving,
+                onChanged: (value) => setState(() => _thinkingLevel = value),
               ),
               const SizedBox(height: 16),
               Text(l10n.assistantSkills),

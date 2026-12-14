@@ -8,12 +8,14 @@ void main() {
     await pumpWorkbench(tester, FakeRuntimeState(), size: const Size(900, 600));
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('模型服务商'));
+    await tester.tap(find.text('模型服务'));
     await tester.pumpAndSettle();
     final field = find.widgetWithText(TextField, 'API Key');
+    await tester.tap(find.text('连接配置'));
+    await tester.pumpAndSettle();
     await tester.enterText(field, 'test-unsaved-input');
 
-    await tester.tap(find.text('模型'));
+    await tester.tap(find.text('模型列表'));
     await tester.pumpAndSettle();
     expect(find.text('放弃未保存的修改？'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, '取消'));
@@ -32,7 +34,9 @@ void main() {
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('模型服务商'));
+    await tester.tap(find.text('模型服务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('连接配置'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
   });

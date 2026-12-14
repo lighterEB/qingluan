@@ -59,9 +59,9 @@ void _registerWorkbenchLayoutTests() {
     await tester.enterText(search, '模型服务商');
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListTile, '模型').hitTestable(), findsNothing);
-    await tester.tap(find.widgetWithText(ListTile, '模型服务商'));
+    await tester.tap(find.widgetWithText(ListTile, '模型服务'));
     await tester.pumpAndSettle();
-    expect(find.text('设置 / 模型服务商'), findsOneWidget);
+    expect(find.text('设置 / 模型服务'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

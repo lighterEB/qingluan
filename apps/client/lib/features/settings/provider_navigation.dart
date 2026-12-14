@@ -17,7 +17,7 @@ class ProviderNavigation extends StatefulWidget {
 
   final List<ProviderItem> providers;
   final String? selectedId;
-  final ValueChanged<ProviderItem> onSelect;
+  final ValueChanged<ProviderItem>? onSelect;
   final VoidCallback? onAdd;
 
   @override
@@ -46,7 +46,7 @@ class _ProviderNavigationState extends State<ProviderNavigation> {
         )
         .toList(growable: false);
     return Container(
-      width: 228,
+      width: 200,
       decoration: BoxDecoration(
         border: Border(right: BorderSide(color: surfaces.border)),
       ),
@@ -112,9 +112,7 @@ class _ProviderNavigationState extends State<ProviderNavigation> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: Text(
-                            item.configured
-                                ? l10n.providerConfigured
-                                : l10n.providerNotConfigured,
+                            '${item.configured ? l10n.providerConfigured : l10n.providerNotConfigured} · ${item.modelCount}',
                             style: TextStyle(
                               fontSize: 12,
                               color: item.configured
@@ -129,7 +127,9 @@ class _ProviderNavigationState extends State<ProviderNavigation> {
                                   size: 16,
                                   color: surfaces.inkMuted,
                                 ),
-                          onTap: () => widget.onSelect(item),
+                          onTap: widget.onSelect == null
+                              ? null
+                              : () => widget.onSelect!(item),
                         );
                       },
                     ),
