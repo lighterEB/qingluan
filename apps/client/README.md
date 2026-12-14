@@ -4,9 +4,24 @@ Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设
 
 产品版本由仓库根目录 VERSION 决定；`pubspec.yaml` 仅保留派生数字版本及本地默认构建编号。构建前可在根目录执行 `node scripts/version.mjs --check` 检查一致性。完整版本显示于应用设置和诊断，版本规则见[发布规范](../../docs/release-management.md)。
 
+快速导航：[前置环境](#前置环境) · [macOS](#macos-开发) · [Linux](#linux-开发与构建x64) · [Windows](#windows-开发与构建) · [Windows 安装程序](#windows-安装程序) · [验证与测试](#验证)
+
+## 前置环境
+
+- Flutter `3.50.1`（Dart `3.14.0`）
+- Node.js `26.13.1`（根目录 `mise.toml` 锁定，可配合 `mise install` 或自行安装完整官方 Node 发行版）
+- 对应平台的桌面原生构建工具链（Xcode / Visual Studio C++ / Linux GTK 3）
+
+从源码克隆仓库后按下方对应平台步骤构建：
+
+```bash
+git clone https://github.com/lighterEB/qingluan.git
+cd qingluan
+```
+
 ## macOS 开发
 
-准备 Flutter 3.50、Dart 3.14、Xcode 和 mise。在仓库根目录安装并构建运行时。
+准备 Flutter 3.50.1、Dart 3.14.0、Xcode 和 mise。在仓库根目录安装并构建运行时。
 
 ```sh
 mise install
@@ -119,6 +134,9 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 - 专项视觉可分别执行 `tool/visual_code_capture_test.dart`、`tool/visual_tool_capture_test.dart`、`tool/visual_timeline_capture_test.dart`、`tool/visual_artifact_capture_test.dart` 和 `tool/visual_queue_capture_test.dart`；`tool/visual_artifact_browser_test.dart` 需通过 `QINGLUAN_QA_CHROME` 指向可用 Chrome，检查真实浏览器静态预览及外部资源隔离。当前 F 综合验收结果见[开发进度](../../docs/progress.md)。
 
 开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。
+
+## 已实现功能与交互说明
+
 ### 扩展资源管理
 
 在设置 → 扩展中选择 npm（可带版本）、Git（可带标签或引用）或本地目录安装包，也可导入独立技能 Markdown 文件和扩展 .ts/.js 文件。资源搜索和作用域筛选使用实际目录；配置开关与本次目录检查的加载状态分开显示，失败可查看诊断。独立文件移除引用不删除源文件，并清理相关助手技能选择。工作区级安装、卸载及启停需先信任该工作区。展开扩展包可查看来源、配置范围、实际清单版本、包内技能和扩展、关联助手。安装及卸载需相关任务空闲，操作后相关会话按需重建；启停保存配置后可重载。卸载清理所选作用域的助手技能引用，不删除本地导入源或会话历史。外部包可执行代码，请确认来源可信；不是系统沙箱。npm/Git 网络安装回归使用临时回环注册表和 Git HTTP 仓库，详见 `apps/runtime/test/package-management.test.ts`。真实第三方来源的网络与认证取决于本机环境。
