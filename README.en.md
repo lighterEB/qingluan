@@ -1,14 +1,13 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-white.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo.png">
-  <img src="assets/brand/logo.png" alt="Qingluan · 青鸾" width="112">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/marketing/readme-hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/marketing/readme-hero.svg">
+  <img src="assets/marketing/readme-hero.svg" alt="Qingluan · 青鸾" width="100%">
 </picture>
 
-# Qingluan · 青鸾
+<h3>Intelligence, Unbound.</h3>
 
-**Intelligence, Unbound.**<br>
 A native desktop AI agent workspace built with [Pi](https://github.com/earendil-works/pi) and Flutter.
 
 [![CI](https://github.com/lighterEB/qingluan/actions/workflows/ci.yml/badge.svg)](https://github.com/lighterEB/qingluan/actions/workflows/ci.yml)
@@ -35,8 +34,6 @@ Bring your own model providers (BYOK) so your agent can inspect files, understan
 **Tool execution approvals, live steering/queuing, and file preview (Dark theme)**
 
 ![Qingluan dark theme: tool approval card, steering controls, and workspace file preview](assets/marketing/workspace-dark.png)
-
-*Screenshots captured from the actual Linux x64 Release build using isolated demo workspaces and a local sample model. Sample replies do not represent third-party model capabilities.*
 
 ## Features
 

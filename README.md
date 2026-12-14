@@ -1,14 +1,13 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-white.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo.png">
-  <img src="assets/brand/logo.png" alt="青鸾 · Qingluan" width="112">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/marketing/readme-hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/marketing/readme-hero.svg">
+  <img src="assets/marketing/readme-hero.svg" alt="青鸾 · Qingluan" width="100%">
 </picture>
 
-# 青鸾 · Qingluan
+<h3>让智能，自由而行。</h3>
 
-**让智能，自由而行。**<br>
 原生桌面 AI Agent 工作台，基于 [Pi](https://github.com/earendil-works/pi) 与 Flutter 构建。
 
 [![CI](https://github.com/lighterEB/qingluan/actions/workflows/ci.yml/badge.svg)](https://github.com/lighterEB/qingluan/actions/workflows/ci.yml)
@@ -35,8 +34,6 @@
 **工具执行审批、运行中引导与文件预览（深色主题）**
 
 ![青鸾深色主题：工具审批、运行中引导与文件预览](assets/marketing/workspace-dark.png)
-
-*以上为 Linux x64 Release 实际桌面应用截图，使用隔离演示工作区与本地示例模型；示例回复不代表第三方模型能力。*
 
 ## 核心能力
 
