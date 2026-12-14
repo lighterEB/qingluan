@@ -2,6 +2,8 @@
 
 Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动页自动拉起内置 Runtime，通过本地 HTTP / WebSocket 建立连接；首次连通后预载工作区和会话列表再进入工作台；启动或列表加载失败可在原页重试。仓库包含 macOS、Windows 与 Linux 桌面工程。Windows x64 与 Linux x64 已验证原生构建、启动与退出；Linux 的窗口验证使用 Ubuntu 24.04 WSL2 虚拟显示环境。实机交互仍有待验收项。
 
+产品版本由仓库根目录 VERSION 决定；`pubspec.yaml` 仅保留派生数字版本及本地默认构建编号。构建前可在根目录执行 `node scripts/version.mjs --check` 检查一致性。完整版本显示于应用设置和诊断，版本规则见[发布规范](../../docs/release-management.md)。
+
 ## macOS 开发
 
 准备 Flutter 3.50、Dart 3.14、Xcode 和 mise。在仓库根目录安装并构建运行时。
@@ -92,7 +94,7 @@ Remove-Item Env:QINGLUAN_STARTUP_TRACE
 powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 ```
 
-需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，约 53 MB。安装程序按当前用户安装到 `%LOCALAPPDATA%\Programs\Qingluan`，创建开始菜单快捷方式；用户数据保存在 `%APPDATA%\Qingluan`，覆盖升级和卸载不会删除。安装包尚未签名，Windows SmartScreen 会提示。可用 `-Version` 指定其他版本号验证覆盖升级。
+需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，完整版本取自根目录 VERSION。安装程序按当前用户安装到 `%LOCALAPPDATA%\Programs\Qingluan`，创建开始菜单快捷方式；用户数据保存在 `%APPDATA%\Qingluan`，覆盖升级和卸载不会删除。安装包尚未签名，Windows SmartScreen 会提示。不得单独覆盖安装包版本；验证不同版本升级时须构建对应版本的真实 Client 和 Runtime。
 
 ## 助手与会话
 

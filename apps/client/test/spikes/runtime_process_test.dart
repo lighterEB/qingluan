@@ -28,14 +28,16 @@ server.listen(0, '127.0.0.1', () => {
 void main() {
   final node = Platform.environment['QINGLUAN_SPIKE_NODE'];
 
-  test('应用版本与 pubspec.yaml 保持一致', () {
+  test('应用版本与 VERSION、pubspec.yaml 保持一致', () {
+    final version = File('../../VERSION').readAsStringSync().trim();
+    expect(appVersion, version);
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final match = RegExp(
       r'^version:\s*(\d+\.\d+\.\d+)',
       multiLine: true,
     ).firstMatch(pubspec);
     expect(match, isNotNull, reason: 'pubspec.yaml 缺少 version 字段');
-    expect(appVersion, match!.group(1));
+    expect(match!.group(1), version.split('-').first);
   });
 
   test('macOS Resources paths take precedence over adjacent files', () {

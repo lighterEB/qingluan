@@ -271,6 +271,8 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 ## 依赖、Git 与交付
 
+产品版本与日常开发分离，根目录 VERSION 为唯一版本来源。构建前可运行 `node scripts/version.mjs --check`；普通 PR 不递增版本。版本准备、CHANGELOG、人工合并、正式发布审批与验收规则见[版本管理与发布规范](release-management.md)。
+
 提交 pubspec.lock 和 package-lock.json；CI 使用 npm ci。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
 使用 [GitHub Actions CI](../.github/workflows/ci.yml) 验收指向 `main` 的 PR、`main` 推送、`v*` 标签和手动触发。公开准备期间按仓库可见性过渡：

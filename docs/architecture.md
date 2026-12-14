@@ -71,6 +71,8 @@ flowchart TB
 - 远程协作模式（后续方向）：如后续开发，其他设备上的青鸾通过用户显式授权的 HTTPS / WSS 连接同一套 Runtime API；移动端优先考虑远程协作，不要求在移动设备本地运行 Pi。首版不提供远程监听、配对、远程管理界面或移动端客户端。
 - 首版仅实现本地业务协议，不为后续远程访问增加抽象或接口。不引入外部 Pi CLI 包装、TUI 输出解析、多 Agent 适配框架或额外进程桥接框架。
 
+Client 与 Runtime 共享根目录 VERSION 派生的产品版本，原生数字版本由 Flutter 构建参数提供。Pi SDK、私有 npm 包及协议各自独立演进；具体版本与发布规则见[版本管理规范](release-management.md)。
+
 ### 进程职责与生命周期
 
 | 组件 | 职责 |
@@ -131,7 +133,7 @@ lib/
   main.dart
   app/                  # 应用装配、启动页、路由、全局组件主题、弹窗布局、受控选择器、Windows 原生标题栏主题同步、颜色扩展、设计令牌与 I4 图标入口
   core/
-    app_version.dart    # 与 pubspec 同步的版本号，启动时传给 Runtime
+    app_version.dart    # 从根目录 VERSION 派生的完整产品版本，启动时传给 Runtime
     runtime/            # 进程启动与路径解析、HTTP/WS 客户端、连接状态与事件路由
     storage/            # 本地外观与桌面快捷键偏好存储
   features/

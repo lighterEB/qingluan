@@ -47,6 +47,8 @@ Light and dark themes · Workspaces and sessions · Markdown replies · Agent ex
 
 Qingluan is currently in Alpha. Feedback is welcome.
 
+See the [current development version](VERSION) and [changelog](CHANGELOG.md).
+
 | Platform | Target environment |
 | --- | --- |
 | Windows | x64 |

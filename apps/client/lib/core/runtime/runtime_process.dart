@@ -125,7 +125,7 @@ class RuntimeProcessManager {
             host: decoded['host'] as String? ?? '127.0.0.1',
             port: decoded['port'] as int,
             token: token,
-            version: decoded['version'] as String? ?? '1.0.0-dev',
+            version: decoded['version'] as String,
             piVersion: decoded['piVersion'] as String? ?? '-',
             pid: decoded['pid'] as int? ?? process.pid,
           );

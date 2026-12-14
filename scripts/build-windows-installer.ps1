@@ -11,13 +11,15 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $clientDir = Join-Path $repoRoot 'apps\client'
 
-if (-not $Version) {
-  $pubspec = Get-Content (Join-Path $clientDir 'pubspec.yaml') -Raw
-  if ($pubspec -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)') {
-    throw '无法从 pubspec.yaml 解析版本号。'
-  }
-  $Version = $Matches[1]
+$productVersion = (Get-Content (Join-Path $repoRoot 'VERSION') -Raw).Trim()
+if ($Version -and $Version -ne $productVersion) {
+  throw '安装包版本必须与根目录 VERSION 一致。'
 }
+$Version = $productVersion
+if ($Version -notmatch '^(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.[1-9]\d*)?$') {
+  throw 'VERSION 格式无效。'
+}
+$nativeVersion = $Matches[1]
 if (-not $ReleaseDir) {
   $ReleaseDir = Join-Path $clientDir 'build\windows\x64\runner\Release'
 }
@@ -30,6 +32,21 @@ foreach ($required in @('qingluan.exe', 'node.exe', 'runtime\dist\main.js')) {
   if (-not (Test-Path (Join-Path $ReleaseDir $required))) {
     throw "Release 目录缺少 ${required}：$ReleaseDir"
   }
+}
+
+$exeVersion = (Get-Item (Join-Path $ReleaseDir 'qingluan.exe')).VersionInfo
+$exeNativeVersion = "$($exeVersion.FileMajorPart).$($exeVersion.FileMinorPart).$($exeVersion.FileBuildPart)"
+if ($exeNativeVersion -ne $nativeVersion) {
+  throw "Release 文件版本 $exeNativeVersion 与 VERSION 不一致，请重新构建。"
+}
+Push-Location $ReleaseDir
+try {
+  $runtimeVersion = & (Join-Path $ReleaseDir 'node.exe') --input-type=module -e "import { APP_VERSION } from './runtime/dist/app-version.js'; console.log(APP_VERSION)"
+  if ($LASTEXITCODE -ne 0 -or $runtimeVersion -ne $Version) {
+    throw 'Release 内置 Runtime 版本与 VERSION 不一致，请重新构建。'
+  }
+} finally {
+  Pop-Location
 }
 
 $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
