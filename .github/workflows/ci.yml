@@ -9,15 +9,21 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: 'Run all three platforms in private mode (public CI always runs all three)'
+        description: 'Run all architectures in private mode (public CI always runs all four)'
         type: boolean
         default: true
+  workflow_call:
+    inputs:
+      candidate:
+        description: 'Build verified release candidate archives from the public main branch'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.candidate && 'candidate' || 'verify' }}
   cancel-in-progress: true
 
 env:
@@ -78,10 +84,11 @@ jobs:
             macos=true
           fi
 
-          windows='{"platform":"windows","archive":"stable/windows/flutter_windows_3.50.1-stable.zip","sha256":"33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb"}'
-          mac='{"platform":"macos","archive":"stable/macos/flutter_macos_arm64_3.50.1-stable.zip","sha256":"872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715"}'
+          windows='{"platform":"windows","target":"windows","arch":"x64","package":"windows-x64","archive":"stable/windows/flutter_windows_3.50.1-stable.zip","sha256":"33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb"}'
+          mac='{"platform":"macos","target":"macos","arch":"arm64","native":"arm64","runner":"macos-26","package":"macos-arm64","archive":"stable/macos/flutter_macos_arm64_3.50.1-stable.zip","sha256":"872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715"}'
+          intel='{"platform":"macos","target":"macos-intel","arch":"x64","native":"x86_64","runner":"macos-26-intel","package":"macos-x64","archive":"stable/macos/flutter_macos_3.50.1-stable.zip","sha256":"5c3d3bbabc8edd58eb98605047c59c31a82895cfe7d119318d0f62cdbd5d47ed"}'
           case "$macos" in
-            true) matrix="{\"include\":[$windows,$mac]}" ;;
+            true) matrix="{\"include\":[$windows,$mac,$intel]}" ;;
             false) matrix="{\"include\":[$windows]}" ;;
             *) echo 'Invalid CI scope' >&2; exit 1 ;;
           esac
@@ -199,10 +206,24 @@ jobs:
             xvfb-run -a -s "-screen 0 1600x1000x24" bash ../../scripts/smoke-linux-desktop.sh "$bundle"
           done
 
+      - name: Package Linux release candidate
+        if: inputs.candidate == true || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
+        run: bash scripts/package-unix-release.sh linux-x64
+
+      - name: Archive verified Linux candidate
+        if: inputs.candidate == true && github.ref == 'refs/heads/main' && github.event.repository.private == false
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qingluan-linux-x64
+          path: release-candidate/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
   desktop:
-    name: Desktop (${{ matrix.platform }})
+    name: Desktop (${{ matrix.target }})
     needs: scope
-    runs-on: ${{ fromJSON(matrix.platform == 'windows' && (github.event.repository.private && '["self-hosted","Windows","X64","qingluan-windows"]' || '["windows-2025"]') || '["macos-26"]') }}
+    runs-on: ${{ fromJSON(matrix.platform == 'windows' && (github.event.repository.private && '["self-hosted","Windows","X64","qingluan-windows"]' || '["windows-2025"]') || format('["{0}"]', matrix.runner)) }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -228,6 +249,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: mise.toml
+          architecture: ${{ matrix.arch }}
           cache: ${{ matrix.platform == 'macos' && 'npm' || '' }}
           cache-dependency-path: apps/runtime/package-lock.json
           package-manager-cache: false
@@ -313,6 +335,8 @@ jobs:
         working-directory: apps/client
         env:
           PLATFORM: ${{ matrix.platform }}
+          TARGET_ARCH: ${{ matrix.arch }}
+          NATIVE_ARCH: ${{ matrix.native }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $env:QINGLUAN_NODE_PATH = (Get-Command node).Source
@@ -320,12 +344,22 @@ jobs:
           flutter --version
           flutter pub get --enforce-lockfile
           flutter test --no-pub --reporter expanded --concurrency=2
+          if ((node -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Build Node.js architecture mismatch' }
+          if ($env:PLATFORM -eq 'macos') {
+            if ((uname -m) -ne $env:NATIVE_ARCH) { throw 'macOS runner architecture mismatch' }
+            $env:FLUTTER_XCODE_ARCHS = $env:NATIVE_ARCH
+            $env:FLUTTER_XCODE_ONLY_ACTIVE_ARCH = 'NO'
+            $env:FLUTTER_XCODE_EXCLUDED_ARCHS = if ($env:NATIVE_ARCH -eq 'arm64') { 'x86_64' } else { 'arm64' }
+            flutter config --no-enable-macos-arm64-only
+          }
           flutter build $env:PLATFORM --release --no-pub
 
       - name: Verify packaged Runtime
         working-directory: apps/client
         env:
           PLATFORM: ${{ matrix.platform }}
+          TARGET_ARCH: ${{ matrix.arch }}
+          NATIVE_ARCH: ${{ matrix.native }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           if ($env:PLATFORM -eq 'windows') {
@@ -349,6 +383,10 @@ jobs:
               throw "Windows native version mismatch: $($info.FileVersion)"
             }
           } else {
+            $appExe = Join-Path $bundle '../MacOS/qingluan'
+            if ((& /usr/bin/lipo -archs $appExe) -ne $env:NATIVE_ARCH -or (& /usr/bin/lipo -archs $node) -ne $env:NATIVE_ARCH) {
+              throw 'Packaged macOS app or Node architecture mismatch'
+            }
             $plist = Join-Path $bundle '../Info.plist'
             $actualVersion = & /usr/bin/plutil -extract CFBundleShortVersionString raw $plist
             $actualBuild = & /usr/bin/plutil -extract CFBundleVersion raw $plist
@@ -359,6 +397,28 @@ jobs:
           $expected = (Get-Content ../runtime/package.json -Raw | ConvertFrom-Json).engines.node
           $actual = & $node -p 'process.versions.node'
           if ($actual -ne $expected) { throw "Packaged Node.js mismatch: $actual != $expected" }
+          if ((& $node -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Packaged Node.js architecture mismatch' }
           $env:QINGLUAN_NODE_PATH = (Resolve-Path $node).Path
           $env:QINGLUAN_RUNTIME_ENTRY = (Resolve-Path $entry).Path
           flutter test --no-pub --reporter expanded test/runtime_e2e_test.dart
+
+      - name: Package Windows release candidate
+        if: matrix.platform == 'windows' && (inputs.candidate == true || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/')))
+        run: ./scripts/package-windows-release.ps1
+
+      - name: Package macOS release candidate
+        if: matrix.platform == 'macos' && (inputs.candidate == true || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/')))
+        shell: bash
+        env:
+          PACKAGE_TARGET: ${{ matrix.package }}
+        run: bash scripts/package-unix-release.sh "$PACKAGE_TARGET"
+
+      - name: Archive verified desktop candidate
+        if: inputs.candidate == true && github.ref == 'refs/heads/main' && github.event.repository.private == false
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qingluan-${{ matrix.package }}
+          path: release-candidate/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

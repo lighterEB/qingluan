@@ -4,6 +4,13 @@
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 首次 Alpha 发布候选准备（2026-12-14）
+
+- PR #19 版本管理已通过三平台检查，合入 `bc698a6`，根目录 VERSION 为 `0.1.0-alpha.1`。首发专项基于已同步主干的 #21 候选 `bbc823a`，待安装器与协作规范合并后同步 main。用户明确要求首发支持 macOS Intel，新增 `macos-26-intel` 原生验收及 Flutter x64 官方锁定归档，保持原有检查，按四架构验证 app 与 Node。已有 macOS 脚本包含 Node 双架构校验值，本轮补充 Node 许可证。
+- 新增只读手动发布候选工作流，复用 CI；发布 PR 演练打包不归档，main 手动候选构建归档 Windows EXE、macOS ARM64/Intel DMG、Linux tar.gz 及清单。实际四架构 CI、包内测试、第三方许可收口与分发审批待完成。未创建 Tag 或 Release；第五项必需检查待 Intel CI 实测及合入后配置。
+- PR #23 初次四架构 CI（49255373948）五项检查全部成功，Windows EXE、两种 macOS DMG、Linux tar.gz 的实际打包步骤及包内 Runtime 检查均通过，PR 演练未上传安装包。PR #21 已合入 `91d321f`。为避免重复串行验收，将 PR #16 原提交合入首发专项，保留分层阅读清单、版本规范、独立 worktree 与五项检查规则；同步当前 main 后对整合候选重新执行五项检查。正式候选归档、安装验收和第三方分发许可仍待完成。
+- 整合候选 `7f3117f` 的 CI（49265640356）五项检查与四架构打包全部成功。合并前 main 因 PR #24 前进至 `54f9adc`，保留新版首页及视觉资产，仅处理文档冲突；按严格基线保护复验。
+
 ## 公开首页与视觉素材重写（2026-12-14）
 
 - 基于最新 `main`（`91d321f`）在独立文档分支 `docs/rewrite-public-readme` 重写 `README.md` 与 `README.en.md`：顶部使用 `1280×280` 深浅自适应品牌横幅（`<picture>` 切换 `readme-hero.svg` 与 `readme-hero-dark.svg`），去掉下方重复 H1 标题与默认底横线，改由 `<h3>` 标语、精简定位句、4 枚统一徽章（含动态 CI）以及合并语言切换的单行 4 项核心导航衔接；正文突出 Flutter 原生渲染（无 Electron / WebView）与内置 Pi Runtime 差异化定位，补齐 Pi/Flutter/Node.js/Fastify 官方链接、Alpha 状态与版本/变更记录入口、首版范围边界、最简源码运行步骤、BYOK 首次使用引导、精炼技术架构与透明凭据存储现状；统一术语为「工作区」（清理原「工作空间」混用），并在 `README.en.md` 明确注明当前客户端界面仅支持简体中文且标注中文文档链接。
@@ -414,11 +421,12 @@
 | **4C-1 Linux 桌面工程** | GTK x64 工程、窗口约束、内置 Runtime 打包与原生 CI 接入；WSL2 本地验收及 GitHub Xvfb/Skia 启动、关窗三次复验通过；PR #12 三项 CI 通过并合入 main（`24cdb6c`）；默认渲染实机验收仍待完成。 |
 | **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、安装程序签名与干净系统验证、OS 安全凭据存储、真实服务商端到端验收、退出策略及无障碍/性能验收。 |
 
-### 自动化交付配置（2026-12-07）
+### 自动化交付配置与协作流程收敛（2026-12-07 / 2026-12-09）
 
 - PR #1 已通过 Linux 双端检查、macOS 原生构建及包内 Runtime 双进程测试；Windows 工程未在该 PR 中，原生步骤按预期跳过。官方 Flutter 归档 SHA-256、YAML、Bash 与 actionlint 已核验。配置已合入 main（`a3deb87`）。
 - Windows PR #2 的 Linux 双端检查、macOS 与 Windows 原生构建及包内 Runtime 测试均通过，自动合并已完成（`3546e3c`）。
-- 当前私有仓库套餐不支持原生分支保护或 Auto Merge，自动合并工作流不是服务端强制分支保护。
+- 2026-12-09 起修订 `AGENTS.md` 与 `docs/development.md`：按任务类型分层文档阅读清单、独立 worktree、首次推送即创建或关联 PR、最新基线复验，以及分支清理规则。原拟新增的自定义源分支兜底删除逻辑已移除，避免重复 GitHub 原生功能及误删新提交。
+- 2026-12-14 PR #22 四项公开托管检查全部通过后合入 `05ca9b0`，仓库原生分支保护与 Auto Merge 已启用，旧自定义自动合并保持停用。PR #16 同步公开协作规范，保留工作树隔离及清理要求。待当前提交重新验收。
 
 ### 自托管 CI 恢复（2026-12-10）
 

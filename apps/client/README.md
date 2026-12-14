@@ -40,6 +40,8 @@ flutter run -d macos
 
 安装 Runtime 依赖后，在 `apps/client` 执行 `flutter build macos --release`。产物为 `build/macos/Build/Products/Release/qingluan.app`，最低系统版本为 macOS 13.5。构建需要获取与主程序架构对应的官方 Node.js 归档并校验 SHA-256，已校验的二进制会保存在本地构建缓存。发布包同时携带构建工具链对应版本的 npm。
 
+首发分别提供 Apple Silicon 和 Intel 的单架构 DMG，不以通用二进制代替 Intel 实测。对应原生机器上，使用 `FLUTTER_XCODE_ARCHS=arm64` 或 `FLUTTER_XCODE_ARCHS=x86_64`，同时排除另一架构；在 Intel 上使用 Flutter 的 x64 SDK。CI 核验主程序、包内 Node 的 Mach-O 架构及实际执行的 `process.arch`。从根目录运行 `bash scripts/package-unix-release.sh macos-arm64` 或 `macos-x64` 可生成对应候选 DMG；`linux-x64` 生成 Linux 可运行目录压缩包。当前候选未进行 Developer ID 分发签名和 notarization，发布前须验证目标系统安装、启动和权限提示。
+
 ## Linux 开发与构建（x64）
 
 使用 Ubuntu 24.04 x64 构建；按项目锁定 Flutter 与 Node.js（完整官方 Node 发行目录含配套 npm），准备 Linux 原生开发依赖：
