@@ -1,8 +1,16 @@
 # 开发进度
 
-更新日期：2026-12-10。当前阶段：**4B-3、4B-4（PR #8）、目录选择修复（PR #9）、4B 专项收口（PR #11）、通用组件主题（PR #10）、对话工作台（PR #13）与滚动和导航尺修复（PR #15）已合入 main；4C-1 Linux 原生工程及 Runtime 打包（PR #12）已合入 main；对话窗口精修分支正在同步最新主干。** Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统、macOS 与 Linux 实机交互及正式分发仍待验收。当前 Pi SDK 为 1.8.0。
+更新日期：2026-12-14。当前阶段：**仓库已公开，PR #22、#18、#19、#21 已合入 main（`91d321f`）；当前分支完成公开版中英文 README 重写、标题区精简与深浅标识适配、双场景真实桌面截图更新与关联公开文档同步。** Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统、macOS 与 Linux 实机交互及正式分发仍待验收。当前 Pi SDK 为 1.8.0。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 公开首页与视觉素材重写（2026-12-14）
+
+- 基于最新 `main`（`91d321f`）在独立文档分支 `docs/rewrite-public-readme` 重写 `README.md` 与 `README.en.md`：顶部改用无框居中青鸾主标识（通过 `<picture>` 按主题切换 `assets/brand/logo.png` 与 `assets/brand/logo-white.svg`）搭配 H1 标题、精简标语与定位句、4 枚统一徽章（含动态 CI）以及合并语言切换的单行 4 项核心导航，消除横幅与标题重复并提前露出产品截图；正文突出 Flutter 原生渲染（无 Electron / WebView）与内置 Pi Runtime 差异化定位，补齐 Pi/Flutter/Node.js/Fastify 官方链接、Alpha 状态与版本/变更记录入口、首版范围边界、最简源码运行步骤、BYOK 首次使用引导、精炼技术架构与透明凭据存储现状；统一术语为「工作区」（清理原「工作空间」混用），并在 `README.en.md` 明确注明当前客户端界面仅支持简体中文且标注中文文档链接。
+- 更新 `assets/marketing/readme-hero.svg` 为 `1280×320` 紧凑画幅，直接复用已确认的 `brand/logo-horizontal.svg` 纯路径轮廓（移除原 `<text>` 外部字体依赖与非规范名称）；原始母版与平台图标未修改。
+- 使用与主干客户端界面源码一致的 Linux x64 原生 Release bundle，在隔离 `unshare -rm` 挂载命名空间（演示目录映射为 `/srv/projects/`，不含本机个人路径）、隔离 Xvfb、独立数据目录及本地回环示例模型下重新采集两张互补场景截图（各 1440×861，裁去 19px 窗口管理器标题栏，深浅主题窗口均正常退出 `exit 0`）：`workspace-light.png` 展示工作区对话、Markdown 与 TypeScript 语法高亮及右侧 Git 变更对比，`workspace-dark.png` 展示实时 `bash` 工具审批卡片、运行中引导/排队控制与右侧目标脚本文件预览。已视觉逐图核对，无真实用户资料或凭据；示例回复不代表第三方模型能力。
+- 同步清理公开后过时文档：`SECURITY.md` 移除「仓库公开后启用」过渡语、`docs/architecture.md` 更新公开状态说明、`apps/client/README.md` 补充前置环境、快速导航与章节层级、`assets/README.md` 同步营销素材说明。
+- 已验证：新版深浅主题标题区与中英文 README 在本地 Chromium 渲染检查通过，相对路径、页面锚点、术语及个人路径/凭据规则扫描通过，`node scripts/version.mjs --check` 与 `.github/test-ci-scope.py` 通过。未验证：实际 GitHub 网页实时渲染、本分支 PR 托管三平台 CI 以及 Windows/macOS 原生窗口截图。
 
 ## Windows 安装器双安装范围（2026-12-11）
 
