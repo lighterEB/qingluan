@@ -115,9 +115,43 @@ class ComposerSuggestions extends ConsumerStatefulWidget {
 class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
   final _selectedKey = GlobalKey();
   final _scroll = ScrollController();
+  final _layerLink = LayerLink();
+  final _overlayController = OverlayPortalController();
   TextEditingValue? _dismissed;
   _Trigger? _lastTrigger;
+  double _targetWidth = 0;
   int _index = 0;
+  bool _wantOverlay = false;
+  List<ComposerSuggestionItem> _currentSuggestions = const [];
+  ComposerSuggestionItem? _currentSelected;
+
+  _Trigger? _computeTrigger() {
+    final value = widget.controller.value;
+    return widget.enabled && widget.focusNode.hasFocus && _dismissed != value
+        ? _suggestionTrigger(value)
+        : null;
+  }
+
+  void _syncOverlayNow() {
+    final shouldShow = _computeTrigger() != null;
+    _wantOverlay = shouldShow;
+    if (shouldShow && !_overlayController.isShowing) {
+      _overlayController.show();
+    } else if (!shouldShow && _overlayController.isShowing) {
+      _overlayController.hide();
+    }
+  }
+
+  void _scheduleOverlaySync() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_wantOverlay && !_overlayController.isShowing) {
+        _overlayController.show();
+      } else if (!_wantOverlay && _overlayController.isShowing) {
+        _overlayController.hide();
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -150,15 +184,12 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
 
   void _onInputChanged() => setState(() {
     if (_dismissed != widget.controller.value) _dismissed = null;
+    _syncOverlayNow();
   });
 
   @override
   Widget build(BuildContext context) {
-    final value = widget.controller.value;
-    final trigger =
-        widget.enabled && widget.focusNode.hasFocus && _dismissed != value
-        ? _suggestionTrigger(value)
-        : null;
+    final trigger = _computeTrigger();
     if (_lastTrigger != trigger) {
       _lastTrigger = trigger;
       _index = 0;
@@ -173,6 +204,14 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
     final selected = selectable.isEmpty
         ? null
         : selectable[_index.clamp(0, selectable.length - 1)];
+    _currentSuggestions = suggestions;
+    _currentSelected = selected;
+    final shouldShow = trigger != null;
+    if (_wantOverlay != shouldShow ||
+        shouldShow != _overlayController.isShowing) {
+      _wantOverlay = shouldShow;
+      _scheduleOverlaySync();
+    }
     return Focus(
       canRequestFocus: false,
       onKeyEvent: (_, event) {
@@ -184,26 +223,48 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
             ? widget.onUnhandledKey(event)
             : result;
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (trigger != null) ...[
-            TextFieldTapRegion(
-              child: ComposerSuggestionPanel(
-                scroll: _scroll,
-                selectedKey: _selectedKey,
-                selected: selected,
-                suggestions: suggestions,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _targetWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 0;
+          return OverlayPortal(
+            controller: _overlayController,
+            overlayChildBuilder: (overlayContext) {
+              if (!_wantOverlay || _currentSuggestions.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return CompositedTransformFollower(
+                link: _layerLink,
+                showWhenUnlinked: false,
+                targetAnchor: Alignment.topLeft,
+                followerAnchor: Alignment.bottomLeft,
+                offset: const Offset(0, -6),
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: SizedBox(
+                    width: _targetWidth > 0 ? _targetWidth : null,
+                    child: TextFieldTapRegion(
+                      child: ComposerSuggestionPanel(
+                        scroll: _scroll,
+                        selectedKey: _selectedKey,
+                        selected: _currentSelected,
+                        suggestions: _currentSuggestions,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: CompositedTransformTarget(
+              link: _layerLink,
+              child: KeyedSubtree(
+                key: const ValueKey('composer-input'),
+                child: widget.child,
               ),
             ),
-            const SizedBox(height: 4),
-          ],
-          KeyedSubtree(
-            key: const ValueKey('composer-input'),
-            child: widget.child,
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -217,7 +278,10 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
     }
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape) {
-      setState(() => _dismissed = widget.controller.value);
+      setState(() {
+        _dismissed = widget.controller.value;
+        _syncOverlayNow();
+      });
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowUp ||
@@ -284,7 +348,10 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
                                 item.command != '/compact' ||
                             !(widget.session?.status.isBusy ?? true))
                     ? () {
-                        setState(() => _dismissed = widget.controller.value);
+                        setState(() {
+                          _dismissed = widget.controller.value;
+                          _syncOverlayNow();
+                        });
                         widget.onCommand(item);
                       }
                     : null,

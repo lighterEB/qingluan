@@ -6,6 +6,7 @@ analyzer:
     - macos/**
     - lib/l10n/generated/**
     - windows/**
+    - linux/**
 
 linter:
   rules:

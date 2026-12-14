@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../chat/message_code_block.dart';
@@ -125,17 +125,10 @@ class _HtmlArtifactViewState extends State<HtmlArtifactView> {
                   icon: const Icon(LucideIcons.refreshCw),
                   onPressed: widget.onRefresh,
                 ),
-              IconButton(
-                iconSize: 16,
+              CopyFeedbackButton(
+                textProvider: () => artifact.source,
                 tooltip: l10n.copyCode,
-                icon: const Icon(LucideIcons.copy),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: artifact.source));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(l10n.copied)));
-                  }
-                },
+                iconSize: 16,
               ),
               IconButton(
                 iconSize: 16,

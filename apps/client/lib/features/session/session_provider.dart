@@ -7,8 +7,9 @@ import '../chat/attachment_models.dart';
 import '../chat/chat_provider.dart';
 import 'session_models.dart';
 import 'session_composer_drafts.dart';
+import 'session_scroll_store.dart';
 
-typedef SessionReadingAnchor = ({String messageId, double offset});
+export 'session_scroll_store.dart';
 
 class SessionsState {
   const SessionsState({
@@ -18,8 +19,6 @@ class SessionsState {
     this.searchQuery = '',
     this.sidebarCollapsed = false,
     this.inspectorOpen = false,
-    this.scrollOffsets = const {},
-    this.readingAnchors = const {},
   });
 
   final List<SessionSummary> sessions;
@@ -28,8 +27,6 @@ class SessionsState {
   final String searchQuery;
   final bool sidebarCollapsed;
   final bool inspectorOpen;
-  final Map<String, double> scrollOffsets;
-  final Map<String, SessionReadingAnchor> readingAnchors;
 
   SessionSummary? get selectedSession {
     final id = selectedSessionId;
@@ -53,8 +50,6 @@ class SessionsState {
     String? searchQuery,
     bool? sidebarCollapsed,
     bool? inspectorOpen,
-    Map<String, double>? scrollOffsets,
-    Map<String, SessionReadingAnchor>? readingAnchors,
   }) {
     return SessionsState(
       sessions: sessions ?? this.sessions,
@@ -65,8 +60,6 @@ class SessionsState {
       searchQuery: searchQuery ?? this.searchQuery,
       sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
       inspectorOpen: inspectorOpen ?? this.inspectorOpen,
-      scrollOffsets: scrollOffsets ?? this.scrollOffsets,
-      readingAnchors: readingAnchors ?? this.readingAnchors,
     );
   }
 }
@@ -75,9 +68,16 @@ final sessionsProvider = NotifierProvider<SessionsNotifier, SessionsState>(
   SessionsNotifier.new,
 );
 
+bool _isAcknowledgeableTerminalStatus(SessionRunStatus status) =>
+    status == SessionRunStatus.completed ||
+    status == SessionRunStatus.stopped ||
+    status == SessionRunStatus.failed;
+
 class SessionsNotifier extends Notifier<SessionsState> {
   final _latestStatusEvents = <String, _SessionStatusSnapshot>{};
   final _sessionStatusRevisions = <String, int>{};
+  final _acknowledgedStatuses =
+      <String, ({int revision, SessionRunStatus status})>{};
   int _refreshGeneration = 0;
 
   @override
@@ -106,15 +106,18 @@ class SessionsNotifier extends Notifier<SessionsState> {
         .map((e) => SessionSummary.fromJson(e as Map<String, dynamic>))
         .map((session) {
           final revision = _sessionStatusRevisions[session.id] ?? 0;
-          if (revision == (revisionsAtStart[session.id] ?? 0)) return session;
-          final latest = _latestStatusEvents[session.id];
-          return latest == null
-              ? session
-              : session.copyWith(
-                  status: latest.status,
-                  errorMessage: latest.errorMessage,
-                  clearError: latest.errorMessage == null,
-                );
+          var resolved = session;
+          if (revision != (revisionsAtStart[session.id] ?? 0)) {
+            final latest = _latestStatusEvents[session.id];
+            if (latest != null) {
+              resolved = session.copyWith(
+                status: latest.status,
+                errorMessage: latest.errorMessage,
+                clearError: latest.errorMessage == null,
+              );
+            }
+          }
+          return _applyAcknowledgedStatus(resolved, revision);
         })
         .toList(growable: false);
     final selected = state.selectedSessionId;
@@ -125,15 +128,61 @@ class SessionsNotifier extends Notifier<SessionsState> {
     );
   }
 
+  SessionSummary _applyAcknowledgedStatus(
+    SessionSummary session,
+    int revision,
+  ) {
+    final ack = _acknowledgedStatuses[session.id];
+    if (ack == null) return session;
+    if (ack.revision == revision && ack.status == session.status) {
+      return session.copyWith(status: SessionRunStatus.idle, clearError: true);
+    }
+    _acknowledgedStatuses.remove(session.id);
+    return session;
+  }
+
+  List<SessionSummary>? _acknowledgeSessionOnLeave(
+    String? leavingId,
+    String? enteringId,
+  ) {
+    if (leavingId == null || leavingId == enteringId) return null;
+    final index = state.sessions.indexWhere((s) => s.id == leavingId);
+    if (index == -1) return null;
+    final target = state.sessions[index];
+    if (!_isAcknowledgeableTerminalStatus(target.status)) return null;
+    _acknowledgedStatuses[leavingId] = (
+      revision: _sessionStatusRevisions[leavingId] ?? 0,
+      status: target.status,
+    );
+    final updated = [...state.sessions];
+    updated[index] = target.copyWith(
+      status: SessionRunStatus.idle,
+      clearError: true,
+    );
+    return updated;
+  }
+
   void selectSession(String sessionId) {
-    state = state.copyWith(selectedSessionId: sessionId);
+    final updatedSessions = _acknowledgeSessionOnLeave(
+      state.selectedSessionId,
+      sessionId,
+    );
+    state = state.copyWith(
+      sessions: updatedSessions,
+      selectedSessionId: sessionId,
+    );
   }
 
   void startNewDraft({String? workspaceId, bool clearWorkspace = false}) {
+    final updatedSessions = _acknowledgeSessionOnLeave(
+      state.selectedSessionId,
+      null,
+    );
     final nextWorkspaceId = clearWorkspace
         ? null
         : (workspaceId ?? state.draft.workspaceId);
     state = state.copyWith(
+      sessions: updatedSessions,
       clearSelectedSession: true,
       draft: _draftForWorkspace(nextWorkspaceId),
     );
@@ -306,32 +355,9 @@ class SessionsNotifier extends Notifier<SessionsState> {
     SessionReadingAnchor? anchor,
     bool followLatest = false,
   }) {
-    if (followLatest &&
-        !state.scrollOffsets.containsKey(key) &&
-        !state.readingAnchors.containsKey(key)) {
-      return;
-    }
-    if (!followLatest &&
-        state.scrollOffsets[key] == offset &&
-        state.readingAnchors[key] == anchor) {
-      return;
-    }
-    final offsets = Map<String, double>.from(state.scrollOffsets);
-    final anchors = Map<String, SessionReadingAnchor>.from(
-      state.readingAnchors,
-    );
-    if (followLatest) {
-      offsets.remove(key);
-      anchors.remove(key);
-    } else {
-      offsets[key] = offset;
-      if (anchor == null) {
-        anchors.remove(key);
-      } else {
-        anchors[key] = anchor;
-      }
-    }
-    state = state.copyWith(scrollOffsets: offsets, readingAnchors: anchors);
+    ref
+        .read(sessionScrollStoreProvider)
+        .save(key, offset, anchor: anchor, followLatest: followLatest);
   }
 
   void applyStatusEvent({
@@ -339,6 +365,7 @@ class SessionsNotifier extends Notifier<SessionsState> {
     required SessionRunStatus status,
     String? errorMessage,
   }) {
+    _acknowledgedStatuses.remove(sessionId);
     _latestStatusEvents[sessionId] = _SessionStatusSnapshot(
       status: status,
       errorMessage: errorMessage,
@@ -418,15 +445,12 @@ class SessionsNotifier extends Notifier<SessionsState> {
     _refreshGeneration++;
     ref.read(chatProvider.notifier).forgetSession(id);
     ref.read(sessionComposerDraftsProvider).remove(id);
+    ref.read(sessionScrollStoreProvider).remove(id);
     _latestStatusEvents.remove(id);
     _sessionStatusRevisions.remove(id);
+    _acknowledgedStatuses.remove(id);
     final wasSelected = state.selectedSessionId == id;
-    final offsets = Map<String, double>.from(state.scrollOffsets)..remove(id);
-    final anchors = Map<String, SessionReadingAnchor>.from(state.readingAnchors)
-      ..remove(id);
     state = state.copyWith(
-      scrollOffsets: offsets,
-      readingAnchors: anchors,
       sessions: state.sessions.where((s) => s.id != id).toList(growable: false),
       clearSelectedSession: wasSelected,
     );

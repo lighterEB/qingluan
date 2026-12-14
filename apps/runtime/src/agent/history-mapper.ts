@@ -8,10 +8,13 @@ import {
   mapMessageAttachments,
 } from './message-attachment-history.js';
 import {
+  extractAssistantMeta,
+  extractDurationMs,
   extractText,
   extractThinking,
   extractToolCalls,
   isToolResultTruncated,
+  toIsoTimestamp,
 } from './session-event-content.js';
 
 export const TURN_ASSISTANT_METADATA_TYPE = 'qingluan:turn-assistant';
@@ -179,7 +182,7 @@ function appendUserMessage(
     role: 'user',
     text: extractText(msg.content),
     ...(attachments.length > 0 ? { attachments } : {}),
-    timestamp: entry.timestamp,
+    timestamp: toIsoTimestamp(msg.timestamp ?? entry.timestamp),
   });
   state.messageIndexByEntryId.set(entry.id, messageIndex);
   state.messageContentByEntryId.set(entry.id, msg.content);
@@ -215,9 +218,8 @@ function appendAssistantMessage(
     ...state.turnAssistant,
     text: extractText(msg.content),
     ...(thinking ? { thinking } : {}),
-    timestamp: entry.timestamp,
-    modelProvider: typeof msg.provider === 'string' ? msg.provider : undefined,
-    modelId: typeof msg.model === 'string' ? msg.model : undefined,
+    timestamp: toIsoTimestamp(msg.timestamp ?? entry.timestamp),
+    ...extractAssistantMeta(msg),
     stopReason: typeof msg.stopReason === 'string' ? msg.stopReason : undefined,
     errorMessage:
       typeof msg.errorMessage === 'string' ? msg.errorMessage : undefined,
@@ -249,6 +251,7 @@ function applyToolResult(
         : isError
           ? ('failed' as const)
           : ('completed' as const);
+  const durationMs = extractDurationMs(msg.durationMs);
   const updatedCalls = existingCalls.map((call, callIndex) =>
     callIndex === loc.callIndex
       ? {
@@ -256,6 +259,7 @@ function applyToolResult(
           output,
           isError,
           truncated: isToolResultTruncated(msg.details),
+          ...(durationMs !== undefined ? { durationMs } : {}),
           status,
         }
       : call,

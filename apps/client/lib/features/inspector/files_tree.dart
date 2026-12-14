@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
+import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'inspector_models.dart';
 
@@ -57,7 +57,6 @@ class _FilesTreeState extends State<FilesTree> {
               widget.onSelectFile(row.node.path);
             }
           },
-          onCopyPath: () => _copyPath(context, row.node.path, l10n.copied),
         );
       },
     );
@@ -88,17 +87,6 @@ class _FilesTreeState extends State<FilesTree> {
         _collapsedDirectories.remove(node.path);
       }
     });
-  }
-
-  Future<void> _copyPath(
-    BuildContext context,
-    String path,
-    String copiedMessage,
-  ) async {
-    await Clipboard.setData(ClipboardData(text: path));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(copiedMessage)));
   }
 }
 
@@ -177,7 +165,6 @@ class _FileTreeTile extends StatelessWidget {
     required this.isExpanded,
     required this.isSelected,
     required this.onTap,
-    required this.onCopyPath,
     super.key,
   });
 
@@ -186,7 +173,6 @@ class _FileTreeTile extends StatelessWidget {
   final bool isExpanded;
   final bool isSelected;
   final VoidCallback onTap;
-  final VoidCallback onCopyPath;
 
   @override
   Widget build(BuildContext context) {
@@ -235,13 +221,18 @@ class _FileTreeTile extends StatelessWidget {
           ),
         ),
       ),
-      trailing: IconButton(
-        iconSize: 14,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+      trailing: CopyFeedbackButton(
+        textProvider: () => node.path,
         tooltip: AppLocalizations.of(context)!.copyFilePath,
-        icon: Icon(LucideIcons.copy, color: surfaces.inkMuted),
-        onPressed: onCopyPath,
+        iconSize: 14,
+        color: surfaces.inkMuted,
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(24),
+          maximumSize: const Size.square(24),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.standard,
+        ),
       ),
       onTap: canExpand || !node.isDirectory ? onTap : null,
     );

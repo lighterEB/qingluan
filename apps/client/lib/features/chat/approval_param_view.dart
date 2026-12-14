@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -15,13 +16,11 @@ class ApprovalParamView extends StatefulWidget {
     required this.approval,
     required this.workingDir,
     required this.effectivePolicy,
-    required this.onCopy,
   });
 
   final PendingApprovalItem approval;
   final String? workingDir;
   final String effectivePolicy;
-  final ValueChanged<String> onCopy;
 
   @override
   State<ApprovalParamView> createState() => _ApprovalParamViewState();
@@ -56,19 +55,13 @@ class _ApprovalParamViewState extends State<ApprovalParamView> {
           _CodePreviewBox(
             content: shellCommand,
             copyTooltip: l10n.approvalCopyCommand,
-            onCopy: () => widget.onCopy(shellCommand),
           )
         else if (filePath != null)
-          _FilePreviewBox(
-            item: item,
-            path: filePath,
-            onCopyPath: () => widget.onCopy(filePath),
-          )
+          _FilePreviewBox(item: item, path: filePath)
         else
           _CodePreviewBox(
             content: formattedJson,
             copyTooltip: l10n.approvalCopyParams,
-            onCopy: () => widget.onCopy(formattedJson),
             maxHeight: 180,
           ),
         if (hasStructured) ...[
@@ -105,7 +98,6 @@ class _ApprovalParamViewState extends State<ApprovalParamView> {
             _CodePreviewBox(
               content: formattedJson,
               copyTooltip: l10n.approvalCopyParams,
-              onCopy: () => widget.onCopy(formattedJson),
               maxHeight: 180,
               fontSize: 11.5,
             ),
@@ -165,13 +157,15 @@ class _ApprovalParamViewState extends State<ApprovalParamView> {
   }
 }
 
-IconButton _compactCopyButton({
+Widget _compactCopyButton({
   required String tooltip,
   required Color color,
-  required VoidCallback onPressed,
-}) => IconButton(
-  iconSize: 14,
+  required String text,
+}) => CopyFeedbackButton(
+  textProvider: () => text,
   tooltip: tooltip,
+  iconSize: 14,
+  color: color,
   style: IconButton.styleFrom(
     minimumSize: const Size.square(26),
     maximumSize: const Size.square(26),
@@ -180,22 +174,18 @@ IconButton _compactCopyButton({
     visualDensity: VisualDensity.standard,
     foregroundColor: color,
   ),
-  icon: const Icon(LucideIcons.copy),
-  onPressed: onPressed,
 );
 
 class _CodePreviewBox extends StatelessWidget {
   const _CodePreviewBox({
     required this.content,
     required this.copyTooltip,
-    required this.onCopy,
     this.maxHeight = 140,
     this.fontSize = 12,
   });
 
   final String content;
   final String copyTooltip;
-  final VoidCallback onCopy;
   final double maxHeight;
   final double fontSize;
 
@@ -238,7 +228,7 @@ class _CodePreviewBox extends StatelessWidget {
           _compactCopyButton(
             tooltip: copyTooltip,
             color: surfaces.inkMuted,
-            onPressed: onCopy,
+            text: content,
           ),
         ],
       ),
@@ -247,15 +237,10 @@ class _CodePreviewBox extends StatelessWidget {
 }
 
 class _FilePreviewBox extends StatelessWidget {
-  const _FilePreviewBox({
-    required this.item,
-    required this.path,
-    required this.onCopyPath,
-  });
+  const _FilePreviewBox({required this.item, required this.path});
 
   final PendingApprovalItem item;
   final String path;
-  final VoidCallback onCopyPath;
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +279,7 @@ class _FilePreviewBox extends StatelessWidget {
                 _compactCopyButton(
                   tooltip: l10n.copy,
                   color: surfaces.inkMuted,
-                  onPressed: onCopyPath,
+                  text: path,
                 ),
               ],
             ),

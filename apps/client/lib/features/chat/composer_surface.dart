@@ -6,7 +6,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../settings/settings_models.dart';
 import 'composer_attachments.dart';
-import 'composer_triggers.dart';
+import 'composer_status_bars.dart';
 
 class ComposerSurface extends StatelessWidget {
   const ComposerSurface({
@@ -23,6 +23,7 @@ class ComposerSurface extends StatelessWidget {
     required this.actions,
     this.queuePanel,
     this.isBusy = false,
+    this.isFullAccess = false,
   });
 
   final TextEditingController controller;
@@ -37,33 +38,40 @@ class ComposerSurface extends StatelessWidget {
   final Widget actions;
   final Widget? queuePanel;
   final bool isBusy;
+  final bool isFullAccess;
 
   @override
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final shadows = isDark
         ? QingluanElevation.composerDark
         : QingluanElevation.composer;
+    final outerBorder = isFullAccess ? scheme.error : surfaces.borderStrong;
+    final innerBorder = isFullAccess
+        ? scheme.error.withValues(alpha: 0.35)
+        : surfaces.borderSubtle;
     return Container(
+      key: const Key('composer_surface_frame'),
       decoration: BoxDecoration(
         color: surfaces.subtle,
         borderRadius: BorderRadius.circular(QingluanRadius.input),
-        border: Border.all(color: surfaces.borderStrong),
+        border: Border.all(color: outerBorder),
         boxShadow: shadows,
       ),
       padding: const EdgeInsets.all(1),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(QingluanRadius.input - 1),
-          border: Border.all(color: surfaces.borderSubtle),
+          border: Border.all(color: innerBorder),
         ),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ?queuePanel,
+            if (queuePanel != null) ...[queuePanel!, const SizedBox(height: 6)],
             ComposerAttachments(
               fileRefs: input.fileRefs,
               attachments: input.attachments,

@@ -50,15 +50,20 @@ void _expectLazyHistory(WidgetTester tester) {
 Future<void> _measure(
   WidgetTester tester,
   String label,
-  Future<void> Function() action,
-) async {
+  Future<void> Function() action, {
+  bool Function()? until,
+}) async {
   final watch = Stopwatch()..start();
   await action();
-  final frames = await tester.pumpAndSettle(const Duration(milliseconds: 16));
+  var frames = 0;
+  for (; frames < 24; frames++) {
+    await tester.pump(const Duration(milliseconds: 16));
+    if (frames >= 6 && (until == null || until())) break;
+  }
   watch.stop();
   // Real test-process elapsed time, not physical display frame timings.
   stdout.writeln(
-    'LONG_HISTORY $label: ${watch.elapsedMilliseconds} ms, $frames pumps, ${_mountedMessages()} mounted messages, RSS ${ProcessInfo.currentRss ~/ (1024 * 1024)} MiB',
+    'LONG_HISTORY $label: ${watch.elapsedMilliseconds} ms, ${frames + 1} pumps, ${_mountedMessages()} mounted messages, RSS ${ProcessInfo.currentRss ~/ (1024 * 1024)} MiB',
   );
 }
 
@@ -98,10 +103,15 @@ void main() {
       );
       final sessions = container.read(sessionsProvider.notifier);
       final chat = container.read(chatProvider.notifier);
-      await _measure(tester, 'open', () async {
-        sessions.selectSession(_session);
-        await chat.loadSession(_session);
-      });
+      await _measure(
+        tester,
+        'open',
+        () async {
+          sessions.selectSession(_session);
+          await chat.loadSession(_session);
+        },
+        until: () => _messageWidget('a999').hitTestable().evaluate().isNotEmpty,
+      );
       expect(find.byType(TimelineRuler), findsOneWidget);
       expect(
         tester.widget<TimelineRuler>(find.byType(TimelineRuler)).anchors.length,
@@ -110,6 +120,11 @@ void main() {
       expect(_messageWidget('a999').hitTestable(), findsOneWidget);
       expect(_messageWidget('u0'), findsNothing);
       _expectLazyHistory(tester);
+      // The row center can be empty; verify the actual user bubble and its reading anchor.
+      final firstBubble = find.descendant(
+        of: _messageWidget('u0'),
+        matching: find.byKey(const Key('user_message_bubble')),
+      );
       final track = tester.getRect(
         find.byKey(const Key('timeline_ruler_track')),
       );
@@ -121,8 +136,16 @@ void main() {
         tester,
         'last-to-first',
         () => tester.dragFrom(start, end - start),
+        until: () => firstBubble.hitTestable().evaluate().isNotEmpty,
       );
-      expect(_messageWidget('u0').hitTestable(), findsOneWidget);
+      expect(firstBubble.hitTestable(), findsOneWidget);
+      expect(
+        container
+            .read(sessionScrollStoreProvider)
+            .anchorFor(_session)
+            ?.messageId,
+        'u0',
+      );
       expect(_messageWidget('a999'), findsNothing);
       _expectLazyHistory(tester);
       final scroll = tester
@@ -151,12 +174,20 @@ void main() {
         await chat.loadSession('short');
         await tester.pumpAndSettle();
         sessions.selectSession(_session);
-      });
-      expect(_messageWidget('u0').hitTestable(), findsOneWidget);
+      }, until: () => firstBubble.hitTestable().evaluate().isNotEmpty);
+      expect(firstBubble.hitTestable(), findsOneWidget);
+      expect(
+        container
+            .read(sessionScrollStoreProvider)
+            .anchorFor(_session)
+            ?.messageId,
+        'u0',
+      );
       await _measure(
         tester,
         'return-latest',
         () => tester.tap(find.byKey(const Key('timeline_back_to_bottom'))),
+        until: () => _messageWidget('a999').hitTestable().evaluate().isNotEmpty,
       );
       expect(_messageWidget('a999').hitTestable(), findsOneWidget);
       expect(container.read(timelineNewContentProvider), isFalse);

@@ -10,6 +10,8 @@ import '../settings/assistants_provider.dart';
 import 'chat_provider.dart';
 import 'composer_actions.dart';
 import 'timeline_scroll_state.dart';
+import 'session_queue.dart';
+import 'session_queue_api.dart';
 
 bool canSubmitComposerInput({
   required bool canEdit,
@@ -102,5 +104,62 @@ Future<void> submitComposerMessage({
     }
     if (sessionId != null) scroll.trigger(sessionId);
     onSubmittedForCurrentSession();
+  });
+}
+
+/// Queue delivery shares draft submission rules without coupling the API to UI.
+Future<void> enqueueComposerMessage({
+  required WidgetRef ref,
+  required SessionSummary? session,
+  required DraftState input,
+  required bool canEdit,
+  required QueueDelivery delivery,
+  required Future<void> Function(Future<void> Function()) runInputAction,
+  required void Function(String sessionId, String disposition) onQueued,
+}) async {
+  if (session == null ||
+      !canQueueComposerInput(
+        canEdit: canEdit,
+        connected: ref.read(runtimeControllerProvider).isConnected,
+        session: session,
+        input: input,
+      )) {
+    return;
+  }
+  final sessionId = session.id;
+  final drafts = ref.read(sessionComposerDraftsProvider);
+  final queue = ref.read(sessionQueueApiProvider);
+  await runInputAction(() async {
+    final disposition = await queue.enqueue(sessionId, input.text, delivery);
+    if (identical(drafts[sessionId], input)) {
+      drafts[sessionId] = input.copyWith(text: '');
+    }
+    onQueued(sessionId, disposition);
+  });
+}
+
+Future<void> retrieveComposerMessages({
+  required WidgetRef ref,
+  required SessionSummary? session,
+  required DraftState input,
+  required bool canEdit,
+  required Future<void> Function(Future<void> Function()) runInputAction,
+  required void Function(String sessionId) onRetrieved,
+}) async {
+  if (session == null || !canEdit) return;
+  final sessionId = session.id;
+  final drafts = ref.read(sessionComposerDraftsProvider);
+  final queue = ref.read(sessionQueueApiProvider);
+  await runInputAction(() async {
+    final messages = await queue.retrieve(sessionId);
+    if (messages.isEmpty) return;
+    final current = drafts[sessionId] ?? input;
+    drafts[sessionId] = current.copyWith(
+      text: [
+        ...messages,
+        if (current.text.isNotEmpty) current.text,
+      ].join('\n\n'),
+    );
+    onRetrieved(sessionId);
   });
 }

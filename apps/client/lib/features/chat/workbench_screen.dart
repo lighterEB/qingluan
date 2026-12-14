@@ -14,7 +14,6 @@ import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../session/sidebar.dart';
 import '../workspace/workspace_trust_banner.dart';
-import 'chat_provider.dart';
 import 'conversation_stage.dart';
 import 'desktop_commands.dart';
 import 'launch_pad.dart';
@@ -65,23 +64,31 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
     final runtimeState = ref.watch(runtimeControllerProvider);
-    final sessionsState = ref.watch(sessionsProvider);
-    final chatState = ref.watch(chatProvider);
-    final inspectorState = ref.watch(inspectorProvider);
-    final session = sessionsState.selectedSession;
+    final layout = ref.watch(
+      sessionsProvider.select(
+        (state) => (
+          session: state.selectedSession,
+          sidebarCollapsed: state.sidebarCollapsed,
+          inspectorOpen: state.inspectorOpen,
+        ),
+      ),
+    );
+    final inspector = ref.watch(
+      inspectorProvider.select((state) => (tab: state.tab, width: state.width)),
+    );
 
     return Scaffold(
       backgroundColor: surfaces.chrome,
       body: LayoutBuilder(
         builder: (context, constraints) => _buildWorkbenchColumns(
           context,
-          ref,
           constraints.maxWidth,
-          runtimeState,
-          sessionsState,
-          chatState,
-          inspectorState,
-          session,
+          runtimeState: runtimeState,
+          session: layout.session,
+          sidebarCollapsed: layout.sidebarCollapsed,
+          inspectorOpen: layout.inspectorOpen,
+          inspectorTab: inspector.tab,
+          inspectorWidth: inspector.width,
         ),
       ),
     );
@@ -89,18 +96,18 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
 
   Widget _buildWorkbenchColumns(
     BuildContext context,
-    WidgetRef ref,
-    double availableWidth,
-    RuntimeConnectionState runtimeState,
-    SessionsState sessionsState,
-    ChatState chatState,
-    InspectorState inspectorState,
-    SessionSummary? session,
-  ) {
+    double availableWidth, {
+    required RuntimeConnectionState runtimeState,
+    required SessionSummary? session,
+    required bool sidebarCollapsed,
+    required bool inspectorOpen,
+    required InspectorTab inspectorTab,
+    required double inspectorWidth,
+  }) {
     final surfaces = context.surfaces;
-    final sidebarWidth = sessionsState.sidebarCollapsed ? 0.0 : _sidebarWidth;
+    final sidebarWidth = sidebarCollapsed ? 0.0 : _sidebarWidth;
     final stageInsets = EdgeInsets.fromLTRB(
-      sessionsState.sidebarCollapsed ? QingluanSpacing.sm : 0,
+      sidebarCollapsed ? QingluanSpacing.sm : 0,
       QingluanSpacing.sm,
       QingluanSpacing.sm,
       QingluanSpacing.sm,
@@ -109,22 +116,18 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     final maxInspectorWidth =
         stageWidth - _inspectorResizeHandleWidth - _minimumStageWidth;
     final showDockedInspector =
-        sessionsState.inspectorOpen &&
-        maxInspectorWidth >= _minimumInspectorWidth;
-    final showInspectorOverlay =
-        sessionsState.inspectorOpen && !showDockedInspector;
-    final renderedInspectorWidth = inspectorState.width < maxInspectorWidth
-        ? inspectorState.width
-        : maxInspectorWidth;
+        inspectorOpen && maxInspectorWidth >= _minimumInspectorWidth;
+    final showInspectorOverlay = inspectorOpen && !showDockedInspector;
+    final renderedInspectorWidth = math.min(inspectorWidth, maxInspectorWidth);
     final overlayInspectorWidth = math.min(
-      inspectorState.width,
+      inspectorWidth,
       math.min(_maximumOverlayInspectorWidth, stageWidth - _overlayInset * 2),
     );
     final canOpenInspector =
         maxInspectorWidth + sidebarWidth >= _minimumInspectorWidth;
 
     void toggleInspector() {
-      if (sessionsState.inspectorOpen) {
+      if (inspectorOpen) {
         _closeInspector();
         return;
       }
@@ -134,12 +137,11 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     }
 
     void openChangesTab() {
-      if (sessionsState.inspectorOpen &&
-          inspectorState.tab == InspectorTab.changes) {
+      if (inspectorOpen && inspectorTab == InspectorTab.changes) {
         _closeInspector();
         return;
       }
-      if (!sessionsState.inspectorOpen) {
+      if (!inspectorOpen) {
         _focusBeforeInspector = FocusManager.instance.primaryFocus;
         ref.read(sessionsProvider.notifier).setInspectorOpen(true);
       }
@@ -149,20 +151,17 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
 
     final columns = Row(
       children: [
-        if (!sessionsState.sidebarCollapsed) const WorkbenchSidebar(),
+        if (!sidebarCollapsed) const WorkbenchSidebar(),
         Expanded(
           child: _buildMainStage(
             context,
-            runtimeState,
-            sessionsState,
-            chatState,
-            inspectorState,
-            session,
+            runtimeState: runtimeState,
+            sidebarCollapsed: sidebarCollapsed,
+            inspectorOpen: inspectorOpen,
+            inspectorTab: inspectorTab,
+            session: session,
             inspectorOverlay: showInspectorOverlay
-                ? Positioned(
-                    top: _overlayInset,
-                    right: _overlayInset,
-                    bottom: _overlayInset,
+                ? SizedBox(
                     width: overlayInspectorWidth,
                     child: _InspectorOverlay(
                       key: const Key('inspector_overlay'),
@@ -226,12 +225,12 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   }
 
   Widget _buildMainStage(
-    BuildContext context,
-    RuntimeConnectionState runtimeState,
-    SessionsState sessionsState,
-    ChatState chatState,
-    InspectorState inspectorState,
-    SessionSummary? session, {
+    BuildContext context, {
+    required RuntimeConnectionState runtimeState,
+    required bool sidebarCollapsed,
+    required bool inspectorOpen,
+    required InspectorTab inspectorTab,
+    required SessionSummary? session,
     required Widget? inspectorOverlay,
     required VoidCallback? onToggleInspector,
     required VoidCallback? onOpenChanges,
@@ -247,8 +246,9 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
       child: Column(
         children: [
           WorkbenchTopBar(
-            sessionsState: sessionsState,
-            inspectorState: inspectorState,
+            sidebarCollapsed: sidebarCollapsed,
+            inspectorOpen: inspectorOpen,
+            inspectorTab: inspectorTab,
             session: session,
             inspectorToggleFocus: _inspectorToggleFocus,
             onToggleInspector: onToggleInspector,
@@ -265,9 +265,15 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
                 : ConversationStage(
                     key: _conversationKey,
                     session: session,
-                    chatState: chatState.forSession(session.id),
                     connected: runtimeState.isConnected,
-                    inspectorOverlay: inspectorOverlay,
+                    inspectorOverlay: inspectorOverlay == null
+                        ? null
+                        : Positioned(
+                            top: _overlayInset,
+                            right: _overlayInset,
+                            bottom: _overlayInset,
+                            child: inspectorOverlay,
+                          ),
                   ),
           ),
         ],

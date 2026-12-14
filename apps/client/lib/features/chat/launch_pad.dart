@@ -19,93 +19,129 @@ class LaunchPad extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (inspectorOverlay case final overlay?) {
-      return Column(
-        children: [
-          Expanded(
-            child: Stack(fit: StackFit.expand, children: [overlay]),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: ChatComposer(),
-          ),
-        ],
-      );
-    }
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final inset = conversationContentInset(MediaQuery.sizeOf(context).width);
     final prompts = [
       l10n.launchPrompt1,
       l10n.launchPrompt2,
       l10n.launchPrompt3,
     ];
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(inset, 24, inset, 48),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: ChatComposer.launchMaxWidth,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 品牌头：Logo + 标题（同一行，按 v5.9 原型）
-              Row(
-                children: [
-                  Image.asset(
-                    isDark
-                        ? 'assets/brand/logo-white.png'
-                        : 'assets/brand/logo.png',
-                    width: 28,
-                    height: 28,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    l10n.launchTitle,
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.01,
-                      color: surfaces.ink,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Padding(
-                padding: const EdgeInsets.only(left: 38),
-                child: Text(
-                  l10n.launchSubtitle,
-                  style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
+    final brandHeader = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Image.asset(
+              isDark ? 'assets/brand/logo-white.png' : 'assets/brand/logo.png',
+              width: 28,
+              height: 28,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                l10n.launchTitle,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.01,
+                  color: surfaces.ink,
                 ),
               ),
-              const SizedBox(height: 18),
-
-              // 输入区（复用 ChatComposer，工具栏已含工作区/模型/权限）
-              const ChatComposer(),
-              const SizedBox(height: 14),
-
-              // 快捷提示：点击填入草稿
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final prompt in prompts)
-                    _PromptTile(
-                      text: prompt,
-                      onTap: () => ref
-                          .read(sessionsProvider.notifier)
-                          .updateDraftText(prompt),
-                    ),
-                ],
-              ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Padding(
+          padding: const EdgeInsets.only(left: 38),
+          child: Text(
+            l10n.launchSubtitle,
+            style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
           ),
         ),
-      ),
+      ],
+    );
+    final promptList = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final prompt in prompts)
+          _PromptTile(
+            text: prompt,
+            onTap: () =>
+                ref.read(sessionsProvider.notifier).updateDraftText(prompt),
+          ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final inset = conversationContentInset(constraints.maxWidth);
+        if (inspectorOverlay case final overlay?) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(12, 24, 12, 16),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: ChatComposer.launchMaxWidth,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                brandHeader,
+                                const SizedBox(height: 14),
+                                promptList,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
+                      child: overlay,
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(inset, 4, inset, 16),
+                child: const Align(heightFactor: 1, child: ChatComposer()),
+              ),
+            ],
+          );
+        }
+        return Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(inset, 24, inset, 48),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: ChatComposer.launchMaxWidth,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  brandHeader,
+                  const SizedBox(height: 18),
+                  const ChatComposer(),
+                  const SizedBox(height: 14),
+                  promptList,
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

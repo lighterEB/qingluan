@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_highlight/languages/all.dart';
@@ -6,6 +5,7 @@ import 'package:re_highlight/re_highlight.dart';
 import 'package:re_highlight/styles/github-dark.dart';
 import 'package:re_highlight/styles/github.dart';
 
+import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -40,11 +40,47 @@ TextSpan highlightCode(
 }
 
 /// Shared selectable code body for conversation and artifact source views.
-class NumberedCodeSource extends StatelessWidget {
+class NumberedCodeSource extends StatefulWidget {
   const NumberedCodeSource({super.key, required this.lines, this.language});
 
   final List<String> lines;
   final String? language;
+
+  @override
+  State<NumberedCodeSource> createState() => _NumberedCodeSourceState();
+}
+
+class _NumberedCodeSourceState extends State<NumberedCodeSource> {
+  String? _cachedSource;
+  String? _cachedLanguage;
+  bool? _cachedDark;
+  double? _cachedFontSize;
+  Color? _cachedColor;
+  TextSpan? _cachedSpan;
+
+  TextSpan _resolveSpan(
+    String source,
+    String? language,
+    TextStyle style,
+    bool dark,
+  ) {
+    if (_cachedSpan != null &&
+        _cachedSource == source &&
+        _cachedLanguage == language &&
+        _cachedDark == dark &&
+        _cachedFontSize == style.fontSize &&
+        _cachedColor == style.color) {
+      return _cachedSpan!;
+    }
+    final span = highlightCode(source, language, style, dark);
+    _cachedSource = source;
+    _cachedLanguage = language;
+    _cachedDark = dark;
+    _cachedFontSize = style.fontSize;
+    _cachedColor = style.color;
+    _cachedSpan = span;
+    return span;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,9 +93,10 @@ class NumberedCodeSource extends StatelessWidget {
       height: 1.5,
     );
     final strut = StrutStyle.fromTextStyle(style, forceStrutHeight: true);
-    final span = highlightCode(
-      lines.join('\n'),
-      language,
+    final source = widget.lines.join('\n');
+    final span = _resolveSpan(
+      source,
+      widget.language,
       style,
       theme.brightness == Brightness.dark,
     );
@@ -71,7 +108,10 @@ class NumberedCodeSource extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            List.generate(lines.length, (index) => '${index + 1}').join('\n'),
+            List.generate(
+              widget.lines.length,
+              (index) => '${index + 1}',
+            ).join('\n'),
             key: const Key('code_line_numbers'),
             textAlign: TextAlign.right,
             style: style.copyWith(color: surfaces.inkMuted),
@@ -151,17 +191,11 @@ class _MessageCodeBlockState extends State<MessageCodeBlock> {
                 label: Text(l10n.artifactOpenPanel),
                 onPressed: () => widget.onOpenHtml!(source),
               ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              iconSize: 15,
-              icon: const Icon(LucideIcons.copy),
+            CopyFeedbackButton(
+              textProvider: () => source,
               tooltip: l10n.copyCode,
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: source));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(l10n.copied)));
-              },
+              iconSize: 15,
+              visualDensity: VisualDensity.compact,
             ),
           ],
         ),

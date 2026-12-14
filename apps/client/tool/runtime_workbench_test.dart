@@ -52,18 +52,22 @@ void _registerRuntimeWorkbenchWalkthrough() {
     expect(env['QINGLUAN_NODE_PATH'], isNotEmpty);
     expect(env['QINGLUAN_RUNTIME_ENTRY'], isNotEmpty);
     final root = Directory.systemTemp.createTempSync('qingluan-workbench-qa-');
-    final workspace = Directory('${root.path}/workspace')..createSync();
+    final workspace = Directory(
+      '${root.path}${Platform.pathSeparator}workspace',
+    )..createSync();
     final model = LocalModelFixture()..holdTool = true;
     final manager = RuntimeProcessManager(
       nodeExecutableOverride: env['QINGLUAN_NODE_PATH'],
       runtimeEntryOverride: env['QINGLUAN_RUNTIME_ENTRY'],
-      dataDirOverride: '${root.path}/data',
+      dataDirOverride: '${root.path}${Platform.pathSeparator}data',
     );
     final container = ProviderContainer(
       overrides: [
         runtimeProcessManagerProvider.overrideWithValue(manager),
         appearanceStorageProvider.overrideWithValue(
-          FileAppearanceStorage(filePath: '${root.path}/appearance.json'),
+          FileAppearanceStorage(
+            filePath: '${root.path}${Platform.pathSeparator}appearance.json',
+          ),
         ),
       ],
     );
@@ -100,7 +104,9 @@ void _registerRuntimeWorkbenchWalkthrough() {
       await _addWorkspace(tester, workspace.path);
       await _until(tester, find.text('每次询问'));
       await _checkpoint(tester, '00-workspace');
-      final file = File('${workspace.path}/$localFileName');
+      final file = File(
+        '${workspace.path}${Platform.pathSeparator}$localFileName',
+      );
       await _verifyApproval(tester, container, model, file);
       final session = container.read(sessionsProvider).selectedSession!;
       expect(session.workspaceId, isNotNull);
@@ -281,7 +287,8 @@ Future<void> _verifyInspector(
   await _checkpoint(tester, '04-file-preview');
 
   const otherFile = 'other-note.txt';
-  final other = Directory('${root.path}/other')..createSync();
+  final other = Directory('${root.path}${Platform.pathSeparator}other')
+    ..createSync();
   File('${other.path}/$otherFile').writeAsStringSync('other workspace\n');
   await _addWorkspace(tester, other.path, name: 'other-ws');
   expect(find.text(localFileContent), findsNothing);
@@ -296,7 +303,7 @@ Future<void> _verifyInspector(
   await _tap(tester, savedSession);
   expect(find.text(otherFile), findsNothing);
   await _until(tester, find.text(localFileName));
-  await _until(tester, find.text('已完成'));
+  expect(find.text('已完成'), findsNothing);
   await _tap(tester, find.widgetWithText(OutlinedButton, '新建对话'));
   await _until(tester, find.text(draftText));
   await _tap(tester, savedSession);

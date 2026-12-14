@@ -6,7 +6,7 @@
 
 - 桌面 Client 自动拉起内置 Node.js 26 Runtime 子进程（`apps/runtime/dist/main.js`），不要求用户单独安装 Node.js 或手动启动服务。
 - macOS Release 构建通过 `scripts/bundle-macos-runtime.sh` 将对应主程序架构的 Node.js 26 与生产 Runtime 打包至 `.app/Contents/Resources/node/node` 与 `.app/Contents/Resources/runtime/dist/main.js`，最低系统为 macOS 13.5。Client 优先从包内加载，开发态回退仓库路径，并补齐 GUI 进程的 `PATH`。
-- Windows Profile／Release 构建将 Node.js 26 放在 `qingluan.exe` 同目录、生产 Runtime 放在同级的 `runtime/`；Client 可直接启动 `node.exe` 并加载 `runtime/dist/main.js`。Debug 使用开发环境的 Node.js 和仓库构建产物。
+- Windows Profile／Release 构建将 Node.js 26 放在 `qingluan.exe` 同目录、生产 Runtime 放在同级的 `runtime/`；Client 可直接启动 `node.exe` 并加载 `runtime/dist/main.js`。Linux Profile／Release 将 `node` 和生产 `runtime/` 放在 `qingluan` 同目录，沿用同一握手与关闭协议。Windows 和 Linux 的 Debug 使用开发环境的 Node.js 和仓库构建产物。
 - 启动时 Client 通过环境变量传递随机生成的一次性凭据与配置：
   - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
@@ -106,6 +106,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 | `session.status` | `sessionId, status, errorMessage?` | 会话状态切换（`idle` / `running` / `waiting_approval` / `stopping` / `stopped` / `completed` / `failed`） |
 | `session.updated` | `sessionId` | 会话元数据变更（重命名、归档、分叉、删除、延续）通知刷新列表 |
 | `session.queue` | `sessionId, queue` | 本会话 Pi 实际引导/后续队列及已返回待取回文本的完整快照；队列项不提前插入历史；详情加载时保留请求发出后收到的更新 |
+| `session.activity` | `sessionId, phase ("requesting" \| "thinking" \| "responding" \| "preparing_tool"), toolName?, modelProvider?, modelId?, thinkingLevel?` | 运行期间来自 Pi SDK 真实流式阶段事件的去重状态提示（请求模型、思考、生成、准备工具调用）；不构造虚拟进度 |
 | `session.retry` | `sessionId, phase, attempt, maxAttempts?, success?, errorMessage?` | SDK 自动重试开始/结束进度提示 |
 | `session.compaction` | `sessionId, phase ("start" \| "end"), reason ("manual" \| "threshold" \| "overflow"), summary?, tokensBefore?, aborted?, willRetry?, errorMessage?` | 自动或手动上下文压缩开始/结束与结果 |
 | `message.start` | `sessionId, message` | 新消息开始进入时间线 |
@@ -113,17 +114,17 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 | `message.complete` | `sessionId, message` | 消息生成结束并落定完整内容及 stopReason |
 | `tool.start` | `sessionId, messageId, toolCall` | 工具调用卡片启动 |
 | `tool.update` | `sessionId, toolCallId, output` | 工具当前累计输出快照，客户端替换对应调用的输出 |
-| `tool.end` | `sessionId, toolCallId, output, isError, truncated` | 工具调用结束（工具状态含 `running` / `pending_approval` / `completed` / `failed` / `denied` / `cancelled`）；`truncated` 依据 Pi 工具真实 `details.truncation.truncated`、搜索/目录数量上限或行截断元数据，历史映射使用同一规则，不按输出长度推断。`output` 保留 SDK 返回的文本，客户端折叠不改变截断标记。 |
+| `tool.end` | `sessionId, toolCallId, output, isError, truncated, durationMs?` | 工具调用结束（工具状态含 `running` / `pending_approval` / `completed` / `failed` / `denied` / `cancelled`）；`truncated` 依据 Pi 工具真实 `details.truncation.truncated`、搜索/目录数量上限或行截断元数据，历史映射使用同一规则，不按输出长度推断。`output` 保留 SDK 返回的文本，客户端折叠不改变截断标记；`durationMs` 仅透传 SDK/工具提供的真实耗时（非负毫秒），缺失时省略。 |
 | `approval.requested` | `approval (PendingApprovalPayload)` | 每次询问，或自动审批检测到需确认的操作时，挂起对应工具调用并等待用户决定；载荷包含可选真实 `cwd` 与 `approvalPolicy` |
 | `approval.resolved` | `sessionId, approvalId, toolCallId?, decision` | 审批完成（`allow` / `deny` / `cancelled`），可选附带关联 `toolCallId` 供客户端精确收敛工具状态 |
 | `context.updated` | `sessionId` | 上下文统计或加载文件更新 |
 | `resources.reloaded` | — | 资源重载完成（配置变更锁释放后推送），客户端刷新资源目录与助手技能候选并更新重载反馈；已打开检视器按需刷新 |
 
-说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化）。主动停止归一化与被阻断审批终态分别通过 Pi 自定义条目 `qingluan:message-aborted`、`qingluan:approval-resolution` 持久化，会话卸载重载后仍按结构化 `stopReason`（`'aborted'`）与工具状态（`'denied'` / `'cancelled'` / `'pending_approval'`）还原，不依赖匹配英文错误文案。`tool.start` 携带对应 assistant 的 `messageId`，`message.complete` 为 assistant 附带已提取的 `toolCalls`，且同一会话内历史快照与实时流式消息 ID 保持一致。会话摘要与详情的 `assistantId` 表示当前绑定，`modelProvider` / `modelId` / `thinkingLevel` 为最近执行的实际选择，`modelOverrideProvider` / `modelOverrideId` / `thinkingOverride` 表示持久化的显式覆盖（`null` 为继承）。新增轮次通过 Pi 自定义条目 `qingluan:turn-assistant` 保存助手 ID 与名称，历史及实时 assistant 消息可携带 `assistantId` / `assistantName`，不追溯填充旧历史。迁移 v5 将原会话的模型和思考深度实际值保留为显式覆盖，以免升级改变原有选择。
+说明：`TimelineMessage`（用于会话详情及 `message.start` / `message.complete`）支持可选 `displayText?: string` 与 `attachments?: TimelineAttachment[]`（图片附件包含 base64 `data` 供时间线缩略图展示，文本附件与工作区文件引用保留名称/路径与大小元数据，通过 Pi 自定义条目 `qingluan:message-attachments` 持久化），并可选透传 Pi/上游原生 `thinkingLevel?: string`、`durationMs?: number`、`usage?: TimelineMessageUsage`（`input`、`output`、`cacheRead`、`cacheWrite`、`reasoning?`、`totalTokens`），缺失时省略、不按消息时间差估算。实时与历史 `timestamp` 统一优先取 Pi 原始消息时间戳并归一化为 ISO 字符串。主动停止归一化与被阻断审批终态分别通过 Pi 自定义条目 `qingluan:message-aborted`、`qingluan:approval-resolution` 持久化，会话卸载重载后仍按结构化 `stopReason`（`'aborted'`）与工具状态（`'denied'` / `'cancelled'` / `'pending_approval'`）还原，不依赖匹配英文错误文案。`tool.start` 携带对应 assistant 的 `messageId`，`message.complete` 为 assistant 附带已提取的 `toolCalls`，且同一会话内历史快照与实时流式消息 ID 保持一致。会话摘要与详情的 `assistantId` 表示当前绑定，`modelProvider` / `modelId` / `thinkingLevel` 为最近执行的实际选择，`modelOverrideProvider` / `modelOverrideId` / `thinkingOverride` 表示持久化的显式覆盖（`null` 为继承）。新增轮次通过 Pi 自定义条目 `qingluan:turn-assistant` 保存助手 ID 与名称，历史及实时 assistant 消息可携带 `assistantId` / `assistantName`，不追溯填充旧历史。迁移 v5 将原会话的模型和思考深度实际值保留为显式覆盖，以免升级改变原有选择。
 
 ### 重连与状态再同步
 
-- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅并提供「重新连接」入口（「重启运行环境」位于设置「状态与诊断」面板）。
+- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅并提供「重新连接」入口（「重启运行环境」位于设置「状态与诊断」面板）。 Client 保留消息、草稿和最后已知会话状态，清除仅由实时事件得知的活动阶段、重试和压缩进行中提示；重新连接后不从缺失字段推断具体阶段，直到新的事件或实际工具状态可用。
 - 每次重连成功后，Client 重新拉取 `/api/workspaces`、`/api/sessions`、`/api/providers`、`/api/models`、`/api/settings`、`/api/diagnostics`、`/api/assistants`、`/api/assistants/resources`、`/api/resources` 与当前选中会话详情，以 Runtime 真实状态为准，不丢失本地未发送草稿，也不重复启动已运行任务。
 
 ## 契约同步约束

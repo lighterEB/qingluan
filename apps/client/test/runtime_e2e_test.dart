@@ -22,9 +22,15 @@ void main() {
             : null);
 
   final bundleRoot = runtimeEntry.absolute.parent.parent.parent;
-  final expectedBundledNode = Platform.isWindows
-      ? File.fromUri(bundleRoot.uri.resolve('node.exe'))
-      : File.fromUri(bundleRoot.uri.resolve('node/node'));
+  final expectedBundledNode = File.fromUri(
+    bundleRoot.uri.resolve(
+      Platform.isWindows
+          ? 'node.exe'
+          : Platform.isMacOS
+          ? 'node/node'
+          : 'node',
+    ),
+  );
   if (nodePath != null &&
       File(nodePath).absolute.path == expectedBundledNode.path) {
     test('Release 内置 npm CLI 可由包内 Node 独立启动', () async {

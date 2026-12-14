@@ -65,7 +65,8 @@ SessionChatState mergeSessionDetailState(
     queue: queueAtRequest != null && !identical(queueAtRequest, existing.queue)
         ? existing.queue
         : SessionQueueSnapshot.fromJson(data['queue'] as Map<String, dynamic>?),
-    retryNotice: busy ? existing.retryNotice : null,
+    activity: busy ? existing.activity : null,
+    retryAttempt: busy ? existing.retryAttempt : null,
     compacting: existing.compacting,
     compactionError: existing.compactionError,
     contextOverflow:
@@ -169,6 +170,11 @@ TimelineMessageItem _mergeLocalMessage(
     timestamp: server.timestamp.isNotEmpty ? server.timestamp : local.timestamp,
     modelProvider: server.modelProvider ?? local.modelProvider,
     modelId: server.modelId ?? local.modelId,
+    thinkingLevel: server.thinkingLevel ?? local.thinkingLevel,
+    durationMs: server.durationMs ?? local.durationMs,
+    usage: server.usage ?? local.usage,
+    assistantId: server.assistantId ?? local.assistantId,
+    assistantName: server.assistantName ?? local.assistantName,
     stopReason: server.stopReason ?? local.stopReason,
     errorMessage: server.errorMessage ?? local.errorMessage,
     toolCalls: _mergeToolCalls(local.toolCalls, server.toolCalls),
@@ -195,7 +201,10 @@ List<ToolCallItem> _mergeToolCalls(
       final localIsTerminal = !isActiveToolCallStatus(local.status);
       final serverIsTerminal = !isActiveToolCallStatus(server.status);
       if (!localIsTerminal && serverIsTerminal) {
-        merged[index] = server.copyWith(output: server.output ?? local.output);
+        merged[index] = server.copyWith(
+          output: server.output ?? local.output,
+          durationMs: server.durationMs ?? local.durationMs,
+        );
       } else if (localIsTerminal &&
           (local.status == 'denied' || local.status == 'cancelled') &&
           local.output == null &&
@@ -204,6 +213,7 @@ List<ToolCallItem> _mergeToolCalls(
           output: server.output,
           isError: server.isError,
           truncated: server.truncated,
+          durationMs: server.durationMs ?? local.durationMs,
         );
       } else if (local.status == 'running' &&
           server.status == 'pending_approval') {

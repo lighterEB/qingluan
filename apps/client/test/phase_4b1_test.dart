@@ -264,8 +264,11 @@ void main() {
         container,
         AssistantTurn(
           messages: const [msg],
-          buildMessage: (message, expanded) =>
-              MessageBubble(message: message, executionExpanded: expanded),
+          buildMessage: (message, expanded, {showMeta = true}) => MessageBubble(
+            message: message,
+            executionExpanded: expanded,
+            showMeta: showMeta,
+          ),
         ),
       ),
     );

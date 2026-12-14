@@ -28,6 +28,7 @@ class _ComposerQueuePanelState extends State<ComposerQueuePanel> {
     if (queue.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
     final summary = [
       if (queue.steering.isNotEmpty)
         l10n.composerSteeringCount(queue.steering.length),
@@ -37,9 +38,12 @@ class _ComposerQueuePanelState extends State<ComposerQueuePanel> {
         l10n.composerReturnedCount(queue.returned.length),
     ].join(' · ');
     final entries = [
-      for (final text in queue.steering) (l10n.composerSteering, text),
-      for (final text in queue.followUp) (l10n.composerFollowUp, text),
-      for (final text in queue.returned) (l10n.composerReturned, text),
+      for (final text in queue.steering)
+        (l10n.composerSteering, scheme.primary, text),
+      for (final text in queue.followUp)
+        (l10n.composerFollowUp, surfaces.inkSecondary, text),
+      for (final text in queue.returned)
+        (l10n.composerReturned, scheme.tertiary, text),
     ];
     return Column(
       key: const Key('composer_queue_panel'),
@@ -79,9 +83,15 @@ class _ComposerQueuePanelState extends State<ComposerQueuePanel> {
             ),
             TextButton(
               key: const Key('composer_queue_retrieve'),
-              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: surfaces.inkSecondary,
+              ),
               onPressed: widget.onRetrieve,
-              child: Text(l10n.composerRetrieveQueue),
+              child: Text(
+                l10n.composerRetrieveQueue,
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
           ],
         ),
@@ -94,7 +104,7 @@ class _ComposerQueuePanelState extends State<ComposerQueuePanel> {
               padding: const EdgeInsets.only(bottom: 6),
               itemCount: entries.length,
               itemBuilder: (context, index) {
-                final (label, text) = entries[index];
+                final (label, tagColor, text) = entries[index];
                 return Tooltip(
                   message: text,
                   child: Padding(
@@ -102,18 +112,33 @@ class _ComposerQueuePanelState extends State<ComposerQueuePanel> {
                       vertical: 3,
                       horizontal: 4,
                     ),
-                    child: Text(
-                      '$label · $text',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: surfaces.ink, fontSize: 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: tagColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '$label · $text',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: surfaces.ink, fontSize: 12),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
               },
             ),
           ),
-        const Divider(height: 1),
+        Divider(height: 1, color: surfaces.borderSubtle),
       ],
     );
   }
@@ -158,15 +183,20 @@ class _QueueAction extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        visualDensity: VisualDensity.compact,
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    return Tooltip(
+      message: tooltip,
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          visualDensity: VisualDensity.compact,
+          foregroundColor: surfaces.inkSecondary,
+          disabledForegroundColor: surfaces.inkDisabled,
+        ),
+        child: Text(label, style: const TextStyle(fontSize: 12)),
       ),
-      child: Text(label),
-    ),
-  );
+    );
+  }
 }

@@ -19,6 +19,12 @@ Map<String, dynamic> _message(String id, String text, {String role = 'user'}) =>
 
 Finder _item(String id) => find.byKey(ValueKey('timeline-message-$id'));
 
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> _chord(WidgetTester tester, {bool mac = false}) async {
   final modifier = mac
       ? LogicalKeyboardKey.metaLeft
@@ -26,12 +32,12 @@ Future<void> _chord(WidgetTester tester, {bool mac = false}) async {
   await tester.sendKeyDownEvent(modifier);
   await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
   await tester.sendKeyUpEvent(modifier);
-  await tester.pumpAndSettle();
+  await _settle(tester);
 }
 
 Future<void> _search(WidgetTester tester, String query) async {
   await tester.enterText(_findInput, query);
-  await tester.pumpAndSettle();
+  await _settle(tester);
 }
 
 void _expectVisible(WidgetTester tester, String id) {
@@ -40,9 +46,19 @@ void _expectVisible(WidgetTester tester, String id) {
   final rect = tester.getRect(_item(id));
   expect(rect.bottom, greaterThan(view.top));
   expect(rect.top, lessThan(view.bottom));
-  final decoration =
-      tester.widget<DecoratedBox>(_item(id)).decoration as BoxDecoration;
-  expect((decoration.border! as Border).left.width, 3);
+  final itemWidget = tester.widget(_item(id));
+  if (itemWidget is DecoratedBox) {
+    final decoration = itemWidget.decoration as BoxDecoration;
+    expect((decoration.border! as Border).left.width, 3);
+  } else {
+    final bubble = find.descendant(
+      of: _item(id),
+      matching: find.byKey(const Key('user_message_bubble')),
+    );
+    final decoration =
+        tester.widget<Container>(bubble).decoration! as BoxDecoration;
+    expect((decoration.border! as Border).top.width, greaterThan(1));
+  }
 }
 
 void main() {
@@ -159,7 +175,7 @@ void main() {
     final container = await pumpWorkbench(tester, fake);
     container.read(sessionsProvider.notifier).selectSession('a');
     await container.read(chatProvider.notifier).loadSession('a');
-    await tester.pumpAndSettle();
+    await _settle(tester);
     await _chord(tester, mac: true);
     await _search(tester, '关键字');
     expect(find.text('1/1 条'), findsOneWidget);
@@ -171,11 +187,11 @@ void main() {
       'kind': 'text',
       'delta': '关键字',
     });
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('1/2 条'), findsOneWidget);
     _expectVisible(tester, 'initial');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('2/2 条'), findsOneWidget);
     _expectVisible(tester, 'stream');
     await _search(tester, '没有命中');

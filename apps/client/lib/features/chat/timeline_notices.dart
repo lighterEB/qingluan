@@ -216,10 +216,19 @@ class ContextRecoveryCard extends ConsumerWidget {
               if (contextOverflow || compactionError != null)
                 TextButton(
                   onPressed: canAct
-                      ? () => ref
-                            .read(chatProvider.notifier)
-                            .retryLastUserMessage(session.id)
-                            .catchError((_) {})
+                      ? () async {
+                          try {
+                            await ref
+                                .read(chatProvider.notifier)
+                                .retryLastUserMessage(session.id);
+                          } catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(SnackBar(content: Text('$error')));
+                            }
+                          }
+                        }
                       : null,
                   child: Text(l10n.contextOverflowRetry),
                 ),

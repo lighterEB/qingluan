@@ -34,6 +34,7 @@ class FakeRuntimeState {
     {'id': 'builtin-default', 'name': '默认助手', 'isBuiltin': true},
   ];
   final List<Map<String, dynamic>> extraModels = [];
+  final List<Map<String, dynamic>> commands = [];
   int sessionAssistantPatchCount = 0;
   bool rejectAssistantPatch = false;
   final Map<String, List<Map<String, dynamic>>> messagesBySession = {};
@@ -110,6 +111,7 @@ class FakeRuntimeState {
     }
     if (path == '/api/providers') return _providersResponse();
     if (path == '/api/models') return _modelsResponse();
+    if (path == '/api/commands') return _jsonResponse({'commands': commands});
     if (path == '/api/settings') {
       return _jsonResponse({
         'settings': {
