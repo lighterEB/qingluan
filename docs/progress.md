@@ -380,6 +380,13 @@
 
 - Windows 标题栏整改：Flutter 根部 `WindowsFrameTheme` 按实际生效亮度调用 `qingluan/window` 平台通道，Windows Runner 使用 DWM `DWMWA_USE_IMMERSIVE_DARK_MODE`，不再由系统颜色变化覆盖应用的显式外观设置。保留系统原生标题栏及窗口按钮，不引入依赖或 Runtime 协议变更。专项 12/12、Client 全量 108/108（含双进程 E2E，零失败、零跳过）、142 个 Dart 文件格式与静态分析、本机 Windows x64 Release 均通过；四尺寸深浅主题原生发射台 8 张截图复验，DWM 属性分别为 0/1，标题栏实际像素为 RGB(243,243,243)/RGB(32,32,32)，两端普通关窗正常退出。证据：`apps/client/build/visual-qa/component-theme-native-20261209/frame-theme-native/overview.png`、`frame-theme-native.log`、`windows-frame-build.log`。应用运行中切换及跟随系统通过 Widget 平台通道回归，实窗仅验证按保存主题启动；MSAA 探测未取得可安全操作的测试窗口子控件，原生弹窗、选择器鼠标键盘交互及运行中主题切换仍未完成。未调整 OS 安全策略、未操作其他窗口、未覆盖用户数据。
 
+### 桌面应用图标统一圆角整改（2026-12-10）
+
+- 以 `origin/main`（`619fa13`）为基线，独立分支 `fix/unified-rounded-app-icons`。基于已确认透明底主标识 `assets/brand/logo.png` 统一重制三端桌面应用图标，采用浅色云白微渐变（`#FAFDFC` → `#EBF3F1`）、淡青灰细描边（`#CAD7D5`）的连续超椭圆（squircle）透明圆角底板；≤ 32 px 适当收紧外边距并放大主体比例，改善任务栏与标题栏辨识度。
+- 更新 `assets/icons/app-icon-{16,24,32,48,64,128,256,512,1024}.png`（Linux 桌面端自动复用 `app-icon-256.png`），同步生成 7 层 32 位 PNG-in-ICO 的 `assets/icons/app-icon.ico` 与 `apps/client/windows/runner/resources/app_icon.ico`（SHA-256 一致，Windows 安装脚本 `qingluan.iss` 自动复用）。
+- 替换 `apps/client/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{16,32,64,128,256,512,1024}.png`（清除原残留的 Flutter 默认占位图标）并重建 11 chunk 的 `assets/icons/app-icon.icns`，按 macOS HIG 预留约 10% 透明外边距并附柔和落影。应用内透明底 `logo.png` / `logo-white.png`、iOS 不透明 `ios-app-icon-1024.png` 与 Android 自适应图层保持不变。同步更新 `assets/design/brand-guidelines.md` 与 `assets/design/brand-preview.png`。
+- 已通过脚本校验全部 PNG/ICO/ICNS 尺寸、RGBA 四角透明通道、ICO 7 层解包与 `Contents.json` 一致性，并对直接从落盘文件生成的深浅背景与任务栏/Dock 终稿验收图完成视觉复核。Windows 任务栏/桌面、macOS Dock/Finder 与 Linux 物理桌面的原生实机显示效果仍待打包或合入后复验。
+
 ### 对外分发门槛（未完成）
 
 - **退出策略**：已接入查询和确认。Windows 原生验证正常关窗和活动任务确认，Linux 普通关窗及子进程退出已在 Xvfb 验证；待复验 macOS 关窗与 Cmd+Q、Linux 活动任务/取消关窗及三平台异常状态实机覆盖。
