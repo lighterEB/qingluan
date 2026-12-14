@@ -3,6 +3,8 @@ import sys
 
 DAILY_PREFIXES = (
     "docs/",
+    "assets/marketing/",
+    ".github/ISSUE_TEMPLATE/",
     "apps/client/lib/features/",
     "apps/client/lib/l10n/",
     "apps/client/test/",
@@ -14,7 +16,10 @@ DAILY_PREFIXES = (
 )
 
 DAILY_FILES = frozenset({
-    "README.md", "AGENTS.md", "LICENSE",
+    "README.md", "README.en.md", "AGENTS.md", "LICENSE",
+    "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
+    "assets/README.md", "assets/design/brand-guidelines.md",
+    ".github/pull_request_template.md",
     ".github/actionlint.yaml",
     ".github/ci-scope.py",
     ".github/test-ci-scope.py",

@@ -13,6 +13,10 @@ class CiScopeTests(unittest.TestCase):
     def test_daily_changes(self):
         for path in (
             "docs/development.md", "README.md",
+            "README.en.md", "CONTRIBUTING.md", "SECURITY.md",
+            "CODE_OF_CONDUCT.md", "assets/README.md",
+            "assets/design/brand-guidelines.md", "assets/marketing/workspace-light.png",
+            ".github/ISSUE_TEMPLATE/bug_report.yml", ".github/pull_request_template.md",
             "apps/client/lib/features/chat/message.dart",
             "apps/client/lib/l10n/app_zh.arb",
             "apps/client/windows/runner/main.cpp",
@@ -29,6 +33,7 @@ class CiScopeTests(unittest.TestCase):
     def test_critical_and_unknown_changes(self):
         for path in (
             "apps/client/macos/Runner/AppDelegate.swift",
+            "assets/brand/logo.png", "assets/icons/app-icon.ico",
             "apps/client/pubspec.yaml", "apps/client/pubspec.lock",
             "apps/runtime/package.json", "apps/runtime/package-lock.json",
             "mise.toml", "apps/client/lib/main.dart",
