@@ -13,14 +13,12 @@ async function startDirectory(t: TestContext) {
       res.writeHead(401).end();
       return;
     }
-    res
-      .writeHead(status)
-      .end(
-        JSON.stringify({
-          data: ids.map((id) => ({ id, display_name: 'remote ' + id })),
-          has_more: false,
-        }),
-      );
+    res.writeHead(status).end(
+      JSON.stringify({
+        data: ids.map((id) => ({ id, display_name: 'remote ' + id })),
+        has_more: false,
+      }),
+    );
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

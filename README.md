@@ -82,7 +82,7 @@ flutter pub get --enforce-lockfile
 flutter run -d <target>
 ```
 
-首次启动无需配置本地服务地址，打开「设置 → 模型服务商」填入 API Key 或添加兼容端点后即可开始对话。各平台工具链准备、Release 打包及 Windows 安装程序构建步骤详见 [客户端构建指南](apps/client/README.md)。
+首次启动无需配置本地服务地址，打开「设置 → 模型服务」，选择已有服务商并配置凭据，或添加兼容端点、发现并导入所需模型。可在同一页面管理连接、模型能力、默认模型与思考深度。各平台工具链准备、Release 打包及 Windows 安装程序构建步骤详见 [客户端构建指南](apps/client/README.md)。
 
 ## 技术架构
 
