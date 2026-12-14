@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: 'Run all three platforms (required for release validation)'
+        description: 'Run all three platforms in private mode (public CI always runs all three)'
         type: boolean
         default: true
 
@@ -28,8 +28,8 @@ env:
 jobs:
   scope:
     name: CI scope
-    if: github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: [self-hosted, Linux, X64, qingluan-linux]
+    if: github.event.repository.private == false || (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ${{ fromJSON(github.event.repository.private && '["self-hosted","Linux","X64","qingluan-linux"]' || '["ubuntu-24.04"]') }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -55,10 +55,13 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE_SHA: ${{ github.event.before }}
           FULL: ${{ inputs.full }}
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          if [[ "$PRIVATE_REPOSITORY" == false ]]; then
+            macos=true
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
             macos=true
           elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             macos="$FULL"
@@ -75,8 +78,8 @@ jobs:
             macos=true
           fi
 
-          windows='{"platform":"windows","runner":["self-hosted","Windows","X64","qingluan-windows"]}'
-          mac='{"platform":"macos","runner":["macos-26"],"archive":"stable/macos/flutter_macos_arm64_3.50.1-stable.zip","sha256":"872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715"}'
+          windows='{"platform":"windows","archive":"stable/windows/flutter_windows_3.50.1-stable.zip","sha256":"33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb"}'
+          mac='{"platform":"macos","archive":"stable/macos/flutter_macos_arm64_3.50.1-stable.zip","sha256":"872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715"}'
           case "$macos" in
             true) matrix="{\"include\":[$windows,$mac]}" ;;
             false) matrix="{\"include\":[$windows]}" ;;
@@ -89,9 +92,9 @@ jobs:
   checks:
     name: Runtime and Client checks
     needs: scope
-    # Persistent runners are reserved for trusted branches of the private repository.
-    if: github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: [self-hosted, Linux, X64, qingluan-linux]
+    # Public jobs use disposable GitHub-hosted runners; private fork PRs remain excluded.
+    if: github.event.repository.private == false || (github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ${{ fromJSON(github.event.repository.private && '["self-hosted","Linux","X64","qingluan-linux"]' || '["ubuntu-24.04"]') }}
     timeout-minutes: 35
     defaults:
       run:
@@ -109,6 +112,7 @@ jobs:
           package-manager-cache: false
 
       - name: Verify self-hosted Linux toolchain
+        if: github.event.repository.private == true
         run: |
           test "$(id -un)" = qingluan-ci
           for tool in clang cmake ninja pkg-config xvfb-run openbox wmctrl xprop xauth; do
@@ -116,6 +120,29 @@ jobs:
           done
           pkg-config --modversion gtk+-3.0 liblzma
           sdk="$HOME/.cache/qingluan-ci/flutter-$FLUTTER_VERSION"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          "$sdk/bin/flutter" --version --machine | node -e '
+            const assert = require("node:assert/strict");
+            const version = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            assert.equal(version.frameworkVersion, process.env.FLUTTER_VERSION);
+            assert.equal(version.dartSdkVersion, process.env.DART_VERSION);
+          '
+          printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Install hosted Linux build dependencies and locked Flutter SDK
+        if: github.event.repository.private == false
+        env:
+          FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb openbox wmctrl x11-utils xauth
+          archive="$RUNNER_TEMP/flutter.tar.xz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          printf '%s  %s\n' "$FLUTTER_SHA256" "$archive" | sha256sum --check
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          sdk="$RUNNER_TEMP/flutter"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           "$sdk/bin/flutter" --version --machine | node -e '
             const assert = require("node:assert/strict");
@@ -172,7 +199,7 @@ jobs:
   desktop:
     name: Desktop (${{ matrix.platform }})
     needs: scope
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ fromJSON(matrix.platform == 'windows' && (github.event.repository.private && '["self-hosted","Windows","X64","qingluan-windows"]' || '["windows-2025"]') || '["macos-26"]') }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -203,7 +230,7 @@ jobs:
           package-manager-cache: false
 
       - name: Verify self-hosted Windows toolchain
-        if: matrix.platform == 'windows'
+        if: matrix.platform == 'windows' && github.event.repository.private == true
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -223,6 +250,10 @@ jobs:
           }
           (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
 
+      - name: Prepare Windows test environment
+        if: matrix.platform == 'windows'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           $temp = Join-Path $env:RUNNER_TEMP "qingluan-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           New-Item -ItemType Directory -Path $temp | Out-Null
           "TEMP=$temp" >> $env:GITHUB_ENV
@@ -249,8 +280,8 @@ jobs:
           npm test
           npm run test:spikes
 
-      - name: Install locked macOS Flutter SDK
-        if: matrix.platform == 'macos'
+      - name: Install locked hosted desktop Flutter SDK
+        if: matrix.platform == 'macos' || github.event.repository.private == false
         env:
           FLUTTER_ARCHIVE: ${{ matrix.archive }}
           FLUTTER_SHA256: ${{ matrix.sha256 }}
@@ -262,6 +293,14 @@ jobs:
             throw 'Flutter archive checksum mismatch'
           }
           tar -xf $archive -C $env:RUNNER_TEMP
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          $revision = git -C $sdk rev-parse HEAD
+          if ($revision -ne $env:FLUTTER_REVISION) { throw 'Flutter revision mismatch' }
+          $flutter = if ($IsWindows) { Join-Path $sdk 'bin/flutter.bat' } else { Join-Path $sdk 'bin/flutter' }
+          $version = & $flutter --version --machine | Out-String | ConvertFrom-Json
+          if ($version.frameworkVersion -ne $env:FLUTTER_VERSION -or $version.dartSdkVersion -ne $env:DART_VERSION) {
+            throw 'Flutter/Dart version mismatch'
+          }
           (Join-Path $env:RUNNER_TEMP 'flutter/bin') >> $env:GITHUB_PATH
 
       - name: Test Client and build native Release
