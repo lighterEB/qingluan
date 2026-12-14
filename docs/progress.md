@@ -4,6 +4,11 @@
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 首次 Alpha 发布候选准备（2026-12-14）
+
+- PR #19 版本管理已通过三平台检查，合入 `bc698a6`，根目录 VERSION 为 `0.1.0-alpha.1`。首发专项基于已同步主干的 #21 候选 `bbc823a`，待安装器与协作规范合并后同步 main。用户明确要求首发支持 macOS Intel，新增 `macos-26-intel` 原生验收及 Flutter x64 官方锁定归档，保持原有检查，按四架构验证 app 与 Node。已有 macOS 脚本包含 Node 双架构校验值，本轮补充 Node 许可证。
+- 新增只读手动发布候选工作流，复用 CI；发布 PR 演练打包不归档，main 手动候选构建归档 Windows EXE、macOS ARM64/Intel DMG、Linux tar.gz 及清单。实际四架构 CI、包内测试、第三方许可收口与分发审批待完成。未创建 Tag 或 Release；第五项必需检查待 Intel CI 实测及合入后配置。
+
 ## Windows 安装器双安装范围（2026-12-11）
 
 - 独立 `feat/windows-installer-scope` 分支，沿用原 AppId；Inno Setup 7.1.1 提供当前用户与全用户安装范围，继承既有安装范围及目录，拦截另一范围的重复安装；安装后不自动启动，避免提权运行。用户数据目录不变。

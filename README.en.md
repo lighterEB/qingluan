@@ -52,7 +52,7 @@ See the [current development version](VERSION) and [changelog](CHANGELOG.md).
 | Platform | Target environment |
 | --- | --- |
 | Windows | x64 |
-| macOS | macOS 13.5 or later |
+| macOS | macOS 13.5 or later, Apple Silicon (ARM64) / Intel (x86_64) |
 | Linux | x64, verified on Ubuntu 24.04 |
 
 [Build from source](apps/client/README.md) or follow [Releases](https://github.com/lighterEB/qingluan/releases) for future installers.

@@ -135,6 +135,8 @@ else
   lipo -create "${node_slices[@]}" -output "$resources/node/node"
 fi
 chmod 755 "$resources/node/node"
+# The matching locked Node distribution includes its redistributable license.
+cp "$node_dir/../LICENSE" "$resources/node/LICENSE"
 mkdir -p "$resources/node/node_modules"
 cp -R "$npm_root" "$resources/node/node_modules/npm"
 ln -s node_modules/npm/bin/npm-cli.js "$resources/node/npm"

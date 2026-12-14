@@ -49,9 +49,18 @@
 
 1.0.0 需验证三个承诺的桌面平台、模型和 Agent 核心交互、计划内 MCP/技能等扩展能力、可靠的凭据及会话数据、安装/升级/卸载、文档和设计一致性；未完成的后续需求不作为无限延迟正式版的理由。
 
-## 发布流水线（实施目标）
+## 发布候选流水线
 
-现有 CI 继续检查代码、测试及原生构建，不自动发布。独立发布流水线后续按需实现：
+普通 CI 按四个架构执行原生验收；`release/` 同仓库 PR 额外进行打包演练，不上传候选安装包。独立 [Release candidate](../.github/workflows/release.yml) 仅从公开 main 手动触发，复用同一套 CI 的锁定工具链及检查，生成以下未签名候选包并将各架构的包、`build-manifest.json` 和 `SHA256SUMS` 归档为 Actions artifacts（14 天）。它不创建 Tag 或 GitHub Release。发布候选必须来自同一个实际源码 Commit，所有架构及其打包作业均成功后方可进入发布审批。
+
+| 目标 | 构建环境 | 候选文件 |
+| --- | --- | --- |
+| Windows x64 | windows-2025 | `Qingluan-<version>-x64-setup.exe` |
+| macOS Apple Silicon | macos-26 | `Qingluan-<version>-macos-arm64.dmg` |
+| macOS Intel x86_64 | macos-26-intel | `Qingluan-<version>-macos-x64.dmg` |
+| Linux x64 | ubuntu-24.04 | `Qingluan-<version>-linux-x64.tar.gz` |
+
+macOS 使用单架构原生构建，核验 app 与 Node 架构，并验证 DMG 可挂载及包内 Node 可执行。Windows 使用官方固定版本及 SHA-256 的 Inno Setup 7.1.1 编译安装器。Linux 归档完整 bundle。首次 Intel 支持以实际通过 CI 及安装验收为准。候选的清单记录完整 SHA、版本、目标、文件大小、SHA-256、Node 版本、运行 ID 和尝试次数；原生构建编号暂沿用 1，不作为唯一构建 ID。仍需补齐第三方分发许可、实际安装与升级、签名及兼容性检查。未获分发授权前不运行正式候选归档或公开发布。
 
 1. 用户确定发布范围与目标版本，从最新已验证 main 建立发布 PR，更新 VERSION、派生值及 CHANGELOG。
 2. PR 人工审查，完成综合验收并固定源码 Commit。所有目标平台从同一 Commit 构建。
@@ -59,7 +68,7 @@
 4. 经用户明确授权后，从已验收 Commit 创建不可变 `v<version>` Tag，使用已验收的同批产物创建 GitHub Release；Alpha/Beta/RC 标记为预发布。禁止重建未经验证的产物替代已验收产物，禁止移动已发布 Tag 或覆盖发布文件。
 5. 确认远端 Tag、Release、产物与 CHANGELOG 对应；后续修复进入下一版本。
 
-产物命名含完整产品版本、平台和架构，采用平台真实支持的格式，例如 `Qingluan-0.1.0-alpha.1-x64-setup.exe`。发布审批与版本准备审批分离。当前仅实施版本统一、派生值检查和人工合并约束，不创建 Release，不提前实现自动更新服务。
+产物命名含完整产品版本、平台和架构。发布审批与版本准备审批分离，维护者核对四份候选清单属于同一版本、同一 Commit、同一成功的候选运行，并使用原始产物发布，不重新构建。当前流水线只生成和校验候选，不自动发布、不提前实现自动更新服务。
 
 ## 更新与兼容性
 

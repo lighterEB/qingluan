@@ -52,7 +52,7 @@
 | 平台 | 适用环境 |
 | --- | --- |
 | Windows | x64 |
-| macOS | macOS 13.5 及以上 |
+| macOS | macOS 13.5 及以上，Apple Silicon (ARM64) / Intel (x86_64) |
 | Linux | x64，已在 Ubuntu 24.04 环境验证 |
 
 当前可[从源码构建](apps/client/README.md)。安装包请关注 [Releases](https://github.com/lighterEB/qingluan/releases)。
