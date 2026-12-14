@@ -31,7 +31,7 @@
 
 延续 main 主干、短期 feat/、fix/、refactor/、docs/、chore/ 分支与 PR 验收。仅在明确授权准备发布时使用短期 release/ 分支修改 VERSION；首次版本规范迁移为单独的 chore/version-management 专项。hotfix/ 可从已发布 Tag 创建，修复同步回 main。
 
-普通 PR 不修改 VERSION 及其派生值，不创建 Tag 或 Release。包含 VERSION 或工作流变更的 PR 必须人工审查和合并，不适用 auto-merge。CI 检查派生值一致性；私有仓库现有权限限制见 [开发规范](development.md)。人工与 Agent 同样遵守，不以 PR 合并授权代替正式发布授权。
+普通 PR 不修改 VERSION 及其派生值，不创建 Tag 或 Release。包含 VERSION 或工作流变更的 PR 必须人工审查和合并，不启用 GitHub 原生 Auto Merge。CI 检查派生值一致性，所有 PR 均遵守 main 的必需检查与最新基线规则，见 [开发规范](development.md)。人工与 Agent 同样遵守，不以 PR 合并授权代替正式发布授权。
 
 在 [CHANGELOG.md](../CHANGELOG.md) 的 Unreleased 区记录重要 Added、Changed、Fixed、Removed、Deprecated、Security 变更。只记录有交付价值或兼容性影响的事项，不记录每个 Commit。首次正式交付之前不虚构发布记录。发布准备时将待发布内容归入明确版本和日期；注明已知限制与迁移风险。
 

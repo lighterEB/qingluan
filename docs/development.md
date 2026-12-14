@@ -275,15 +275,15 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 提交 pubspec.lock 和 package-lock.json；CI 使用 npm ci。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
-开发期使用 [GitHub Actions CI](../.github/workflows/ci.yml)。私有仓库内指向 `main` 的同仓库 PR、`main` 推送、`v*` 标签和手动触发按下述规则选择验收平台。Linux 和 Windows 使用专用自托管 runner（`qingluan-linux` / `qingluan-windows`），均以独立非管理员账号 `qingluan-ci` 运行；不在自托管 runner 上执行 fork PR 或不可信代码，保持仓库的 fork PR 工作流关闭，只向受信任人员授予仓库写权限。macOS 使用 GitHub 托管的 `macos-26`，不需要额外的本机设备，受 Actions 额度及 runner 容量限制。
+使用 [GitHub Actions CI](../.github/workflows/ci.yml) 验收指向 `main` 的 PR、`main` 推送、`v*` 标签和手动触发。公开准备期间按仓库可见性过渡：
 
-- Linux 和 Windows 是所有 CI 的必验平台；CI scope 作业使用 [变更范围规则](../.github/ci-scope.py) 判断是否追加 macOS。普通界面、业务、测试、文档及 Linux/Windows 专项变更仅运行双平台。macOS 原生工程、共享启动和运行时核心、依赖及锁文件、发布打包和未知路径默认三平台。重命名同时检查原路径与新路径。
-- 代码审查发现跨平台关键影响未被路径规则覆盖时，给 PR 添加 `macos-required` 标签并重新运行 CI；范围作业读取当前标签。工作流及 CI 策略变更必须人工审查；仅涉及调度、工具链接入或策略的修改可以双平台验收，若修改 macOS 构建逻辑必须明确追加 macOS 检查。
-- 手动 `CI` 默认 `full=true`，`v*` 标签始终三平台。`full=false` 仅用于双平台诊断，不能作为完整发布验收。发布前须对同一候选提交取得三平台真实成功记录。macOS 未调度不等于通过；必要的 macOS 检查取消、失败或不可用时不得合并关键变更或发布完整版本。
+- 私有仓库：同仓库可信 PR 使用专用 Linux、Windows 自托管 runner（独立非管理员账号 `qingluan-ci`）；不执行 fork PR。CI scope 使用[变更范围规则](../.github/ci-scope.py) 判断是否追加托管 macOS。关键共享代码、原生 macOS、依赖、发布打包及未知路径默认三平台；重命名检查原路径与新路径。`macos-required` 标签强制追加；手动 `full=false` 仅供双平台诊断，标签及默认手动构建均要求三平台。
+- 公开仓库：同仓库及 fork PR 均仅使用 GitHub 标准托管 runner（`ubuntu-24.04`、`windows-2025`、`macos-26`），始终要求三平台，不受 `full` 或路径分类影响。公开前必须注销仓库及其他可访问的持久自托管 runner；工作流中的条件不是防止恶意 PR 修改工作流的安全边界。CI 只读令牌、不持久化 checkout 凭据、不使用发布密钥，不通过 `pull_request_target` 执行 PR 代码。外部贡献者的运行审批由 GitHub 设置控制。
+- 工作流及 CI 策略变更必须人工审查；涉及平台构建逻辑时必须取得适用平台的真实验收证据。发布前须对同一候选提交取得三平台实际成功记录；未调度、取消、失败或不可用均不视为通过。公开切换步骤见[开源准备清单](open-source-readiness.md)。
 
 实际调度的平台均按 `mise.toml` 锁定 Node.js，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建及包内 Node.js 版本和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出；任何一次失败即失败。CI 提供 `QINGLUAN_NODE_PATH` 与 `QINGLUAN_SPIKE_NODE`，测试只使用本地模型替身，不读取模型密钥。Xvfb 下使用 Flutter 软件渲染，不改变发布包默认渲染，不代替 OpenGL、Wayland 或实机交互验收。CI 不生成安装程序、不做分发签名、不上传产物、不自动发布。
 
-自托管主机预装原生构建工具和经过校验的 Flutter SDK。Linux 从 runner 账号的 `~/.cache/qingluan-ci/flutter-<版本>` 加载，Windows 从 runner 根目录的 `toolchains/flutter` 加载，并用独立作业临时目录检查符号链接能力。作业检查 Flutter 修订及 Dart 版本，不提权安装系统包，不修改系统安全设置。升级 Flutter 时先更新两个自托管环境的隔离 SDK，再同步工作流中的版本、修订及 macOS 官方归档和校验值。
+私有自托管主机预装原生构建工具与锁定 Flutter SDK，Linux 从 runner 账号缓存加载，Windows 从 runner 专用工具链目录加载。公开模式在临时托管环境安装 Linux 原生依赖，从 Flutter 官方归档下载对应平台 SDK，校验 SHA-256、Flutter 修订及 Dart 版本。Windows 两种模式均使用独立临时目录并检查符号链接能力。升级 SDK 时同步工作流版本、修订和三平台归档校验值；私有过渡期同时更新自托管 SDK。不得为通过检查而降低系统安全设置。
 
 Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
 
@@ -294,11 +294,10 @@ Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口�
 
 ### PR 与自动合并
 
-- 不直接向 main 推送。阶段验收后推送短期分支，通过 `gh pr create --base main --fill` 创建 PR，后续提交更新同一个 PR。获得本次或项目持续自动合并授权后，创建 PR 时加 `--label auto-merge`，或在 CI 完成前执行 `gh pr edit <PR> --add-label auto-merge`。
-- [自动合并工作流](../.github/workflows/auto-merge.yml) 仅由默认分支上可信的工作流执行；同仓库、非 Draft、目标 main、具有 `auto-merge` 标签、当前头提交及目标基线与通过的 CI 一致、CI scope 和规定平台全部成功时才请求合并。自动合并使用已核验 main SHA 上的范围规则独立重算 PR 变更范围和当前标签，不信任 PR 产物或范围输出；工作流和 CI 策略改动须人工审查和合并。不检出 PR 代码、不读取 PR 产物，合并请求附带已验证的头提交 SHA。自动合并仍在 GitHub 托管 Linux 环境运行，不能因额度不足而迁入执行 PR 代码的持久自托管 runner；不可用时人工核对相同门禁及授权后合并。
-- CI 失败、PR 变化、main 前进、合并冲突或标签缺失时不合并。必要时合并最新 main 到功能分支并推送，重新运行 CI；CI 完成后才补标签的 PR 需重新运行 CI。多个 PR 并行时按最新 main 复验。合并后 `git pull --ff-only` 同步本地 main。
-- 自动合并使用 GitHub 内置令牌，不保存额外凭据；GitHub 不会为该令牌产生的合并再次触发 main 的 push CI，以合并前验证为准。外部直接写入 main 与合并请求之间仍存在无法由此工作流消除的竞态。
-- 私有仓库当前套餐不支持原生分支保护和自动合并；此流程不是服务端强制保护，不能禁止其他有权限者直接推送或手工合并。使用原生保护前仍遵循上述规范。首次启用或更新工作流的 PR 必须先通过 CI 并手工合并到 main。
+- 不直接向 main 推送。阶段验收后推送短期分支，通过 `gh pr create --base main --fill` 创建或更新 PR；获得明确合并授权后再启用自动合并。
+- 私有过渡期保留[自定义自动合并工作流](../.github/workflows/auto-merge.yml)及 `auto-merge` 标签，严格验证同仓库非 Draft PR、当前头提交和目标基线、CI scope 与所需平台检查；从可信 main 独立重算范围，不检出 PR 代码、不读取其产物。工作流及 CI 策略变更人工审查和合并。不可用时人工核对同等门禁和授权，不降低要求。
+- 公开模式停用自定义自动合并作业，启用 GitHub 原生分支保护及原生 Auto Merge；将 `CI scope`、`Runtime and Client checks`、`Desktop (windows)`、`Desktop (macos)` 设为必需检查，要求分支与 main 同步、通过 PR 合并并禁止强推与删除 main。不得用跳过作业代替必需检查。工作流修改仍需维护者人工审查。
+- CI 失败、PR 变化、main 前进或合并冲突时不合并。同步最新 main 后重新运行 CI；合并后同步本地 main。原生保护启用前，此流程仅为项目约束，不是服务端强制保护。公开后核验设置与首次三平台 CI，再启用自动合并；保留现有分支保护直到迁移验证完成。
 
 交付检查：功能正确性、命名与编码风格、类型及异步生命周期、职责拆分及文件、函数和类的行数限制、无多余抽象与防御、有效测试、性能、依赖及冗余、不合理的硬编码、安全、UI/UX、Client / Runtime 一致性及相关文档同步。运行受影响的格式化、静态检查、构建和测试，明确未执行项；不宣称未经验证的结果。控制改动范围，不夹带无关重构。
 
