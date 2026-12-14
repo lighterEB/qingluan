@@ -72,8 +72,17 @@ List<Map<String, dynamic>> _history() => [
   ],
 ];
 
+// The running turn keeps a repeating activity pulse. Advance finite UI
+// transitions without waiting for that intentionally continuous animation.
+Future<void> _advanceTransitions(WidgetTester tester) async {
+  for (var frame = 0; frame < 20; frame++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(tester.takeException(), isNull);
+}
+
 Future<void> _capture(WidgetTester tester, String name) async {
-  await tester.pumpAndSettle();
+  await _advanceTransitions(tester);
   await saveQaFrame(tester, find.byKey(_boundary), _output, name);
 }
 
@@ -102,17 +111,18 @@ void main() {
           .update(AppearanceSettings(themeMode: theme));
       container.read(sessionsProvider.notifier).selectSession('review');
       await container.read(chatProvider.notifier).loadSession('review');
-      await tester.pumpAndSettle();
+      await _advanceTransitions(tester);
       expect(find.byType(TimelineRuler), findsOneWidget);
       final anchor = find.byKey(const ValueKey('timeline_anchor-u4'));
       await tester.tap(anchor);
-      await tester.pumpAndSettle();
+      await _advanceTransitions(tester);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: tester.getCenter(anchor));
       await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('timeline_ruler_callout')), findsOneWidget);
       await _capture(tester, 'timeline-hover-1280x800-${theme.name}');
       await mouse.removePointer();
-      await tester.pumpAndSettle();
+      await _advanceTransitions(tester);
       container.read(runtimeControllerProvider.notifier).emitEventForTest({
         'type': 'message.delta',
         'sessionId': 'review',
@@ -120,18 +130,18 @@ void main() {
         'kind': 'text',
         'delta': '\n\n新增的执行结果。',
       });
-      await tester.pumpAndSettle();
+      await _advanceTransitions(tester);
       expect(find.byKey(const Key('timeline_new_content')), findsOneWidget);
       await _capture(tester, 'timeline-unread-1280x800-${theme.name}');
       tester.view.physicalSize = const Size(900, 600);
-      await tester.pumpAndSettle();
+      await _advanceTransitions(tester);
       await tester.tap(find.byTooltip('在对话中查找'));
-      await tester.pumpAndSettle();
+      await _advanceTransitions(tester);
       await tester.enterText(
         find.byKey(const Key('conversation_find_input')),
         '失败处理',
       );
-      await tester.pumpAndSettle();
+      await _advanceTransitions(tester);
       await _capture(tester, 'timeline-search-900x600-${theme.name}');
       expect(tester.takeException(), isNull);
     });
