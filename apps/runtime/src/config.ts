@@ -3,6 +3,8 @@ import { createRequire, findPackageJSON } from 'node:module';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { APP_VERSION } from './app-version.js';
+
 const piPackagePath = findPackageJSON(
   '@earendil-works/pi-coding-agent',
   import.meta.url,
@@ -56,7 +58,12 @@ export function loadRuntimeConfig(
     throw new Error(`Invalid QINGLUAN_PORT: ${rawPort}`);
   }
 
-  const appVersion = env.QINGLUAN_APP_VERSION?.trim() || '1.0.0-dev';
+  const clientVersion = env.QINGLUAN_APP_VERSION?.trim();
+  if (clientVersion && clientVersion !== APP_VERSION) {
+    throw new Error(
+      `Client version ${clientVersion} does not match Runtime ${APP_VERSION}`,
+    );
+  }
 
   return {
     token,
@@ -66,7 +73,7 @@ export function loadRuntimeConfig(
     freeChatDir: join(dataDir, 'free-chat'),
     dbPath: join(dataDir, 'qingluan.sqlite'),
     port,
-    appVersion,
+    appVersion: APP_VERSION,
     piVersion: PI_SDK_VERSION,
   };
 }

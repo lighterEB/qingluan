@@ -1,50 +1,112 @@
-# 青鸾 · Qingluan
+<div align="center">
 
-![青鸾](assets/brand/logo-horizontal.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/marketing/readme-hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/marketing/readme-hero.svg">
+  <img src="assets/marketing/readme-hero.svg" alt="青鸾 · Qingluan" width="100%">
+</picture>
 
-基于 Pi 内核、原生渲染的轻量跨平台 AI Agent。
+<h3>让智能，自由而行。</h3>
 
-青鸾参考 DaWaltz 的产品经验独立开发，面向个人 AI 对话与 Agent 工作。v1.0.0 首版仅面向桌面端（macOS、Windows、Linux）；移动端（Android、iOS）延期。
+原生桌面 AI Agent 工作台，基于 [Pi](https://github.com/earendil-works/pi) 与 Flutter 构建。
 
-## 产品架构
+[![CI](https://github.com/lighterEB/qingluan/actions/workflows/ci.yml/badge.svg)](https://github.com/lighterEB/qingluan/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-087F8C.svg)](LICENSE)
+[![Status: Alpha](https://img.shields.io/badge/Status-Alpha-D0A860.svg)](#当前状态)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-055A69.svg)
 
-- 桌面端为完整应用，统一安装、启动、配置与升级，内置 Flutter 客户端、Node.js 运行环境和直接集成 Pi SDK 的青鸾运行时（Runtime）。
-- 客户端与 Runtime 在工程上是独立进程，通过 HTTP / WebSocket 通信；用户无需自行安装 Pi 或 Node.js，也无需手动启动服务或配置本地端口。
-- 首版仅支持桌面本地使用。多设备远程访问和移动端作为后续可选方向，不纳入首版开发与验收。
-- 主体界面使用 Flutter 原生渲染，不采用 Electron 或 WebView。
+[产品预览](#产品预览) · [核心能力](#核心能力) · [快速开始](#快速开始) · [参与贡献](#参与贡献) &nbsp;|&nbsp; 简体中文 · [English](README.en.md)
 
-已实现流式对话、工具审批、`@` 文件引用、`/` 动态命令、附件输入、上下文压缩、检视器与设置。阶段 4B-3 已加入助手设置、会话内切换助手与模型/思考深度继承、技能与扩展目录、npm/Git/本地扩展包安装与卸载、包内资源独立启停、助手技能引用清理和资源重载。阶段 4B-4 已接入全局命令面板、会话与工作区搜索，以及可录制、冲突检测和本地持久化的桌面快捷键、当前会话正文查找与消息定位、归档数据管理及本地脱敏诊断摘要。4B 收口完善工作区历史保护与缺失恢复、自定义模型编辑及删除确认、真实历史 Token/缓存和费用参考、独立资源文件导入/移除及搜索筛选。当前可构建 macOS 13.5 及以上版本。Windows x64 已验证原生构建、启动与退出，以及按用户安装程序的安装、覆盖升级和卸载保留用户数据；安装包尚未签名，干净系统、原生拖放、剪贴板和输入法仍待验收；Linux x64 已在 Ubuntu 24.04 WSL2 完成原生 Release 构建、仓库外启动及虚拟显示环境下的正常关窗验收；其他发行版、安装程序及实机交互仍待验收。三平台构建产物按各自规则集成对应架构的 Node.js、npm 和生产 Runtime；Git 来源安装需要可用的系统 Git。构建方式见[客户端 README](apps/client/README.md)，验收范围见[开发进度](docs/progress.md)。开发期仓库保持私有，待 v1.0.0 成熟后公开。
+</div>
 
-对话支持按用户请求聚合执行过程、Markdown 回复、代码语法高亮与行号、长工具输出折叠和复制、图片预览、会话内导航尺与查找、HTML 源码和静态预览，以及 Pi 原生执行中引导和后续文本队列。队列不支持附件与跨重启恢复，HTML 不执行脚本；时间线支持可变高度行的索引式懒布局；千轮历史和真实 Pi 续聊本地复验记录及平台验收边界见[开发进度](docs/progress.md)。工具权限默认「每次询问」，可按会话改用「自动审批」或「完全访问」；完全访问需确认，不改变工作区信任或系统权限。
+## 认识青鸾
 
-## 品牌资产
+青鸾将日常自由对话与本地项目工作区整合在同一个桌面应用中。应用采用 Flutter 原生渲染（不依赖 Electron 或 WebView），内置 Node.js 与 [Pi SDK](https://github.com/earendil-works/pi) 运行时，打开即可开始使用，无需单独部署 Pi CLI 或维护外部 Agent 服务。
 
-青黛金色青鸾标识及 v1.0 静态品牌资产已入库，见[品牌资产](assets/README.md)。v5.9 桌面交互原型已封版。应用以现有青鸾标识呈现启动状态，首次连通内置 Runtime 后先加载工作区和会话列表，再显示工作台。
+配置自己的模型服务商后，你可以让 Agent 阅读代码、理解项目结构、在明确审批下执行工具操作，并在同一窗口中检视文件、Git 变更与上下文占用。
 
-## 开发文档
+## 产品预览
 
+**对话、代码高亮与 Git 变更检视（浅色主题）**
 
+![青鸾浅色主题：对话、代码高亮与 Git 变更检视](assets/marketing/workspace-light.png)
 
-[GitHub Actions CI](.github/workflows/ci.yml) 在对 `main` 的拉取请求和推送时运行两端检查及集成测试，并构建已有的原生桌面平台。通过检查且显式授权的 PR 由[自动合并工作流](.github/workflows/auto-merge.yml)处理；配置及限制见[开发与工程规范](docs/development.md)。不自动发布应用。
+**工具执行审批、运行中引导与文件预览（深色主题）**
 
-人工开发者及 AI Coding Agent 应先阅读 [AGENTS.md](AGENTS.md)。
+![青鸾深色主题：工具审批、运行中引导与文件预览](assets/marketing/workspace-dark.png)
 
-- [架构与技术栈](docs/architecture.md)
-- [开发与工程规范](docs/development.md)
-- [产品设计规范](docs/design.md)
-- [设计规范系统](docs/design-system.md)
-- [中文语言与产品文案规范](docs/copywriting.md)
-- [通信协议约束](docs/protocol.md)
-- [开发进度与待办](docs/progress.md)
-- [功能映射与设计基线](docs/feature-matrix.md)
-- [Pi SDK 技术预研](docs/spikes/pi-sdk.md)
+## 核心能力
 
+- **原生桌面体验**：基于 Flutter 与 Material Design 3 构建，支持浅色、深色与跟随系统主题，提供全局命令面板（`Cmd/Ctrl+K`）和可自定义快捷键，不使用 Electron 或 WebView。
+- **一体化内置运行时**：桌面端自动启动、连接并管理内置 Node.js 与 Pi Runtime，退出前核对活跃任务，无需手动配置本地端口或独立服务。
+- **自由对话与项目工作区**：同时支持未绑定目录的「自由对话」和按项目归组的工作区会话；自由对话可按需「在工作区中继续」，右侧检视器提供文件树、只读文件预览、Git 变更对比与上下文统计。
+- **专注的长对话与内容渲染**：流式回复、Markdown 渲染、代码语法高亮与折叠、图片及文本附件、`@` 文件引用、`/` 动态命令、HTML 静态产物源码与安全预览，以及长会话轮次导航尺和会话内查找（`Cmd/Ctrl+F`）。
+- **可控的 Agent 执行**：按轮次聚合工具调用与思考摘要；内置「每次询问（默认）」「自动审批」「完全访问」三档工具权限及工作区资源信任门控；任务运行中可通过「引导」或「排队」补充指令。
+- **自带模型与服务商（BYOK）**：接入 Pi 内置模型目录，支持添加 OpenAI、Anthropic、Google 兼容自定义服务商与模型；可按助手或会话覆盖模型与思考深度，并提供连通性检查。
+- **可复用的助手与扩展包**：自定义助手名称、提示词、默认模型、思考深度与技能范围；支持从 npm、Git 或本地目录安装管理 Pi 扩展包，也可导入独立技能与扩展文件。
 
-- [桌面交互原型（v5.9 HTML 演示，已封版）](docs/prototypes/qingluan-v5-draft.html)
-- [桌面交互研究与后续细化计划](docs/agent-desktop-ux-research.md)
+## 当前状态
 
-代码、协议、设计、配置和规范发生变化时，应在同一开发任务中同步所有受影响的文档与实现。每个阶段完成后及时更新开发进度，完成适用验收后提交并推送，核对远端状态。详见[开发与工程规范](docs/development.md)。
+青鸾目前处于 **Alpha** 阶段，源码已公开，欢迎体验与反馈（查看[当前开发版本](VERSION)与[变更记录](CHANGELOG.md)）：
 
-## License
+- **安装包尚未发布**：当前未提供预编译安装包，需从源码构建运行；后续发布请关注 [Releases](https://github.com/lighterEB/qingluan/releases)。
+- **界面语言**：桌面端目前仅提供简体中文界面，其他语言本地化尚未开始。
+- **首版范围边界**：v1.0.0 聚焦 Windows、macOS、Linux 桌面本地模式；移动端、多设备远程访问、MCP 管理界面与插件市场不在首版范围。
+- **开发进度与验收记录**：各平台验证范围与剩余发布门槛见 [开发进度](docs/progress.md)。
 
-[MIT](LICENSE)
+## 快速开始
+
+### 平台支持
+
+| 平台 | 目标环境 | 当前验证状态 |
+| --- | --- | --- |
+| Windows | x64 | 原生构建、启动/退出与当前用户/全用户安装程序脚本已本地验证；安装包未签名 |
+| macOS | macOS 13.5+（Apple Silicon / Intel） | 托管 CI 原生构建与包内 Runtime 检查通过；公证、物理 Intel Mac 与实机交互待验收 |
+| Linux | x64（Ubuntu 24.04） | 原生构建、可迁移目录运行与虚拟显示关窗已验证；暂无系统安装程序 |
+
+### 从源码运行
+
+需要准备 Flutter `3.50.1`（Dart `3.14.0`）、Node.js `26.13.1`（仓库通过 `mise.toml` 锁定）及对应平台的 Flutter 桌面编译环境。
+
+```bash
+git clone https://github.com/lighterEB/qingluan.git
+cd qingluan
+
+# 1. 安装依赖并构建内置 Runtime（需使用 Node.js 26.13.1）
+npm --prefix apps/runtime ci
+npm --prefix apps/runtime run build
+
+# 2. 启动桌面客户端（按平台将 <target> 替换为 windows / macos / linux）
+cd apps/client
+flutter pub get --enforce-lockfile
+flutter run -d <target>
+```
+
+首次启动无需配置本地服务地址，打开「设置 → 模型服务商」填入 API Key 或添加兼容端点后即可开始对话。各平台工具链准备、Release 打包及 Windows 安装程序构建步骤详见 [客户端构建指南](apps/client/README.md)。
+
+## 技术架构
+
+青鸾采用「产品一体化、进程分离」的本地桌面架构：
+
+- **桌面客户端（`apps/client`）**：Flutter / Dart 实现原生界面、消息与代码/静态 HTML 产物渲染，以及内置 Runtime 子进程生命周期管理。
+- **内置运行时（`apps/runtime`）**：Node.js 26 / TypeScript / Fastify / SQLite（`node:sqlite`），直接集成 `@earendil-works/pi-coding-agent`（Pi SDK），负责模型请求、Agent Loop、会话索引、工具审批、文件与 Git 检视及资源管理。
+- **本机回环通信**：仅监听 `127.0.0.1` 随机空闲端口，通过启动时生成的一次性随机 Bearer Token 与本地 Origin 校验完成鉴权。
+
+开发者文档：[开发约束（AGENTS.md）](AGENTS.md) · [架构与技术栈](docs/architecture.md) · [通信协议](docs/protocol.md) · [产品设计](docs/design.md) · [开发进度](docs/progress.md)
+
+## 安全与隐私
+
+- **本地运行**：会话历史、工作区索引与设置均存储在本地，无云端账号与同步服务。
+- **模型数据边界**：使用云端模型时，请求及所选上下文会发送至你配置的模型服务商；接入本地模型服务时数据保留在本地环境。
+- **审批与沙箱边界**：默认工具权限为「每次询问」，工作区本地技能与扩展需显式信任后加载。工具与扩展以当前应用进程权限运行，**工具审批与工作区信任均不等同于操作系统沙箱**，请仅在可信工作区授权操作。
+- **凭据存储现状**：API Key 仅保存在本机 Runtime 数据目录，不回传客户端或写入常规日志；当前 Alpha 阶段仍保存于本地 `agent/auth.json`，操作系统原生凭据库（Keychain / Credential Manager）尚未接入。
+
+## 参与贡献
+
+欢迎通过 [GitHub Issues](https://github.com/lighterEB/qingluan/issues) 反馈问题、提出建议或提交 Pull Request。参与前请阅读 [贡献指南](CONTRIBUTING.md) 与 [社区行为规范](CODE_OF_CONDUCT.md)，安全漏洞请通过 [安全报告指南](SECURITY.md) 私密报告。
+
+## 致谢
+
+感谢 [Pi](https://github.com/earendil-works/pi)、[Flutter](https://flutter.dev/)、[Node.js](https://nodejs.org/)、[Fastify](https://fastify.dev/) 及所有为青鸾提供支持的开源项目。
+
+青鸾采用 [MIT 许可证](LICENSE)。

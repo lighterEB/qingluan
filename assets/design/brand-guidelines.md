@@ -4,7 +4,7 @@
 
 中文名：青鸾。英文名：Qingluan。代码与仓库标识：qingluan。
 
-青鸾是基于 Pi 内核的原生渲染、跨平台 AI Agent 应用。桌面端产品一体化、进程分离；内置 Runtime 自动管理，不要求用户安装独立的 Pi 服务。品牌图形保留已确认的神鸟昂首、展翼、弧形长尾和金色月弧。默认不添加宣传标语。
+青鸾是基于 Pi 内核的原生渲染、跨平台 AI Agent 应用。桌面端产品一体化、进程分离；内置 Runtime 自动管理，不要求用户安装独立的 Pi 服务。品牌图形保留已确认的神鸟昂首、展翼、弧形长尾和金色月弧。标识母版及标准字标默认不附带宣传标语。对外宣传使用「让智能，自由而行。」（Intelligence, Unbound.），产品副标题为「基于 Pi 的桌面 AI Agent 工作台」。宣传横幅与产品截图单独维护于 `assets/marketing/`，保持标识母版不变。
 
 ## 标识
 
@@ -43,10 +43,10 @@
 
 ## 应用图标
 
-- 通用：`app-icon-16.png` 至 `app-icon-1024.png` 为不同分辨率的方形、不透明图标，保持一致的云白底与图形比例，不预先裁剪平台圆角。
-- Windows：`app-icon.ico`（16、24、32、48、64、128、256 px）。
-- macOS：`app-icon.icns`，可作为原生图标资源的基础；最终安装包中验证 Finder、Dock 及系统图标外观。
-- iOS：`ios-app-icon-1024.png`，RGB、无透明通道、无预裁圆角，供 AppIcon 资产集使用。
+- 桌面通用：`app-icon-16.png` 至 `app-icon-1024.png` 为 RGBA 透明底、统一连续超椭圆（squircle）圆角图标，采用浅色云白微渐变底（`#FAFDFC` → `#EBF3F1`）与淡青灰细描边（`#CAD7D5`），居中呈现完整青黛金主标识（≤ 32 px 适当收紧外边距并放大主体以保证任务栏与标题栏清晰度）。Linux 桌面端直接复用 `app-icon-256.png`。
+- Windows：`app-icon.ico`（与 `apps/client/windows/runner/resources/app_icon.ico` 同步），内含 16、24、32、48、64、128、256 px 七层 32 位 PNG 透明圆角图层；安装程序 `qingluan.iss` 复用同一文件。
+- macOS：`app-icon.icns` 与 `apps/client/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_*.png` 采用同款浅色云白超椭圆设计，按 macOS HIG 留出约 10% 透明外边距（≤ 32 px 适当收紧）并附柔和底部投影；最终安装包中验证 Finder、Dock 及系统图标外观。
+- iOS：`ios-app-icon-1024.png`，RGB、无透明通道、无预裁圆角，供 AppIcon 资产集由系统自动裁切。
 - Android：`android-adaptive-foreground.png`（透明）和 `android-adaptive-background.png`（不透明），均为 432 × 432，图形居中留安全边距。按 Flutter Android 工程的资源配置接入；验证不同启动器的圆形、方圆形遮罩，尚未提供独立 Android themed-icon 单色层。
 
 这些文件是应用工程的设计输入，不代表已完成平台资源集配置或应用商店提交。

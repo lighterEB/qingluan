@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qingluan/core/app_version.dart';
 import 'package:qingluan/core/runtime/runtime_api_client.dart';
 import 'package:qingluan/core/runtime/runtime_process.dart';
 import 'package:qingluan/core/runtime/runtime_ws_client.dart';
@@ -87,6 +88,7 @@ Future<void> _runE2eScenario(String nodePath, String entryPath) async {
   );
   try {
     final endpoint = await manager.start();
+    expect(endpoint.version, appVersion);
     final api = RuntimeApiClient(endpoint);
     final ws = RuntimeWsClient(endpoint);
     final events = <Map<String, dynamic>>[];

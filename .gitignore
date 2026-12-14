@@ -32,3 +32,6 @@ coverage/
 
 # Local AI assistant tooling
 .workbuddy-ai/
+
+# Local release candidates
+/release-candidate/
