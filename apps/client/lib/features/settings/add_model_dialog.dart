@@ -6,6 +6,7 @@ import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
+import 'model_advanced_options.dart';
 
 const allModelThinkingLevels = <String>[
   'off',
@@ -14,6 +15,7 @@ const allModelThinkingLevels = <String>[
   'medium',
   'high',
   'xhigh',
+  'max',
 ];
 
 /// 为自定义服务商添加自定义模型弹窗。
@@ -64,11 +66,33 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
   late final _maxTokensController = TextEditingController(
     text: '${widget.editing?.maxTokens ?? 8192}',
   );
-  late bool _reasoning = widget.editing?.reasoning ?? true;
+  late bool _reasoning = widget.editing?.reasoning ?? false;
   late bool _supportsImages = widget.editing?.supportsImages ?? false;
   late final Set<String> _selectedLevels =
       widget.editing?.thinkingLevels.toSet() ??
       {'off', 'low', 'medium', 'high'};
+  late final Map<String, String> _mappings = {
+    ...?widget.editing?.thinkingLevelMap,
+  };
+  late final Map<String, dynamic> _compat = {...?widget.editing?.compat};
+  int _mappingRevision = 0;
+
+  void _applyCatalogReference(CatalogReference reference) {
+    setState(() {
+      _reasoning = reference.reasoning;
+      _supportsImages = reference.supportsImages;
+      _contextController.text = '${reference.contextWindow}';
+      _maxTokensController.text = '${reference.maxTokens}';
+      _selectedLevels
+        ..clear()
+        ..addAll(reference.thinkingLevels);
+      _mappings
+        ..clear()
+        ..addAll(reference.thinkingLevelMap);
+      _mappingRevision++;
+    });
+  }
+
   String? _errorText;
   bool _saving = false;
 
@@ -86,7 +110,7 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
     final name = _nameController.text.trim();
     final ctx = int.tryParse(_contextController.text.trim()) ?? 0;
     final maxTok = int.tryParse(_maxTokensController.text.trim()) ?? 0;
-    if (modelId.isEmpty || ctx <= 0 || maxTok <= 0) {
+    if (modelId.isEmpty || ctx <= 0 || maxTok <= 0 || maxTok > ctx) {
       setState(
         () => _errorText = AppLocalizations.of(context)!.modelParamsRequired,
       );
@@ -105,7 +129,17 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
             name: name.isEmpty ? modelId : name,
             reasoning: _reasoning,
             supportsImages: _supportsImages,
-            thinkingLevels: _selectedLevels.toList(growable: false),
+            thinkingLevels: _reasoning
+                ? _selectedLevels.toList(growable: false)
+                : const ['off'],
+            thinkingLevelMap: {
+              for (final entry in _mappings.entries)
+                if (_reasoning &&
+                    _selectedLevels.contains(entry.key) &&
+                    entry.value.trim().isNotEmpty)
+                  entry.key: entry.value.trim(),
+            },
+            compat: _compat,
             contextWindow: ctx,
             maxTokens: maxTok,
             edit: widget.editing != null,
@@ -146,6 +180,14 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
   }
 
   Widget _buildFormBody(AppLocalizations l10n) {
+    final editing = widget.editing;
+    final reference = editing?.catalogReference;
+    final api =
+        widget.customProviders
+            .firstWhere((provider) => provider.id == _selectedProviderId)
+            .api ??
+        providerApiOptions.first;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -161,6 +203,25 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
           onChanged: (value) => setState(() => _selectedProviderId = value),
         ),
         const SizedBox(height: 10),
+        if (editing != null) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              capabilitySourceLabel(l10n, editing),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          if (reference != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _saving
+                    ? null
+                    : () => _applyCatalogReference(reference),
+                child: Text(l10n.useCatalogReference(reference.providerId)),
+              ),
+            ),
+        ],
         TextField(
           controller: _modelIdController,
           readOnly: widget.editing != null,
@@ -204,25 +265,49 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
           value: _supportsImages,
           onChanged: (v) => setState(() => _supportsImages = v),
         ),
-        Wrap(
-          spacing: 6,
-          children: allModelThinkingLevels
-              .map(
-                (lvl) => FilterChip(
-                  label: Text(lvl),
-                  selected: _selectedLevels.contains(lvl),
-                  onSelected: (checked) {
-                    setState(() {
-                      if (checked) {
-                        _selectedLevels.add(lvl);
-                      } else if (_selectedLevels.length > 1) {
-                        _selectedLevels.remove(lvl);
-                      }
-                    });
-                  },
-                ),
-              )
-              .toList(growable: false),
+        if (_reasoning)
+          Wrap(
+            spacing: 6,
+            children: allModelThinkingLevels
+                .map(
+                  (lvl) => FilterChip(
+                    label: Text(lvl),
+                    selected: _selectedLevels.contains(lvl),
+                    onSelected: _saving || lvl == 'off'
+                        ? null
+                        : (checked) {
+                            setState(() {
+                              if (checked) {
+                                _selectedLevels.add(lvl);
+                              } else if (_selectedLevels.length > 1) {
+                                _selectedLevels.remove(lvl);
+                              }
+                            });
+                          },
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        ModelAdvancedOptions(
+          key: ValueKey(_mappingRevision),
+          api: api,
+          reasoning: _reasoning,
+          levels: allModelThinkingLevels
+              .where(_selectedLevels.contains)
+              .toList(),
+          mappings: _mappings,
+          compat: _compat,
+          enabled: !_saving,
+          onMappingChanged: (level, value) {
+            _mappings[level] = value;
+          },
+          onCompatChanged: (key, value) => setState(() {
+            if (value == null) {
+              _compat.remove(key);
+            } else {
+              _compat[key] = value;
+            }
+          }),
         ),
         if (_errorText != null) ...[
           const SizedBox(height: 8),

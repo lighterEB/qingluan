@@ -2,9 +2,26 @@
 
 Flutter 原生桌面客户端，按功能组织聊天、会话、检视器与设置；启动页自动拉起内置 Runtime，通过本地 HTTP / WebSocket 建立连接；首次连通后预载工作区和会话列表再进入工作台；启动或列表加载失败可在原页重试。仓库包含 macOS、Windows 与 Linux 桌面工程。Windows x64 与 Linux x64 已验证原生构建、启动与退出；Linux 的窗口验证使用 Ubuntu 24.04 WSL2 虚拟显示环境。实机交互仍有待验收项。
 
+产品版本由仓库根目录 VERSION 决定；`pubspec.yaml` 仅保留派生数字版本及本地默认构建编号。构建前可在根目录执行 `node scripts/version.mjs --check` 检查一致性。完整版本显示于应用设置和诊断，版本规则见[发布规范](../../docs/release-management.md)。
+
+快速导航：[前置环境](#前置环境) · [macOS](#macos-开发) · [Linux](#linux-开发与构建x64) · [Windows](#windows-开发与构建) · [Windows 安装程序](#windows-安装程序) · [验证与测试](#验证)
+
+## 前置环境
+
+- Flutter `3.50.1`（Dart `3.14.0`）
+- Node.js `26.13.1`（根目录 `mise.toml` 锁定，可配合 `mise install` 或自行安装完整官方 Node 发行版）
+- 对应平台的桌面原生构建工具链（Xcode / Visual Studio C++ / Linux GTK 3）
+
+从源码克隆仓库后按下方对应平台步骤构建：
+
+```bash
+git clone https://github.com/lighterEB/qingluan.git
+cd qingluan
+```
+
 ## macOS 开发
 
-准备 Flutter 3.50、Dart 3.14、Xcode 和 mise。在仓库根目录安装并构建运行时。
+准备 Flutter 3.50.1、Dart 3.14.0、Xcode 和 mise。在仓库根目录安装并构建运行时。
 
 ```sh
 mise install
@@ -22,6 +39,8 @@ flutter run -d macos
 ## macOS Release
 
 安装 Runtime 依赖后，在 `apps/client` 执行 `flutter build macos --release`。产物为 `build/macos/Build/Products/Release/qingluan.app`，最低系统版本为 macOS 13.5。构建需要获取与主程序架构对应的官方 Node.js 归档并校验 SHA-256，已校验的二进制会保存在本地构建缓存。发布包同时携带构建工具链对应版本的 npm。
+
+首发分别提供 Apple Silicon 和 Intel 的单架构 DMG，不以通用二进制代替 Intel 实测。对应原生机器上，使用 `FLUTTER_XCODE_ARCHS=arm64` 或 `FLUTTER_XCODE_ARCHS=x86_64`，同时排除另一架构；在 Intel 上使用 Flutter 的 x64 SDK。CI 核验主程序、包内 Node 的 Mach-O 架构及实际执行的 `process.arch`。从根目录运行 `bash scripts/package-unix-release.sh macos-arm64` 或 `macos-x64` 可生成对应候选 DMG；`linux-x64` 生成 Linux 可运行目录压缩包。当前候选未进行 Developer ID 分发签名和 notarization，发布前须验证目标系统安装、启动和权限提示。
 
 ## Linux 开发与构建（x64）
 
@@ -92,7 +111,11 @@ Remove-Item Env:QINGLUAN_STARTUP_TRACE
 powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 ```
 
-需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，约 53 MB。安装程序按当前用户安装到 `%LOCALAPPDATA%\Programs\Qingluan`，创建开始菜单快捷方式；用户数据保存在 `%APPDATA%\Qingluan`，覆盖升级和卸载不会删除。安装包尚未签名，Windows SmartScreen 会提示。可用 `-Version` 指定其他版本号验证覆盖升级。
+需要 Inno Setup 7（`scoop install extras/inno-setup`）。产物位于 `apps/client/build/windows/installer/Qingluan-<version>-x64-setup.exe`，完整版本取自根目录 VERSION。安装包尚未签名，Windows SmartScreen 会提示。不得单独覆盖安装包版本；验证不同版本升级时须构建对应版本的真实 Client 和 Runtime。
+
+首次安装可选择「仅为我安装」（默认，无需管理员权限，默认目录 `%LOCALAPPDATA%\Programs\Qingluan`）或「为所有用户安装」（需管理员授权，默认目录 `%ProgramFiles%\Qingluan`）。开始菜单与可选桌面快捷方式随安装范围创建。覆盖升级沿用原安装范围和目录；先正常退出青鸾再运行新安装包，无须卸载旧版。命令行部署支持 Inno Setup 的 `/CURRENTUSER` 和 `/ALLUSERS`，不得在更新时擅自改变范围。检测到另一范围已有安装时拒绝继续；如需主动切换，先卸载原安装，再选择新范围。在使用另一管理员账户提权的环境中，应先由原用户确认并处理其个人安装；安装器不枚举或删除其他用户的安装。
+
+两种模式下，各用户配置、凭据与会话均保存在各自的 `%APPDATA%\Qingluan`；安装和卸载不删除这些数据。安装完成后从开始菜单或桌面快捷方式启动，安装器不直接启动 Agent，避免继承管理员权限。自动更新尚未实现。
 
 ## 助手与会话
 
@@ -111,6 +134,11 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows-installer.ps1
 - 专项视觉可分别执行 `tool/visual_code_capture_test.dart`、`tool/visual_tool_capture_test.dart`、`tool/visual_timeline_capture_test.dart`、`tool/visual_artifact_capture_test.dart` 和 `tool/visual_queue_capture_test.dart`；`tool/visual_artifact_browser_test.dart` 需通过 `QINGLUAN_QA_CHROME` 指向可用 Chrome，检查真实浏览器静态预览及外部资源隔离。当前 F 综合验收结果见[开发进度](../../docs/progress.md)。
 
 开发前阅读 [项目约束](../../AGENTS.md)、[架构与技术栈](../../docs/architecture.md)、[产品设计规范](../../docs/design.md) 与[开发进度](../../docs/progress.md)。桌面交互基线为 [v5.9 HTML 原型](../../docs/prototypes/qingluan-v5-draft.html)（已封版），仅用于设计评审，不用于正式 Flutter 渲染。
+
+## 已实现功能与交互说明
+
+设置 → 模型服务在同一工作台管理服务商、连接配置、模型及全局默认项。新增自定义服务商时可独立选择 OpenAI 或 Anthropic 模型目录协议，发现模型后确认上下文与输出上限并按需导入；也可手动注册。已保存端点支持手动刷新，保留已确认能力及启停；目录缺失项标记不可用，恢复后按原配置使用。模型编辑支持手动能力、Pi 目录参考、思考档位与适用协议的高级兼容字段。模型验证须用户确认，执行短文本请求，不创建会话或证明所有能力可用。
+
 ### 扩展资源管理
 
 在设置 → 扩展中选择 npm（可带版本）、Git（可带标签或引用）或本地目录安装包，也可导入独立技能 Markdown 文件和扩展 .ts/.js 文件。资源搜索和作用域筛选使用实际目录；配置开关与本次目录检查的加载状态分开显示，失败可查看诊断。独立文件移除引用不删除源文件，并清理相关助手技能选择。工作区级安装、卸载及启停需先信任该工作区。展开扩展包可查看来源、配置范围、实际清单版本、包内技能和扩展、关联助手。安装及卸载需相关任务空闲，操作后相关会话按需重建；启停保存配置后可重载。卸载清理所选作用域的助手技能引用，不删除本地导入源或会话历史。外部包可执行代码，请确认来源可信；不是系统沙箱。npm/Git 网络安装回归使用临时回环注册表和 Git HTTP 仓库，详见 `apps/runtime/test/package-management.test.ts`。真实第三方来源的网络与认证取决于本机环境。

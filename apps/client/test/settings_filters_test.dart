@@ -5,6 +5,7 @@ import 'package:qingluan/app/select.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/app/tokens.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
+import 'package:qingluan/core/runtime/runtime_models.dart';
 import 'package:qingluan/features/settings/provider_navigation.dart';
 import 'package:qingluan/features/settings/settings_models.dart';
 import 'package:qingluan/features/settings/settings_provider.dart';
@@ -91,6 +92,18 @@ Future<void> _showSettings(WidgetTester tester, String section) async {
       ),
     ),
   );
+  ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+      .read(runtimeControllerProvider.notifier)
+      .setExternalEndpointForTest(
+        const RuntimeEndpoint(
+          host: '127.0.0.1',
+          port: 4545,
+          token: 'test-token',
+          version: '1.0.0',
+          piVersion: '1.8.0',
+          pid: 100,
+        ),
+      );
   await tester.pumpAndSettle();
 }
 
@@ -106,12 +119,18 @@ void main() {
   testWidgets('900×600 模型页按可搜索的服务商、模型 ID 和启用状态筛选', (tester) async {
     await _showSettings(tester, 'models');
     expect(find.byType(ChoiceChip), findsNothing);
-    expect(find.text('内置目录模型').hitTestable(), findsOneWidget);
+    expect(find.text('文本模型').hitTestable(), findsOneWidget);
     final providerSearch = find.widgetWithText(TextField, '搜索服务商');
-    await tester.tap(providerSearch);
+    await tester.enterText(providerSearch, 'provider-0');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '服务商 0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('模型列表'));
+    await tester.pumpAndSettle();
+    expect(find.text('内置目录模型').hitTestable(), findsOneWidget);
     await tester.enterText(providerSearch, 'alpha');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('已配置服务商 Alpha').last);
+    await tester.tap(find.widgetWithText(ListTile, '已配置服务商 Alpha'));
     await tester.pumpAndSettle();
     expect(find.text('内置目录模型'), findsNothing);
     expect(find.text('文本模型').hitTestable(), findsOneWidget);

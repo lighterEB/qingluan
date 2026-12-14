@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
+import 'model_defaults_card.dart';
+import 'model_service_header.dart';
+import 'models_pane.dart';
 import 'provider_detail_panel.dart';
 import 'provider_dialogs.dart';
 import 'provider_navigation.dart';
@@ -28,7 +30,9 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   final _baseUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
   String _selectedApi = providerApiOptions.first;
+  String _directoryProtocol = 'openai';
   bool _dirty = false;
+  bool _showConnection = false;
   bool _busy = false;
   String? _feedback;
   bool _feedbackIsError = false;
@@ -66,10 +70,12 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
         : providers.first.id;
     final selected = providers.firstWhere((p) => p.id == targetId);
     if (_loadedProviderId != selected.id) {
+      _showConnection = !selected.configured;
       _selectedId = selected.id;
       _loadedProviderId = selected.id;
       _nameController.text = selected.name;
       _baseUrlController.text = selected.baseUrl ?? '';
+      _directoryProtocol = selected.effectiveDirectoryProtocol;
       _selectedApi = providerApiOptions.contains(selected.api)
           ? selected.api!
           : providerApiOptions.first;
@@ -80,7 +86,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   }
 
   Future<void> _selectProvider(ProviderItem next) async {
-    if (_selectedId == next.id) return;
+    if (_busy || _selectedId == next.id) return;
     if (_hasUnsavedChanges) {
       final discard = await showDiscardProviderChangesDialog(context);
       if (!discard || !mounted) return;
@@ -88,6 +94,34 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
     setState(() {
       _selectedId = next.id;
       _loadedProviderId = null;
+      _feedback = null;
+    });
+  }
+
+  Future<void> _selectTab(bool connection) async {
+    if (_busy || connection == _showConnection) return;
+    if (_hasUnsavedChanges) {
+      final discard = await showDiscardProviderChangesDialog(context);
+      if (!discard || !mounted) return;
+      final provider = ref
+          .read(settingsBundleProvider)
+          .providers
+          .where((p) => p.id == _selectedId)
+          .firstOrNull;
+      if (provider != null) {
+        _nameController.text = provider.name;
+        _baseUrlController.text = provider.baseUrl ?? '';
+        _directoryProtocol = provider.effectiveDirectoryProtocol;
+        _selectedApi = providerApiOptions.contains(provider.api)
+            ? provider.api!
+            : providerApiOptions.first;
+      }
+      _apiKeyController.clear();
+      _dirty = false;
+      _notifyUnsavedChanges();
+    }
+    setState(() {
+      _showConnection = connection;
       _feedback = null;
     });
   }
@@ -189,7 +223,6 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       ...source.where((provider) => !provider.configured),
     ];
     _syncSelection(providers);
-
     final selected = providers.where((p) => p.id == _selectedId).firstOrNull;
     final connected = ref.watch(
       runtimeControllerProvider.select((state) => state.isConnected),
@@ -204,89 +237,133 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
             ),
           ),
         );
-
-    return Row(
+    return Column(
       children: [
-        ProviderNavigation(
-          providers: providers,
-          selectedId: _selectedId,
-          onSelect: _selectProvider,
-          onAdd: connected && !_busy ? _handleAddProvider : null,
-        ),
         Expanded(
-          child: selected == null
-              ? Center(child: Text(l10n.noProviders))
-              : Align(
-                  alignment: Alignment.topLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: settingsContentMaxWidth,
-                    ),
-                    child: ProviderDetailPanel(
-                      provider: selected,
-                      nameController: _nameController,
-                      baseUrlController: _baseUrlController,
-                      apiKeyController: _apiKeyController,
-                      selectedApi: _selectedApi,
-                      dirty: _dirty,
-                      busy: _busy || !connected,
-                      providerInUse: providerInUse,
-                      feedback: _feedback,
-                      feedbackIsError: _feedbackIsError,
-                      onToggleEnabled: (enabled) => _runBusy(
-                        () => ref
-                            .read(settingsBundleProvider.notifier)
-                            .updateProvider(selected.id, enabled: enabled),
+          child: Row(
+            children: [
+              ProviderNavigation(
+                providers: providers,
+                selectedId: _selectedId,
+                onSelect: _busy ? null : _selectProvider,
+                onAdd: connected && !_busy ? _handleAddProvider : null,
+              ),
+              Expanded(
+                child: selected == null
+                    ? Center(child: Text(l10n.noProviders))
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ModelServiceHeader(
+                            provider: selected,
+                            showConnection: _showConnection,
+                            onToggleEnabled:
+                                connected && !_busy && !providerInUse
+                                ? (enabled) => _runBusy(
+                                    () => ref
+                                        .read(settingsBundleProvider.notifier)
+                                        .updateProvider(
+                                          selected.id,
+                                          enabled: enabled,
+                                        ),
+                                  )
+                                : null,
+                            onSelectTab: _busy ? null : _selectTab,
+                          ),
+                          Expanded(
+                            child: _showConnection
+                                ? _buildConnection(
+                                    selected,
+                                    connected,
+                                    providerInUse,
+                                  )
+                                : ProviderModelsPane(
+                                    key: ValueKey(selected.id),
+                                    provider: selected,
+                                    connected: connected && !_busy,
+                                    providerInUse: providerInUse,
+                                  ),
+                          ),
+                        ],
                       ),
-                      onNameChanged: _markEdited,
-                      onBaseUrlChanged: _markEdited,
-                      onApiKeyChanged: _notifyUnsavedChanges,
-                      onApiChanged: (api) {
-                        _selectedApi = api;
-                        _markEdited();
-                      },
-                      onSaveCustom: () => _runBusy(
-                        () => ref
-                            .read(settingsBundleProvider.notifier)
-                            .updateProvider(
-                              selected.id,
-                              name: _nameController.text.trim(),
-                              apiType: _selectedApi,
-                              baseUrl: _baseUrlController.text.trim(),
-                            ),
-                        successMessage: l10n.providerSettingsSaved,
-                        onDone: () {
-                          _dirty = false;
-                          _notifyUnsavedChanges();
-                        },
-                      ),
-                      onSaveApiKey: () {
-                        final key = _apiKeyController.text.trim();
-                        if (key.isEmpty) return;
-                        _runBusy(
-                          () => ref
-                              .read(settingsBundleProvider.notifier)
-                              .setApiKey(selected.id, key),
-                          successMessage: l10n.providerApiKeySaved,
-                          onDone: () {
-                            _apiKeyController.clear();
-                            _notifyUnsavedChanges();
-                          },
-                        );
-                      },
-                      onRemoveApiKey: () => _runBusy(
-                        () => ref
-                            .read(settingsBundleProvider.notifier)
-                            .removeApiKey(selected.id),
-                        successMessage: l10n.providerApiKeyRemoved,
-                      ),
-                      onCheckConnection: () => _checkConnection(selected),
-                      onDeleteProvider: () => _deleteCustomProvider(selected),
-                    ),
-                  ),
-                ),
+              ),
+            ],
+          ),
         ),
+        ModelDefaultsCard(enabled: connected && !_busy && !_hasUnsavedChanges),
       ],
+    );
+  }
+
+  Widget _buildConnection(
+    ProviderItem selected,
+    bool connected,
+    bool providerInUse,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    return ProviderDetailPanel(
+      provider: selected,
+      nameController: _nameController,
+      baseUrlController: _baseUrlController,
+      apiKeyController: _apiKeyController,
+      selectedApi: _selectedApi,
+      directoryProtocol: _directoryProtocol,
+      onDirectoryProtocolChanged: (value) {
+        _directoryProtocol = value;
+        _markEdited();
+      },
+      dirty: _dirty,
+      busy: _busy || !connected,
+      providerInUse: providerInUse,
+      feedback: _feedback,
+      feedbackIsError: _feedbackIsError,
+      onNameChanged: _markEdited,
+      onBaseUrlChanged: _markEdited,
+      onApiKeyChanged: () {
+        setState(() {});
+        _notifyUnsavedChanges();
+      },
+      onApiChanged: (api) {
+        _selectedApi = api;
+        _markEdited();
+      },
+      onSaveCustom: () => _runBusy(
+        () => ref
+            .read(settingsBundleProvider.notifier)
+            .updateProvider(
+              selected.id,
+              name: _nameController.text.trim(),
+              apiType: _selectedApi,
+              directoryProtocol: _directoryProtocol,
+              baseUrl: _baseUrlController.text.trim(),
+            ),
+        successMessage: l10n.providerSettingsSaved,
+        onDone: () {
+          _dirty = false;
+          _notifyUnsavedChanges();
+        },
+      ),
+      onSaveApiKey: () {
+        final key = _apiKeyController.text.trim();
+        if (key.isEmpty) return;
+        _runBusy(
+          () => ref
+              .read(settingsBundleProvider.notifier)
+              .setApiKey(selected.id, key),
+          successMessage: l10n.providerApiKeySaved,
+          onDone: () {
+            _apiKeyController.clear();
+            _notifyUnsavedChanges();
+          },
+        );
+      },
+      onRemoveApiKey: () => _runBusy(
+        () =>
+            ref.read(settingsBundleProvider.notifier).removeApiKey(selected.id),
+        successMessage: l10n.providerApiKeyRemoved,
+      ),
+      onCheckConnection: () => _checkConnection(selected),
+      onDeleteProvider: () => _deleteCustomProvider(selected),
     );
   }
 }

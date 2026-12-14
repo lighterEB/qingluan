@@ -11,12 +11,12 @@
   - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
   - `QINGLUAN_DATA_DIR` / `QINGLUAN_LOG_LEVEL`：运行数据目录与日志级别（默认输出至 stderr）。
-  - `QINGLUAN_APP_VERSION`：Client 的应用版本，供握手和诊断报告。
+  - `QINGLUAN_APP_VERSION`：Client 的完整产品版本（由 VERSION 派生）。Runtime 使用自身同源编译版本报告真实值；如果 Client 提供的版本与之不一致，启动失败，需重新构建两端。该字段不是独立协议版本。
   - `QINGLUAN_STARTUP_TRACE=1`：显式启用启动计时。Runtime 将入口、模块加载、服务初始化和监听阶段的耗时写到 stderr，Client 一并记录子进程启动和就绪握手；不改动 stdout 契约，不记录凭据、路径或会话内容。
   - `QINGLUAN_CLIENT_STDIN=1`：Client 持有子进程的专用 stdin 管道，不通过它发送命令。管道关闭表示启动 Runtime 的 Client 已退出；Runtime 自行清理并退出，超时则结束进程。HTTP 或 WebSocket 断开不触发此流程。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json
-  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"1.0.0-dev","piVersion":"1.8.0"}
+  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"0.1.0-alpha.1","piVersion":"1.8.0"}
   ```
 - Client 收到 `ready` 后连接 WebSocket `/ws`。初次启动时，WebSocket 连通后 Client 并行请求 `GET /api/workspaces` 和 `GET /api/sessions`，两份列表都载入后才进入工作台。列表失败可在启动页重新请求，不重启 Runtime；旧会话正文仍按需获取。启动页不改变握手或超时。Windows 为冷启动最多等待 2 分钟，其他平台为 20 秒。进入工作台后的重连保留当前页面，通过 `GET /api/health` 检查已有 Runtime。
 - 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 和 macOS 正常退出、或由诊断页触发重启前，Client 重新请求 `/api/diagnostics` 核对活跃任务，不使用缓存计数。WebSocket 断开但本地子进程仍在时，尝试使用已有地址和凭据查询。状态未知或存在活跃任务时，需用户明确确认后才关闭 Runtime；若 Runtime 尚未就绪（含重启后的新进程），可取消启动并清理子进程，不等待就绪超时。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
@@ -89,10 +89,14 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - 安装、卸载和重载要求相关任务空闲（用户级为全局，工作区级为相应工作区），正在接受新会话或准备消息时亦会拒绝冲突操作；资源配置变更串行执行，忙碌错误 `409 session_busy`/`409 resources_busy`。工作区缺失或未选择返回 `400`，未信任返回 `409 workspace_untrusted`。不承诺热替换已接受的任务。
 
 ### 服务商、模型、应用设置与诊断
+- `POST /api/providers/discover`（`{ baseUrl, directoryProtocol: "openai" | "anthropic", apiKey? }`）→ `{ models: [{ id, name }] }`。使用与推理协议独立的模型目录协议，访问基础地址下的 `/models`，Anthropic 目录使用其版本头和分页参数；不跟随重定向。仅返回实际目录的 ID 与名称，保存前的发现操作不写入凭据、设置或 Pi 目录。无效目录、上游 HTTP 错误及超时返回明确错误，不回传上游正文或密钥。发现结果不代表模型实际可调用或已知能力。用户确认规格后复用 `POST /api/providers` 的 `models` 字段批量注册。
+- 自定义服务商创建与修改接受 `directoryProtocol?: "openai" | "anthropic"`，创建时目录导入模型带 `discovered: true`；旧记录无来源标记视为手动模型。服务商摘要返回目录协议与 `directoryRefreshedAt`（有成功刷新时）。`POST /api/providers/:id/refresh` 使用已保存地址、协议和 Runtime 凭据获取目录，返回 `{ models: [{ id, name }], refreshedAt, missingCount }`，其中 models 仅包含尚未注册的目录项；更新已发现模型的 `directoryMissing`，缺失项的 `available` 为 false，保留注册记录及启停。失败不更新目录。`POST /api/providers/:id/import-models` 接受 `{ refreshedAt, models }`（模型列表采用自定义模型结构），只导入当前目录中尚未注册且明确确认规格的模型，返回 204；过期、重复或不在目录中的模型返回 409；两项操作对忙碌服务商均返回 409。连接地址、目录协议及凭据变更使旧目录导入失效。模型摘要返回 `discovered` 和 `directoryMissing`，不回传凭据。
 - `GET /api/providers` / `POST /api/providers` / `PATCH /api/providers/:id` / `DELETE /api/providers/:id`（存在使用该服务商的任务时，修改连接配置或删除服务商返回 `409 provider_busy`）
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`（存在使用该服务商的任务时返回 `409 provider_busy`）
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥）
+- `POST /api/models/:providerId/:modelId/check` → `{ result: { ok, latencyMs, message, checkedAt } }`。显式触发、使用 Pi 当前模型及认证，固定短文本输入、请求输出预算最多 32 Token、12 秒取消信号；不传工具、不创建会话、不保存响应正文或更改配置。模型不可用时返回 400，服务商忙碌时返回 409，实际推理失败返回 `ok: false` 与脱敏提示。此检查仅验证本次文本推理，不证明全部能力；结果不影响 `available`。
 - `GET /api/models` / `POST /api/providers/:id/models` / `PUT /api/models/:providerId/:modelId` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`；`PATCH /api/models/:providerId/:modelId` 支持 `{ enabled: boolean }` 启停模型；PUT 使用新增自定义模型的参数结构，编辑名称、输入能力、思考档位、上下文与输出上限，不改变服务商和模型 ID（改 ID 返回 `400 model_id_immutable`），保留启停状态；忙碌服务商的编辑和删除返回 `409 provider_busy`）
+- 模型摘要新增 `capabilitySource`（`pi`、`manual`、`unconfirmed`），可选 `catalogReference`（唯一匹配模型 ID 与 API 的内置目录参考，包含来源服务商、输入能力、思考档位、上下文及输出上限和档位映射）、`thinkingLevelMap` 与 `compat`。自定义模型编辑保存后为手动配置；目录刷新不覆盖能力。模型写入支持 `thinkingLevelMap`（档位到非空服务商值的映射）及 `compat`（协议相关字段：Completions 支持 `supportsDeveloperRole`、`supportsStore`、`supportsReasoningEffort`、`supportsUsageInStreaming`、`maxTokensField`；Responses 支持 `supportsDeveloperRole`、`supportsMaxOutputTokens`），未设置项沿用 Pi 默认行为；与当前 API 无关的兼容项不投影。上下文与输出上限为正整数，编辑时输出上限不得超过上下文。思考档位包含 `off/minimal/low/medium/high/xhigh/max`，可用档位由 Pi 原生逻辑决定。
 - `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`，设置为 `full_access` 返回 `400 invalid_policy`。）
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`。脱敏复制由 Client 使用当前连接状态、版本、平台及本次实际查询的计数生成白名单摘要，不复制 PID、地址、端口、凭据、路径、原始错误、日志或会话；查询失败计数为未知，不自动上传。
 

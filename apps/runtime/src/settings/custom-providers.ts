@@ -3,11 +3,13 @@ import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import type {
   CustomModelInput,
   CustomProviderInput,
+  ModelDirectoryProtocol,
   SettingsStore,
 } from '../database/settings-store.js';
 import {
   ServiceError,
   validateProviderBaseUrl,
+  directoryProtocolFor,
   writeModelsJson,
   type ModelSummary,
   type ProviderCheckResult,
@@ -49,6 +51,7 @@ export interface AddCustomProviderInput {
   readonly name: string;
   readonly api: string;
   readonly baseUrl: string;
+  readonly directoryProtocol?: ModelDirectoryProtocol;
   readonly apiKey?: string;
   readonly models?: CustomModelInput[];
 }
@@ -57,6 +60,7 @@ export interface UpdateProviderPatch {
   readonly name?: string;
   readonly api?: string;
   readonly baseUrl?: string;
+  readonly directoryProtocol?: ModelDirectoryProtocol;
   readonly enabled?: boolean;
 }
 
@@ -80,7 +84,11 @@ export async function addCustomProvider(
     name: input.name.trim() || id,
     api: input.api.trim() || DEFAULT_PROVIDER_API,
     baseUrl: validateProviderBaseUrl(input.baseUrl),
-    models: input.models ?? [],
+    directoryProtocol: input.directoryProtocol ?? directoryProtocolFor(input),
+    models: (input.models ?? []).map((model) => ({
+      ...model,
+      directoryMissing: false,
+    })),
   };
   const customMap = deps.settingsStore.getCustomProviders();
   customMap[id] = custom;
@@ -96,7 +104,7 @@ export async function addCustomProvider(
 export async function updateCustomProviderConfig(
   deps: CustomProviderDeps,
   providerId: string,
-  patch: { name?: string; api?: string; baseUrl?: string },
+  patch: UpdateProviderPatch,
 ): Promise<void> {
   const customMap = deps.settingsStore.getCustomProviders();
   const custom = customMap[providerId];
@@ -104,19 +112,30 @@ export async function updateCustomProviderConfig(
     !custom ||
     (patch.name === undefined &&
       patch.api === undefined &&
-      patch.baseUrl === undefined)
+      patch.baseUrl === undefined &&
+      patch.directoryProtocol === undefined)
   ) {
     return;
   }
+  const baseUrl =
+    patch.baseUrl === undefined
+      ? custom.baseUrl
+      : validateProviderBaseUrl(patch.baseUrl);
+  const directoryProtocol =
+    patch.directoryProtocol ?? directoryProtocolFor(custom);
+  const directoryChanged =
+    baseUrl !== custom.baseUrl ||
+    directoryProtocol !== directoryProtocolFor(custom);
   const updated: CustomProviderInput = {
     ...custom,
     name:
       patch.name !== undefined ? patch.name.trim() || custom.name : custom.name,
     api: patch.api !== undefined ? patch.api.trim() || custom.api : custom.api,
-    baseUrl:
-      patch.baseUrl !== undefined
-        ? validateProviderBaseUrl(patch.baseUrl)
-        : custom.baseUrl,
+    baseUrl,
+    directoryProtocol,
+    ...(directoryChanged
+      ? { directoryModels: undefined, directoryRefreshedAt: undefined }
+      : {}),
   };
   customMap[providerId] = updated;
   deps.settingsStore.setCustomProviders(customMap);
@@ -178,12 +197,28 @@ export async function addCustomModel(
   if (edit && !exists) {
     throw new ServiceError(404, 'model_not_found', '未找到可编辑的自定义模型');
   }
+  if (modelInput.maxTokens > modelInput.contextWindow) {
+    throw new ServiceError(
+      400,
+      'invalid_model_limits',
+      '最大输出上限不能超过上下文上限',
+    );
+  }
   const nextModel: CustomModelInput = {
     id,
     name: modelInput.name.trim() || id,
+    discovered: edit
+      ? custom.models.find((m) => m.id === id)?.discovered
+      : false,
+    directoryMissing: edit
+      ? custom.models.find((m) => m.id === id)?.directoryMissing
+      : false,
     reasoning: Boolean(modelInput.reasoning),
     supportsImages: Boolean(modelInput.supportsImages),
     thinkingLevels: modelInput.thinkingLevels,
+    thinkingLevelMap: modelInput.thinkingLevelMap,
+    compat: modelInput.compat,
+    capabilitiesConfirmed: true,
     contextWindow:
       Number.isFinite(modelInput.contextWindow) && modelInput.contextWindow > 0
         ? modelInput.contextWindow

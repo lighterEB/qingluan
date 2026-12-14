@@ -52,12 +52,55 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     );
   }
 
+  Future<List<DiscoveredModel>> discoverModels({
+    required String baseUrl,
+    required String directoryProtocol,
+    required String apiKey,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final response = await api.postJson('/api/providers/discover', {
+      'baseUrl': baseUrl,
+      'directoryProtocol': directoryProtocol,
+      if (apiKey.trim().isNotEmpty) 'apiKey': apiKey.trim(),
+    });
+    return (response['models'] as List<dynamic>)
+        .map((model) => DiscoveredModel.fromJson(model as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<DirectoryRefreshResult> refreshDirectory(String providerId) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final response = await api.postJson(
+      '/api/providers/${Uri.encodeComponent(providerId)}/refresh',
+    );
+    await refreshAll();
+    return DirectoryRefreshResult.fromJson(response);
+  }
+
+  Future<void> importDirectory(
+    String providerId,
+    DirectoryRefreshResult directory,
+    List<Map<String, dynamic>> models,
+  ) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    await api.postJson(
+      '/api/providers/${Uri.encodeComponent(providerId)}/import-models',
+      {'refreshedAt': directory.refreshedAt, 'models': models},
+    );
+    await refreshAll();
+  }
+
   Future<void> addCustomProvider({
     required String id,
     required String name,
     required String apiType,
     required String baseUrl,
     String? apiKey,
+    String? directoryProtocol,
+    List<Map<String, dynamic>> models = const [],
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
@@ -67,6 +110,8 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
       'api': apiType,
       'baseUrl': baseUrl,
       if (apiKey != null && apiKey.trim().isNotEmpty) 'apiKey': apiKey.trim(),
+      'directoryProtocol': ?directoryProtocol,
+      if (models.isNotEmpty) 'models': models,
     });
     await refreshAll();
   }
@@ -77,6 +122,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     String? apiType,
     String? baseUrl,
     bool? enabled,
+    String? directoryProtocol,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
@@ -84,6 +130,7 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
       'name': ?name,
       'api': ?apiType,
       'baseUrl': ?baseUrl,
+      'directoryProtocol': ?directoryProtocol,
       'enabled': ?enabled,
     });
     await refreshAll();
@@ -118,6 +165,15 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     return ProviderCheckInfo.fromJson(res['result'] as Map<String, dynamic>);
   }
 
+  Future<ModelCheckInfo> checkModel(String providerId, String modelId) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final result = await api.postJson(
+      '/api/models/${Uri.encodeComponent(providerId)}/${Uri.encodeComponent(modelId)}/check',
+    );
+    return ModelCheckInfo.fromJson(result['result'] as Map<String, dynamic>);
+  }
+
   Future<void> addCustomModel(
     String providerId, {
     required String id,
@@ -125,6 +181,8 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     required bool reasoning,
     bool supportsImages = false,
     required List<String> thinkingLevels,
+    Map<String, String> thinkingLevelMap = const {},
+    Map<String, dynamic> compat = const {},
     required int contextWindow,
     required int maxTokens,
     bool edit = false,
@@ -137,6 +195,8 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
       'reasoning': reasoning,
       'supportsImages': supportsImages,
       'thinkingLevels': thinkingLevels,
+      if (thinkingLevelMap.isNotEmpty) 'thinkingLevelMap': thinkingLevelMap,
+      if (compat.isNotEmpty) 'compat': compat,
       'contextWindow': contextWindow,
       'maxTokens': maxTokens,
     };

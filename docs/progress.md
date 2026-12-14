@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期：2026-12-10。当前阶段：**4B-3、4B-4（PR #8）、目录选择修复（PR #9）、4B 专项收口（PR #11）、通用组件主题（PR #10）、对话工作台（PR #13）、滚动和导航尺修复（PR #15）、4C-1 Linux 原生工程及 Runtime 打包（PR #12）与对话窗口综合优化（PR #17，`619fa13`）已合入 main；当前短期分支 `feat/timeline-ruler-wave` 已完成对话右侧导航尺居中与悬停波浪动效调整，待提交与合并。** Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统、macOS 与 Linux 实机交互及正式分发仍待验收。当前 Pi SDK 为 1.8.0。
+更新日期：2026-12-14。当前阶段：**仓库已公开，首发构建专项 #23 与模型服务专项 #25 已合入 main（`944d956`）；旧候选安装包不含模型服务与波浪导航尺，暂不发布。当前验收 `feat/timeline-ruler-wave`，两专项合入后重建首发候选。** 当前 Pi SDK 为 1.8.0。实际第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
@@ -10,6 +10,78 @@
 - 新增 `timelineRulerWaveFactor` 余弦衰减函数（半径 `42px`，影响上下约 4 格），鼠标悬停或垂直拖动时刻度平滑向左波浪伸长并轻微增粗（90ms `easeOutCubic`），槽位纵向位置保持固定以避免点歪或密集拖动偏移；系统开启减少动效时直通静态高亮、不扩散波浪。上下「上一轮 / 下一轮」箭头平时透明度为 0，悬停、聚焦或拖动时淡入显示，仍保留原有可点击与无障碍语义。
 - 拆出 `apps/client/lib/features/chat/timeline_ruler_callout.dart`，在波峰左侧以抬升浮标卡片（70ms 垂直跟随、`IgnorePointer` 不拦截事件）即时展示轮次、状态标记、密集组范围/真实跳转目标及最多两行提问摘要；无新增依赖，无 Runtime 或协议变更。改动文件行数与类/方法跨度均满足规范（`timeline_ruler.dart` 456 行 / `_TimelineRulerState` 335 行、`timeline_ruler_callout.dart` 144 行、`timeline_viewport.dart` 90 行）。已同步 `docs/design.md`、`docs/design-system.md`、`docs/feature-matrix.md`、`docs/handoff/design-qa-checklist.md`。
 - 验证：Client 格式检查与 `flutter analyze --no-pub`（0 issues）通过；`flutter test --no-pub` **147 通过、4 跳过、0 失败**（含新增 `test/workbench/timeline_ruler_wave_test.dart` 与更新后的 `timeline_ruler_acceptance_test.dart`）；千轮长会话测试 `tool/conversation_long_history_test.dart` **1/1** 通过（`open` 839ms、`last-to-first` 683ms、`streaming` 986ms、`switch-away-and-back` 616ms、`return-latest` 297ms，挂载 2–5 条消息，测试进程 RSS 386–478 MiB）。Widget 真实中文字体截图 4 张已逐张复核（浅色静默、浅色波浪悬停含浮标微调后复验、深色失败轮波浪悬停、900×600 窄窗悬停），位于 `apps/client/build/visual-qa/timeline-ruler-wave/`；尚未在原生桌面实窗口实测连续物理鼠标滑动手感与跨平台 CI。
+- 2026-12-14 恢复专项，原十个文件完整保存于 `9dbda43`，同步已合入模型服务的 main `944d956`；重新执行导航尺专项验收。
+
+## 模型服务统一配置专项（2026-12-10）
+
+- 独立分支 `feat/model-provider-workbench`，基线 `main` / `619fa13`。目标：统一模型服务商与模型管理，支持任意自定义端点，推理协议与模型目录协议分离；CPA 仅为用户命名的服务商实例。
+- A 阶段已实现首批功能：保存前查询 OpenAI / Anthropic 兼容模型目录，用户选择模型并确认上下文及输出上限后批量注册；未知能力不自动推断。Runtime 类型检查、ESLint、构建及全量 63/63 测试通过，包含真实回环目录服务、分页、认证失败及 Pi 注册；Client 静态分析和 900×600 添加向导 Widget 交互回归 1/1 通过。未进行原生实窗视觉验收、真实网关请求或 Client 全量回归，暂不标记 A 阶段验收完成。后续继续统一设置布局、已保存目录刷新、认证方式、模型元数据与能力覆盖、模型级验证和跨平台验收。
+
+- B 阶段已实现统一模型服务设置，相关 Widget 回归 22/22、深浅主题交互与截图用例 2/2 通过；截图环境缺失部分字形，完整视觉验收待补充。
+- C 阶段已实现自定义服务商目录协议持久化、已保存凭据刷新、新模型按需批量导入、已发现模型缺失及恢复状态。旧记录无来源标记视为手动模型，刷新不改变既有参数、启停或固定默认模型，失败保留旧结果。Runtime ESLint、类型检查、构建、全量测试 64/64 通过；Client 静态分析及本阶段相关 Widget 回归 5/5 通过。尚待真实网关验证、Client 全量回归、完整视觉及跨平台验收。本次仅支持手动触发目录刷新，后续 D 阶段推进能力元数据和兼容配置。
+
+- D 阶段已实现能力来源、唯一精确匹配的 Pi 目录参考（显式采用）、手动能力覆盖、思考档位映射和部分 OpenAI Completions/Responses 兼容字段。思考档位判断复用 Pi 原生逻辑并纳入 max，关闭档位沿用 SDK 默认映射。Runtime 类型检查、ESLint、构建与全量测试 65/65 通过，新增测试确认 Pi 实际重载思考映射与生成的兼容配置；Client 静态分析与相关 Widget 回归 5/5 通过，git diff --check 通过。非标准第三方目录元数据解析、真实推理请求验证、完整高级配置视觉验收及跨平台验收仍待完成；后续 E 阶段推进模型级验证与对话联动。
+
+- E 阶段实现模型级文本推理验证（显式确认、Pi 原生调用、32 Token 请求预算、12 秒取消信号），结果与连接检查及可用状态分离；补充助手默认思考深度设置并统一对话档位回退。首轮 Runtime 全量 66/66 通过，新增回环测试确认推理请求、失败脱敏、禁用模型拒绝及不创建会话；Client 静态分析通过，首轮全量 143 通过、4 失败、4 跳过；已修复四项回归，相关用例复验 16/16 通过。档位回退最终调整后的 Runtime 全量复验已启动，尚未记录终态；Client 最终全量、真实网关、高级配置完整视觉及跨平台验收留待 F 阶段。尚未提交或推送。
+
+- 2026-12-14 恢复专项：原 51 个变更文件已保存至本地提交 `0484e70`，同步首发构建基线 `bd26e9f`；保留其他专项文档和发布规范。原候选安装包不包含本专项，须完成验收及合并后重新构建。当前进入 F 阶段复验。
+- 同步主干后版本检查、CI 范围测试、Runtime Prettier/ESLint/类型检查/构建及 Client Dart 格式/静态分析均通过。目录发现、刷新、Pi 能力映射和短文本推理验证在本地回归中均成功。首次全量 Runtime 复验因执行时限中断；已重新发起完整回归，Client 全量也在执行，未记录完整终态。统一首页入口、客户端说明、架构和 CHANGELOG。先提交草稿 PR 触发四架构 CI，完整回归、视觉复核、真实网关验证仍为验收项，不提前合并。
+
+- PR #25 候选 `4908946` 的 Runtime 67/67、Pi SDK 26/26、Client 专项交互 9/9 通过；六张深浅主题 Widget 截图已核对，未见布局溢出或缺字。五项托管 CI（49320161488）全部通过，首次 ARM64 作业因 Runner 容量取消，重跑成功。PR #25 已合入 `944d956`。真实网关与物理原生交互仍待实测。
+
+## 首次 Alpha 发布候选准备（2026-12-14）
+
+- PR #19 版本管理已通过三平台检查，合入 `bc698a6`，根目录 VERSION 为 `0.1.0-alpha.1`。首发专项基于已同步主干的 #21 候选 `bbc823a`，待安装器与协作规范合并后同步 main。用户明确要求首发支持 macOS Intel，新增 `macos-26-intel` 原生验收及 Flutter x64 官方锁定归档，保持原有检查，按四架构验证 app 与 Node。已有 macOS 脚本包含 Node 双架构校验值，本轮补充 Node 许可证。
+- 新增只读手动发布候选工作流，复用 CI；发布 PR 演练打包不归档，main 手动候选构建归档 Windows EXE、macOS ARM64/Intel DMG、Linux tar.gz 及清单。实际四架构 CI、包内测试、第三方许可收口与分发审批待完成。未创建 Tag 或 Release；第五项必需检查待 Intel CI 实测及合入后配置。
+- PR #23 初次四架构 CI（49255373948）五项检查全部成功，Windows EXE、两种 macOS DMG、Linux tar.gz 的实际打包步骤及包内 Runtime 检查均通过，PR 演练未上传安装包。PR #21 已合入 `91d321f`。为避免重复串行验收，将 PR #16 原提交合入首发专项，保留分层阅读清单、版本规范、独立 worktree 与五项检查规则；同步当前 main 后对整合候选重新执行五项检查。正式候选归档、安装验收和第三方分发许可仍待完成。
+- 整合候选 `7f3117f` 的 CI（49265640356）五项检查与四架构打包全部成功。合并前 main 因 PR #24 前进至 `54f9adc`，保留新版首页及视觉资产，仅处理文档冲突；按严格基线保护复验。
+
+## 公开首页与视觉素材重写（2026-12-14）
+
+- 基于最新 `main`（`91d321f`）在独立文档分支 `docs/rewrite-public-readme` 重写 `README.md` 与 `README.en.md`：顶部使用 `1280×280` 深浅自适应品牌横幅（`<picture>` 切换 `readme-hero.svg` 与 `readme-hero-dark.svg`），去掉下方重复 H1 标题与默认底横线，改由 `<h3>` 标语、精简定位句、4 枚统一徽章（含动态 CI）以及合并语言切换的单行 4 项核心导航衔接；正文突出 Flutter 原生渲染（无 Electron / WebView）与内置 Pi Runtime 差异化定位，补齐 Pi/Flutter/Node.js/Fastify 官方链接、Alpha 状态与版本/变更记录入口、首版范围边界、最简源码运行步骤、BYOK 首次使用引导、精炼技术架构与透明凭据存储现状；统一术语为「工作区」（清理原「工作空间」混用），并在 `README.en.md` 明确注明当前客户端界面仅支持简体中文且标注中文文档链接。
+- 更新 `assets/marketing/readme-hero.svg` 并新增 `assets/marketing/readme-hero-dark.svg`：采用 `1280×280` 紧凑画幅，直接复用已确认的 `brand/logo-horizontal.svg` 与 `brand/logo-horizontal-white.svg` 纯路径轮廓（移除原 `<text>` 外部字体依赖与非规范名称）；原始母版与平台图标未修改。
+- 使用与主干客户端界面源码一致的 Linux x64 原生 Release bundle，在隔离 `unshare -rm` 挂载命名空间（演示目录映射为 `/srv/projects/`，不含本机个人路径）、隔离 Xvfb、独立数据目录及本地回环示例模型下重新采集两张互补场景截图（各 1440×861，裁去 19px 窗口管理器标题栏，深浅主题窗口均正常退出 `exit 0`）：`workspace-light.png` 展示工作区对话、Markdown 与 TypeScript 语法高亮及右侧 Git 变更对比，`workspace-dark.png` 展示实时 `bash` 工具审批卡片、运行中引导/排队控制与右侧目标脚本文件预览。已视觉逐图核对，无真实用户资料或凭据；示例回复不代表第三方模型能力。
+- 同步清理公开后过时文档：`SECURITY.md` 移除「仓库公开后启用」过渡语、`docs/architecture.md` 更新公开状态说明、`apps/client/README.md` 补充前置环境、快速导航与章节层级、`assets/README.md` 同步营销素材说明。
+- 已验证：新版深浅主题标题区与中英文 README 在本地 Chromium 渲染检查通过，相对路径、页面锚点、术语及个人路径/凭据规则扫描通过，`node scripts/version.mjs --check` 与 `.github/test-ci-scope.py` 通过。未验证：实际 GitHub 网页实时渲染、本分支 PR 托管三平台 CI 以及 Windows/macOS 原生窗口截图。
+
+## Windows 安装器双安装范围（2026-12-11）
+
+- 独立 `feat/windows-installer-scope` 分支，沿用原 AppId；Inno Setup 7.1.1 提供当前用户与全用户安装范围，继承既有安装范围及目录，拦截另一范围的重复安装；安装后不自动启动，避免提权运行。用户数据目录不变。
+- Windows 实机隔离安装器测试 8/8 通过：两种范围分别验证安装、版本回退覆盖、跨范围重复安装拦截、卸载及测试数据保留；使用独立测试标识，不覆盖现有青鸾。完整 Windows x64 Release、包内 E2E 3/3 及正式安装器编译通过，原生版本 `0.1.0+1`，产物 `Qingluan-0.1.0-alpha.1-x64-setup.exe`（56.3 MB，未签名）。完整应用实机安装、UAC 交互和真实会话数据迁移尚未验收。
+- 首次完整构建因 Node.js 官方归档下载失败中断，复用 Windows Runner 缓存并校验锁定 SHA-256 后构建通过；安装器脚本以当前 PowerShell 进程的 RemoteSigned 策略执行，未修改系统策略。
+
+## 版本管理专项（2026-12-10）
+
+- 基于 main `619fa13` 创建独立 `chore/version-management` 工作树，将当前开发目标设为 `0.1.0-alpha.1`，保留 v1.0 首版功能范围。根目录 VERSION 为唯一来源，Client、Runtime 和 Flutter 原生数字版本由脚本同步，Windows 安装程序读取完整版本并校验包内 Runtime 与可执行文件数字版本；Client 与 Runtime 版本不一致时拒绝启动。建立 CHANGELOG 待发布区、CI 版本检查及版本变更人工合并约束；未创建发布 Tag 或 Release。
+- 版本派生漂移、非法版本及同步检查通过。Node.js 26.13.1：格式、Lint、类型检查、构建及 Runtime 业务测试 63/63、Pi SDK 预研 26/26 通过。Flutter 3.50.1：Dart 格式、静态分析及全量回归 148/148 通过（含双进程 E2E）；工作流 YAML 与自动合并 Bash 语法通过。
+- Linux x64 原生 Release 构建成功，包内 Runtime 报告 `0.1.0-alpha.1`，包内 npm 与双进程 E2E 3/3、Xvfb 原生窗口启动/握手/正常关窗 3/3 通过。首次打包因 mise 的 npm 包装脚本不符合官方发行版目录结构失败，使用相同 Node 二进制的完整 26.13.1 发行版复验通过，未修改打包逻辑。此结果不代替实机视觉或发行版兼容性验收。
+- 本地专项验收通过；Windows/macOS 原生版本字段由 PR CI 检查，Windows 安装器覆盖升级、签名与真实系统安装仍待验收。构建编号及 Commit 自动注入、独立发布流水线为下一阶段，不提前实现自动更新。详见[版本管理与发布规范](release-management.md)。
+
+## 开源准备：产品首页（2026-12-11）
+
+- 在独立 `chore/open-source-preparation` 分支重写中英文 README，以用户价值、核心特性、快速开始、安全及贡献为主，工程阶段与验收细节保留在专项文档中。明确 Alpha 状态、现有构建入口与未发布安装包的边界。
+- 新增 `assets/marketing/readme-hero.svg`，复用已确认的品牌矢量标识路径；品牌使用规范同步记录宣传标语，原始标识和平台图标未修改。
+- 2026-12-13 WebCodex 已恢复。使用此前在本机验证的 Linux x64 原生 Release bundle（版本管理分支 `66cd36c`，与主干客户端界面代码一致；差异为版本配置及校验），在隔离 Xvfb、独立 HOME/数据目录和本地演示模型下实际运行 Flutter 客户端及内置 Node/Pi Runtime。三条演示会话成功完成，其中一次文件读取获得批准；深浅主题原生窗口均正常退出（exit 0）。截图各 1600×1000，仅裁去 20px 外部窗口管理器标题栏，保存为 `assets/marketing/workspace-light.png`、`workspace-dark.png`，已检查画面，无真实用户资料或凭据；示例模型回复不作为真实模型能力证明。中英文 README 均加入产品预览。品牌横幅已进行本地 Chromium 渲染，实际 GitHub 页面与 CI 检查仍待核验。
+- 开源前仍需完成现有 PR 收尾、托管 CI 实测、安全审计及本地 Runner 注销。仓库保持私有，未创建发布 Tag 或 Release。
+
+## 开源准备：社区规范与 CI 过渡（2026-12-13）
+
+- 新增中英文贡献指南、安全漏洞报告与社区行为规范，以及 Bug、功能建议与 PR 模板；两份 README 同步对外入口。安全报告入口须在公开时启用并核验。
+- CI 按仓库可见性过渡：私有同仓库可信 PR 保留专用 Linux/Windows Runner 和 macOS 范围策略；公开后包括 fork PR 在内固定使用三平台 GitHub 托管 Runner。保留锁定 SDK、格式/静态分析、测试、原生构建与包内验收；公开模式停用旧自定义自动合并作业，等待原生分支保护及 Auto Merge 配置。同步工程规范、AGENTS.md 和开源准备清单。
+- 本地验收：CI 范围规则 4/4，通过 YAML 解析和 Bash 语法检查；实际范围脚本在 7 种模拟事件下输出预期矩阵，路由表达式的受限模拟覆盖 12 种可见性/事件/贡献来源组合，社区模板和相对链接检查通过。未执行 GitHub 托管环境及 PowerShell 实测；修改涉及 macOS SDK 校验，迁移 PR 仍须明确要求 macOS 检查。上一截图提交 `0562166` 的 Linux、Windows CI 均通过，macOS 未通过，不视为三平台验收。
+- 公开模式实际构建、仓库设置、完整历史与资产许可审计、Runner 注销均未完成。修改仅在 PR #22 分支，不变更仓库可见性，不降低合并或发布门禁。
+
+## 开源准备：安全审计收口（2026-12-14）
+
+- 31 个远端引用完成历史扫描。Gitleaks 通过 Ubuntu 软件源临时解包运行，覆盖 141 个提交，报告 0 项发现；此前 12 处疑似凭据均为测试数据。51 个历史图片完成视觉清点与元数据规则检查。22 个 PR、2 条讨论评论及 69 次实际运行的 252 个日志文件完成规则扫描，无已确认真实凭据；主机目录复核均属于 CI 或标准系统账号。当前交接文档已移除个人绝对路径。
+- 详细证据、历史隐私风险（历史路径及非 noreply 邮箱）、第三方许可缺口与受控切换备选方案见 [开源准备与切换清单](open-source-readiness.md)。源码公开和二进制分发分别验收；不重写历史、不注销 Runner、不改变仓库可见性，不发布。公开前仍需维护者确认资产权利与历史隐私处置，处理计费导致的 macOS 检查阻塞，完成增量复查及授权切换。
+
+## 开源切换（2026-12-14）
+
+- 维护者要求直接公开仓库，采用受控迁移方案。停用 Actions 与旧自动合并，取消原私有 CI；确认 Linux、Windows Runner 不再忙碌后注销仓库关联，核验数量为 0。GitHub 仓库已切换 Public，Description、Topics 已更新，已启用私密漏洞报告。
+- main 已启用原生分支保护，四项 CI 必需检查、严格基线同步、禁止强推与删除、管理员同样受保护。外部贡献者工作流需审批，默认权限只读，禁止 Actions 审批 PR；重新启用 Actions，旧自定义自动合并保持停用。首次公开三平台 CI、开源准备 PR 合并、原生 Auto Merge 与后续 PR 收尾待验收。本次不发布安装包，不重写历史。
+
+- 首次公开托管 CI（49243355330）四项检查全部通过，PR #22 已合入 `05ca9b0`，源分支已自动删除。原生 Auto Merge 已启用；旧自定义自动合并保持停用。版本管理专项同步该主干，保留中英文产品首页及全部托管构建检查，新增产品版本一致性和原生版本字段检查，待当前候选三平台复验。
 
 ## 对话底部滚动与导航尺修正（2026-12-09）
 
@@ -348,6 +420,13 @@
 
 - Windows 标题栏整改：Flutter 根部 `WindowsFrameTheme` 按实际生效亮度调用 `qingluan/window` 平台通道，Windows Runner 使用 DWM `DWMWA_USE_IMMERSIVE_DARK_MODE`，不再由系统颜色变化覆盖应用的显式外观设置。保留系统原生标题栏及窗口按钮，不引入依赖或 Runtime 协议变更。专项 12/12、Client 全量 108/108（含双进程 E2E，零失败、零跳过）、142 个 Dart 文件格式与静态分析、本机 Windows x64 Release 均通过；四尺寸深浅主题原生发射台 8 张截图复验，DWM 属性分别为 0/1，标题栏实际像素为 RGB(243,243,243)/RGB(32,32,32)，两端普通关窗正常退出。证据：`apps/client/build/visual-qa/component-theme-native-20261209/frame-theme-native/overview.png`、`frame-theme-native.log`、`windows-frame-build.log`。应用运行中切换及跟随系统通过 Widget 平台通道回归，实窗仅验证按保存主题启动；MSAA 探测未取得可安全操作的测试窗口子控件，原生弹窗、选择器鼠标键盘交互及运行中主题切换仍未完成。未调整 OS 安全策略、未操作其他窗口、未覆盖用户数据。
 
+### 桌面应用图标统一圆角整改（2026-12-10）
+
+- 以 `origin/main`（`619fa13`）为基线，独立分支 `fix/unified-rounded-app-icons`。基于已确认透明底主标识 `assets/brand/logo.png` 统一重制三端桌面应用图标，采用浅色云白微渐变（`#FAFDFC` → `#EBF3F1`）、淡青灰细描边（`#CAD7D5`）的连续超椭圆（squircle）透明圆角底板；≤ 32 px 适当收紧外边距并放大主体比例，改善任务栏与标题栏辨识度。
+- 更新 `assets/icons/app-icon-{16,24,32,48,64,128,256,512,1024}.png`（Linux 桌面端自动复用 `app-icon-256.png`），同步生成 7 层 32 位 PNG-in-ICO 的 `assets/icons/app-icon.ico` 与 `apps/client/windows/runner/resources/app_icon.ico`（SHA-256 一致，Windows 安装脚本 `qingluan.iss` 自动复用）。
+- 替换 `apps/client/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{16,32,64,128,256,512,1024}.png`（清除原残留的 Flutter 默认占位图标）并重建 11 chunk 的 `assets/icons/app-icon.icns`，按 macOS HIG 预留约 10% 透明外边距并附柔和落影。应用内透明底 `logo.png` / `logo-white.png`、iOS 不透明 `ios-app-icon-1024.png` 与 Android 自适应图层保持不变。同步更新 `assets/design/brand-guidelines.md` 与 `assets/design/brand-preview.png`。
+- 已通过脚本校验全部 PNG/ICO/ICNS 尺寸、RGBA 四角透明通道、ICO 7 层解包与 `Contents.json` 一致性，并对直接从落盘文件生成的深浅背景与任务栏/Dock 终稿验收图完成视觉复核。Windows 任务栏/桌面、macOS Dock/Finder 与 Linux 物理桌面的原生实机显示效果仍待打包或合入后复验。
+
 ### 对外分发门槛（未完成）
 
 - **退出策略**：已接入查询和确认。Windows 原生验证正常关窗和活动任务确认，Linux 普通关窗及子进程退出已在 Xvfb 验证；待复验 macOS 关窗与 Cmd+Q、Linux 活动任务/取消关窗及三平台异常状态实机覆盖。
@@ -367,11 +446,23 @@
 | **4C-1 Linux 桌面工程** | GTK x64 工程、窗口约束、内置 Runtime 打包与原生 CI 接入；WSL2 本地验收及 GitHub Xvfb/Skia 启动、关窗三次复验通过；PR #12 三项 CI 通过并合入 main（`24cdb6c`）；默认渲染实机验收仍待完成。 |
 | **阶段 4C 与发布验收** | macOS/Windows/Linux 内置 Node.js 打包、`flutter build` 三平台构建与实窗口视觉验收、安装程序签名与干净系统验证、OS 安全凭据存储、真实服务商端到端验收、退出策略及无障碍/性能验收。 |
 
-### 自动化交付配置（2026-12-07）
+### 自动化交付配置与协作流程收敛（2026-12-07 / 2026-12-09）
 
 - PR #1 已通过 Linux 双端检查、macOS 原生构建及包内 Runtime 双进程测试；Windows 工程未在该 PR 中，原生步骤按预期跳过。官方 Flutter 归档 SHA-256、YAML、Bash 与 actionlint 已核验。配置已合入 main（`a3deb87`）。
 - Windows PR #2 的 Linux 双端检查、macOS 与 Windows 原生构建及包内 Runtime 测试均通过，自动合并已完成（`3546e3c`）。
-- 当前私有仓库套餐不支持原生分支保护或 Auto Merge，自动合并工作流不是服务端强制分支保护。
+- 2026-12-09 起修订 `AGENTS.md` 与 `docs/development.md`：按任务类型分层文档阅读清单、独立 worktree、首次推送即创建或关联 PR、最新基线复验，以及分支清理规则。原拟新增的自定义源分支兜底删除逻辑已移除，避免重复 GitHub 原生功能及误删新提交。
+- 2026-12-14 PR #22 四项公开托管检查全部通过后合入 `05ca9b0`，仓库原生分支保护与 Auto Merge 已启用，旧自定义自动合并保持停用。PR #16 同步公开协作规范，保留工作树隔离及清理要求。待当前提交重新验收。
+
+### 自托管 CI 恢复（2026-12-10）
+
+- Linux、Windows 检查迁移到专用自托管 runner，仅对私有仓库内的受信任分支运行；macOS 保留 GitHub 托管 runner，三项作业与人工审查要求不变。接入验证以恢复分支 PR 的实际 CI 结果为准。
+- Windows Runtime 测试关闭服务后，对临时文件的短时占用使用 Node.js 有界清理重试；独占文件探针验证了原清理报 `EBUSY`、修复后能完成清理，持续失败仍会让测试报错。该调整不涉及发行包或运行时业务逻辑。
+- 本机等价验收通过：Linux、Windows 各通过 Runtime 集成 62 项、预研 26 项、Client 148 项、原生 Release 与包内 Runtime 3 项；Linux 另通过三次原生窗口与 Runtime 退出检查。本机结果不替代 GitHub 调度或 macOS 验收。
+
+### 单机混合 CI 策略（2026-12-11）
+
+- PR #20 的 `53bea2f` 自托管 Linux 与 Windows 均取得实际 GitHub CI 成功结果，macOS 托管 runner 未分配而取消；这不构成 macOS 验收通过。
+- 调整为日常双平台、关键变更和完整手动/标签验收三平台；路径规则保守分类，CI scope 及自动合并门禁同步调整，工作流修改保留人工审查。macOS 仍使用 GitHub 托管环境，不额外部署物理设备。分类规则测试、YAML / Bash 语法、actionlint、7 种调度场景及 8 种自动合并结果组合检查均通过；新策略的实际 GitHub 调度及构建结果以 PR 最新提交的验收为准。
 
 ## 维护方式
 

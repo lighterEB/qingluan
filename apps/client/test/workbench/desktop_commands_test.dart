@@ -205,7 +205,9 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final container = await pumpWorkbench(tester, FakeRuntimeState());
     await _chord(tester, LogicalKeyboardKey.comma);
-    await tester.tap(find.text('模型服务商'));
+    await tester.tap(find.text('模型服务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('连接配置'));
     await tester.pumpAndSettle();
     final field = find.widgetWithText(TextField, 'API Key');
     await tester.enterText(field, 'test-unsaved-input');

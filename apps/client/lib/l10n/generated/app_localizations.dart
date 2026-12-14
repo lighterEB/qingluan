@@ -1447,8 +1447,20 @@ abstract class AppLocalizations {
   /// No description provided for @settingsProviders.
   ///
   /// In zh, this message translates to:
-  /// **'模型服务商'**
+  /// **'模型服务'**
   String get settingsProviders;
+
+  /// No description provided for @providerModelList.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型列表'**
+  String get providerModelList;
+
+  /// No description provided for @providerConnectionSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接配置'**
+  String get providerConnectionSettings;
 
   /// No description provided for @settingsModels.
   ///
@@ -1621,8 +1633,92 @@ abstract class AppLocalizations {
   /// No description provided for @addCustomProvider.
   ///
   /// In zh, this message translates to:
-  /// **'添加兼容服务商'**
+  /// **'添加自定义服务商'**
   String get addCustomProvider;
+
+  /// No description provided for @modelDirectoryProtocol.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型目录协议'**
+  String get modelDirectoryProtocol;
+
+  /// No description provided for @directoryRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新目录'**
+  String get directoryRefresh;
+
+  /// No description provided for @directoryRefreshing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在刷新…'**
+  String get directoryRefreshing;
+
+  /// No description provided for @directoryRefreshNoNewModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录已刷新，暂无新增模型。'**
+  String get directoryRefreshNoNewModels;
+
+  /// No description provided for @importDirectoryModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入新增模型'**
+  String get importDirectoryModels;
+
+  /// No description provided for @directoryModelMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录未返回 · 不可用'**
+  String get directoryModelMissing;
+
+  /// No description provided for @discoverModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取模型'**
+  String get discoverModels;
+
+  /// No description provided for @discoveringModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在获取模型…'**
+  String get discoveringModels;
+
+  /// No description provided for @discoveredModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要添加的模型'**
+  String get discoveredModels;
+
+  /// No description provided for @emptyModelDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'未发现模型，可保存服务商后手动添加。'**
+  String get emptyModelDirectory;
+
+  /// No description provided for @importModelLimits.
+  ///
+  /// In zh, this message translates to:
+  /// **'为选中模型设置上下文和最大输出。初始按文本输入、关闭推理配置，保存后可单独调整。'**
+  String get importModelLimits;
+
+  /// No description provided for @selectAllDiscoveredModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get selectAllDiscoveredModels;
+
+  /// No description provided for @clearDiscoveredModelsSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消全选'**
+  String get clearDiscoveredModelsSelection;
+
+  /// No description provided for @backToConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回连接配置'**
+  String get backToConnection;
 
   /// No description provided for @providerIdLabel.
   ///
@@ -1791,6 +1887,138 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'支持思考深度'**
   String get supportsReasoningLabel;
+
+  /// No description provided for @capabilitySourcePi.
+  ///
+  /// In zh, this message translates to:
+  /// **'Pi 模型目录'**
+  String get capabilitySourcePi;
+
+  /// No description provided for @capabilitySourceManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动配置'**
+  String get capabilitySourceManual;
+
+  /// No description provided for @capabilitySourceUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'能力待确认'**
+  String get capabilitySourceUnconfirmed;
+
+  /// No description provided for @useCatalogReference.
+  ///
+  /// In zh, this message translates to:
+  /// **'采用 Pi 目录参考（{provider}）'**
+  String useCatalogReference(String provider);
+
+  /// No description provided for @modelAdvancedOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级兼容配置'**
+  String get modelAdvancedOptions;
+
+  /// No description provided for @modelCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证模型'**
+  String get modelCheck;
+
+  /// No description provided for @modelCheckDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送一条简短的文本请求以验证推理接口，可能产生少量费用。不调用工具或修改对话。'**
+  String get modelCheckDescription;
+
+  /// No description provided for @modelChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在验证模型…'**
+  String get modelChecking;
+
+  /// No description provided for @modelCheckStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送测试请求'**
+  String get modelCheckStart;
+
+  /// No description provided for @modelCheckLatency.
+  ///
+  /// In zh, this message translates to:
+  /// **'耗时 {ms} ms'**
+  String modelCheckLatency(int ms);
+
+  /// No description provided for @thinkingMappingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可将思考档位映射为服务商接受的值。留空使用同名值，关闭档位沿用 Pi 默认值。'**
+  String get thinkingMappingHint;
+
+  /// No description provided for @thinkingMax.
+  ///
+  /// In zh, this message translates to:
+  /// **'最高思考深度'**
+  String get thinkingMax;
+
+  /// No description provided for @thinkingMappingLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'{level} 映射值'**
+  String thinkingMappingLabel(String level);
+
+  /// No description provided for @compatDeveloperRole.
+  ///
+  /// In zh, this message translates to:
+  /// **'Developer 角色'**
+  String get compatDeveloperRole;
+
+  /// No description provided for @compatStore.
+  ///
+  /// In zh, this message translates to:
+  /// **'store 参数'**
+  String get compatStore;
+
+  /// No description provided for @compatReasoningEffort.
+  ///
+  /// In zh, this message translates to:
+  /// **'reasoning_effort 参数'**
+  String get compatReasoningEffort;
+
+  /// No description provided for @compatStreamingUsage.
+  ///
+  /// In zh, this message translates to:
+  /// **'流式用量统计'**
+  String get compatStreamingUsage;
+
+  /// No description provided for @compatMaxOutputTokens.
+  ///
+  /// In zh, this message translates to:
+  /// **'max_output_tokens 参数'**
+  String get compatMaxOutputTokens;
+
+  /// No description provided for @compatAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动（Pi 默认）'**
+  String get compatAuto;
+
+  /// No description provided for @compatYes.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持'**
+  String get compatYes;
+
+  /// No description provided for @compatNo.
+  ///
+  /// In zh, this message translates to:
+  /// **'不支持'**
+  String get compatNo;
+
+  /// No description provided for @compatOutputTokenField.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出 Token 参数'**
+  String get compatOutputTokenField;
 
   /// No description provided for @approvalPolicyLabel.
   ///
