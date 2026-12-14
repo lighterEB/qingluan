@@ -5,6 +5,7 @@ import {
   SETTINGS_KEYS,
   type ApprovalPolicy,
   type CustomModelInput,
+  type ModelDirectoryProtocol,
   type DefaultModelSetting,
   type ProjectResourcePolicy,
   type SettingsStore,
@@ -13,8 +14,14 @@ import {
 import { ProviderService, ServiceError } from './provider-service.js';
 import { parseGlobalApprovalPolicy } from './approval-policy.js';
 import {
+  discoverProviderModels,
+  type DiscoverModelsInput,
+} from './provider-discovery.js';
+import {
   addCustomModelBodySchema,
   createProviderBodySchema,
+  discoverModelsBodySchema,
+  importDirectoryModelsBodySchema,
   setModelEnabledBodySchema,
   setProviderApiKeyBodySchema,
   updateAppSettingsBodySchema,
@@ -57,6 +64,7 @@ function registerProviderRoutes(
       api: string;
       baseUrl: string;
       apiKey?: string;
+      directoryProtocol?: ModelDirectoryProtocol;
       models?: CustomModelInput[];
     };
   }>(
@@ -72,7 +80,13 @@ function registerProviderRoutes(
 
   app.patch<{
     Params: { id: string };
-    Body: { name?: string; api?: string; baseUrl?: string; enabled?: boolean };
+    Body: {
+      name?: string;
+      api?: string;
+      baseUrl?: string;
+      enabled?: boolean;
+      directoryProtocol?: ModelDirectoryProtocol;
+    };
   }>(
     '/api/providers/:id',
     { schema: { body: updateProviderBodySchema } },
@@ -130,6 +144,48 @@ function registerProviderRoutes(
   );
 }
 
+function registerDirectoryRoutes(
+  app: FastifyInstance,
+  deps: SettingsRouteDeps,
+): void {
+  app.post<{ Body: DiscoverModelsInput }>(
+    '/api/providers/discover',
+    { schema: { body: discoverModelsBodySchema } },
+    async (request) => ({
+      models: await discoverProviderModels(request.body),
+    }),
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/providers/:id/refresh',
+    async (request) => {
+      const id = request.params.id;
+      assertProviderNotBusy(id, deps);
+      return deps.providerService.refreshDirectory(id, () =>
+        assertProviderNotBusy(id, deps),
+      );
+    },
+  );
+
+  app.post<{
+    Params: { id: string };
+    Body: { models: CustomModelInput[]; refreshedAt: string };
+  }>(
+    '/api/providers/:id/import-models',
+    { schema: { body: importDirectoryModelsBodySchema } },
+    async (request, reply) => {
+      const id = request.params.id;
+      assertProviderNotBusy(id, deps);
+      await deps.providerService.importDirectory(
+        id,
+        request.body.models,
+        request.body.refreshedAt,
+      );
+      return reply.code(204).send();
+    },
+  );
+}
+
 function registerModelRoutes(
   app: FastifyInstance,
   deps: SettingsRouteDeps,
@@ -137,6 +193,17 @@ function registerModelRoutes(
   app.get('/api/models', async () => ({
     models: deps.providerService.listModels(),
   }));
+
+  app.post<{ Params: { providerId: string; modelId: string } }>(
+    '/api/models/:providerId/:modelId/check',
+    async (request) => {
+      const { providerId, modelId } = request.params;
+      assertProviderNotBusy(providerId, deps);
+      return {
+        result: await deps.providerService.checkModel(providerId, modelId),
+      };
+    },
+  );
 
   app.post<{ Params: { id: string }; Body: CustomModelInput }>(
     '/api/providers/:id/models',
@@ -290,6 +357,7 @@ export function registerSettingsRoutes(
   deps: SettingsRouteDeps,
 ): void {
   registerProviderRoutes(app, deps);
+  registerDirectoryRoutes(app, deps);
   registerModelRoutes(app, deps);
   registerAppSettingsRoutes(app, deps);
 }

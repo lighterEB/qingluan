@@ -22,6 +22,12 @@ import {
   type UpdateProviderPatch,
 } from './custom-providers.js';
 import {
+  refreshProviderDirectory,
+  importDirectoryModels,
+  invalidateProviderDirectory,
+} from './provider-directory.js';
+import { probeModel, type ModelCheckResult } from './model-probe.js';
+import {
   probeProviderEndpoint,
   selectEffectiveModel,
 } from './provider-probe.js';
@@ -172,7 +178,25 @@ export class ProviderService {
   ): Promise<ProviderSummary> {
     await this.modelRuntime.settleCredentialWrites();
     this.checkResults.delete(providerId);
+    invalidateProviderDirectory(this.settingsStore, providerId);
     return this.getProviderSummaryOrThrow(providerId);
+  }
+
+  async refreshDirectory(providerId: string, assertNotBusy: () => void) {
+    return refreshProviderDirectory(this.customDeps, providerId, assertNotBusy);
+  }
+
+  async importDirectory(
+    providerId: string,
+    models: CustomModelInput[],
+    refreshedAt: string,
+  ): Promise<void> {
+    await importDirectoryModels(
+      this.customDeps,
+      providerId,
+      models,
+      refreshedAt,
+    );
   }
 
   async checkConnection(providerId: string): Promise<ProviderCheckResult> {
@@ -181,6 +205,14 @@ export class ProviderService {
     const result = await probeProviderEndpoint(summary, auth?.auth.apiKey);
     this.checkResults.set(providerId, result);
     return result;
+  }
+
+  async checkModel(
+    providerId: string,
+    modelId: string,
+  ): Promise<ModelCheckResult> {
+    const model = this.resolveEffectiveModel({ providerId, modelId });
+    return probeModel(this.modelRuntime, model);
   }
 
   async addCustomModel(

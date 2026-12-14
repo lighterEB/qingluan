@@ -1,14 +1,26 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
-import type { Api, Model } from '@earendil-works/pi-ai';
+import {
+  getSupportedThinkingLevels,
+  type Api,
+  type Model,
+} from '@earendil-works/pi-ai';
 import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 
 import {
   modelKey,
   type AppSettingsSnapshot,
   type CustomProviderInput,
+  type CustomModelInput,
+  type ModelCompatibility,
+  type ModelDirectoryProtocol,
   type ThinkingLevelSetting,
 } from '../database/settings-store.js';
+
+import {
+  buildCatalogReferences,
+  type CatalogReference,
+} from './model-capabilities.js';
 
 const ALL_THINKING_LEVELS: readonly ThinkingLevelSetting[] = [
   'off',
@@ -17,6 +29,7 @@ const ALL_THINKING_LEVELS: readonly ThinkingLevelSetting[] = [
   'medium',
   'high',
   'xhigh',
+  'max',
 ];
 
 export interface ProviderCheckResult {
@@ -38,6 +51,8 @@ export interface ProviderSummary {
   readonly authSource: string | null;
   readonly modelCount: number;
   readonly lastCheck: ProviderCheckResult | null;
+  readonly directoryProtocol?: ModelDirectoryProtocol;
+  readonly directoryRefreshedAt?: string;
 }
 
 export interface ModelSummary {
@@ -53,6 +68,12 @@ export interface ModelSummary {
   readonly thinkingLevels: ThinkingLevelSetting[];
   readonly contextWindow: number;
   readonly maxTokens: number;
+  readonly discovered: boolean;
+  readonly directoryMissing: boolean;
+  readonly capabilitySource: 'pi' | 'manual' | 'unconfirmed';
+  readonly catalogReference?: CatalogReference;
+  readonly thinkingLevelMap?: Partial<Record<ThinkingLevelSetting, string>>;
+  readonly compat?: ModelCompatibility;
 }
 
 export class ServiceError extends Error {
@@ -90,27 +111,61 @@ export function validateProviderBaseUrl(rawUrl: string): string {
   return trimmed;
 }
 
+export function directoryProtocolFor(provider: {
+  api: string;
+  directoryProtocol?: ModelDirectoryProtocol;
+}): ModelDirectoryProtocol {
+  return (
+    provider.directoryProtocol ??
+    (provider.api === 'anthropic-messages' ? 'anthropic' : 'openai')
+  );
+}
+
 export function computeThinkingLevels(
   model: Model<Api>,
 ): ThinkingLevelSetting[] {
-  if (!model.reasoning) return ['off'];
-  const map = model.thinkingLevelMap;
-  if (!map) return [...ALL_THINKING_LEVELS];
-  return ALL_THINKING_LEVELS.filter((level) => map[level] !== null);
+  return getSupportedThinkingLevels(model);
 }
 
 function buildThinkingMap(
-  reasoning: boolean,
-  levels?: ThinkingLevelSetting[],
+  model: CustomModelInput,
 ): Record<string, string | null> | undefined {
-  if (!reasoning || !levels || levels.length === 0) return undefined;
-  const allowed = new Set<ThinkingLevelSetting>(levels);
-  const map: Record<string, string | null> = {};
-  for (const level of ALL_THINKING_LEVELS) {
-    if (level === 'off') continue;
-    map[level] = allowed.has(level) ? level : null;
+  if (!model.reasoning) return undefined;
+  const allowed = new Set(
+    model.thinkingLevels ?? ['off', 'minimal', 'low', 'medium', 'high'],
+  );
+  allowed.add('off');
+  return Object.fromEntries(
+    ALL_THINKING_LEVELS.filter(
+      (level) => level !== 'off' || model.thinkingLevelMap?.off !== undefined,
+    ).map((level) => [
+      level,
+      allowed.has(level) ? (model.thinkingLevelMap?.[level] ?? level) : null,
+    ]),
+  );
+}
+
+function modelCompatibility(
+  api: string,
+  compat?: ModelCompatibility,
+): ModelCompatibility | undefined {
+  if (!compat) return undefined;
+  if (api === 'openai-completions') {
+    return {
+      supportsDeveloperRole: compat.supportsDeveloperRole,
+      supportsStore: compat.supportsStore,
+      supportsReasoningEffort: compat.supportsReasoningEffort,
+      supportsUsageInStreaming: compat.supportsUsageInStreaming,
+      maxTokensField: compat.maxTokensField,
+    };
   }
-  return map;
+  if (api === 'openai-responses') {
+    return {
+      supportsDeveloperRole: compat.supportsDeveloperRole,
+      supportsMaxOutputTokens: compat.supportsMaxOutputTokens,
+    };
+  }
+  return undefined;
 }
 
 export function mapProviderSummary(params: {
@@ -136,6 +191,10 @@ export function mapProviderSummary(params: {
     authSource: params.authSource,
     modelCount: params.modelCount,
     lastCheck: params.lastCheck,
+    directoryProtocol: params.custom
+      ? directoryProtocolFor(params.custom)
+      : undefined,
+    directoryRefreshedAt: params.custom?.directoryRefreshedAt,
   };
 }
 
@@ -144,6 +203,10 @@ export function mapModelSummary(params: {
   readonly isCustom: boolean;
   readonly enabled: boolean;
   readonly configured: boolean;
+  readonly discovered?: boolean;
+  readonly directoryMissing?: boolean;
+  readonly record?: CustomModelInput;
+  readonly catalogReference?: CatalogReference;
 }): ModelSummary {
   const { model, isCustom, enabled, configured } = params;
   return {
@@ -153,7 +216,17 @@ export function mapModelSummary(params: {
     api: model.api,
     isCustom,
     enabled,
-    available: enabled && configured,
+    available: enabled && configured && !params.directoryMissing,
+    discovered: params.discovered ?? false,
+    directoryMissing: params.directoryMissing ?? false,
+    capabilitySource: !isCustom
+      ? 'pi'
+      : params.record?.capabilitiesConfirmed || !params.record?.discovered
+        ? 'manual'
+        : 'unconfirmed',
+    catalogReference: params.catalogReference,
+    thinkingLevelMap: params.record?.thinkingLevelMap,
+    compat: modelCompatibility(model.api, params.record?.compat),
     reasoning: model.reasoning,
     supportsImages: model.input.includes('image'),
     thinkingLevels: computeThinkingLevels(model),
@@ -194,15 +267,24 @@ export function buildModelSummaries(
 ): ModelSummary[] {
   const disabledProviders = new Set(settings.disabledProviders);
   const disabledModels = new Set(settings.disabledModels);
-  return modelRuntime.getModels().map((model) => {
+  const models = modelRuntime.getModels();
+  const references = buildCatalogReferences(models, customMap);
+  return models.map((model) => {
     const enabled =
       !disabledProviders.has(model.provider) &&
       !disabledModels.has(modelKey(model.provider, model.id));
     const auth = modelRuntime.getProviderAuthStatus(model.provider);
     const custom = customMap[model.provider];
+    const record = custom?.models.find((m) => m.id === model.id);
     return mapModelSummary({
       model,
-      isCustom: Boolean(custom?.models.some((m) => m.id === model.id)),
+      isCustom: Boolean(record),
+      discovered: record?.discovered,
+      directoryMissing: record?.directoryMissing,
+      record,
+      catalogReference: record
+        ? (references.get(JSON.stringify([model.api, model.id])) ?? undefined)
+        : undefined,
       enabled,
       configured: auth.configured,
     });
@@ -233,7 +315,8 @@ export async function writeModelsJson(
         id: m.id,
         name: m.name,
         reasoning: m.reasoning,
-        thinkingLevelMap: buildThinkingMap(m.reasoning, m.thinkingLevels),
+        thinkingLevelMap: buildThinkingMap(m),
+        compat: modelCompatibility(custom.api, m.compat),
         input: m.supportsImages ? ['text', 'image'] : ['text'],
         contextWindow: m.contextWindow,
         maxTokens: m.maxTokens,

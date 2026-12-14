@@ -14,7 +14,6 @@ import 'shortcuts_pane.dart';
 import 'assistants_pane.dart';
 import 'diagnostics_pane.dart';
 import 'data_management_pane.dart';
-import 'models_pane.dart';
 import 'permissions_pane.dart';
 import 'provider_dialogs.dart';
 import 'providers_pane.dart';
@@ -37,7 +36,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'appearance',
     'shortcuts',
     'providers',
-    'models',
     'permissions',
     'assistants',
     'resources',
@@ -45,8 +43,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'diagnostics',
   };
 
-  late String _selectedId = _validIds.contains(widget.initialSection)
-      ? widget.initialSection
+  String _normalizeSection(String id) => id == 'models' ? 'providers' : id;
+
+  late String _selectedId =
+      _validIds.contains(_normalizeSection(widget.initialSection))
+      ? _normalizeSection(widget.initialSection)
       : 'appearance';
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
@@ -59,6 +60,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _selectSection(String id) async {
+    id = _normalizeSection(id);
     if (id == _selectedId || !await _canLeaveSection() || !mounted) return;
     setState(() {
       _unsavedProviderChanges = false;
@@ -74,7 +76,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void didUpdateWidget(covariant SettingsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialSection != widget.initialSection &&
-        _validIds.contains(widget.initialSection)) {
+        _validIds.contains(_normalizeSection(widget.initialSection))) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _selectSection(widget.initialSection);
       });
@@ -109,14 +111,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         group: l10n.settingsGroupAgent,
         title: l10n.settingsProviders,
         icon: LucideIcons.share2,
-        keywords: '模型服务商 provider api key 密钥 连接',
-      ),
-      SettingsSectionItem(
-        id: 'models',
-        group: l10n.settingsGroupAgent,
-        title: l10n.settingsModels,
-        icon: LucideIcons.brain,
-        keywords: '模型 默认模型 思考深度 自定义模型',
+        keywords: '模型服务商 provider api key 密钥 连接 默认模型 思考深度 自定义模型',
       ),
       SettingsSectionItem(
         id: 'permissions',
@@ -288,7 +283,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     final pane = switch (id) {
       'shortcuts' => const ShortcutsPane(),
-      'models' => const ModelsPane(),
       'permissions' => const PermissionsPane(),
       'assistants' => const AssistantsPane(),
       'resources' => const ResourcesPane(),

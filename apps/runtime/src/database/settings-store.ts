@@ -14,7 +14,23 @@ export type DefaultModelSetting =
     };
 
 export type ThinkingLevelSetting =
-  'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+  'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+
+export type ModelDirectoryProtocol = 'openai' | 'anthropic';
+
+export interface DirectoryModel {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface ModelCompatibility {
+  readonly supportsDeveloperRole?: boolean;
+  readonly supportsStore?: boolean;
+  readonly supportsReasoningEffort?: boolean;
+  readonly supportsUsageInStreaming?: boolean;
+  readonly maxTokensField?: 'max_tokens' | 'max_completion_tokens';
+  readonly supportsMaxOutputTokens?: boolean;
+}
 
 export interface CustomModelInput {
   readonly id: string;
@@ -22,8 +38,13 @@ export interface CustomModelInput {
   readonly reasoning: boolean;
   readonly supportsImages?: boolean;
   readonly thinkingLevels?: ThinkingLevelSetting[];
+  readonly thinkingLevelMap?: Partial<Record<ThinkingLevelSetting, string>>;
+  readonly compat?: ModelCompatibility;
+  readonly capabilitiesConfirmed?: boolean;
   readonly contextWindow: number;
   readonly maxTokens: number;
+  readonly discovered?: boolean;
+  readonly directoryMissing?: boolean;
 }
 
 export interface CustomProviderInput {
@@ -31,6 +52,9 @@ export interface CustomProviderInput {
   readonly name: string;
   readonly api: string;
   readonly baseUrl: string;
+  readonly directoryProtocol?: ModelDirectoryProtocol;
+  readonly directoryModels?: DirectoryModel[];
+  readonly directoryRefreshedAt?: string;
   readonly models: CustomModelInput[];
 }
 

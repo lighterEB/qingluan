@@ -1,4 +1,5 @@
 import type { ThinkingLevel } from '@earendil-works/pi-agent-core';
+import { getSupportedThinkingLevels } from '@earendil-works/pi-ai';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { RuntimeConfig } from '../config.js';
@@ -11,11 +12,7 @@ import type {
 } from '../database/settings-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import { captureGitBaseline } from '../git/git-service.js';
-import {
-  computeThinkingLevels,
-  ProviderService,
-  ServiceError,
-} from '../settings/provider-service.js';
+import { ProviderService, ServiceError } from '../settings/provider-service.js';
 import { parseApprovalPolicy } from '../settings/approval-policy.js';
 import {
   resolveAssistantDefaults,
@@ -134,11 +131,12 @@ function resolveTurnConfiguration(
     assistant.thinkingLevel ??
     deps.settingsStore.getSnapshot()
       .defaultThinkingLevel) as ThinkingLevelSetting;
+  const levels = getSupportedThinkingLevels(model);
   return {
     model,
-    thinkingLevel: computeThinkingLevels(model).includes(desiredThinking)
+    thinkingLevel: levels.includes(desiredThinking)
       ? desiredThinking
-      : ('off' as const),
+      : (levels[0] ?? 'off'),
   };
 }
 

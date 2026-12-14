@@ -16,7 +16,9 @@ import '../workspace/workspace_models.dart';
 export 'composer_status_bars.dart';
 
 String effectiveComposerThinkingLevel(ModelItem model, String requested) {
-  return model.thinkingLevels.contains(requested) ? requested : 'off';
+  return model.thinkingLevels.contains(requested)
+      ? requested
+      : model.thinkingLevels.firstOrNull ?? 'off';
 }
 
 ButtonStyle _composerTriggerStyle(

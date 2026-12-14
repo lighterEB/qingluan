@@ -82,7 +82,7 @@ flutter pub get --enforce-lockfile
 flutter run -d <target>
 ```
 
-No separate server setup is needed on first launch: open **Settings → Model Providers** (设置 → 模型服务商) to enter an API key or configure a compatible endpoint. For platform prerequisites, Release bundles, and Windows installer packaging, see the [client build guide (Chinese)](apps/client/README.md).
+No separate server setup is needed on first launch. Open **Settings → Model Services** (设置 → 模型服务) to configure a provider or add a compatible endpoint and discover and import models. Manage connections, model capabilities, the default model, and thinking levels in the same workspace. For platform prerequisites, Release bundles, and Windows installer packaging, see the [client build guide (Chinese)](apps/client/README.md).
 
 ## Architecture
 
