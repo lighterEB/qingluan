@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
@@ -36,6 +38,13 @@ class TimelineViewport extends StatelessWidget {
     builder: (context, constraints) {
       final contentInset =
           inset ?? conversationContentInset(constraints.maxWidth);
+      final sideSpace = math.max(
+        contentInset,
+        (constraints.maxWidth - conversationContentMaxWidth) / 2,
+      );
+      final railWidth = sideSpace >= 40
+          ? 32.0
+          : math.max(20.0, contentInset - 2);
       final canShowRuler =
           anchors.length >= 3 && constraints.maxHeight - 24 >= 144;
       return ValueListenableBuilder<bool>(
@@ -43,6 +52,7 @@ class TimelineViewport extends StatelessWidget {
         builder: (context, canScroll, _) {
           final showRuler = canShowRuler && canScroll;
           return Stack(
+            clipBehavior: Clip.none,
             children: [
               Positioned.fill(
                 child: NotificationListener<TimelineFoldNotification>(
@@ -58,10 +68,10 @@ class TimelineViewport extends StatelessWidget {
               ),
               if (showRuler)
                 Positioned(
-                  right: 2,
+                  right: sideSpace >= 40 ? 6 : 2,
                   top: 12,
                   bottom: 12,
-                  width: contentInset - 2,
+                  width: railWidth,
                   child: ValueListenableBuilder<int>(
                     valueListenable: readingRow,
                     builder: (context, row, _) => TimelineRuler(

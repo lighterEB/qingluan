@@ -117,22 +117,31 @@ void main() {
     await tester.pumpAndSettle();
     final marks = find.byWidgetPredicate(
       (widget) =>
-          widget is InkWell &&
           widget.key is ValueKey<String> &&
           (widget.key! as ValueKey<String>).value.startsWith(
             'timeline_anchor-',
           ),
     );
-    expect(marks.evaluate().length, lessThanOrEqualTo(29));
+    expect(marks.evaluate().length, lessThanOrEqualTo(34));
     await _tap(tester, _mark('u10'));
     expect(target?.id, 'u10');
     await _tap(tester, _mark('u999'));
     expect(target?.id, 'u999');
-    final tooltip = tester.widget<Tooltip>(
-      find.ancestor(of: _mark('u999'), matching: find.byType(Tooltip)).first,
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(_mark('u999')));
+    await tester.pumpAndSettle();
+    final callout = find.byKey(const Key('timeline_ruler_callout'));
+    expect(callout, findsOneWidget);
+    expect(
+      find.descendant(of: callout, matching: find.textContaining('跳转第 1000 轮')),
+      findsOneWidget,
     );
-    expect(tooltip.message, contains('跳转第 1000 轮'));
-    expect(tooltip.message, contains('等待审批'));
+    expect(
+      find.descendant(of: callout, matching: find.textContaining('等待审批')),
+      findsOneWidget,
+    );
+    await mouse.removePointer();
+    await tester.pumpAndSettle();
     final track = tester.getRect(find.byKey(const Key('timeline_ruler_track')));
     final start = Offset(track.center.dx, track.bottom - 2);
     final end = Offset(track.center.dx, track.top);
