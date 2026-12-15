@@ -20,6 +20,7 @@ import 'providers_pane.dart';
 import 'resources_pane.dart';
 import 'settings_models.dart';
 import 'settings_nav.dart';
+import 'updates_pane.dart';
 
 /// 独立设置工作台页面（隐藏主对话侧栏，包含应用、Agent、自定义、系统四组设置）。
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -41,6 +42,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'resources',
     'data',
     'diagnostics',
+    'updates',
   };
 
   String _normalizeSection(String id) => id == 'models' ? 'providers' : id;
@@ -147,6 +149,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: l10n.settingsDiagnostics,
         icon: LucideIcons.activity,
         keywords: '状态 诊断 连接 运行环境 重启',
+      ),
+      SettingsSectionItem(
+        id: 'updates',
+        group: l10n.settingsGroupSystem,
+        title: l10n.settingsUpdates,
+        icon: LucideIcons.download,
+        keywords: '更新 版本 检查 下载 update release',
       ),
     ];
   }
@@ -288,6 +297,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'resources' => const ResourcesPane(),
       'data' => const DataManagementPane(),
       'diagnostics' => const DiagnosticsPane(),
+      'updates' => const UpdatesPane(),
+
       _ => const AppearancePane(),
     };
     return Align(

@@ -21,6 +21,8 @@ const manifest = {
   runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
   distributionSigned: false,
 };
-writeFileSync(join(dirname(packagePath), 'build-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-writeFileSync(join(dirname(packagePath), 'SHA256SUMS'), digest + '  ' + file + '\n');
+const manifestPath = join(dirname(packagePath), `${file}.manifest.json`);
+const checksumPath = join(dirname(packagePath), `${file}.sha256`);
+writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+writeFileSync(checksumPath, digest + '  ' + file + '\n');
 console.log(JSON.stringify(manifest, null, 2));

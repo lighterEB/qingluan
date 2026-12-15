@@ -1,7 +1,14 @@
 # 开发进度
 
-更新日期：2026-12-15。当前阶段：**仓库已公开，首发构建专项 #23 与模型服务专项 #25 已合入 main（`944d956`）；旧候选安装包不含模型服务与波浪导航尺，暂不发布。导航尺已完成当前主干上的本地复验，待 PR 托管 CI 与合并；两专项合入后重建首发候选。** 当前 Pi SDK 为 1.8.0。实际第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-15。当前阶段：**首发功能 #23、模型服务 #25、波形导航尺 #26 已合入 main（`6567d1c`），四架构候选构建通过。macOS Intel Metal/Impeller 兼容修复 PR #27 待验收。应用内更新第一阶段已实现并进入本地回归：Release 检查、SemVer 渠道/平台匹配、自动后台下载与 SHA-256 校验；尚未实现安装替换和重启。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；无线上更新可供实测。Pi SDK 为 1.8.0，真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 应用内更新第一阶段（2026-12-15）
+
+- Client 直接读取公开 `lighterEB/qingluan` GitHub Releases API，不经过 Runtime；按 SemVer 选择高于当前版本的发布。Alpha/预览版本包含预发布和正式版，稳定版只接收正式版；匹配 Windows x64、macOS ARM64/Intel、Linux x64 对应安装包。
+- Release 构建在首帧后自动检查一次，设置 → 版本与更新可手动检查；发现新版本后自动后台下载。下载前读取同名 `.sha256`，校验下载大小及 SHA-256，并在 GitHub API 提供 digest 时交叉核对；部分下载失败会清理，不保留不完整文件。缓存按 macOS Caches、Windows LocalAppData、Linux XDG Cache 分离于用户数据目录。更新页展示版本、渠道、发布日期、发布说明、进度和下载位置。
+- Release manifest 改为每个包生成唯一的 `<package>.sha256` 与 `<package>.manifest.json`，可与四种安装包一起上传 GitHub Release，避免不同平台同名侧车冲突。Actions Artifacts 不作为更新源。当前仓库尚无正式 GitHub Release，线上无可用版本；所有行为用本地 HTTP fixture 验证。
+- 当前只实现检查/下载/验证，不自动替换安装、不关闭 Runtime、不重启；平台安装与恢复作为第二阶段。
 
 ## 对话导航尺居中与波浪动效（2026-12-10，分支 `feat/timeline-ruler-wave`）
 

@@ -781,6 +781,92 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDiagnostics => '状态与诊断';
 
   @override
+  String get settingsUpdates => '版本与更新';
+
+  @override
+  String get updateCurrentVersion => '当前版本';
+
+  @override
+  String get updateChannel => '更新渠道';
+
+  @override
+  String get updateChannelPreview => '预览版';
+
+  @override
+  String get updateChannelStable => '正式版';
+
+  @override
+  String get updateIdle => '检查是否有新版本。';
+
+  @override
+  String get updateCheck => '检查更新';
+
+  @override
+  String get updateChecking => '正在检查更新…';
+
+  @override
+  String get updateNoReleases => '暂无可用更新';
+
+  @override
+  String get updateUpToDate => '当前已是最新版本';
+
+  @override
+  String get updateFound => '发现新版本，正在准备下载。';
+
+  @override
+  String updateAvailableTitle(String version) {
+    return '发现新版本 $version';
+  }
+
+  @override
+  String updatePublishedAt(String date) {
+    return '发布日期：$date';
+  }
+
+  @override
+  String updatePackageSize(String size) {
+    return '安装包大小：$size';
+  }
+
+  @override
+  String get updateReleaseNotes => '更新内容';
+
+  @override
+  String get updateDownloading => '正在下载更新…';
+
+  @override
+  String get updateDownloadComplete => '下载完成，SHA-256 校验通过';
+
+  @override
+  String get updateDownloadPath => '文件位置';
+
+  @override
+  String get updateFailed => '更新操作失败，请稍后重试。';
+
+  @override
+  String get updateRetryDownload => '重新下载';
+
+  @override
+  String get updateViewRelease => '查看完整发布说明';
+
+  @override
+  String updateNotice(String version) {
+    return '发现青鸾新版本 $version，正在后台下载。';
+  }
+
+  @override
+  String get updateViewUpdate => '查看更新';
+
+  @override
+  String get updateDismiss => '稍后';
+
+  @override
+  String get updateOpenFolder => '打开下载目录';
+
+  @override
+  String get updateOpenFolderFailed => '无法打开下载目录';
+
+  @override
   String get themeModeLabel => '主题';
 
   @override

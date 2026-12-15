@@ -51,7 +51,7 @@
 
 ## 发布候选流水线
 
-普通 CI 按四个架构执行原生验收；`release/` 同仓库 PR 额外进行打包演练，不上传候选安装包。独立 [Release candidate](../.github/workflows/release.yml) 仅从公开 main 手动触发，复用同一套 CI 的锁定工具链及检查，生成以下未签名候选包并将各架构的包、`build-manifest.json` 和 `SHA256SUMS` 归档为 Actions artifacts（14 天）。它不创建 Tag 或 GitHub Release。发布候选必须来自同一个实际源码 Commit，所有架构及其打包作业均成功后方可进入发布审批。
+普通 CI 按四个架构执行原生验收；`release/` 同仓库 PR 额外进行打包演练，不上传候选安装包。独立 [Release candidate](../.github/workflows/release.yml) 仅从公开 main 手动触发，复用同一套 CI 的锁定工具链及检查，生成各架构安装包、同名 `.sha256` 校验文件和 `.manifest.json` 构建清单，并归档为 Actions artifacts（14 天）。这些 Artifacts 仅供验收，不是应用内更新源；正式发布时须将同批文件作为 GitHub Release assets，保证名称唯一。工作流不创建 Tag 或 GitHub Release。
 
 | 目标 | 构建环境 | 候选文件 |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ macOS 使用单架构原生构建，核验 app 与 Node 架构，并验证 DMG �
 4. 经用户明确授权后，从已验收 Commit 创建不可变 `v<version>` Tag，使用已验收的同批产物创建 GitHub Release；Alpha/Beta/RC 标记为预发布。禁止重建未经验证的产物替代已验收产物，禁止移动已发布 Tag 或覆盖发布文件。
 5. 确认远端 Tag、Release、产物与 CHANGELOG 对应；后续修复进入下一版本。
 
-产物命名含完整产品版本、平台和架构。发布审批与版本准备审批分离，维护者核对四份候选清单属于同一版本、同一 Commit、同一成功的候选运行，并使用原始产物发布，不重新构建。当前流水线只生成和校验候选，不自动发布、不提前实现自动更新服务。
+产物命名含完整产品版本、平台和架构。应用内更新第一阶段直接读取公开 GitHub Releases API，不使用 Actions Artifacts；Alpha/预览版本默认接收预发布及正式版，稳定版只接收正式版。按 SemVer 选择高于当前版本的发布，匹配当前操作系统与 CPU 架构，后台下载安装包并要求同名 `.sha256` 侧车文件，校验 SHA-256 后保存到应用缓存。每个 Release 必须同时上传四架构安装包、各自的 `.sha256` 和 `.manifest.json`，名称不得重复。当前实现只负责检查、下载和完整性校验，尚不替换应用或自动安装；安装、退出与重启另行验收。发布审批与版本准备审批分离，维护者核对四份候选清单属于同一版本、同一 Commit、同一成功的候选运行，并使用原始产物发布，不重新构建。
 
 ## 更新与兼容性
 
