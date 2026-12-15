@@ -88,6 +88,7 @@ class _QingluanAppState extends ConsumerState<QingluanApp> {
         compact: appearance.compactMode,
         chatFontSize: appearance.chatFontSize,
       ),
+      routerConfig: _router,
       builder: (context, child) =>
           WindowsFrameTheme(child: UpdateBanner(child: child!)),
     );
