@@ -12,3 +12,10 @@ PRODUCT_BUNDLE_IDENTIFIER = io.github.lightereb.qingluan
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 io.github.lightereb. All rights reserved.
+
+// Enable Impeller for the arm64-only target. Intel uses Skia to avoid the
+// Metal shader compiler hang observed on an older Intel Mac.
+// ARCHS is the target architecture, not the build host architecture.
+QINGLUAN_IMPELLER_arm64 = YES
+QINGLUAN_IMPELLER_x86_64 = NO
+QINGLUAN_ENABLE_IMPELLER = $(QINGLUAN_IMPELLER_$(ARCHS))

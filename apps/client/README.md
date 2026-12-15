@@ -42,6 +42,8 @@ flutter run -d macos
 
 首发分别提供 Apple Silicon 和 Intel 的单架构 DMG，不以通用二进制代替 Intel 实测。对应原生机器上，使用 `FLUTTER_XCODE_ARCHS=arm64` 或 `FLUTTER_XCODE_ARCHS=x86_64`，同时排除另一架构；在 Intel 上使用 Flutter 的 x64 SDK。CI 核验主程序、包内 Node 的 Mach-O 架构及实际执行的 `process.arch`。从根目录运行 `bash scripts/package-unix-release.sh macos-arm64` 或 `macos-x64` 可生成对应候选 DMG；`linux-x64` 生成 Linux 可运行目录压缩包。当前候选未进行 Developer ID 分发签名和 notarization，发布前须验证目标系统安装、启动和权限提示。
 
+渲染后端按目标架构在 Xcode 构建期选择：`arm64` 单架构启用 Impeller，`x86_64` 单架构关闭 Impeller，回退到 Skia 的 Metal 后端（不是 CPU 软件渲染）。配置由 `Runner/Configs/AppInfo.xcconfig` 写入应用的 `FLTEnableImpeller`；锁定 Flutter 3.50.1 通过 `boolValue` 读取该值。CI 检查实际构建的 Info.plist；旧 Intel GPU 的真实启动和操作仍须在故障机器复验。无需用户修改安装后的应用。
+
 ## Linux 开发与构建（x64）
 
 使用 Ubuntu 24.04 x64 构建；按项目锁定 Flutter 与 Node.js（完整官方 Node 发行目录含配套 npm），准备 Linux 原生开发依赖：
