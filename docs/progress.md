@@ -10,6 +10,8 @@
 - Flutter 3.50.1 锁定引擎 `4d35714800` 的 `FlutterDartProject.mm` 从 Info.plist 读取 `FLTEnableImpeller` 并调用 `boolValue`，缺省为开启；`FlutterEngine.mm` 确认关闭后选用 Skia 的 Metal 后端。首轮 CI 49462778917 在 Apple Silicon 构建完成后因 Flutter 工具 `getValueFromFile<bool>` 读取字符串类型而失败，Intel 作业被取消。改为在 Xcode 构建期按单架构 `ARCHS` 选择两份合法 plist（普通 true、Intel false），其余字段保持一致；CI 检查实际生成 plist 的布尔类型和值。不更改 Flutter、Runtime、Dart 业务逻辑或 Windows/Linux 渲染行为。
 - 本地故障机的手工规避已验证；修复后的正式构建、启动与原生操作待 CI 及同机实测。候选 49445934372 的旧 Intel 包不作为最终交付物。版本仍为 `0.1.0-alpha.1`。
 - 本地 `git diff --check`、版本一致性、CI 范围测试 4/4、源 Info.plist XML 解析和工作流 YAML 解析通过。WSL 无 Xcode，未执行真实 xcconfig 展开、macOS 原生编译或实窗测试；本次包含 CI 校验变更，PR 按规范人工合并。
+- 布尔类型修复 `fe4a5be` 的 CI 49510187624 已通过 Linux/Windows/Apple Silicon，Intel Client 154 项测试全部通过，但原生构建被取消，具体取消原因尚未确认。更新专项 PR #28 的 CI 49508280064 同样在 Intel Client 166 项测试通过后于约 35 分钟作业上限处取消；更早成功的 Intel 作业 152371097272 耗时约 30 分钟。仅将 Intel 桌面 Job 上限从 35 调整为 60 分钟，其他平台、检查、签名与打包条件保持原样；仍需实际原生构建、plist 类型和值及包内 Runtime 验证全部成功。
+
 
 ## 对话导航尺居中与波浪动效（2026-12-10，分支 `feat/timeline-ruler-wave`）
 

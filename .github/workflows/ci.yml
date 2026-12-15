@@ -224,7 +224,7 @@ jobs:
     name: Desktop (${{ matrix.target }})
     needs: scope
     runs-on: ${{ fromJSON(matrix.platform == 'windows' && (github.event.repository.private && '["self-hosted","Windows","X64","qingluan-windows"]' || '["windows-2025"]') || format('["{0}"]', matrix.runner)) }}
-    timeout-minutes: 35
+    timeout-minutes: ${{ matrix.target == 'macos-intel' && 60 || 35 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.scope.outputs.matrix) }}
