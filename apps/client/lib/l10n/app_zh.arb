@@ -332,7 +332,7 @@
   "updateFailed": "更新操作失败，请稍后重试。",
   "updateRetryDownload": "重新下载",
   "updateViewRelease": "查看完整发布说明",
-  "updateNotice": "发现青鸾新版本 {version}，正在后台下载。",
+  "updateNotice": "发现青鸾新版本 {version}。",
   "@updateNotice": { "placeholders": { "version": { "type": "String" } } },
   "updateViewUpdate": "查看更新",
   "updateDismiss": "稍后",

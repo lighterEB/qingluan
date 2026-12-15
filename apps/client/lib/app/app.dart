@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/runtime/runtime_interruption_dialog.dart';
 import '../core/runtime/runtime_providers.dart';
-import '../features/settings/update_banner.dart';
 import '../features/settings/update_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'router.dart';
@@ -89,8 +88,7 @@ class _QingluanAppState extends ConsumerState<QingluanApp> {
         chatFontSize: appearance.chatFontSize,
       ),
       routerConfig: _router,
-      builder: (context, child) =>
-          WindowsFrameTheme(child: UpdateBanner(child: child!)),
+      builder: (context, child) => WindowsFrameTheme(child: child!),
     );
   }
 }

@@ -12,30 +12,39 @@ class UpdateBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(updateControllerProvider);
-    final release = state.release;
-    if (!state.noticeVisible || release == null) return child;
-
+    final version = ref.watch(
+      updateControllerProvider.select(
+        (state) => state.noticeVisible ? state.release?.version : null,
+      ),
+    );
     final l10n = AppLocalizations.of(context)!;
     final controller = ref.read(updateControllerProvider.notifier);
     return Column(
       children: [
-        MaterialBanner(
-          content: Text(l10n.updateNotice(release.version)),
-          actions: [
-            TextButton(
-              onPressed: () {
-                controller.dismissNotice();
-                context.go('/settings?section=updates');
-              },
-              child: Text(l10n.updateViewUpdate),
-            ),
-            TextButton(
-              onPressed: controller.dismissNotice,
-              child: Text(l10n.updateDismiss),
-            ),
-          ],
-        ),
+        if (version != null)
+          MaterialBanner(
+            content: Text(l10n.updateNotice(version)),
+            actions: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      controller.dismissNotice();
+                      context.go('/settings?section=updates');
+                    },
+                    child: Text(l10n.updateViewUpdate),
+                  ),
+                  TextButton(
+                    onPressed: controller.dismissNotice,
+                    child: Text(l10n.updateDismiss),
+                  ),
+                ],
+              ),
+            ],
+          )
+        else
+          const SizedBox.shrink(),
         Expanded(child: child),
       ],
     );

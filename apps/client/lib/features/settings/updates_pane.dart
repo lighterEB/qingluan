@@ -49,11 +49,7 @@ class UpdatesPane extends ConsumerWidget {
                   children: [
                     Expanded(child: _statusText(context, l10n, state)),
                     FilledButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () => controller.checkForUpdates(
-                              notifyOnAvailable: true,
-                            ),
+                      onPressed: busy ? null : controller.checkForUpdates,
                       icon: const Icon(LucideIcons.refreshCw, size: 16),
                       label: Text(
                         state.phase == UpdatePhase.checking
@@ -68,35 +64,17 @@ class UpdatesPane extends ConsumerWidget {
                 const LinearProgressIndicator(),
                 const SizedBox(height: 12),
               ],
-              if (state.phase == UpdatePhase.downloading) ...[
+              if (state.phase == UpdatePhase.downloading)
                 LinearProgressIndicator(value: state.progress),
-                const SizedBox(height: 8),
-                Text(
-                  state.progress == null
-                      ? l10n.updateDownloading
-                      : '${l10n.updateDownloading} ${(state.progress! * 100).round()}%',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: surfaces.inkSecondary,
+              if (state.phase == UpdatePhase.error && state.release != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: controller.downloadUpdate,
+                    icon: const Icon(LucideIcons.download, size: 16),
+                    label: Text(l10n.updateRetryDownload),
                   ),
                 ),
-              ],
-              if (state.phase == UpdatePhase.error) ...[
-                Text(
-                  state.error ?? l10n.updateFailed,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-                if (state.release != null) ...[
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: busy ? null : controller.downloadUpdate,
-                      icon: const Icon(LucideIcons.download, size: 16),
-                      label: Text(l10n.updateRetryDownload),
-                    ),
-                  ),
-                ],
-              ],
               if (state.release case final release?) ...[
                 const Divider(height: 28),
                 Text(
@@ -146,23 +124,6 @@ class UpdatesPane extends ConsumerWidget {
               ],
               if (state.downloaded case final downloaded?) ...[
                 const Divider(height: 28),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline,
-                      size: 18,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        l10n.updateDownloadComplete,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
                 Text(l10n.updateDownloadPath, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 4),
                 SelectableText(
@@ -203,7 +164,10 @@ class UpdatesPane extends ConsumerWidget {
       UpdatePhase.noReleases => l10n.updateNoReleases,
       UpdatePhase.upToDate => l10n.updateUpToDate,
       UpdatePhase.available => l10n.updateFound,
-      UpdatePhase.downloading => l10n.updateDownloading,
+      UpdatePhase.downloading =>
+        state.progress == null
+            ? l10n.updateDownloading
+            : '${l10n.updateDownloading} ${(state.progress! * 100).round()}%',
       UpdatePhase.downloaded => l10n.updateDownloadComplete,
       UpdatePhase.error => state.error ?? l10n.updateFailed,
     };

@@ -1687,7 +1687,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateNotice.
   ///
   /// In zh, this message translates to:
-  /// **'发现青鸾新版本 {version}，正在后台下载。'**
+  /// **'发现青鸾新版本 {version}。'**
   String updateNotice(String version);
 
   /// No description provided for @updateViewUpdate.

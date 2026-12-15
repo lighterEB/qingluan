@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期：2026-12-15。当前阶段：**首发功能 #23、模型服务 #25、波形导航尺 #26 已合入 main（`6567d1c`），四架构候选构建通过。macOS Intel Metal/Impeller 兼容修复 PR #27 待验收。应用内更新第一阶段已实现并进入本地回归：Release 检查、SemVer 渠道/平台匹配、自动后台下载与 SHA-256 校验；尚未实现安装替换和重启。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；无线上更新可供实测。Pi SDK 为 1.8.0，真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-15。当前阶段：**首发功能 #23、模型服务 #25、波形导航尺 #26 已合入 main（`6567d1c`），四架构候选构建通过。macOS Intel Metal/Impeller 兼容修复 PR #27 仍有 plist 类型错误待修复。应用内更新第一阶段 PR #28 完成核心及交互专项验收，修复首轮路由回归后的四架构 CI 已通过（`7c3058f`），综合验收改动仍须重跑 CI；尚未实现安装替换和重启。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；无线上更新可供实测。Pi SDK 为 1.8.0，真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
 ## 应用内更新第一阶段（2026-12-15）
@@ -9,6 +9,8 @@
 - Release 构建在首帧后自动检查一次，设置 → 版本与更新可手动检查；发现新版本后自动后台下载。下载前读取同名 `.sha256`，校验下载大小及 SHA-256，并在 GitHub API 提供 digest 时交叉核对；部分下载失败会清理，不保留不完整文件。缓存按 macOS Caches、Windows LocalAppData、Linux XDG Cache 分离于用户数据目录。更新页展示版本、渠道、发布日期、发布说明、进度和下载位置。
 - Release manifest 改为每个包生成唯一的 `<package>.sha256` 与 `<package>.manifest.json`，可与四种安装包一起上传 GitHub Release，避免不同平台同名侧车冲突。Actions Artifacts 不作为更新源。当前仓库尚无正式 GitHub Release，线上无可用版本；所有行为用本地 HTTP fixture 验证。
 - 当前只实现检查/下载/验证，不自动替换安装、不关闭 Runtime、不重启；平台安装与恢复作为第二阶段。
+- PR #28 初次 CI 因接入更新提示时遗漏 `routerConfig` 导致界面启动断言，已恢复路由配置（`7c3058f`）；本地 Client 全量 160 通过、4 跳过、0 失败，修复后 [CI 49495110108](https://github.com/lighterEB/qingluan/actions/runs/49495110108) 五项全部成功。进一步验收将更新提示移入已就绪的对话工作台，保持原有子树挂载，修复 Router 外层导航风险；手动检查不重复弹出提示，收紧提示栏高度、移除重复状态并对齐设置内容。新增真实工作台 Widget 交互测试覆盖启动就绪边界、导航、草稿保留、手动检查与下载进度。最终 `flutter analyze --no-pub` 无问题；更新、启动及视觉专项合计 19/19 通过。生成深浅主题 1280×800 提示/下载/校验、900×600 校验截图共 8 张，位于 `apps/client/build/visual-qa/updates-final-v2/`，抽查修订后四张并验证窄窗下载目录按钮可滚动至可点击位置；实际 OS 安装、真实 GitHub Release 下载及物理桌面操作尚未验证。综合验收提交需重新通过五项 CI。 最终本地全量 Client 回归 162 通过、4 跳过（本地未提供已验证的 Node/Runtime 集成环境）、0 失败；锁文件、格式、静态分析、版本及 Git diff 检查均通过。
+
 
 ## 对话导航尺居中与波浪动效（2026-12-10，分支 `feat/timeline-ruler-wave`）
 

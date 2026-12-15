@@ -285,6 +285,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildPane(String id) {
     if (id == 'appearance') return const AppearancePane();
+    if (id == 'updates') return const UpdatesPane();
+
     if (id == 'providers') {
       return ProvidersPane(
         onUnsavedChanges: (pending) => _unsavedProviderChanges = pending,
@@ -297,8 +299,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'resources' => const ResourcesPane(),
       'data' => const DataManagementPane(),
       'diagnostics' => const DiagnosticsPane(),
-      'updates' => const UpdatesPane(),
-
       _ => const AppearancePane(),
     };
     return Align(

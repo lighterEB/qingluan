@@ -851,7 +851,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String updateNotice(String version) {
-    return '发现青鸾新版本 $version，正在后台下载。';
+    return '发现青鸾新版本 $version。';
   }
 
   @override
