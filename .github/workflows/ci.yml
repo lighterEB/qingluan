@@ -388,8 +388,8 @@ jobs:
               throw 'Packaged macOS app or Node architecture mismatch'
             }
             $plist = Join-Path $bundle '../Info.plist'
-            $expectedImpeller = if ($env:NATIVE_ARCH -eq 'arm64') { 'YES' } else { 'NO' }
-            $actualImpeller = & /usr/bin/plutil -extract FLTEnableImpeller raw $plist
+            $expectedImpeller = if ($env:NATIVE_ARCH -eq 'arm64') { 'true' } else { 'false' }
+            $actualImpeller = & /usr/bin/plutil -extract FLTEnableImpeller raw -expect bool $plist
             if ($actualImpeller -cne $expectedImpeller) {
               throw "macOS renderer mismatch: FLTEnableImpeller=$actualImpeller (expected $expectedImpeller for $env:NATIVE_ARCH)"
             }

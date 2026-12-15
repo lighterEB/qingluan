@@ -13,9 +13,8 @@ PRODUCT_BUNDLE_IDENTIFIER = io.github.lightereb.qingluan
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 io.github.lightereb. All rights reserved.
 
-// Enable Impeller for the arm64-only target. Intel uses Skia to avoid the
-// Metal shader compiler hang observed on an older Intel Mac.
-// ARCHS is the target architecture, not the build host architecture.
-QINGLUAN_IMPELLER_arm64 = YES
-QINGLUAN_IMPELLER_x86_64 = NO
-QINGLUAN_ENABLE_IMPELLER = $(QINGLUAN_IMPELLER_$(ARCHS))
+// Xcode expands ARCHS before choosing the source plist. Keep a typed boolean
+// in both plists: Flutter's build tool also reads FLTEnableImpeller as bool.
+// Intel single-architecture builds use Skia; all other builds use Impeller.
+QINGLUAN_PLIST_SUFFIX_x86_64 = -Intel
+INFOPLIST_FILE = Runner/Info$(QINGLUAN_PLIST_SUFFIX_$(ARCHS)).plist

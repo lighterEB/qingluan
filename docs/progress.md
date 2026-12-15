@@ -7,7 +7,7 @@
 ## macOS Intel 启动兼容修复（2026-12-15）
 
 - 用户报告 Alpha 应用主线程在创建 Metal 渲染管线时无响应，系统着色器编译服务反复出现 `LLVM ERROR`，重启应用仍复现。复制同一应用，设置 `FLTEnableImpeller=false` 并重新临时签名后，用户确认正常启动；可将问题收敛到 Impeller 渲染路径与故障机图形环境的兼容性，具体驱动/编译器缺陷尚未确认。
-- Flutter 3.50.1 锁定引擎 `4d35714800` 的 `FlutterDartProject.mm` 从 Info.plist 读取 `FLTEnableImpeller` 并调用 `boolValue`，缺省为开启；`FlutterEngine.mm` 确认关闭后选用 Skia 的 Metal 后端。以 Xcode 目标 `ARCHS` 选择单架构配置，Intel 为 NO、Apple Silicon 为 YES；CI 检查实际应用包中的配置。不更改 Flutter、Runtime、Dart 业务逻辑或 Windows/Linux 渲染行为。
+- Flutter 3.50.1 锁定引擎 `4d35714800` 的 `FlutterDartProject.mm` 从 Info.plist 读取 `FLTEnableImpeller` 并调用 `boolValue`，缺省为开启；`FlutterEngine.mm` 确认关闭后选用 Skia 的 Metal 后端。首轮 CI 49462778917 在 Apple Silicon 构建完成后因 Flutter 工具 `getValueFromFile<bool>` 读取字符串类型而失败，Intel 作业被取消。改为在 Xcode 构建期按单架构 `ARCHS` 选择两份合法 plist（普通 true、Intel false），其余字段保持一致；CI 检查实际生成 plist 的布尔类型和值。不更改 Flutter、Runtime、Dart 业务逻辑或 Windows/Linux 渲染行为。
 - 本地故障机的手工规避已验证；修复后的正式构建、启动与原生操作待 CI 及同机实测。候选 49445934372 的旧 Intel 包不作为最终交付物。版本仍为 `0.1.0-alpha.1`。
 - 本地 `git diff --check`、版本一致性、CI 范围测试 4/4、源 Info.plist XML 解析和工作流 YAML 解析通过。WSL 无 Xcode，未执行真实 xcconfig 展开、macOS 原生编译或实窗测试；本次包含 CI 校验变更，PR 按规范人工合并。
 
