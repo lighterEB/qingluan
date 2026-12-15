@@ -1,8 +1,16 @@
 # 开发进度
 
-更新日期：2026-12-14。当前阶段：**仓库已公开，PR #22、#18、#19、#21 已合入 main（`91d321f`）；当前分支完成公开版中英文 README 重写、标题区精简与深浅标识适配、双场景真实桌面截图更新与关联公开文档同步。** Windows x64 构建、安装、覆盖升级、卸载与启动退出已在本机验证；干净系统、macOS 与 Linux 实机交互及正式分发仍待验收。当前 Pi SDK 为 1.8.0。
-
+更新日期：2026-12-15。当前阶段：**仓库已公开，首发构建专项 #23 与模型服务专项 #25 已合入 main（`944d956`）；旧候选安装包不含模型服务与波浪导航尺，暂不发布。导航尺已完成当前主干上的本地复验，待 PR 托管 CI 与合并；两专项合入后重建首发候选。** 当前 Pi SDK 为 1.8.0。实际第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 对话导航尺居中与波浪动效（2026-12-10，分支 `feat/timeline-ruler-wave`）
+
+- 将 `TimelineRuler` 调整为对话区右侧垂直居中停靠（`10px` 固定槽距，高度上限为可用高度 78%），宽窗留白 ≥40px 时轨道宽 `32px`，窄窗沿用既有 `contentInset - 2` 不遮挡正文。刻度改为右齐平圆角短条，移除当前轮次外描边框改为略长加亮条，保留待审批、失败与查找命中语义色。
+- 新增 `timelineRulerWaveFactor` 余弦衰减函数（半径 `42px`，影响上下约 4 格），鼠标悬停或垂直拖动时刻度平滑向左波浪伸长并轻微增粗（90ms `easeOutCubic`），槽位纵向位置保持固定以避免点歪或密集拖动偏移；系统开启减少动效时直通静态高亮、不扩散波浪。上下「上一轮 / 下一轮」箭头平时透明度为 0，悬停、聚焦或拖动时淡入显示，仍保留原有可点击与无障碍语义。
+- 拆出 `apps/client/lib/features/chat/timeline_ruler_callout.dart`，在波峰左侧以抬升浮标卡片（70ms 垂直跟随、`IgnorePointer` 不拦截事件）即时展示轮次、状态标记、密集组范围/真实跳转目标及最多两行提问摘要；无新增依赖，无 Runtime 或协议变更。改动文件行数与类/方法跨度均满足规范（`timeline_ruler.dart` 456 行 / `_TimelineRulerState` 335 行、`timeline_ruler_callout.dart` 144 行、`timeline_viewport.dart` 90 行）。已同步 `docs/design.md`、`docs/design-system.md`、`docs/feature-matrix.md`、`docs/handoff/design-qa-checklist.md`。
+- 验证：Client 格式检查与 `flutter analyze --no-pub`（0 issues）通过；`flutter test --no-pub` **147 通过、4 跳过、0 失败**（含新增 `test/workbench/timeline_ruler_wave_test.dart` 与更新后的 `timeline_ruler_acceptance_test.dart`）；千轮长会话测试 `tool/conversation_long_history_test.dart` **1/1** 通过（`open` 839ms、`last-to-first` 683ms、`streaming` 986ms、`switch-away-and-back` 616ms、`return-latest` 297ms，挂载 2–5 条消息，测试进程 RSS 386–478 MiB）。Widget 真实中文字体截图 4 张已逐张复核（浅色静默、浅色波浪悬停含浮标微调后复验、深色失败轮波浪悬停、900×600 窄窗悬停），位于 `apps/client/build/visual-qa/timeline-ruler-wave/`；尚未在原生桌面实窗口实测连续物理鼠标滑动手感与跨平台 CI。
+- 2026-12-14 恢复专项，原十个文件完整保存于 `9dbda43`，同步已合入模型服务的 main `944d956`；重新执行导航尺专项验收。
+- 2026-12-15 基于整合提交 `97f3f9a`，版本检查、CI 范围测试（4/4）、Dart 格式及 Client 静态分析通过；导航尺交互及千轮长会话专项 7/7 通过。千轮测试分别为打开 1067ms、远距定位 839ms、流式更新 1290ms、切换恢复 949ms、返回最新 345ms，挂载 2–5 条消息，RSS 355–384 MiB。旧截图工具因运行中会话的持续脉冲动画无法 settle，改用有限帧推进，保留交互断言并新增浮标断言；未更改产品动画。深浅主题截图测试 2/2 通过，六张图（1280×800 悬停及未读、900×600 搜索）已逐张复核，导航尺、浮标和搜索定位正常；首批悬停截图品牌图标尚未渲染，不作为品牌资产验收。证据位于 `apps/client/build/visual-qa/timeline-ruler-final/`。完整跨平台 CI 及物理桌面手感仍待验证。
 
 ## 模型服务统一配置专项（2026-12-10）
 
@@ -18,6 +26,8 @@
 
 - 2026-12-14 恢复专项：原 51 个变更文件已保存至本地提交 `0484e70`，同步首发构建基线 `bd26e9f`；保留其他专项文档和发布规范。原候选安装包不包含本专项，须完成验收及合并后重新构建。当前进入 F 阶段复验。
 - 同步主干后版本检查、CI 范围测试、Runtime Prettier/ESLint/类型检查/构建及 Client Dart 格式/静态分析均通过。目录发现、刷新、Pi 能力映射和短文本推理验证在本地回归中均成功。首次全量 Runtime 复验因执行时限中断；已重新发起完整回归，Client 全量也在执行，未记录完整终态。统一首页入口、客户端说明、架构和 CHANGELOG。先提交草稿 PR 触发四架构 CI，完整回归、视觉复核、真实网关验证仍为验收项，不提前合并。
+
+- PR #25 候选 `4908946` 的 Runtime 67/67、Pi SDK 26/26、Client 专项交互 9/9 通过；六张深浅主题 Widget 截图已核对，未见布局溢出或缺字。五项托管 CI（49320161488）全部通过，首次 ARM64 作业因 Runner 容量取消，重跑成功。PR #25 已合入 `944d956`。真实网关与物理原生交互仍待实测。
 
 ## 首次 Alpha 发布候选准备（2026-12-14）
 
