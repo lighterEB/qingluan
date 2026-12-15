@@ -8,6 +8,9 @@ const providerApiOptions = <String>[
   'google-generative-ai',
 ];
 
+String defaultDirectoryProtocol(String? api) =>
+    api == 'anthropic-messages' ? 'anthropic' : 'openai';
+
 String runtimeConnectionLabel(
   AppLocalizations l10n,
   RuntimeConnectionPhase phase,
@@ -139,8 +142,7 @@ class ProviderItem {
   final String? directoryRefreshedAt;
 
   String get effectiveDirectoryProtocol =>
-      directoryProtocol ??
-      (api == 'anthropic-messages' ? 'anthropic' : 'openai');
+      directoryProtocol ?? defaultDirectoryProtocol(api);
   final bool configured;
   final String? authSource;
   final int modelCount;

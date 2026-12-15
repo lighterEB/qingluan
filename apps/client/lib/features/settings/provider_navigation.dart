@@ -46,18 +46,18 @@ class _ProviderNavigationState extends State<ProviderNavigation> {
         )
         .toList(growable: false);
     return Container(
-      width: 200,
+      width: 178,
       decoration: BoxDecoration(
         border: Border(right: BorderSide(color: surfaces.border)),
       ),
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                FilledButton.tonalIcon(
+                OutlinedButton.icon(
                   onPressed: widget.onAdd,
                   icon: const Icon(LucideIcons.plus, size: 16),
                   label: Text(l10n.addCustomProvider),
@@ -99,34 +99,62 @@ class _ProviderNavigationState extends State<ProviderNavigation> {
                           dense: true,
                           visualDensity: VisualDensity.compact,
                           selected: item.id == widget.selectedId,
-                          selectedTileColor: surfaces.selected,
+                          selectedTileColor: Theme.of(context)
+                              .colorScheme
+                              .primaryContainer,
                           hoverColor: surfaces.hover,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(
                               QingluanRadius.sm,
                             ),
                           ),
-                          title: Text(
-                            item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          title: Tooltip(
+                            message: item.name,
+                            child: Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          subtitle: Text(
-                            '${item.configured ? l10n.providerConfigured : l10n.providerNotConfigured} · ${item.modelCount}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: item.configured
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                          ),
+                          horizontalTitleGap: 6,
+                          minLeadingWidth: 14,
+                          minTileHeight: 34,
+                          titleTextStyle: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: surfaces.ink,
+                                fontSize: 13,
+                                fontWeight: item.id == widget.selectedId
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                          leading: Tooltip(
+                            message: !item.enabled
+                                ? l10n.resourceDisabled
+                                : item.configured
+                                ? l10n.providerConfigured
+                                : l10n.providerNotConfigured,
+                            child: Icon(
+                              !item.enabled
+                                  ? LucideIcons.circlePause
+                                  : item.configured
+                                  ? LucideIcons.circleCheck
+                                  : LucideIcons.circleDashed,
+                              size: 14,
+                              color: item.configured && item.enabled
                                   ? surfaces.success
                                   : surfaces.inkMuted,
                             ),
                           ),
-                          trailing: item.enabled
-                              ? null
-                              : Icon(
-                                  LucideIcons.circlePause,
-                                  size: 16,
-                                  color: surfaces.inkMuted,
-                                ),
+                          trailing: Text(
+                            '${item.modelCount}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: surfaces.inkSecondary,
+                            ),
+                          ),
                           onTap: widget.onSelect == null
                               ? null
                               : () => widget.onSelect!(item),

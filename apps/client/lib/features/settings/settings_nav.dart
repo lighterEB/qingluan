@@ -22,7 +22,7 @@ class SettingsSectionItem {
   final String keywords;
 }
 
-/// 设置工作台左侧 224px 分组导航栏。
+/// 设置工作台左侧 192px 分组导航栏。
 class SettingsNavColumn extends StatelessWidget {
   const SettingsNavColumn({
     super.key,
@@ -50,35 +50,23 @@ class SettingsNavColumn extends StatelessWidget {
       if (!groups.contains(item.group)) groups.add(item.group);
     }
     return SizedBox(
-      width: 224,
+      width: 192,
       child: Material(
         color: surfaces.subtle,
         shape: Border(right: BorderSide(color: surfaces.border)),
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 6),
-                    child: Text(
-                      l10n.settings,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  TextField(
-                    controller: searchController,
-                    focusNode: searchFocus,
-                    style: TextStyle(fontSize: 13, color: surfaces.ink),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(LucideIcons.search, size: 15),
-                      hintText: l10n.settingsSearchPlaceholder,
-                    ),
-                    onChanged: onQueryChanged,
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+              child: TextField(
+                controller: searchController,
+                focusNode: searchFocus,
+                style: TextStyle(fontSize: 13, color: surfaces.ink),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(LucideIcons.search, size: 15),
+                  hintText: l10n.settingsSearchPlaceholder,
+                ),
+                onChanged: onQueryChanged,
               ),
             ),
             Expanded(
@@ -94,7 +82,7 @@ class SettingsNavColumn extends StatelessWidget {
                       children: [
                         for (final group in groups) ...[
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 3, 10, 2),
+                            padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
                             child: Text(
                               group,
                               style: TextStyle(
@@ -112,14 +100,19 @@ class SettingsNavColumn extends StatelessWidget {
                               child: ListTile(
                                 dense: true,
                                 visualDensity: VisualDensity.compact,
-                                minTileHeight: 30,
+                                minTileHeight: 34,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 10,
                                 ),
                                 horizontalTitleGap: 8,
                                 hoverColor: surfaces.hover,
                                 selected: item.id == selectedId,
-                                selectedTileColor: surfaces.selected,
+                                selectedTileColor: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer,
+                                selectedColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
                                     QingluanRadius.sm,
@@ -128,7 +121,12 @@ class SettingsNavColumn extends StatelessWidget {
                                 leading: Icon(item.icon, size: 16),
                                 title: Text(
                                   item.title,
-                                  style: const TextStyle(fontSize: 13),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: item.id == selectedId
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                  ),
                                 ),
                                 onTap: () => onSelect(item.id),
                               ),
@@ -138,14 +136,15 @@ class SettingsNavColumn extends StatelessWidget {
                     ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: surfaces.border)),
               ),
               child: DefaultTextStyle.merge(
                 style: TextStyle(color: surfaces.inkMuted, fontSize: 11),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 6,
                   children: [
                     Text(l10n.appName),
                     const Text(

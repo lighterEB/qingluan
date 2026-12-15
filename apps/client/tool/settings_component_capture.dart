@@ -21,12 +21,9 @@ Future<void> captureModelSelects(
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    final provider = find.byType(DropdownMenu<String>);
+    final provider = find.widgetWithText(TextField, '搜索服务商');
     await tap(tester, provider);
-    await capture(tester, 'client-provider-search-menu-$viewport-$theme');
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    await capture(tester, 'client-provider-search-$viewport-$theme');
   }
 }
 

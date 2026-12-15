@@ -6,6 +6,8 @@ import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 
+import 'theme_picker.dart';
+
 class AppearancePane extends ConsumerWidget {
   const AppearancePane({super.key});
 
@@ -33,25 +35,21 @@ class AppearancePane extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 24),
             children: [
               Text(l10n.settingsAppearance, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 6),
-              _AppearancePicker<ThemeMode>(
-                label: l10n.themeModeLabel,
-                description: l10n.themeModeDesc,
-                options: {
-                  ThemeMode.light: l10n.themeLight,
-                  ThemeMode.dark: l10n.themeDark,
-                  ThemeMode.system: l10n.themeSystem,
-                },
+              const SizedBox(height: 20),
+              Text(l10n.themeModeLabel, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 10),
+              ThemePicker(
                 value: appearance.themeMode,
                 onChanged: (value) =>
                     notifier.update(appearance.copyWith(themeMode: value)),
               ),
+              const SizedBox(height: 24),
               divider,
               SwitchListTile(
                 shape: rowShape,
                 hoverColor: surfaces.hover,
-                contentPadding: EdgeInsets.zero,
-                minTileHeight: 76,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                minTileHeight: 68,
                 title: Text(
                   l10n.compactModeLabel,
                   style: theme.textTheme.titleSmall,
@@ -65,8 +63,8 @@ class AppearancePane extends ConsumerWidget {
               SwitchListTile(
                 shape: rowShape,
                 hoverColor: surfaces.hover,
-                contentPadding: EdgeInsets.zero,
-                minTileHeight: 76,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                minTileHeight: 68,
                 title: Text(
                   l10n.showThinkingLabel,
                   style: theme.textTheme.titleSmall,
@@ -77,7 +75,7 @@ class AppearancePane extends ConsumerWidget {
                     notifier.update(appearance.copyWith(showThinking: value)),
               ),
               divider,
-              _AppearancePicker<double>(
+              _FontSizePicker(
                 label: l10n.fontSizeLabel,
                 description: l10n.fontSizeDesc,
                 options: {
@@ -97,8 +95,8 @@ class AppearancePane extends ConsumerWidget {
   }
 }
 
-class _AppearancePicker<T> extends StatelessWidget {
-  const _AppearancePicker({
+class _FontSizePicker extends StatelessWidget {
+  const _FontSizePicker({
     required this.label,
     required this.description,
     required this.options,
@@ -108,9 +106,9 @@ class _AppearancePicker<T> extends StatelessWidget {
 
   final String label;
   final String description;
-  final Map<T, String> options;
-  final T value;
-  final ValueChanged<T> onChanged;
+  final Map<double, String> options;
+  final double value;
+  final ValueChanged<double> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -129,10 +127,10 @@ class _AppearancePicker<T> extends StatelessWidget {
         ),
       ],
     );
-    final control = SegmentedButton<T>(
+    final control = SegmentedButton<double>(
       segments: [
         for (final option in options.entries)
-          ButtonSegment<T>(value: option.key, label: Text(option.value)),
+          ButtonSegment<double>(value: option.key, label: Text(option.value)),
       ],
       selected: {value},
       showSelectedIcon: false,
@@ -158,7 +156,7 @@ class _AppearancePicker<T> extends StatelessWidget {
       onSelectionChanged: (values) => onChanged(values.single),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth <

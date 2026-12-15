@@ -161,7 +161,7 @@ Future<void> _addWorkspace(
   String path, {
   String name = localWorkspaceName,
 }) async {
-  await _tap(tester, find.widgetWithText(OutlinedButton, '新建对话'));
+  await _tap(tester, find.byTooltip('新建自由对话'));
   await _tap(
     tester,
     find.descendant(
@@ -304,7 +304,7 @@ Future<void> _verifyInspector(
   expect(find.text(otherFile), findsNothing);
   await _until(tester, find.text(localFileName));
   expect(find.text('已完成'), findsNothing);
-  await _tap(tester, find.widgetWithText(OutlinedButton, '新建对话'));
+  await _tap(tester, find.byTooltip('新建自由对话'));
   await _until(tester, find.text(draftText));
   await _tap(tester, savedSession);
   await _tap(tester, find.byTooltip('切换检视器'));

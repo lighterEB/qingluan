@@ -84,22 +84,25 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                onChanged: (value) =>
-                    setState(() => _query = value.trim().toLowerCase()),
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: l10n.searchModels,
-                  prefixIcon: const Icon(LucideIcons.search, size: 16),
-                ),
-              ),
-              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  SizedBox(
+                    width: widget.provider.isCustom ? 180 : 216,
+                    child: TextField(
+                      onChanged: (value) =>
+                          setState(() => _query = value.trim().toLowerCase()),
+                      style: const TextStyle(fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: l10n.searchModels,
+                        prefixIcon: const Icon(LucideIcons.search, size: 16),
+                      ),
+                    ),
+                  ),
                   FilterChip(
+                    showCheckmark: false,
                     label: Text(l10n.enabledModelsOnly),
                     selected: _enabledOnly,
                     onSelected: (value) => setState(() => _enabledOnly = value),
@@ -139,7 +142,12 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
           child: models.isEmpty
               ? Center(
                   child: Text(
-                    l10n.noMatchingModels,
+                    widget.provider.isCustom &&
+                            widget.provider.modelCount == 0 &&
+                            _query.isEmpty &&
+                            !_enabledOnly
+                        ? l10n.modelSetupHint
+                        : l10n.noMatchingModels,
                     style: TextStyle(color: context.surfaces.inkMuted),
                   ),
                 )
@@ -227,20 +235,38 @@ class _ModelRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  model.name,
-                  style: const TextStyle(fontWeight: FontWeight.w500),
-                ),
-                Text(
-                  capabilitySourceLabel(l10n, model),
-                  style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Tooltip(
+                        message: model.name,
+                        child: Text(
+                          model.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      capabilitySourceLabel(l10n, model),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: surfaces.inkSecondary,
+                      ),
+                    ),
+                  ],
                 ),
                 if (model.directoryMissing)
                   Text(
@@ -251,15 +277,21 @@ class _ModelRow extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 2),
-                Text(
-                  l10n.modelSummaryMeta(
-                    model.providerId,
-                    model.modelId,
-                    model.contextWindow,
+                Tooltip(
+                  message: model.modelId,
+                  child: Text(
+                    l10n.modelSummaryMeta(
+                      model.providerId,
+                      model.modelId,
+                      model.contextWindow,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: surfaces.inkSecondary,
+                    ),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
                 ),
               ],
             ),

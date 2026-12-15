@@ -125,7 +125,13 @@ void main() {
       await container
           .read(appearanceProvider.notifier)
           .update(AppearanceSettings(themeMode: theme));
+      await _capture(tester, 'chat-1280x800-${theme.name}');
       await _tap(tester, find.text('设置'));
+      await _capture(tester, 'appearance-1280x800-${theme.name}');
+      tester.view.physicalSize = const Size(900, 600);
+      await _capture(tester, 'appearance-900x600-${theme.name}');
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpAndSettle();
       await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
       expect(find.text('Model A'), findsOneWidget);
       expect(find.text('Model B'), findsNothing);
@@ -164,6 +170,9 @@ void main() {
       await _tap(tester, find.text('连接配置'));
       expect(find.widgetWithText(TextField, 'API Key'), findsOneWidget);
       await _capture(tester, 'connection-900x600-${theme.name}');
+      await _tap(tester, find.text('添加自定义服务商'));
+      await _capture(tester, 'add-900x600-${theme.name}');
+      await _tap(tester, find.widgetWithText(TextButton, '取消'));
       await _tap(tester, find.text('模型列表'));
       expect(find.text('Model B'), findsOneWidget);
       expect(tester.takeException(), isNull);

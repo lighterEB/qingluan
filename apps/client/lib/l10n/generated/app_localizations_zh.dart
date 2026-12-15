@@ -16,6 +16,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get newChat => '新建对话';
 
   @override
+  String get saveBeforeConnectionCheck => '请先保存修改，再检查连接';
+
+  @override
+  String get newFreeChat => '新建自由对话';
+
+  @override
+  String selectedModelCount(int count) {
+    return '已选 $count 个';
+  }
+
+  @override
+  String get selectMatchingModels => '全选匹配项';
+
+  @override
+  String get clearMatchingModels => '取消匹配项';
+
+  @override
+  String get modelSetupHint => '刷新目录获取模型，或手动添加模型';
+
+  @override
   String get freeChat => '自由对话';
 
   @override
@@ -930,7 +950,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get defaultThinkingLabel => '默认思考深度';
 
   @override
-  String get addCustomModel => '添加自定义模型';
+  String get addCustomModel => '添加模型';
 
   @override
   String get modelIdLabel => '模型 ID';

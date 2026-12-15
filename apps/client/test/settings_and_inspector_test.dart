@@ -171,7 +171,15 @@ void _registerProviderLockTest() {
           status: SessionRunStatus.completed,
         );
     await tester.pumpAndSettle();
+    final keyField = find.widgetWithText(TextField, 'API Key');
+    expect(tester.widget<TextField>(keyField).readOnly, isFalse);
+    expect(tester.widget<FilledButton>(saveKey).onPressed, isNull);
+    await tester.enterText(keyField, 'synthetic-key');
+    await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(saveKey).onPressed, isNotNull);
+    final check = find.widgetWithText(OutlinedButton, '检查连接');
+    expect(tester.widget<OutlinedButton>(check).onPressed, isNull);
+    expect(find.text('请先保存修改，再检查连接'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
   });
 }

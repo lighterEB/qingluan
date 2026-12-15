@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'directory_model_list.dart';
+import 'provider_protocol_fields.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
@@ -48,7 +49,41 @@ class _AddCustomProviderDialogState
   final _baseUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
   String _selectedApi = providerApiOptions.first;
-  String _directoryProtocol = 'openai';
+  String? _directoryOverride;
+  String get _directoryProtocol =>
+      _directoryOverride ?? defaultDirectoryProtocol(_selectedApi);
+  bool _customId = false;
+  bool _customName = false;
+
+  void _suggestProvider(String address) {
+    if (_customId && _customName) return;
+    final uri = Uri.tryParse(address.trim());
+    final host = uri != null && (uri.scheme == 'https' || uri.scheme == 'http')
+        ? uri.host
+        : '';
+    if (!_customName) _nameController.text = host;
+    if (_customId) return;
+    var id = host
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-|-$'), '');
+    if (id.length < 2) {
+      _idController.clear();
+      return;
+    }
+    if (id.length > 60) id = id.substring(0, 60);
+    final existing = ref
+        .read(settingsBundleProvider)
+        .providers
+        .map((p) => p.id)
+        .toSet();
+    var candidate = id;
+    for (var number = 2; existing.contains(candidate); number++) {
+      candidate = '$id-$number';
+    }
+    _idController.text = candidate;
+  }
+
   late List<DiscoveredModel>? _discovered = widget.directory?.models;
   bool get _importing => widget.directory != null;
   final Set<String> _selectedModels = {};
@@ -228,64 +263,43 @@ class _AddCustomProviderDialogState
             l10n.discoveredModels,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          Row(
-            children: [
-              TextButton(
-                onPressed: _saving
-                    ? null
-                    : () => setState(() {
-                        _selectedModels.addAll(models.map((model) => model.id));
-                      }),
-                child: Text(l10n.selectAllDiscoveredModels),
-              ),
-              TextButton(
-                onPressed: _saving
-                    ? null
-                    : () => setState(_selectedModels.clear),
-                child: Text(l10n.clearDiscoveredModelsSelection),
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 200,
-            child: ListView.builder(
-              itemCount: models.length,
-              itemBuilder: (context, index) {
-                final model = models[index];
-                return CheckboxListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(model.name),
-                  subtitle: model.name == model.id ? null : Text(model.id),
-                  value: _selectedModels.contains(model.id),
-                  onChanged: _saving
-                      ? null
-                      : (checked) => setState(() {
-                          if (checked == true) {
-                            _selectedModels.add(model.id);
-                          } else {
-                            _selectedModels.remove(model.id);
-                          }
-                        }),
-                );
-              },
-            ),
+          DirectoryModelList(
+            models: models,
+            selected: _selectedModels,
+            enabled: !_saving,
+            onChanged: (ids, selected) => setState(() {
+              if (selected) {
+                _selectedModels.addAll(ids);
+              } else {
+                _selectedModels.removeAll(ids);
+              }
+            }),
           ),
           const SizedBox(height: 12),
           Text(l10n.importModelLimits),
           const SizedBox(height: 8),
-          TextField(
-            controller: _contextController,
-            enabled: !_saving,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: l10n.contextWindowLabel),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _outputController,
-            enabled: !_saving,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: l10n.maxTokensLabel),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _contextController,
+                  enabled: !_saving,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l10n.contextWindowLabel,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _outputController,
+                  enabled: !_saving,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l10n.maxTokensLabel),
+                ),
+              ),
+            ],
           ),
         ],
         if (_errorText != null)
@@ -302,62 +316,52 @@ class _AddCustomProviderDialogState
       mainAxisSize: MainAxisSize.min,
       children: [
         TextField(
-          enabled: !_saving,
-          controller: _idController,
-          decoration: InputDecoration(
-            labelText: l10n.providerIdLabel,
-            hintText: 'deepseek',
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _nameController,
-          enabled: !_saving,
-          decoration: InputDecoration(
-            labelText: l10n.providerNameLabel,
-            hintText: 'DeepSeek',
-          ),
-        ),
-        const SizedBox(height: 12),
-        QingluanSelect<String>(
-          value: _selectedApi,
-          label: l10n.providerApiTypeLabel,
-          enabled: !_saving,
-          options: providerApiOptions
-              .map(
-                (api) => QingluanSelectOption<String>(value: api, label: api),
-              )
-              .toList(growable: false),
-          onChanged: (value) {
-            setState(() => _selectedApi = value);
-          },
-        ),
-        const SizedBox(height: 12),
-        TextField(
+          autofocus: true,
           controller: _baseUrlController,
           enabled: !_saving,
+          onChanged: _suggestProvider,
           decoration: InputDecoration(
             labelText: l10n.providerBaseUrlLabel,
             hintText: 'https://api.example.com/v1',
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         TextField(
           controller: _apiKeyController,
           enabled: !_saving,
           obscureText: true,
           decoration: InputDecoration(labelText: l10n.apiKeyLabel),
         ),
-        const SizedBox(height: 12),
-        QingluanSelect<String>(
-          value: _directoryProtocol,
-          label: l10n.modelDirectoryProtocol,
-          enabled: !_saving,
-          options: const [
-            QingluanSelectOption(value: 'openai', label: 'OpenAI'),
-            QingluanSelectOption(value: 'anthropic', label: 'Anthropic'),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _nameController,
+                enabled: !_saving,
+                onChanged: (_) => _customName = true,
+                decoration: InputDecoration(labelText: l10n.providerNameLabel),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _idController,
+                enabled: !_saving,
+                onChanged: (_) => _customId = true,
+                decoration: InputDecoration(labelText: l10n.providerIdLabel),
+              ),
+            ),
           ],
-          onChanged: (value) => setState(() => _directoryProtocol = value),
+        ),
+        const SizedBox(height: 14),
+        ProviderProtocolFields(
+          api: _selectedApi,
+          directoryProtocol: _directoryProtocol,
+          enabled: !_saving,
+          onApiChanged: (api) => setState(() => _selectedApi = api),
+          onDirectoryChanged: (value) =>
+              setState(() => _directoryOverride = value),
         ),
         if (_errorText != null) ...[
           const SizedBox(height: 10),

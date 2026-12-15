@@ -400,7 +400,7 @@ Future<void> _captureLaunchAndSettings(
   WidgetTester tester,
   String theme,
 ) async {
-  await _tap(tester, find.text('新建对话'));
+  await _tap(tester, find.byTooltip('新建自由对话'));
   expect(find.byType(LaunchPad), findsOneWidget);
   await _captureSizes(tester, 'launch', theme);
   tester.view.physicalSize = _windowSizes.first;
@@ -440,16 +440,8 @@ Future<void> _captureLaunchAndSettings(
   await _captureSizes(tester, 'settings', theme);
   tester.view.physicalSize = _referenceSize;
   await tester.pumpAndSettle();
-  for (final (label, section) in [('模型服务商', 'providers'), ('模型', 'models')]) {
-    await _tap(
-      tester,
-      find.descendant(
-        of: find.byType(SettingsScreen),
-        matching: find.text(label),
-      ),
-    );
-    await _capture(tester, 'client-settings-$section-1280x800-$theme');
-  }
+  await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+  await _capture(tester, 'client-settings-providers-1280x800-$theme');
   await captureModelSelects(tester, theme, _tap, _capture);
   await captureResourceSettings(tester, theme, _tap, _capture);
   await _tap(tester, find.text('快捷键'));

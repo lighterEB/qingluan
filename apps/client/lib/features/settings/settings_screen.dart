@@ -174,38 +174,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       canLeaveSettings: _canLeaveSection,
       onFocusSettingsSearch: _searchFocus.requestFocus,
       child: Scaffold(
-        backgroundColor: surfaces.chrome,
-        body: Padding(
-          padding: const EdgeInsets.all(QingluanSpacing.sm),
-          child: Material(
-            color: surfaces.sheet,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(QingluanRadius.lg),
-              side: BorderSide(color: surfaces.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
-                Expanded(
-                  child: Row(
-                    children: [
-                      SettingsNavColumn(
-                        searchController: _searchController,
-                        searchFocus: _searchFocus,
-                        filtered: filtered,
-                        selectedId: _selectedId,
-                        onQueryChanged: (value) =>
-                            setState(() => _query = value),
-                        onSelect: _selectSection,
-                      ),
-                      Expanded(child: _buildPane(_selectedId)),
-                    ],
+        backgroundColor: surfaces.sheet,
+        body: Column(
+          children: [
+            _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
+            Expanded(
+              child: Row(
+                children: [
+                  SettingsNavColumn(
+                    searchController: _searchController,
+                    searchFocus: _searchFocus,
+                    filtered: filtered,
+                    selectedId: _selectedId,
+                    onQueryChanged: (value) => setState(() => _query = value),
+                    onSelect: _selectSection,
                   ),
-                ),
-              ],
+                  Expanded(child: _buildPane(_selectedId)),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -223,7 +211,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: surfaces.chrome,
+        color: surfaces.sheet,
         border: Border(bottom: BorderSide(color: surfaces.border)),
       ),
       child: Row(
@@ -291,7 +279,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _ => const AppearancePane(),
     };
     return Align(
-      alignment: Alignment.topLeft,
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: settingsContentMaxWidth),
         child: pane,

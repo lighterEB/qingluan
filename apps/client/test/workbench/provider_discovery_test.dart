@@ -26,6 +26,8 @@ class _DirectoryRuntime extends FakeRuntimeState {
                 'models': [
                   {'id': 'gateway/model-a', 'name': 'Model A'},
                   {'id': 'gateway/model-b', 'name': 'Model B'},
+                  for (var i = 0; i < 6; i++)
+                    {'id': 'extra-$i', 'name': 'Extra $i'},
                 ],
               }),
               200,
@@ -62,23 +64,57 @@ void main() {
       of: dialog,
       matching: find.widgetWithText(TextField, label),
     );
+    await tester.enterText(field('服务地址'), 'https://api.example.com/v1');
+    expect(
+      tester.widget<TextField>(field('服务商标识')).controller!.text,
+      'api-example-com',
+    );
+    expect(
+      tester.widget<TextField>(field('显示名称')).controller!.text,
+      'api.example.com',
+    );
     await tester.enterText(field('服务商标识'), 'gateway');
     await tester.enterText(field('显示名称'), 'My Gateway');
     await tester.enterText(field('服务地址'), 'https://gateway.example/v1');
+    await _tap(
+      tester,
+      find.descendant(of: dialog, matching: find.text('openai-completions')),
+    );
+    await _tap(
+      tester,
+      find.widgetWithText(MenuItemButton, 'anthropic-messages'),
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('Anthropic')),
+      findsOneWidget,
+    );
+    await _tap(
+      tester,
+      find.descendant(of: dialog, matching: find.text('Anthropic')),
+    );
+    await _tap(tester, find.widgetWithText(MenuItemButton, 'OpenAI'));
     await tester.enterText(field('API Key'), 'synthetic-key');
     await _tap(tester, find.widgetWithText(OutlinedButton, '获取模型'));
     expect(fake.requests.single['directoryProtocol'], 'openai');
     expect(fake.saved, isNull);
-    await _tap(tester, find.widgetWithText(CheckboxListTile, 'Model A'));
+    final search = field('搜索模型名称或 ID');
+    await tester.enterText(search, 'model-a');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('全选匹配项'));
+    await tester.enterText(search, 'extra');
+    await tester.pumpAndSettle();
+    expect(find.text('已选 1 个'), findsOneWidget);
+    expect(find.text('Model A'), findsNothing);
     final labels = tester
         .widgetList<TextField>(
           find.descendant(of: dialog, matching: find.byType(TextField)),
         )
         .map((f) => f.decoration?.labelText)
+        .whereType<String>()
         .toList();
     expect(labels, hasLength(2));
-    final contextField = field(labels.first!);
-    final outputField = field(labels.last!);
+    final contextField = field(labels.first);
+    final outputField = field(labels.last);
     expect(tester.widget<TextField>(contextField).controller!.text, isEmpty);
     expect(tester.widget<TextField>(outputField).controller!.text, isEmpty);
     await tester.ensureVisible(contextField);
@@ -88,7 +124,8 @@ void main() {
     await _tap(tester, find.widgetWithText(FilledButton, '添加'));
     final saved = fake.saved!;
     expect(saved['id'], 'gateway');
-    expect(saved['api'], 'openai-completions');
+    expect(saved['name'], 'My Gateway');
+    expect(saved['api'], 'anthropic-messages');
     expect(saved['directoryProtocol'], 'openai');
     final models = saved['models'] as List<dynamic>;
     expect(models, hasLength(1));

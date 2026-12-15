@@ -106,6 +106,42 @@ abstract class AppLocalizations {
   /// **'新建对话'**
   String get newChat;
 
+  /// No description provided for @saveBeforeConnectionCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先保存修改，再检查连接'**
+  String get saveBeforeConnectionCheck;
+
+  /// No description provided for @newFreeChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建自由对话'**
+  String get newFreeChat;
+
+  /// No description provided for @selectedModelCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 个'**
+  String selectedModelCount(int count);
+
+  /// No description provided for @selectMatchingModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选匹配项'**
+  String get selectMatchingModels;
+
+  /// No description provided for @clearMatchingModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消匹配项'**
+  String get clearMatchingModels;
+
+  /// No description provided for @modelSetupHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新目录获取模型，或手动添加模型'**
+  String get modelSetupHint;
+
   /// No description provided for @freeChat.
   ///
   /// In zh, this message translates to:
@@ -1855,7 +1891,7 @@ abstract class AppLocalizations {
   /// No description provided for @addCustomModel.
   ///
   /// In zh, this message translates to:
-  /// **'添加自定义模型'**
+  /// **'添加模型'**
   String get addCustomModel;
 
   /// No description provided for @modelIdLabel.

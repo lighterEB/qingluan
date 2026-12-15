@@ -9,6 +9,8 @@ import 'package:qingluan/features/inspector/inspector_provider.dart';
 import 'package:qingluan/features/session/session_provider.dart';
 import 'package:qingluan/features/session/sidebar_session_tile.dart';
 
+import 'package:qingluan/features/settings/theme_picker.dart';
+
 import 'workbench/workbench_test_support.dart';
 
 void main() {
@@ -26,13 +28,11 @@ void _registerWorkbenchLayoutTests() {
     await tester.pumpAndSettle();
 
     final title = find.text('外观').last;
-    final theme = find.byType(SegmentedButton<ThemeMode>);
+    final theme = find.byType(ThemePicker);
     final left = tester.getTopLeft(title).dx;
     final right = tester.getTopRight(theme).dx;
-    // The 224px settings rail splits content from navigation. The 860px
-    // appearance column is centred in the remaining framed surface.
     expect(right - left, closeTo(860, 1));
-    expect((left + right) / 2, closeTo((8 + 224 + 1280 - 8) / 2, 1));
+    expect((left + right) / 2, closeTo((192 + 1280) / 2, 1));
 
     tester.view.physicalSize = const Size(900, 600);
     await tester.pumpAndSettle();
@@ -52,9 +52,7 @@ void _registerWorkbenchLayoutTests() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: theme, matching: find.text('深色')));
     await tester.pumpAndSettle();
-    expect(tester.widget<SegmentedButton<ThemeMode>>(theme).selected, {
-      ThemeMode.dark,
-    });
+    expect(tester.widget<ThemePicker>(theme).value, ThemeMode.dark);
     final search = find.widgetWithText(TextField, '搜索设置');
     await tester.enterText(search, '模型服务商');
     await tester.pumpAndSettle();
@@ -72,8 +70,8 @@ void _registerWorkbenchLayoutTests() {
       size: const Size(1440, 900),
     );
     expect(find.text('选择工作区或直接开始自由对话'), findsOneWidget);
-    // 侧栏入口和发射台标题各有一次；顶栏不再重复。
-    expect(find.text('新建对话'), findsNWidgets(2));
+    expect(find.text('新建对话'), findsOneWidget);
+    expect(find.byTooltip('新建自由对话'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     for (final theme in [ThemeMode.light, ThemeMode.dark]) {
@@ -199,6 +197,8 @@ void _registerSessionSearchTest() {
     await tester.enterText(search, '不存在的对话');
     await tester.pumpAndSettle();
     expect(find.text('没有匹配的会话'), findsOneWidget);
+    expect(find.byTooltip('新建自由对话').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('新建对话').hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip('清除对话搜索'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(search).controller!.text, isEmpty);

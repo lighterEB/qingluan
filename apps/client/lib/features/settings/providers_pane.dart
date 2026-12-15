@@ -43,7 +43,10 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       widget.onUnsavedChanges?.call(_hasUnsavedChanges);
 
   void _markEdited() {
-    setState(() => _dirty = true);
+    setState(() {
+      _dirty = true;
+      _feedback = null;
+    });
     _notifyUnsavedChanges();
   }
 
@@ -320,7 +323,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       onNameChanged: _markEdited,
       onBaseUrlChanged: _markEdited,
       onApiKeyChanged: () {
-        setState(() {});
+        setState(() => _feedback = null);
         _notifyUnsavedChanges();
       },
       onApiChanged: (api) {

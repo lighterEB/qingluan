@@ -158,7 +158,7 @@ void _registerDraftInputTests() {
     await tester.enterText(field, '保留中的草稿任务');
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(OutlinedButton, '新建对话'));
+    await tester.tap(find.byTooltip('新建自由对话'));
     await tester.pump();
     expect(container.read(sessionsProvider).draft.text, '保留中的草稿任务');
     expect(find.text('暂无可用模型，草稿已保留，配置模型服务商后可发送。'), findsOneWidget);

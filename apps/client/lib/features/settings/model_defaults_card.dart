@@ -66,7 +66,7 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
         ? '${bundle.settings.defaultModelProvider} · ${bundle.settings.defaultModelId}'
         : '${unavailableModel.name} (${unavailableModel.providerId})';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: surfaces.subtle,
         border: Border(top: BorderSide(color: surfaces.border)),
@@ -131,30 +131,37 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
               await _update(defaultThinkingLevel: value);
             },
           );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (constraints.maxWidth >= 420)
-                Row(
-                  children: [
-                    Expanded(flex: 3, child: modelPicker),
-                    const SizedBox(width: 12),
-                    Expanded(flex: 2, child: thinkingPicker),
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 540),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (constraints.maxWidth >= 420)
+                    Row(
+                      children: [
+                        Expanded(flex: 2, child: modelPicker),
+                        const SizedBox(width: 12),
+                        Expanded(child: thinkingPicker),
+                      ],
+                    )
+                  else ...[
+                    modelPicker,
+                    const SizedBox(height: 12),
+                    thinkingPicker,
                   ],
-                )
-              else ...[
-                modelPicker,
-                const SizedBox(height: 12),
-                thinkingPicker,
-              ],
-              if (defaultModelUnavailable) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.modelUnavailableNotice,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ],
-            ],
+                  if (defaultModelUnavailable) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.modelUnavailableNotice,
+                      style: TextStyle(color: surfaces.inkSecondary),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           );
         },
       ),
