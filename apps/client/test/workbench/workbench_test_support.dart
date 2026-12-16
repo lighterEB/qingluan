@@ -192,6 +192,43 @@ class FakeRuntimeState {
         },
       });
     }
+    if (path.startsWith('/api/mcp/servers')) {
+      return _jsonResponse({
+        'servers': [
+          {
+            'name': 'github',
+            'scope': 'user',
+            'transport': 'stdio',
+            'enabled': true,
+            'exposure': 'codemode',
+            'description': 'GitHub 工具服务',
+            'command': 'npx',
+            'args': ['-y', '@modelcontextprotocol/server-github'],
+            'timeout': 60,
+            'protocol': 'auto',
+            'configPath': '/tmp/agent/mcp.json',
+          },
+        ],
+        'settings': {
+          'autoEnableCodemode': true,
+          'codemodeMode': 'on',
+          'codemodeInlineBudget': 0,
+        },
+      });
+    }
+    if (path.startsWith('/api/skills/content')) {
+      return _jsonResponse({
+        'skill': {
+          'name': 'release-check',
+          'description': '发布检查清单',
+          'path': '/tmp/agent/skills/release-check/SKILL.md',
+          'scope': 'user',
+          'editable': true,
+          'raw': '---\nname: release-check\n---\n# Check',
+          'body': '# Check',
+        },
+      });
+    }
     if (path == '/api/diagnostics') {
       diagnosticsRequests += 1;
       return _jsonResponse({

@@ -57,23 +57,32 @@ class SettingsNavColumn extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 6),
+                    padding: const EdgeInsets.only(left: 6, bottom: 4),
                     child: Text(
                       l10n.settings,
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                   TextField(
                     controller: searchController,
                     focusNode: searchFocus,
-                    style: TextStyle(fontSize: 13, color: surfaces.ink),
+                    style: TextStyle(fontSize: 12.5, color: surfaces.ink),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(LucideIcons.search, size: 15),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      prefixIcon: const Icon(LucideIcons.search, size: 14),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 30,
+                      ),
                       hintText: l10n.settingsSearchPlaceholder,
                     ),
                     onChanged: onQueryChanged,
@@ -94,11 +103,11 @@ class SettingsNavColumn extends StatelessWidget {
                       children: [
                         for (final group in groups) ...[
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 3, 10, 2),
+                            padding: const EdgeInsets.fromLTRB(10, 3, 10, 1),
                             child: Text(
                               group,
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                                 color: surfaces.inkMuted,
                               ),
@@ -107,38 +116,39 @@ class SettingsNavColumn extends StatelessWidget {
                           for (final item in filtered.where(
                             (e) => e.group == group,
                           ))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 1),
-                              child: ListTile(
-                                dense: true,
-                                visualDensity: VisualDensity.compact,
-                                minTileHeight: 30,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                horizontalTitleGap: 8,
-                                hoverColor: surfaces.hover,
-                                selected: item.id == selectedId,
-                                selectedTileColor: surfaces.selected,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    QingluanRadius.sm,
-                                  ),
-                                ),
-                                leading: Icon(item.icon, size: 16),
-                                title: Text(
-                                  item.title,
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                                onTap: () => onSelect(item.id),
+                            ListTile(
+                              dense: true,
+                              visualDensity: const VisualDensity(
+                                horizontal: -2,
+                                vertical: -4,
                               ),
+                              minVerticalPadding: 0,
+                              minTileHeight: 26,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              horizontalTitleGap: 8,
+                              hoverColor: surfaces.hover,
+                              selected: item.id == selectedId,
+                              selectedTileColor: surfaces.selected,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  QingluanRadius.sm,
+                                ),
+                              ),
+                              leading: Icon(item.icon, size: 15),
+                              title: Text(
+                                item.title,
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                              onTap: () => onSelect(item.id),
                             ),
                         ],
                       ],
                     ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: surfaces.border)),
               ),

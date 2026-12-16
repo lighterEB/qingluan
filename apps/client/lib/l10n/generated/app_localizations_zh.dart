@@ -1378,10 +1378,97 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsPrompts => '提示词与规则';
 
   @override
+  String get settingsMcp => 'MCP 服务';
+
+  @override
+  String get settingsSkills => '技能管理';
+
+  @override
   String get settingsAssistants => '助手';
 
   @override
   String get settingsResources => '扩展';
+
+  @override
+  String get mcpAddServer => '添加服务';
+
+  @override
+  String get mcpImportJson => '导入 JSON';
+
+  @override
+  String get mcpEmpty => '尚未配置 MCP 服务';
+
+  @override
+  String get mcpProbe => '测试连接';
+
+  @override
+  String get mcpServerName => '服务名称';
+
+  @override
+  String get mcpTransport => '传输方式';
+
+  @override
+  String get mcpTransportStdio => 'Stdio（本地命令）';
+
+  @override
+  String get mcpTransportHttp => 'Streamable HTTP';
+
+  @override
+  String get mcpCommand => '命令（如 npx）';
+
+  @override
+  String get mcpArgs => '参数（空格或换行分隔）';
+
+  @override
+  String get mcpUrl => '服务地址（https://...）';
+
+  @override
+  String get mcpExposure => '暴露策略';
+
+  @override
+  String get mcpExposureCodemode => 'Codemode 脚本调用';
+
+  @override
+  String get mcpExposureDeferred => 'Tool Search 按需检索';
+
+  @override
+  String get mcpExposureDirect => '直接声明给模型';
+
+  @override
+  String get mcpExposureHidden => '隐藏';
+
+  @override
+  String get mcpCodemodeTitle => 'Codemode 与工具检索';
+
+  @override
+  String get mcpAutoEnableCodemode => '连接 Codemode 服务时自动启用脚本沙箱';
+
+  @override
+  String get mcpCodemodeMode => '工具声明模式';
+
+  @override
+  String get mcpCodemodeModeOn => '常规工具直接声明（on）';
+
+  @override
+  String get mcpCodemodeModeOnly => '仅通过脚本调用（only）';
+
+  @override
+  String get mcpImportHint => '粘贴包含 mcpServers 的 JSON 配置';
+
+  @override
+  String get skillNew => '新建技能';
+
+  @override
+  String get skillEdit => '编辑技能';
+
+  @override
+  String get skillNameLabel => '技能标识（小写字母与连字符）';
+
+  @override
+  String get skillContentLabel => 'SKILL.md 正文';
+
+  @override
+  String get skillEmpty => '暂无可用技能';
 
   @override
   String get commandPrompt => '模板';

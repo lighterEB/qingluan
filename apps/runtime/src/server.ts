@@ -5,11 +5,14 @@ import type { FastifyInstance } from 'fastify';
 import { registerSessionRoutes } from './agent/routes.js';
 import { registerAssistantRoutes } from './agent/assistant-routes.js';
 import { registerCommandCatalogRoutes } from './agent/command-catalog.js';
+import { McpService } from './mcp/mcp-service.js';
+import { registerMcpRoutes } from './mcp/routes.js';
 import { PromptService } from './prompts/prompt-service.js';
 import { registerPromptRoutes } from './prompts/routes.js';
 import { ResourceCatalogService } from './resources/resource-catalog.js';
 import { ResourceService } from './resources/resource-service.js';
 import { registerResourceRoutes } from './resources/routes.js';
+import { registerSkillEditorRoutes } from './resources/skill-editor-routes.js';
 import { AssistantStore } from './database/assistant-store.js';
 import { AutoApprovalRuleStore } from './database/auto-approval-store.js';
 import { QingluanSessionCoordinator } from './agent/session-manager.js';
@@ -50,6 +53,7 @@ interface ApiRouteDeps {
   readonly providerService: ProviderService;
   readonly trustService: WorkspaceTrustService;
   readonly coordinator: QingluanSessionCoordinator;
+  readonly mcpService: McpService;
   readonly promptService: PromptService;
   readonly resourceCatalog: ResourceCatalogService;
   readonly resourceService: ResourceService;
@@ -87,6 +91,15 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
     catalog: deps.resourceCatalog,
     service: deps.resourceService,
     coordinator: deps.coordinator,
+  });
+  registerSkillEditorRoutes(app, {
+    config: deps.config,
+    catalog: deps.resourceCatalog,
+    onSkillsChanged: () => deps.coordinator.notifyPromptsChanged(),
+  });
+  registerMcpRoutes(app, {
+    mcpService: deps.mcpService,
+    onMcpChanged: () => deps.coordinator.notifyPromptsChanged(),
   });
   registerPromptRoutes(app, {
     promptService: deps.promptService,
@@ -128,6 +141,12 @@ export async function buildRuntimeServer(
     trustService,
     wsHub,
     autoApprovalStore,
+  );
+  const mcpService = new McpService(
+    config,
+    workspaceStore,
+    trustService,
+    settingsStore,
   );
   const promptService = new PromptService(
     config,
@@ -175,6 +194,7 @@ export async function buildRuntimeServer(
     providerService,
     trustService,
     coordinator,
+    mcpService,
     promptService,
     resourceCatalog,
     resourceService,

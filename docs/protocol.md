@@ -98,6 +98,8 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/resources/remove-file`（同上）→ `{ removed: true, affectedAssistantIds: string[] }`。只移除手工配置的文件路径及对应助手技能引用，不删除源文件；非可移除引用返回 `404 resource_not_imported`。两接口沿用包变更的忙碌、串行和信任约束。
 - `POST /api/resources/toggle`（`{ kind: "skill" | "extension", path, source?, enabled, scope, workspaceId? }`）→ `{ updated: true }`（保存指定资源的原生筛选配置，下一次资源目录查询返回对应 `enabled` 状态；未找到可管理资源 `404 resource_not_found`）
 - `POST /api/resources/reload` → `{ reloaded: boolean, reason?: "busy", activeTasks }`（有运行中任务时返回忙碌状态；准备或打开运行时与资源变更冲突时返回 `409 session_busy` 或 `409 resources_busy`。成功后释放空闲会话运行时并在下次使用按新配置重建。）
+- `GET /api/mcp/servers`（`?workspaceId=`）→ `{ servers, settings: { autoEnableCodemode, codemodeMode, codemodeInlineBudget } }`；读取 `agentDir/mcp.json` 与可信工作区 `.pi/mcp.json`。`PUT /api/mcp/servers/:name` 保存 Stdio 或 Streamable HTTP 服务配置（显式拒绝旧 SSE 传输），支持四档暴露策略 `codemode` / `deferred` / `direct` / `hidden` 与单工具 `toolExposure`；`DELETE /api/mcp/servers/:name` 移除配置；`POST /api/mcp/import` 导入标准 `mcpServers` JSON；`POST /api/mcp/servers/:name/probe` 使用 `@earendil-works/pi-mcp` 真实建连并列举远端工具；`PATCH /api/mcp/settings` 更新 `autoEnableCodemode` / `codemodeMode`（`on` / `only`）/ `codemodeInlineBudget`。会话运行时原生启用 `createMcpExtension`、`createCodemodeExtension`、`createToolSearchExtension`。
+- `GET /api/skills/content?path=&workspaceId=` 读取已发现技能 `SKILL.md` 正文与可编辑标记；`POST /api/skills/custom`、`PUT /api/skills/custom/:name`、`DELETE /api/skills/custom/:name` 管理用户目录 `agentDir/skills/<name>/SKILL.md` 并在变更后触发资源刷新。
 - 安装、卸载和重载要求相关任务空闲（用户级为全局，工作区级为相应工作区），正在接受新会话或准备消息时亦会拒绝冲突操作；资源配置变更串行执行，忙碌错误 `409 session_busy`/`409 resources_busy`。工作区缺失或未选择返回 `400`，未信任返回 `409 workspace_untrusted`。不承诺热替换已接受的任务。
 
 ### 服务商、模型、应用设置与诊断

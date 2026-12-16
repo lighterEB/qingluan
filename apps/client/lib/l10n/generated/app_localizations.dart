@@ -2689,6 +2689,18 @@ abstract class AppLocalizations {
   /// **'提示词与规则'**
   String get settingsPrompts;
 
+  /// No description provided for @settingsMcp.
+  ///
+  /// In zh, this message translates to:
+  /// **'MCP 服务'**
+  String get settingsMcp;
+
+  /// No description provided for @settingsSkills.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能管理'**
+  String get settingsSkills;
+
   /// No description provided for @settingsAssistants.
   ///
   /// In zh, this message translates to:
@@ -2700,6 +2712,168 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'扩展'**
   String get settingsResources;
+
+  /// No description provided for @mcpAddServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加服务'**
+  String get mcpAddServer;
+
+  /// No description provided for @mcpImportJson.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 JSON'**
+  String get mcpImportJson;
+
+  /// No description provided for @mcpEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未配置 MCP 服务'**
+  String get mcpEmpty;
+
+  /// No description provided for @mcpProbe.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get mcpProbe;
+
+  /// No description provided for @mcpServerName.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务名称'**
+  String get mcpServerName;
+
+  /// No description provided for @mcpTransport.
+  ///
+  /// In zh, this message translates to:
+  /// **'传输方式'**
+  String get mcpTransport;
+
+  /// No description provided for @mcpTransportStdio.
+  ///
+  /// In zh, this message translates to:
+  /// **'Stdio（本地命令）'**
+  String get mcpTransportStdio;
+
+  /// No description provided for @mcpTransportHttp.
+  ///
+  /// In zh, this message translates to:
+  /// **'Streamable HTTP'**
+  String get mcpTransportHttp;
+
+  /// No description provided for @mcpCommand.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令（如 npx）'**
+  String get mcpCommand;
+
+  /// No description provided for @mcpArgs.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数（空格或换行分隔）'**
+  String get mcpArgs;
+
+  /// No description provided for @mcpUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务地址（https://...）'**
+  String get mcpUrl;
+
+  /// No description provided for @mcpExposure.
+  ///
+  /// In zh, this message translates to:
+  /// **'暴露策略'**
+  String get mcpExposure;
+
+  /// No description provided for @mcpExposureCodemode.
+  ///
+  /// In zh, this message translates to:
+  /// **'Codemode 脚本调用'**
+  String get mcpExposureCodemode;
+
+  /// No description provided for @mcpExposureDeferred.
+  ///
+  /// In zh, this message translates to:
+  /// **'Tool Search 按需检索'**
+  String get mcpExposureDeferred;
+
+  /// No description provided for @mcpExposureDirect.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接声明给模型'**
+  String get mcpExposureDirect;
+
+  /// No description provided for @mcpExposureHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏'**
+  String get mcpExposureHidden;
+
+  /// No description provided for @mcpCodemodeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Codemode 与工具检索'**
+  String get mcpCodemodeTitle;
+
+  /// No description provided for @mcpAutoEnableCodemode.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 Codemode 服务时自动启用脚本沙箱'**
+  String get mcpAutoEnableCodemode;
+
+  /// No description provided for @mcpCodemodeMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具声明模式'**
+  String get mcpCodemodeMode;
+
+  /// No description provided for @mcpCodemodeModeOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'常规工具直接声明（on）'**
+  String get mcpCodemodeModeOn;
+
+  /// No description provided for @mcpCodemodeModeOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅通过脚本调用（only）'**
+  String get mcpCodemodeModeOnly;
+
+  /// No description provided for @mcpImportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴包含 mcpServers 的 JSON 配置'**
+  String get mcpImportHint;
+
+  /// No description provided for @skillNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建技能'**
+  String get skillNew;
+
+  /// No description provided for @skillEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑技能'**
+  String get skillEdit;
+
+  /// No description provided for @skillNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能标识（小写字母与连字符）'**
+  String get skillNameLabel;
+
+  /// No description provided for @skillContentLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'SKILL.md 正文'**
+  String get skillContentLabel;
+
+  /// No description provided for @skillEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用技能'**
+  String get skillEmpty;
 
   /// No description provided for @commandPrompt.
   ///
