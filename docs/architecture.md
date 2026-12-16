@@ -35,6 +35,8 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 
 Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。Windows 的 CMake 安装步骤在 Profile／Release 目录中放置目标架构的官方 `node.exe`、生产 Runtime 和桌面依赖；仅在发布暂存目录让 Pi SDK 的包根入口指向同版本随附的合并产物，减少冷启动时触发实时扫描的文件。开发态、macOS 及 Linux 不改写 Pi 依赖，Runtime 仍由 `tsc` 编译。Linux 使用 Flutter GTK runner，CMake 在 Profile／Release 的可迁移 bundle 中放置与目标架构一致的锁定 Node.js、配套 npm/npx、生产 Runtime、Flutter 库、图标与许可文件。Ubuntu 24.04 x64 WSL2 原生构建、包内双进程、仓库外带空格目录启动及虚拟显示环境正常关窗已通过；不要求用户安装 Node/Pi，不宣称所有发行版兼容。Windows x64 已验证整包在本机脱离仓库启动，并使用 Inno Setup 生成按用户安装程序（`%LOCALAPPDATA%\Programs\Qingluan`），安装、覆盖升级和卸载保留 `%APPDATA%\Qingluan` 用户数据已在本机验证。签名、干净系统测试和 ARM64 实机验证待完成。各阶段的验证范围和待验收项见[开发进度](progress.md)。
 
+macOS 单架构构建在引擎初始化前通过 `FLTEnableImpeller` 选择渲染后端：Intel 使用 Skia（Metal），Apple Silicon 使用 Impeller。该构建期配置规避用户实测的旧 Intel Mac 着色器编译卡死，不引入运行时 GPU 探测、额外渲染进程或业务协议变更；仍使用锁定 Flutter 版本。
+
 Windows 安装器沿用同一 AppId，提供仅当前用户与全用户安装范围；应用文件分别位于用户程序目录或 Program Files，Runtime、客户端与各用户数据的边界不变。安装范围选择、覆盖更新与卸载行为见[版本管理与发布规范](release-management.md#更新与兼容性)，实际验收见[开发进度](progress.md)。
 
 默认不引入 Electron、WebView、NestJS、ORM、Redis、消息队列、Kubernetes、LangChain/LangGraph、Nx/Turborepo 或额外业务语言。只有真实需求与测量或明确技术依据才能推动新增技术，核心技术变更须经批准。
@@ -69,7 +71,8 @@ flowchart TB
 ### 产品形态与运行模式
 
 - 桌面本地模式：青鸾先显示启动页并自动启动、通过 loopback HTTP / WebSocket 连接自身内置 Runtime，连接成功并载入工作区与会话列表后进入本地工作台；使用本机工作区。不要求用户自行安装或配置 Node.js、Pi CLI、独立 Agent 服务、本地服务地址或端口。
-- 安装与升级：桌面端统一安装包分发客户端、对应平台的 Node.js 运行环境、配套 npm、编译后的 Runtime 及其必要依赖。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。
+- 安装与升级：桌面端统一安装包分发客户端、对应平台的 Node.js 运行环境、配套 npm、编译后的 Runtime 及其必要依赖。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。- 应用内更新：Client 直接访问公开 GitHub Releases API，不经过 Runtime；按当前版本的预发布属性选择预览或正式渠道，使用 SemVer 比较版本并匹配当前操作系统/CPU 架构。新版本在后台下载，使用同名 SHA-256 侧车文件验证后保存在应用缓存；当前阶段不退出应用、不替换安装目录、不自动安装。
+
 - 远程协作模式（后续方向）：如后续开发，其他设备上的青鸾通过用户显式授权的 HTTPS / WSS 连接同一套 Runtime API；移动端优先考虑远程协作，不要求在移动设备本地运行 Pi。首版不提供远程监听、配对、远程管理界面或移动端客户端。
 - 首版仅实现本地业务协议，不为后续远程访问增加抽象或接口。不引入外部 Pi CLI 包装、TUI 输出解析、多 Agent 适配框架或额外进程桥接框架。
 
