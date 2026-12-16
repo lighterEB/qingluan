@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../workspace/workspace_models.dart';
 import '../workspace/workspace_provider.dart';
+import 'auto_approval_rules_card.dart';
 import 'settings_provider.dart';
 
 /// 权限与安全设置面板。
@@ -36,6 +37,10 @@ class PermissionsPane extends ConsumerWidget {
           policy: settings.approvalPolicy,
           onChanged: (next) => notifier.updateAppSettings(approvalPolicy: next),
         ),
+        if (settings.approvalPolicy == 'lead_auto') ...[
+          const SizedBox(height: 16),
+          const AutoApprovalRulesCard(),
+        ],
         const SizedBox(height: 16),
         _ResourcePolicyCard(
           policy: settings.projectResourcePolicy,
@@ -122,6 +127,15 @@ class _ApprovalPolicyCard extends StatelessWidget {
                 title: Text(l10n.approvalPolicyHighRiskShort),
                 subtitle: Text(
                   l10n.approvalPolicyHighRisk,
+                  style: TextStyle(color: surfaces.inkSecondary),
+                ),
+              ),
+              RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
+                value: 'lead_auto',
+                title: Text(l10n.approvalPolicyLeadAutoShort),
+                subtitle: Text(
+                  l10n.approvalPolicyLeadAuto,
                   style: TextStyle(color: surfaces.inkSecondary),
                 ),
               ),

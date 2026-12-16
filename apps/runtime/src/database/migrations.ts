@@ -100,4 +100,19 @@ export const MIGRATIONS: readonly Migration[] = [
       UPDATE assistants SET skill_ids_json = 'null' WHERE skill_ids_json = '[]';
     `,
   },
+  {
+    version: 7,
+    name: 'add_auto_approval_rules',
+    upSql: `
+      CREATE TABLE IF NOT EXISTS auto_approval_rules (
+        id TEXT PRIMARY KEY,
+        pattern TEXT NOT NULL UNIQUE,
+        kind TEXT NOT NULL DEFAULT 'command_prefix',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        builtin INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ];

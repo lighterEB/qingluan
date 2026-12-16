@@ -6,6 +6,7 @@ import {
   resolveAssistantDefaults,
   type AssistantDefaults,
 } from './assistant-config.js';
+import type { AutoApprovalRuleStore } from '../database/auto-approval-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   SettingsStore,
@@ -39,6 +40,7 @@ interface SessionRuntimeRegistryOptions {
   readonly config: RuntimeConfig;
   readonly sessionStore: SessionStore;
   readonly settingsStore: SettingsStore;
+  readonly autoApprovalStore?: AutoApprovalRuleStore;
   readonly assistantStore: AssistantStore;
   readonly providerService: ProviderService;
   readonly trustService: WorkspaceTrustService;
@@ -164,6 +166,8 @@ export class SessionRuntimeRegistry {
             this.options.settingsStore.getSnapshot().approvalPolicy,
         );
       },
+      listAutoApprovalRules: () =>
+        this.options.autoApprovalStore?.listEnabled() ?? [],
       wsHub: this.options.wsHub,
       onStatusChange: this.options.onStatusChange,
       onSettled: this.options.onSettled,

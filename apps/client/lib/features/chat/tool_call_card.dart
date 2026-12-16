@@ -93,6 +93,34 @@ class _ToolCallAccordionState extends State<ToolCallAccordion> {
                       statusLabel,
                       style: TextStyle(fontSize: 11, color: statusColor),
                     ),
+                    if (call.autoApproved) ...[
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message:
+                            call.autoApprovalReason ??
+                            l10n.toolAutoApprovedBadge,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(
+                              QingluanRadius.xs,
+                            ),
+                          ),
+                          child: Text(
+                            l10n.toolAutoApprovedBadge,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(

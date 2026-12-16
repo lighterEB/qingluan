@@ -35,6 +35,8 @@ export interface TimelineToolCall {
   readonly isError?: boolean;
   readonly truncated?: boolean;
   readonly durationMs?: number;
+  readonly autoApproved?: boolean;
+  readonly autoApprovalReason?: string;
   readonly status:
     | 'pending_approval'
     | 'running'
@@ -80,6 +82,9 @@ export interface PendingApprovalPayload {
   readonly input: Record<string, unknown>;
   readonly summary: string;
   readonly isHighRisk: boolean;
+  readonly isRedline?: boolean;
+  readonly suggestedWhitelistPattern?: string;
+  readonly suggestedWhitelistKind?: 'command_prefix' | 'tool_name';
   readonly cwd?: string;
   readonly approvalPolicy?: ApprovalPolicy;
   readonly createdAt: string;
@@ -179,6 +184,14 @@ export type RuntimeWsEvent =
       readonly isError: boolean;
       readonly truncated: boolean;
       readonly durationMs?: number;
+    }
+  | {
+      readonly type: 'tool.auto_approved';
+      readonly sessionId: string;
+      readonly toolCallId: string;
+      readonly toolName: string;
+      readonly reason: string;
+      readonly rulePattern?: string;
     }
   | {
       readonly type: 'approval.requested';

@@ -181,7 +181,11 @@ function registerSessionActionRoutes(
 
   app.post<{
     Params: { id: string; approvalId: string };
-    Body: { decision: 'allow' | 'deny'; reason?: string };
+    Body: {
+      decision: 'allow' | 'deny';
+      reason?: string;
+      addToWhitelist?: boolean;
+    };
   }>(
     '/api/sessions/:id/approvals/:approvalId',
     { schema: { body: resolveApprovalBodySchema } },
@@ -191,6 +195,7 @@ function registerSessionActionRoutes(
         request.params.approvalId,
         request.body.decision,
         request.body.reason,
+        request.body.addToWhitelist,
       );
       return { resolved: true };
     },

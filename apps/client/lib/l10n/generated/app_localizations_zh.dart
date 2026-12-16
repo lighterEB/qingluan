@@ -1035,6 +1035,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get approvalPolicyHighRiskShort => '自动审批';
 
   @override
+  String get approvalPolicyLeadAutoShort => '主代理自动审批';
+
+  @override
+  String get approvalPolicyLeadAuto => '自动放行工作区常规读写与白名单命令，高危红线仍需人工确认。';
+
+  @override
   String get approvalPolicyFullAccessShort => '完全访问';
 
   @override
@@ -1590,6 +1596,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get approvalPolicyNoteHighRisk => '当前策略：自动审批（该操作触发确认）。';
+
+  @override
+  String get approvalPolicyNoteLeadAuto => '当前策略：主代理自动审批（该操作超出自动放行范围）。';
+
+  @override
+  String get approvalRedlineBadge => '高危红线';
+
+  @override
+  String get approvalAllowAndWhitelist => '允许并加入白名单';
+
+  @override
+  String get toolAutoApprovedBadge => '自动放行';
+
+  @override
+  String get autoApprovalRulesTitle => '自动审批白名单';
+
+  @override
+  String get autoApprovalRuleInputHint => '输入命令前缀，如 pnpm test';
+
+  @override
+  String get autoApprovalRuleAdd => '添加规则';
+
+  @override
+  String get autoApprovalRedlinesTitle => '强制拦截红线（始终人工确认）';
 
   @override
   String get approvalPermissionBoundary => '工具以当前应用进程权限运行，审批不等同于操作系统沙箱。';

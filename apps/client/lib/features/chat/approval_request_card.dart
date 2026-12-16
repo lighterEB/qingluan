@@ -40,7 +40,7 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
     super.dispose();
   }
 
-  Future<void> _decide(String decision) async {
+  Future<void> _decide(String decision, {bool addToWhitelist = false}) async {
     setState(() => _submitting = true);
     final approval = widget.approval;
     final scroll = ref.read(timelineScrollCommandProvider.notifier);
@@ -52,6 +52,7 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
             approval.approvalId,
             decision,
             reason: _reasonController.text,
+            addToWhitelist: addToWhitelist,
           );
       scroll.trigger(approval.sessionId);
     } catch (error) {
@@ -113,7 +114,11 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
           _ApprovalHeader(
             toolName: item.toolName,
             statusText: statusText,
-            showHighRisk: item.isHighRisk && effectivePolicy == 'high_risk',
+            showHighRisk:
+                item.isHighRisk &&
+                (effectivePolicy == 'high_risk' ||
+                    effectivePolicy == 'lead_auto'),
+            isRedline: item.isRedline,
           ),
           Padding(
             padding: const EdgeInsets.all(12),
@@ -129,9 +134,14 @@ class _ApprovalRequestCardState extends ConsumerState<ApprovalRequestCard> {
                 _ApprovalActionsRow(
                   reasonController: _reasonController,
                   canAct: canAct,
+                  whitelistPattern: item.isRedline
+                      ? null
+                      : item.suggestedWhitelistPattern,
                   onStop: _stopTask,
                   onDeny: () => _decide('deny'),
                   onAllow: () => _decide('allow'),
+                  onAllowAndWhitelist: () =>
+                      _decide('allow', addToWhitelist: true),
                 ),
               ],
             ),
@@ -158,11 +168,13 @@ class _ApprovalHeader extends StatelessWidget {
     required this.toolName,
     required this.statusText,
     required this.showHighRisk,
+    this.isRedline = false,
   });
 
   final String toolName;
   final String statusText;
   final bool showHighRisk;
+  final bool isRedline;
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +207,7 @@ class _ApprovalHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (showHighRisk) ...[
+                if (isRedline || showHighRisk) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -203,17 +215,23 @@ class _ApprovalHeader extends StatelessWidget {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
+                      color: isRedline ? scheme.errorContainer : null,
                       borderRadius: BorderRadius.circular(QingluanRadius.xs),
                       border: Border.all(
-                        color: scheme.tertiary.withValues(alpha: 0.6),
+                        color: (isRedline ? scheme.error : scheme.tertiary)
+                            .withValues(alpha: 0.6),
                       ),
                     ),
                     child: Text(
-                      l10n.approvalHighRiskBadge,
+                      isRedline
+                          ? l10n.approvalRedlineBadge
+                          : l10n.approvalHighRiskBadge,
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
-                        color: scheme.onTertiaryContainer,
+                        color: isRedline
+                            ? scheme.onErrorContainer
+                            : scheme.onTertiaryContainer,
                       ),
                     ),
                   ),
@@ -240,16 +258,20 @@ class _ApprovalActionsRow extends StatelessWidget {
   const _ApprovalActionsRow({
     required this.reasonController,
     required this.canAct,
+    this.whitelistPattern,
     required this.onStop,
     required this.onDeny,
     required this.onAllow,
+    required this.onAllowAndWhitelist,
   });
 
   final TextEditingController reasonController;
   final bool canAct;
+  final String? whitelistPattern;
   final VoidCallback onStop;
   final VoidCallback onDeny;
   final VoidCallback onAllow;
+  final VoidCallback onAllowAndWhitelist;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +330,15 @@ class _ApprovalActionsRow extends StatelessWidget {
           onPressed: canAct ? onDeny : null,
           child: Text(l10n.approvalDeny),
         ),
+        if (whitelistPattern != null)
+          Tooltip(
+            message: whitelistPattern!,
+            child: OutlinedButton(
+              style: outlinedStyle,
+              onPressed: canAct ? onAllowAndWhitelist : null,
+              child: Text(l10n.approvalAllowAndWhitelist),
+            ),
+          ),
         FilledButton(
           style: filledStyle,
           onPressed: canAct ? onAllow : null,

@@ -20,6 +20,7 @@ import {
 export const TURN_ASSISTANT_METADATA_TYPE = 'qingluan:turn-assistant';
 export const ABORTED_MESSAGE_METADATA_TYPE = 'qingluan:message-aborted';
 export const APPROVAL_RESOLUTION_METADATA_TYPE = 'qingluan:approval-resolution';
+export const AUTO_APPROVED_METADATA_TYPE = 'qingluan:tool-auto-approved';
 
 type BlockedApprovalDecision = 'deny' | 'cancelled';
 
@@ -34,6 +35,7 @@ export function mapBranchEntriesToTimeline(
     messageContentByEntryId: new Map(),
     toolCallIndex: new Map(),
     blockedApprovals: new Map(),
+    autoApprovals: new Map(),
     pendingApprovalToolCallIds,
     idForEntry,
   };
@@ -51,6 +53,7 @@ interface TimelineMappingState {
     { messageIndex: number; callIndex: number }
   >;
   readonly blockedApprovals: Map<string, BlockedApprovalDecision>;
+  readonly autoApprovals: Map<string, string>;
   readonly pendingApprovalToolCallIds?: ReadonlySet<string>;
   readonly idForEntry?: (entryId: string) => string | undefined;
 }
@@ -100,7 +103,33 @@ function mapCustomEntry(
     mapAbortedMessageMetadata(entry, state);
   } else if (entry.customType === APPROVAL_RESOLUTION_METADATA_TYPE) {
     mapApprovalResolutionMetadata(entry, state);
+  } else if (entry.customType === AUTO_APPROVED_METADATA_TYPE) {
+    mapAutoApprovedMetadata(entry, state);
   }
+}
+
+function mapAutoApprovedMetadata(
+  entry: Extract<SessionEntry, { type: 'custom' }>,
+  state: TimelineMappingState,
+): void {
+  const data = entry.data as Record<string, unknown> | undefined;
+  const toolCallId =
+    data && typeof data.toolCallId === 'string' ? data.toolCallId : null;
+  const reason = data && typeof data.reason === 'string' ? data.reason : '';
+  if (!toolCallId) return;
+  state.autoApprovals.set(toolCallId, reason);
+  const loc = state.toolCallIndex.get(toolCallId);
+  if (!loc) return;
+  const target = state.messages[loc.messageIndex];
+  if (!target.toolCalls) return;
+  state.messages[loc.messageIndex] = {
+    ...target,
+    toolCalls: target.toolCalls.map((call, idx) =>
+      idx === loc.callIndex
+        ? { ...call, autoApproved: true, autoApprovalReason: reason }
+        : call,
+    ),
+  };
 }
 
 function mapAbortedMessageMetadata(
@@ -194,18 +223,23 @@ function appendAssistantMessage(
   state: TimelineMappingState,
 ): void {
   const toolCalls = extractToolCalls(msg.content).map((call) => {
+    const autoReason = state.autoApprovals.get(call.id);
+    const withAuto =
+      autoReason !== undefined
+        ? { ...call, autoApproved: true, autoApprovalReason: autoReason }
+        : call;
     const blocked = state.blockedApprovals.get(call.id);
     if (blocked) {
       return {
-        ...call,
+        ...withAuto,
         status:
           blocked === 'deny' ? ('denied' as const) : ('cancelled' as const),
       };
     }
     if (state.pendingApprovalToolCallIds?.has(call.id)) {
-      return { ...call, status: 'pending_approval' as const };
+      return { ...withAuto, status: 'pending_approval' as const };
     }
-    return call;
+    return withAuto;
   });
   const thinking = extractThinking(msg.content);
   const messageIndex = state.messages.length;

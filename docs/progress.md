@@ -3,6 +3,14 @@
 更新日期：2026-12-15。当前阶段：**仓库已公开，首发构建专项 #23 与模型服务专项 #25 已合入 main（`944d956`）；旧候选安装包不含模型服务与波浪导航尺，暂不发布。导航尺已完成当前主干上的本地复验，待 PR 托管 CI 与合并；两专项合入后重建首发候选。** 当前 Pi SDK 为 1.8.0。实际第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 阶段 1：Pi SDK 升级 1.10.0 与主代理自动审批（2026-12-16，分支 `feat/stage1-pi-upgrade-lead-auto`）
+
+- 将内置 Runtime 的 `@earendil-works/pi-coding-agent` 从 `1.8.0` 升级至 `1.10.0`（同步 `pi-ai` / `pi-mcp` / `pi-codemode` / `pi-agent-core` `1.10.0`），并归一化 `package-lock.json` 的 registry 来源为 `https://registry.npmjs.org/`；原有 26/26 Pi SDK 预研测试与全量 Runtime 测试无回退。
+- 新增数据库迁移 v7 `add_auto_approval_rules` 与 `AutoApprovalRuleStore`，预置 `git status`/`git diff`/`npm test`/`flutter test` 等安全只读与测试命令白名单；新增 `GET/POST/PATCH/DELETE /api/auto-approval/rules` 接口。
+- 扩展权限策略新增可选「主代理自动审批（`lead_auto`）」（支持全局默认与单会话切换），在 `auto-approval.ts` 与 `approval-gate.ts` 中按严格顺序执行：强制安全红线（`git push --force`、`reset --hard`、根目录/家目录 `rm -rf`、提权、管道执行脚本、删表删库）与含命令串接符（`&&`/`||`/`;`/`|`/`$()`/重定向）的命令绝不自动放行且禁止加入白名单 → 工作区常规文件读写与只读检索自动放行 → 命中启用白名单自动放行 → 其余操作交由人工确认。
+- 新增 `tool.auto_approved` 实时事件与 `qingluan:tool-auto-approved` 持久化历史元数据；审批卡支持高危红线标注与非红线操作的「允许并加入白名单」，工具卡展示「自动放行」及放行原因提示，权限设置页接入 `lead_auto` 选项与白名单规则管理。
+- 验收：Runtime Prettier/ESLint/TypeCheck/Build 及全量 71/71 测试（含新增 `lead-auto-approval.test.ts` 4 项）与 26/26 Pi SDK 预研通过；Client `dart format`、`flutter analyze`（0 issues）、全量 Widget 测试与双进程 E2E 通过。
+
 ## 阶段 0：中性青鸾视觉统一、侧栏重构、本地 SVG 头像与发射台（2026-12-16，分支 `feat/stage0-neutral-ui-launchpad`）
 
 - 统一全应用为单一「中性青鸾」主题：浅色侧栏 `#F6F6F7` / 主画布 `#FFFFFF` / 主色 `#0A7380`，深色侧栏 `#111113` / 主画布 `#18181B` / 主色 `#34B6C6`，同步更新 `surface_colors.dart`、`theme.dart` 与 `docs/design-system.md`。

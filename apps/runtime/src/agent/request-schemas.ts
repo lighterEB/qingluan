@@ -64,6 +64,7 @@ export const resolveApprovalBodySchema = {
   properties: {
     decision: { enum: ['allow', 'deny'] },
     reason: { type: 'string' },
+    addToWhitelist: { type: 'boolean' },
   },
 } as const;
 

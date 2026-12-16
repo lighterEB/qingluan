@@ -2,12 +2,25 @@ import { randomUUID } from 'node:crypto';
 
 import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 
+import type { AutoApprovalRuleRecord } from '../database/auto-approval-store.js';
 import type { ApprovalPolicy } from '../database/settings-store.js';
 import type { PendingApprovalPayload } from '../transport/events.js';
+import {
+  evaluateLeadAutoApproval,
+  suggestWhitelistRule,
+} from './auto-approval.js';
 import { isHighRiskToolCall } from './tool-risk.js';
 
 type GateResult = { block: true; reason: string } | undefined;
 type ApprovalDecision = 'allow' | 'deny' | 'cancelled';
+
+export interface AutoApprovedInfo {
+  readonly sessionId: string;
+  readonly toolCallId: string;
+  readonly toolName: string;
+  readonly reason: string;
+  readonly rulePattern?: string;
+}
 
 interface PendingEntry {
   readonly payload: PendingApprovalPayload;
@@ -41,6 +54,8 @@ export class ApprovalGate {
   createExtension(options: {
     sessionId: string;
     getPolicy: () => ApprovalPolicy;
+    listAutoApprovalRules?: () => readonly AutoApprovalRuleRecord[];
+    onAutoApproved?: (info: AutoApprovedInfo) => void;
     onRequested: (payload: PendingApprovalPayload) => void;
     onResolved: (
       sessionId: string,
@@ -66,6 +81,32 @@ export class ApprovalGate {
           return undefined;
         }
 
+        let isRedline = false;
+        if (policy === 'lead_auto') {
+          const rules = options.listAutoApprovalRules?.() ?? [];
+          const evalResult = evaluateLeadAutoApproval({
+            toolName: event.toolName,
+            input: inputRecord,
+            cwd: ctx.cwd,
+            isHighRisk,
+            rules,
+          });
+          if (evalResult.decision === 'auto_approve') {
+            options.onAutoApproved?.({
+              sessionId: options.sessionId,
+              toolCallId: event.toolCallId,
+              toolName: event.toolName,
+              reason: evalResult.reason ?? '自动审批通过',
+              rulePattern: evalResult.rulePattern,
+            });
+            return undefined;
+          }
+          isRedline = evalResult.isRedline;
+        }
+
+        const suggested = isRedline
+          ? null
+          : suggestWhitelistRule(event.toolName, inputRecord);
         const approvalId = randomUUID();
         const payload: PendingApprovalPayload = {
           approvalId,
@@ -74,46 +115,79 @@ export class ApprovalGate {
           toolName: event.toolName,
           input: inputRecord,
           summary: summarizeToolCall(event.toolName, inputRecord),
-          isHighRisk,
+          isHighRisk: isHighRisk || isRedline,
+          ...(isRedline ? { isRedline: true } : {}),
+          ...(suggested
+            ? {
+                suggestedWhitelistPattern: suggested.pattern,
+                suggestedWhitelistKind: suggested.kind,
+              }
+            : {}),
           cwd: ctx.cwd,
           approvalPolicy: policy,
           createdAt: new Date().toISOString(),
         };
 
-        return await new Promise<GateResult>((resolve) => {
-          let settled = false;
-          const finish = (result: GateResult, decision: ApprovalDecision) => {
-            if (settled) return;
-            settled = true;
-            this.pending.delete(approvalId);
-            ctx.signal?.removeEventListener('abort', onAbort);
-            options.onResolved(
-              options.sessionId,
-              approvalId,
-              decision,
-              event.toolCallId,
-            );
-            resolve(result);
-          };
-
-          const onAbort = () => {
-            finish({ block: true, reason: '任务已停止' }, 'cancelled');
-          };
-
-          if (ctx.signal?.aborted) {
-            onAbort();
-            return;
-          }
-          ctx.signal?.addEventListener('abort', onAbort, { once: true });
-
-          this.pending.set(approvalId, {
-            payload,
-            resolve: finish,
-          });
-          options.onRequested(payload);
+        return await this.waitForDecision({
+          payload,
+          signal: ctx.signal,
+          onRequested: options.onRequested,
+          onResolved: options.onResolved,
         });
       });
     };
+  }
+
+  private waitForDecision(options: {
+    payload: PendingApprovalPayload;
+    signal?: AbortSignal;
+    onRequested: (payload: PendingApprovalPayload) => void;
+    onResolved: (
+      sessionId: string,
+      approvalId: string,
+      decision: ApprovalDecision,
+      toolCallId: string,
+    ) => void;
+  }): Promise<GateResult> {
+    const { payload, signal } = options;
+    return new Promise<GateResult>((resolve) => {
+      let settled = false;
+      const finish = (result: GateResult, decision: ApprovalDecision) => {
+        if (settled) return;
+        settled = true;
+        this.pending.delete(payload.approvalId);
+        signal?.removeEventListener('abort', onAbort);
+        options.onResolved(
+          payload.sessionId,
+          payload.approvalId,
+          decision,
+          payload.toolCallId,
+        );
+        resolve(result);
+      };
+
+      const onAbort = () => {
+        finish({ block: true, reason: '任务已停止' }, 'cancelled');
+      };
+
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      this.pending.set(payload.approvalId, { payload, resolve: finish });
+      options.onRequested(payload);
+    });
+  }
+
+  getPending(
+    sessionId: string,
+    approvalId: string,
+  ): PendingApprovalPayload | null {
+    const entry = this.pending.get(approvalId);
+    if (!entry || entry.payload.sessionId !== sessionId) return null;
+    return entry.payload;
   }
 
   resolve(

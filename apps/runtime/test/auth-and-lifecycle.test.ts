@@ -27,10 +27,10 @@ void test('runtime reports the exact pinned and installed Pi SDK version', async
   ) as { version: string };
   assert.equal(
     manifest.dependencies['@earendil-works/pi-coding-agent'],
-    '1.8.0',
+    '1.10.0',
   );
   assert.equal(installed.version, PI_SDK_VERSION);
-  assert.equal(PI_SDK_VERSION, '1.8.0');
+  assert.equal(PI_SDK_VERSION, '1.10.0');
 });
 
 void test(

@@ -3,6 +3,7 @@ import {
   DEFAULT_ASSISTANT_ID,
   type AssistantStore,
 } from '../database/assistant-store.js';
+import type { AutoApprovalRuleStore } from '../database/auto-approval-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   ApprovalPolicy,
@@ -15,6 +16,7 @@ import type { SessionStatusSummary } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ApprovalGate } from './approval-gate.js';
+import { isPatternForbidden, suggestWhitelistRule } from './auto-approval.js';
 import {
   archiveManagedSession,
   deleteManagedSession,
@@ -92,6 +94,7 @@ export class QingluanSessionCoordinator {
     providerService: ProviderService,
     trustService: WorkspaceTrustService,
     private readonly wsHub: WsHub,
+    private readonly autoApprovalStore?: AutoApprovalRuleStore,
   ) {
     const getRecordOrThrow = (id: string) => this.getRecordOrThrow(id);
     const setStatus = (
@@ -104,6 +107,7 @@ export class QingluanSessionCoordinator {
       workspaceStore,
       sessionStore,
       settingsStore,
+      autoApprovalStore,
       assistantStore,
       providerService,
       trustService,
@@ -243,6 +247,7 @@ export class QingluanSessionCoordinator {
     approvalId: string,
     decision: 'allow' | 'deny',
     reason?: string,
+    addToWhitelist?: boolean,
   ): void {
     resolveManagedApproval(
       this.execDeps,
@@ -250,6 +255,43 @@ export class QingluanSessionCoordinator {
       approvalId,
       decision,
       reason,
+      addToWhitelist
+        ? (pending) => {
+            if (pending.isRedline) {
+              throw new ServiceError(
+                400,
+                'redline_not_whitelistable',
+                '高危红线操作禁止加入白名单',
+              );
+            }
+            const suggested = suggestWhitelistRule(
+              pending.toolName,
+              pending.input,
+            );
+            if (!suggested) {
+              throw new ServiceError(
+                400,
+                'not_whitelistable',
+                '该操作无法提取为安全的白名单规则',
+              );
+            }
+            const forbidden = isPatternForbidden(
+              suggested.pattern,
+              suggested.kind,
+            );
+            if (forbidden) {
+              throw new ServiceError(
+                400,
+                'redline_not_whitelistable',
+                forbidden,
+              );
+            }
+            this.autoApprovalStore?.upsertEnabled(
+              suggested.pattern,
+              suggested.kind,
+            );
+          }
+        : undefined,
     );
   }
 

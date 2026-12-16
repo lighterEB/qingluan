@@ -67,6 +67,12 @@ class ComposerPermissionTrigger extends StatelessWidget {
         detail: l10n.approvalPolicyHighRisk,
       ),
       (
+        id: 'lead_auto',
+        icon: LucideIcons.bot,
+        label: l10n.approvalPolicyLeadAutoShort,
+        detail: l10n.approvalPolicyLeadAuto,
+      ),
+      (
         id: 'full_access',
         icon: LucideIcons.triangleAlert,
         label: l10n.approvalPolicyFullAccessShort,
