@@ -3,6 +3,13 @@
 更新日期：2026-12-15。当前阶段：**仓库已公开，首发构建专项 #23 与模型服务专项 #25 已合入 main（`944d956`）；旧候选安装包不含模型服务与波浪导航尺，暂不发布。导航尺已完成当前主干上的本地复验，待 PR 托管 CI 与合并；两专项合入后重建首发候选。** 当前 Pi SDK 为 1.8.0。实际第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 阶段 5：本地与 Git（克隆 / Worktree）双源工作区及 Pi 高级配置（2026-12-16，分支 `feat/stage5-workspace-git-and-advanced`）
+
+- 新增 SQLite 迁移 v9 `add_workspace_source_metadata`，为 `workspaces` 表记录 `source_type`（`local` / `git_clone` / `git_worktree`）、`git_url`、`git_branch`、`git_parent_path`；新增 `src/workspace/git-workspace-service.ts` 与 `POST /api/workspaces/git/clone`、`POST /api/workspaces/git/worktree` 接口，通过 `execFile('git', ...)` 安全执行克隆与 Worktree 派生，禁止 `-` 前缀参数注入并校验非空目标目录。SSH 远程工作区按计划留至下一工程阶段，界面与接口均不放置占位入口。
+- 新增 `GET/PATCH /api/settings/advanced`（`src/settings/advanced-routes.ts`）并在 `session-runtime-factory.ts` 接入 Pi 1.10.0 原生 `compaction`、`cacheWarming`、`transport`（`auto` / `sse` / `websocket` / `websocket-cached`）、`retry` 覆盖及 Runtime 进程 `HTTP_PROXY` / `HTTPS_PROXY` 配置。
+- Client 重构 `AddWorkspaceDialog` 为「本地目录 / Git 克隆 / Git Worktree」三段式真实表单；在设置「数据管理」面板接入「上下文、缓存与网络」高级配置卡片（`advanced_settings_card.dart`）。
+- 验收：Runtime Prettier/ESLint/TypeCheck/Build 及全量 79/79 测试通过（含 `workspace-git-and-advanced.test.ts` 实测本地 Git 仓库克隆、Worktree 创建、非空冲突校验及高级设置持久化）；Client 格式、静态分析及全量 Widget 测试通过。
+
 ## 阶段 4：多 Agent 统一角色池、单进程并行调度器、协作流水线与子代理检视器（2026-12-16，分支 `feat/stage4-multi-agent-orchestrator`）
 
 - 新增 SQLite 迁移 v8 `add_multi_agent_roles_and_pipelines`，在 `assistants` 表扩展 `can_be_primary`、`can_be_delegated`、`allowed_tools_json`、`mcp_servers_json`、`max_concurrency`、`max_cost_usd`、`role_category` 字段，预置 8 个统一内置角色（`builtin-default` 与代码评审、架构设计、排障调试、产品设计、深度研究、数据分析、构建运维，对应 8 枚本地 SVG 头像）；新增 `agent_pipelines` 表及 `PipelineStore`，预置「规划 → 实现 → 评审」与「定位 → 修复 → 核验」两条内置流水线。

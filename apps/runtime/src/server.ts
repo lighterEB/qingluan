@@ -29,6 +29,11 @@ import {
   registerCoreMiddleware,
   registerSystemRoutes,
 } from './server-hooks.js';
+import {
+  applyProxyEnvironment,
+  loadAdvancedSettings,
+  registerAdvancedSettingsRoutes,
+} from './settings/advanced-routes.js';
 import { registerAutoApprovalRoutes } from './settings/auto-approval-routes.js';
 import { ProviderService } from './settings/provider-service.js';
 import { registerSettingsRoutes } from './settings/routes.js';
@@ -72,6 +77,10 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
     getActiveTaskCount: () => deps.coordinator.getActiveTaskCount(),
   });
   registerAutoApprovalRoutes(app, deps.autoApprovalStore);
+  registerAdvancedSettingsRoutes(app, {
+    settingsStore: deps.settingsStore,
+    onAdvancedChanged: () => deps.coordinator.notifyPromptsChanged(),
+  });
   registerWorkspaceRoutes(app, {
     workspaceStore: deps.workspaceStore,
     isWorkspaceBusy: (id) => deps.coordinator.isWorkspaceBusy(id),
@@ -138,6 +147,7 @@ export async function buildRuntimeServer(
   const workspaceStore = new WorkspaceStore(db);
   const sessionStore = new SessionStore(db);
   const settingsStore = new SettingsStore(db);
+  applyProxyEnvironment(loadAdvancedSettings(settingsStore).httpProxy);
   const autoApprovalStore = new AutoApprovalRuleStore(db);
   const assistantStore = new AssistantStore(db);
   const pipelineStore = new PipelineStore(db);

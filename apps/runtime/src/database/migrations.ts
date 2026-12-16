@@ -138,4 +138,14 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 9,
+    name: 'add_workspace_source_metadata',
+    upSql: `
+      ALTER TABLE workspaces ADD COLUMN source_type TEXT NOT NULL DEFAULT 'local';
+      ALTER TABLE workspaces ADD COLUMN git_url TEXT;
+      ALTER TABLE workspaces ADD COLUMN git_branch TEXT;
+      ALTER TABLE workspaces ADD COLUMN git_parent_path TEXT;
+    `,
+  },
 ];

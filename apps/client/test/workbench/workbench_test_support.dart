@@ -276,6 +276,20 @@ class FakeRuntimeState {
         ],
       });
     }
+    if (path == '/api/settings/advanced') {
+      return _jsonResponse({
+        'advanced': {
+          'compactionEnabled': true,
+          'compactionReserveTokens': 16384,
+          'compactionKeepRecentTokens': 20000,
+          'cacheWarming': 'off',
+          'transport': 'auto',
+          'retryEnabled': true,
+          'retryMaxRetries': 3,
+          'httpProxy': '',
+        },
+      });
+    }
     if (path == '/api/diagnostics') {
       diagnosticsRequests += 1;
       return _jsonResponse({

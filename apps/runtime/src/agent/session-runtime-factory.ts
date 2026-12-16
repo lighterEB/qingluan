@@ -18,6 +18,7 @@ import type {
 
 import type {
   ApprovalPolicy,
+  RuntimeAdvancedSettings,
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
 import { loadRuntimeMcpConfig } from '../mcp/mcp-config.js';
@@ -101,6 +102,23 @@ function buildResourceLoaderOptions(options: {
   };
 }
 
+function buildSettingsOverrides(adv?: RuntimeAdvancedSettings) {
+  return {
+    compaction: {
+      enabled: adv?.compactionEnabled ?? true,
+      ...(adv ? { reserveTokens: adv.compactionReserveTokens } : {}),
+      ...(adv ? { keepRecentTokens: adv.compactionKeepRecentTokens } : {}),
+    },
+    cacheWarming: adv?.cacheWarming ?? 'off',
+    ...(adv ? { transport: adv.transport } : {}),
+    ...(adv
+      ? {
+          retry: { enabled: adv.retryEnabled, maxRetries: adv.retryMaxRetries },
+        }
+      : {}),
+  };
+}
+
 async function createManagedAgentRuntime(options: {
   cwd: string;
   agentDir: string;
@@ -117,6 +135,7 @@ async function createManagedAgentRuntime(options: {
   extraExtensions?: readonly ExtensionFactory[];
   codemodeMode?: 'on' | 'only';
   codemodeInlineBudget?: number;
+  advancedSettings?: RuntimeAdvancedSettings;
 }): Promise<AgentSessionRuntime> {
   const factory: CreateAgentSessionRuntimeFactory = async ({
     cwd,
@@ -125,10 +144,9 @@ async function createManagedAgentRuntime(options: {
     sessionStartEvent,
   }) => {
     const settingsManager = SettingsManager.create(cwd, agentDir);
-    settingsManager.applyOverrides({
-      compaction: { enabled: true },
-      cacheWarming: 'off',
-    });
+    settingsManager.applyOverrides(
+      buildSettingsOverrides(options.advancedSettings),
+    );
     settingsManager.setProjectTrusted(
       options.isWorkspaceSession && options.isProjectTrusted,
     );
@@ -206,6 +224,7 @@ interface OpenManagedSessionEntryOptions {
   extraExtensions?: readonly ExtensionFactory[];
   codemodeMode?: 'on' | 'only';
   codemodeInlineBudget?: number;
+  advancedSettings?: RuntimeAdvancedSettings;
   wsHub: WsHub;
   onStatusChange: (
     managed: ManagedSession,
@@ -348,6 +367,7 @@ export async function openManagedSessionEntry(
     extraExtensions: options.extraExtensions,
     codemodeMode: options.codemodeMode,
     codemodeInlineBudget: options.codemodeInlineBudget,
+    advancedSettings: options.advancedSettings,
   });
 
   const managed: ManagedSession = {

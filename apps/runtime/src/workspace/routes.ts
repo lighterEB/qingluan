@@ -9,8 +9,14 @@ import type {
 } from '../database/workspace-store.js';
 import { isDirectory } from '../fs-utils.js';
 import { ServiceError } from '../settings/provider-service.js';
+import {
+  cloneGitWorkspace,
+  createGitWorktreeWorkspace,
+} from './git-workspace-service.js';
 import type { TrustDecision, WorkspaceTrustService } from './trust-service.js';
 import {
+  cloneGitWorkspaceBodySchema,
+  createGitWorktreeBodySchema,
   createWorkspaceBodySchema,
   workspaceTrustBodySchema,
 } from './request-schemas.js';
@@ -73,6 +79,90 @@ function registerWorkspaceTrustRoute(
   );
 }
 
+function registerGitWorkspaceRoutes(
+  app: FastifyInstance,
+  deps: WorkspaceRouteDeps,
+): void {
+  app.post<{
+    Body: {
+      repoUrl: string;
+      targetDir: string;
+      name?: string | null;
+      branch?: string | null;
+      depth?: number;
+    };
+  }>(
+    '/api/workspaces/git/clone',
+    { schema: { body: cloneGitWorkspaceBodySchema } },
+    async (request, reply) => {
+      const cloned = await cloneGitWorkspace({
+        repoUrl: request.body.repoUrl,
+        targetDir: request.body.targetDir,
+        branch: request.body.branch ?? undefined,
+        depth: request.body.depth,
+      });
+      if (deps.workspaceStore.getByPath(cloned.path)) {
+        throw new ServiceError(409, 'workspace_exists', '该目录已添加为工作区');
+      }
+      const now = new Date().toISOString();
+      const created = deps.workspaceStore.create({
+        id: randomUUID(),
+        name: request.body.name?.trim() || basename(cloned.path) || cloned.path,
+        path: cloned.path,
+        sourceType: 'git_clone',
+        gitUrl: cloned.repoUrl,
+        gitBranch: cloned.branch,
+        createdAt: now,
+        updatedAt: now,
+      });
+      return reply
+        .code(201)
+        .send({ workspace: await toWorkspaceDto(created, deps) });
+    },
+  );
+
+  app.post<{
+    Body: {
+      repoPath: string;
+      targetDir: string;
+      branch: string;
+      createBranch?: boolean;
+      name?: string | null;
+    };
+  }>(
+    '/api/workspaces/git/worktree',
+    { schema: { body: createGitWorktreeBodySchema } },
+    async (request, reply) => {
+      const createdWt = await createGitWorktreeWorkspace({
+        repoPath: request.body.repoPath,
+        targetDir: request.body.targetDir,
+        branch: request.body.branch,
+        createBranch: request.body.createBranch,
+      });
+      if (deps.workspaceStore.getByPath(createdWt.path)) {
+        throw new ServiceError(409, 'workspace_exists', '该目录已添加为工作区');
+      }
+      const now = new Date().toISOString();
+      const created = deps.workspaceStore.create({
+        id: randomUUID(),
+        name:
+          request.body.name?.trim() ||
+          basename(createdWt.path) ||
+          createdWt.path,
+        path: createdWt.path,
+        sourceType: 'git_worktree',
+        gitBranch: createdWt.branch,
+        gitParentPath: createdWt.parentPath,
+        createdAt: now,
+        updatedAt: now,
+      });
+      return reply
+        .code(201)
+        .send({ workspace: await toWorkspaceDto(created, deps) });
+    },
+  );
+}
+
 export function registerWorkspaceRoutes(
   app: FastifyInstance,
   deps: WorkspaceRouteDeps,
@@ -119,6 +209,7 @@ export function registerWorkspaceRoutes(
     },
   );
 
+  registerGitWorkspaceRoutes(app, deps);
   registerWorkspaceTrustRoute(app, deps);
 
   app.delete<{ Params: { id: string } }>(

@@ -86,7 +86,80 @@ export const SETTINGS_KEYS = {
   disabledModels: 'disabled_models',
   customProviders: 'custom_providers',
   codemodeSettings: 'codemode_settings',
+  advancedSettings: 'advanced_settings',
 } as const;
+
+export type CacheWarmingProfile = 'off' | 'streaming' | 'idle';
+export type TransportMode = 'auto' | 'sse' | 'websocket' | 'websocket-cached';
+
+export interface RuntimeAdvancedSettings {
+  readonly compactionEnabled: boolean;
+  readonly compactionReserveTokens: number;
+  readonly compactionKeepRecentTokens: number;
+  readonly cacheWarming: CacheWarmingProfile;
+  readonly transport: TransportMode;
+  readonly retryEnabled: boolean;
+  readonly retryMaxRetries: number;
+  readonly httpProxy: string;
+}
+
+export const DEFAULT_ADVANCED_SETTINGS: RuntimeAdvancedSettings = {
+  compactionEnabled: true,
+  compactionReserveTokens: 16384,
+  compactionKeepRecentTokens: 20000,
+  cacheWarming: 'off',
+  transport: 'auto',
+  retryEnabled: true,
+  retryMaxRetries: 3,
+  httpProxy: '',
+};
+
+export function normalizeAdvancedSettings(
+  raw: Partial<RuntimeAdvancedSettings> | null | undefined,
+): RuntimeAdvancedSettings {
+  const warming = raw?.cacheWarming;
+  const transport = raw?.transport;
+  return {
+    compactionEnabled:
+      typeof raw?.compactionEnabled === 'boolean'
+        ? raw.compactionEnabled
+        : DEFAULT_ADVANCED_SETTINGS.compactionEnabled,
+    compactionReserveTokens:
+      typeof raw?.compactionReserveTokens === 'number' &&
+      Number.isFinite(raw.compactionReserveTokens)
+        ? Math.max(0, Math.min(200000, Math.floor(raw.compactionReserveTokens)))
+        : DEFAULT_ADVANCED_SETTINGS.compactionReserveTokens,
+    compactionKeepRecentTokens:
+      typeof raw?.compactionKeepRecentTokens === 'number' &&
+      Number.isFinite(raw.compactionKeepRecentTokens)
+        ? Math.max(
+            0,
+            Math.min(200000, Math.floor(raw.compactionKeepRecentTokens)),
+          )
+        : DEFAULT_ADVANCED_SETTINGS.compactionKeepRecentTokens,
+    cacheWarming:
+      warming === 'off' || warming === 'streaming' || warming === 'idle'
+        ? warming
+        : DEFAULT_ADVANCED_SETTINGS.cacheWarming,
+    transport:
+      transport === 'auto' ||
+      transport === 'sse' ||
+      transport === 'websocket' ||
+      transport === 'websocket-cached'
+        ? transport
+        : DEFAULT_ADVANCED_SETTINGS.transport,
+    retryEnabled:
+      typeof raw?.retryEnabled === 'boolean'
+        ? raw.retryEnabled
+        : DEFAULT_ADVANCED_SETTINGS.retryEnabled,
+    retryMaxRetries:
+      typeof raw?.retryMaxRetries === 'number' &&
+      Number.isFinite(raw.retryMaxRetries)
+        ? Math.max(0, Math.min(10, Math.floor(raw.retryMaxRetries)))
+        : DEFAULT_ADVANCED_SETTINGS.retryMaxRetries,
+    httpProxy: typeof raw?.httpProxy === 'string' ? raw.httpProxy.trim() : '',
+  };
+}
 
 export function modelKey(providerId: string, modelId: string): string {
   return `${providerId}::${modelId}`;

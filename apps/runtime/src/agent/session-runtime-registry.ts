@@ -9,7 +9,10 @@ import {
 import type { AutoApprovalRuleStore } from '../database/auto-approval-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import {
+  DEFAULT_ADVANCED_SETTINGS,
+  normalizeAdvancedSettings,
   SETTINGS_KEYS,
+  type RuntimeAdvancedSettings,
   type SettingsStore,
   type ThinkingLevelSetting,
 } from '../database/settings-store.js';
@@ -158,6 +161,12 @@ export class SessionRuntimeRegistry {
       mode?: 'on' | 'only';
       inlineBudget?: number;
     }>(SETTINGS_KEYS.codemodeSettings, {});
+    const advancedSettings = normalizeAdvancedSettings(
+      this.options.settingsStore.getJson<Partial<RuntimeAdvancedSettings>>(
+        SETTINGS_KEYS.advancedSettings,
+        DEFAULT_ADVANCED_SETTINGS,
+      ),
+    );
     const isProjectTrusted =
       options.isWorkspaceSession &&
       this.options.trustService.isPathTrusted(options.cwd);
@@ -192,6 +201,7 @@ export class SessionRuntimeRegistry {
       extraExtensions,
       codemodeMode: codemode.mode === 'only' ? 'only' : 'on',
       codemodeInlineBudget: codemode.inlineBudget ?? 0,
+      advancedSettings,
       getPolicy,
       listAutoApprovalRules,
       wsHub: this.options.wsHub,

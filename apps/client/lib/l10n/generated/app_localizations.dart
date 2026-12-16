@@ -124,6 +124,114 @@ abstract class AppLocalizations {
   /// **'添加工作区'**
   String get addWorkspace;
 
+  /// No description provided for @workspaceSourceLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地目录'**
+  String get workspaceSourceLocal;
+
+  /// No description provided for @workspaceSourceGitClone.
+  ///
+  /// In zh, this message translates to:
+  /// **'Git 克隆'**
+  String get workspaceSourceGitClone;
+
+  /// No description provided for @workspaceSourceGitWorktree.
+  ///
+  /// In zh, this message translates to:
+  /// **'Git Worktree'**
+  String get workspaceSourceGitWorktree;
+
+  /// No description provided for @workspaceGitRepoUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'Git 仓库地址'**
+  String get workspaceGitRepoUrl;
+
+  /// No description provided for @workspaceGitRepoPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'主仓库本地路径'**
+  String get workspaceGitRepoPath;
+
+  /// No description provided for @workspaceGitTargetDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标保存目录'**
+  String get workspaceGitTargetDir;
+
+  /// No description provided for @workspaceGitBranch.
+  ///
+  /// In zh, this message translates to:
+  /// **'分支名称（可选）'**
+  String get workspaceGitBranch;
+
+  /// No description provided for @workspaceGitWorktreeBranch.
+  ///
+  /// In zh, this message translates to:
+  /// **'分支名称'**
+  String get workspaceGitWorktreeBranch;
+
+  /// No description provided for @workspaceGitCreateBranch.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建新分支'**
+  String get workspaceGitCreateBranch;
+
+  /// No description provided for @advancedRuntimeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文、缓存与网络'**
+  String get advancedRuntimeTitle;
+
+  /// No description provided for @advancedCompaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动上下文压缩'**
+  String get advancedCompaction;
+
+  /// No description provided for @advancedCacheWarming.
+  ///
+  /// In zh, this message translates to:
+  /// **'Prompt 缓存预热'**
+  String get advancedCacheWarming;
+
+  /// No description provided for @advancedCacheOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get advancedCacheOff;
+
+  /// No description provided for @advancedCacheStreaming.
+  ///
+  /// In zh, this message translates to:
+  /// **'流式期间保持'**
+  String get advancedCacheStreaming;
+
+  /// No description provided for @advancedCacheIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'空闲期间保持'**
+  String get advancedCacheIdle;
+
+  /// No description provided for @advancedTransport.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型传输方式'**
+  String get advancedTransport;
+
+  /// No description provided for @advancedRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求失败自动重试'**
+  String get advancedRetry;
+
+  /// No description provided for @advancedProxy.
+  ///
+  /// In zh, this message translates to:
+  /// **'HTTP/HTTPS 代理地址（留空直连）'**
+  String get advancedProxy;
+
   /// No description provided for @removeWorkspace.
   ///
   /// In zh, this message translates to:

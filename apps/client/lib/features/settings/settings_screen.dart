@@ -163,7 +163,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         group: l10n.settingsGroupSystem,
         title: l10n.settingsData,
         icon: LucideIcons.database,
-        keywords: '数据 归档 历史 清理 草稿 data archive',
+        keywords: '数据 归档 历史 清理 草稿 上下文 缓存 压缩 代理 网络 transport',
       ),
       SettingsSectionItem(
         id: 'diagnostics',

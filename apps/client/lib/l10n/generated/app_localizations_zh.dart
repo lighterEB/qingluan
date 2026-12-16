@@ -25,6 +25,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addWorkspace => '添加工作区';
 
   @override
+  String get workspaceSourceLocal => '本地目录';
+
+  @override
+  String get workspaceSourceGitClone => 'Git 克隆';
+
+  @override
+  String get workspaceSourceGitWorktree => 'Git Worktree';
+
+  @override
+  String get workspaceGitRepoUrl => 'Git 仓库地址';
+
+  @override
+  String get workspaceGitRepoPath => '主仓库本地路径';
+
+  @override
+  String get workspaceGitTargetDir => '目标保存目录';
+
+  @override
+  String get workspaceGitBranch => '分支名称（可选）';
+
+  @override
+  String get workspaceGitWorktreeBranch => '分支名称';
+
+  @override
+  String get workspaceGitCreateBranch => '创建新分支';
+
+  @override
+  String get advancedRuntimeTitle => '上下文、缓存与网络';
+
+  @override
+  String get advancedCompaction => '自动上下文压缩';
+
+  @override
+  String get advancedCacheWarming => 'Prompt 缓存预热';
+
+  @override
+  String get advancedCacheOff => '关闭';
+
+  @override
+  String get advancedCacheStreaming => '流式期间保持';
+
+  @override
+  String get advancedCacheIdle => '空闲期间保持';
+
+  @override
+  String get advancedTransport => '模型传输方式';
+
+  @override
+  String get advancedRetry => '请求失败自动重试';
+
+  @override
+  String get advancedProxy => 'HTTP/HTTPS 代理地址（留空直连）';
+
+  @override
   String get removeWorkspace => '移除工作区';
 
   @override
