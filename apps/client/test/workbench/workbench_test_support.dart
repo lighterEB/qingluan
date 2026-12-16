@@ -147,6 +147,51 @@ class FakeRuntimeState {
         'redlines': autoApprovalRedlines,
       });
     }
+    if (path == '/api/prompts/global') {
+      return _jsonResponse({
+        'global': {
+          'appendSystem': '始终使用简体中文回答。',
+          'appendSystemPath': '/tmp/agent/APPEND_SYSTEM.md',
+          'systemOverride': '',
+          'systemOverridePath': '/tmp/agent/SYSTEM.md',
+          'personalRules': '先给结论再展开细节。',
+          'personalRulesPath': '/tmp/agent/AGENTS.md',
+        },
+      });
+    }
+    if (path.startsWith('/api/prompts/templates')) {
+      return _jsonResponse({
+        'templates': [
+          {
+            'name': 'review',
+            'command': '/review',
+            'description': '代码变更审查',
+            'argumentHint': '[重点]',
+            'content': '请审查当前变更，关注：\$1',
+            'scope': 'user',
+            'filePath': '/tmp/agent/prompts/review.md',
+            'editable': true,
+          },
+        ],
+      });
+    }
+    if (path.startsWith('/api/prompts/preview')) {
+      return _jsonResponse({
+        'preview': {
+          'layers': [
+            {
+              'kind': 'append_system',
+              'label': '全局附加提示词（APPEND_SYSTEM.md）',
+              'sourcePath': '/tmp/agent/APPEND_SYSTEM.md',
+              'content': '始终使用简体中文回答。',
+              'charCount': 11,
+            },
+          ],
+          'composedPreview': '### 全局附加提示词\n始终使用简体中文回答。',
+          'totalChars': 11,
+        },
+      });
+    }
     if (path == '/api/diagnostics') {
       diagnosticsRequests += 1;
       return _jsonResponse({

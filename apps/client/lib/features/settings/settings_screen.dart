@@ -15,6 +15,7 @@ import 'assistants_pane.dart';
 import 'diagnostics_pane.dart';
 import 'data_management_pane.dart';
 import 'permissions_pane.dart';
+import 'prompts_pane.dart';
 import 'provider_dialogs.dart';
 import 'providers_pane.dart';
 import 'resources_pane.dart';
@@ -112,6 +113,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: l10n.settingsProviders,
         icon: LucideIcons.layers,
         keywords: '模型服务商 provider api key 密钥 连接 默认模型 思考深度 自定义模型',
+      ),
+      SettingsSectionItem(
+        id: 'prompts',
+        group: l10n.settingsGroupCapabilities,
+        title: l10n.settingsPrompts,
+        icon: LucideIcons.fileText,
+        keywords: '提示词 规则 模板 prompt template agents system',
       ),
       SettingsSectionItem(
         id: 'assistants',
@@ -276,6 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildPane(String id) {
     if (id == 'appearance') return const AppearancePane();
+    if (id == 'prompts') return const PromptsPane();
     if (id == 'assistants') return const AssistantsPane();
     if (id == 'providers') {
       return ProvidersPane(

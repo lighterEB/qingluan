@@ -338,9 +338,11 @@ class _ComposerSuggestionsState extends ConsumerState<ComposerSuggestions> {
                 title: item.command,
                 argHint: item.argHint,
                 details: item.description,
-                source: item.source == 'skill'
-                    ? l10n.commandSkill
-                    : l10n.commandBuiltin,
+                source: switch (item.source) {
+                  'skill' => l10n.commandSkill,
+                  'prompt' => l10n.commandPrompt,
+                  _ => l10n.commandBuiltin,
+                },
                 onSelect:
                     widget.connected &&
                         item.available &&

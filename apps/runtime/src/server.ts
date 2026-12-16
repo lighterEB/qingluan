@@ -5,6 +5,8 @@ import type { FastifyInstance } from 'fastify';
 import { registerSessionRoutes } from './agent/routes.js';
 import { registerAssistantRoutes } from './agent/assistant-routes.js';
 import { registerCommandCatalogRoutes } from './agent/command-catalog.js';
+import { PromptService } from './prompts/prompt-service.js';
+import { registerPromptRoutes } from './prompts/routes.js';
 import { ResourceCatalogService } from './resources/resource-catalog.js';
 import { ResourceService } from './resources/resource-service.js';
 import { registerResourceRoutes } from './resources/routes.js';
@@ -48,6 +50,7 @@ interface ApiRouteDeps {
   readonly providerService: ProviderService;
   readonly trustService: WorkspaceTrustService;
   readonly coordinator: QingluanSessionCoordinator;
+  readonly promptService: PromptService;
   readonly resourceCatalog: ResourceCatalogService;
   readonly resourceService: ResourceService;
 }
@@ -85,6 +88,10 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
     service: deps.resourceService,
     coordinator: deps.coordinator,
   });
+  registerPromptRoutes(app, {
+    promptService: deps.promptService,
+    onPromptsChanged: () => deps.coordinator.notifyPromptsChanged(),
+  });
   registerCommandCatalogRoutes(app, {
     config: deps.config,
     assistantStore: deps.assistantStore,
@@ -92,6 +99,8 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
     trustService: deps.trustService,
     getSessionSkills: (sessionId) =>
       deps.coordinator.getSessionSkills(sessionId),
+    listPromptTemplates: (workspaceId) =>
+      deps.promptService.listTemplates(workspaceId),
   });
 }
 
@@ -119,6 +128,12 @@ export async function buildRuntimeServer(
     trustService,
     wsHub,
     autoApprovalStore,
+  );
+  const promptService = new PromptService(
+    config,
+    workspaceStore,
+    assistantStore,
+    trustService,
   );
   const resourceCatalog = new ResourceCatalogService(
     config,
@@ -160,6 +175,7 @@ export async function buildRuntimeServer(
     providerService,
     trustService,
     coordinator,
+    promptService,
     resourceCatalog,
     resourceService,
   });

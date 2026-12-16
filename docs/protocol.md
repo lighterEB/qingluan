@@ -37,6 +37,13 @@
 
 HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类型错误返回 `400 bad_request`。无法解析的媒体类型按 HTTP 请求错误处理。业务校验仍返回对应错误码，例如 `invalid_policy`、`unsupported_attachment` 和 `empty_message`。
 
+- `GET /api/prompts/global` → `{ global: { appendSystem, appendSystemPath, systemOverride, systemOverridePath, personalRules, personalRulesPath } }`（读写 `agentDir` 下的 `APPEND_SYSTEM.md`、`SYSTEM.md` 与 `AGENTS.md`）
+- `PUT /api/prompts/global`（`{ appendSystem?, systemOverride?, personalRules? }`）→ `{ global }`（留空时移除对应覆盖文件并释放空闲会话运行时以生效，广播 `resources.reloaded`）
+- `GET /api/prompts/preview?workspaceId=&assistantId=` → `{ preview: { layers, composedPreview, totalChars } }`（复用 Pi `DefaultResourceLoader` 返回真实生效分层与字符数）
+- `GET /api/prompts/templates?workspaceId=` → `{ templates: PromptTemplateDto[] }`（发现个人 `agentDir/prompts/*.md` 及已信任工作区 `.pi/prompts/*.md`）
+- `POST /api/prompts/templates`（`{ name, description?, argumentHint?, content }`）→ `201 { template }`（拒绝与内置 `/new`/`/name`/`/compact` 冲突的名称）
+- `PUT /api/prompts/templates/:name` / `DELETE /api/prompts/templates/:name` → 管理个人提示词模板，并与 `GET /api/commands`（`source: "prompt"`）及 Pi 原生模板展开联动。
+
 ### 系统与生命周期
 - `GET /api/health` → `{ status: "ok", version, piVersion, pid }`
 - `POST /api/runtime/shutdown` → `202 { shuttingDown: true }` 并触发服务与数据库优雅关闭

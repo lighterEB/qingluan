@@ -435,6 +435,18 @@ export class QingluanSessionCoordinator {
     await this.changeInstalledPackages(undefined, async () => undefined);
   }
 
+  async notifyPromptsChanged(): Promise<void> {
+    for (const [id, managed] of [...this.managed.entries()]) {
+      if (
+        !isSessionRunBusy(managed.status) &&
+        !this.runtimeRegistry.isOpening(id)
+      ) {
+        await this.runtimeRegistry.dispose(id);
+      }
+    }
+    this.wsHub.broadcast({ type: 'resources.reloaded' });
+  }
+
   async getSessionSkills(sessionId: string) {
     this.assertResourcesAvailable();
     return loadSessionSkillsById(this.contextDeps, sessionId);
