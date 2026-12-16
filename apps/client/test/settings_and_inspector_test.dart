@@ -231,8 +231,12 @@ void _registerSettingsSurfaceTest() {
       _buildDarkTestApp(container, const PermissionsPane()),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(RadioListTile<String>), findsNWidgets(4));
+    expect(find.byType(RadioListTile<String>), findsNWidgets(5));
     expect(find.widgetWithText(RadioListTile<String>, '自动审批'), findsOneWidget);
+    expect(
+      find.widgetWithText(RadioListTile<String>, '主代理自动审批'),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(RadioListTile<String>, '完全访问'), findsNothing);
     expect(tester.takeException(), isNull);
   });

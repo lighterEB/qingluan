@@ -418,12 +418,14 @@ class ChatNotifier extends Notifier<ChatState> {
     String approvalId,
     String decision, {
     String? reason,
+    bool addToWhitelist = false,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
     await api.postJson('/api/sessions/$sessionId/approvals/$approvalId', {
       'decision': decision,
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      if (addToWhitelist) 'addToWhitelist': true,
     });
   }
 

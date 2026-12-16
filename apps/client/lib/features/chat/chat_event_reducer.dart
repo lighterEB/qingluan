@@ -114,6 +114,16 @@ SessionChatState reduceChatSessionEvent(
         ),
         allowBlocked: true,
       );
+    case 'tool.auto_approved':
+      return _updateToolCall(
+        current,
+        event['toolCallId'] as String? ?? '',
+        (call) => call.copyWith(
+          autoApproved: true,
+          autoApprovalReason: event['reason'] as String? ?? '',
+        ),
+        allowBlocked: true,
+      );
     case 'approval.requested':
     case 'approval.resolved':
     case 'session.retry':
@@ -387,6 +397,9 @@ ToolCallItem _mergeToolCall(ToolCallItem existing, ToolCallItem incoming) {
     isError: hasResolvedState ? existing.isError : incoming.isError,
     truncated: hasResolvedState ? existing.truncated : incoming.truncated,
     durationMs: existing.durationMs ?? incoming.durationMs,
+    autoApproved: existing.autoApproved || incoming.autoApproved,
+    autoApprovalReason:
+        existing.autoApprovalReason ?? incoming.autoApprovalReason,
     status: existing.status == 'running' ? incoming.status : existing.status,
   );
 }

@@ -83,6 +83,8 @@ class ToolCallItem {
     this.isError = false,
     this.truncated = false,
     this.durationMs,
+    this.autoApproved = false,
+    this.autoApprovalReason,
     required this.status,
   });
 
@@ -93,6 +95,8 @@ class ToolCallItem {
   final bool isError;
   final bool truncated;
   final int? durationMs;
+  final bool autoApproved;
+  final String? autoApprovalReason;
   final String status;
 
   bool get isSuccessful => status == 'completed' && !isError;
@@ -106,6 +110,8 @@ class ToolCallItem {
       isError: json['isError'] as bool? ?? false,
       truncated: json['truncated'] as bool? ?? false,
       durationMs: json['durationMs'] as int?,
+      autoApproved: json['autoApproved'] as bool? ?? false,
+      autoApprovalReason: json['autoApprovalReason'] as String?,
       status: json['status'] as String? ?? 'running',
     );
   }
@@ -115,6 +121,8 @@ class ToolCallItem {
     bool? isError,
     bool? truncated,
     int? durationMs,
+    bool? autoApproved,
+    String? autoApprovalReason,
     String? status,
   }) {
     return ToolCallItem(
@@ -125,6 +133,8 @@ class ToolCallItem {
       isError: isError ?? this.isError,
       truncated: truncated ?? this.truncated,
       durationMs: durationMs ?? this.durationMs,
+      autoApproved: autoApproved ?? this.autoApproved,
+      autoApprovalReason: autoApprovalReason ?? this.autoApprovalReason,
       status: status ?? this.status,
     );
   }
@@ -291,6 +301,9 @@ class PendingApprovalItem {
     required this.input,
     required this.summary,
     required this.isHighRisk,
+    this.isRedline = false,
+    this.suggestedWhitelistPattern,
+    this.suggestedWhitelistKind,
     this.cwd,
     this.approvalPolicy,
     required this.createdAt,
@@ -303,6 +316,9 @@ class PendingApprovalItem {
   final Map<String, dynamic> input;
   final String summary;
   final bool isHighRisk;
+  final bool isRedline;
+  final String? suggestedWhitelistPattern;
+  final String? suggestedWhitelistKind;
   final String? cwd;
   final String? approvalPolicy;
   final String createdAt;
@@ -316,6 +332,9 @@ class PendingApprovalItem {
       input: (json['input'] as Map<String, dynamic>?) ?? const {},
       summary: json['summary'] as String? ?? '',
       isHighRisk: json['isHighRisk'] as bool? ?? true,
+      isRedline: json['isRedline'] as bool? ?? false,
+      suggestedWhitelistPattern: json['suggestedWhitelistPattern'] as String?,
+      suggestedWhitelistKind: json['suggestedWhitelistKind'] as String?,
       cwd: json['cwd'] as String?,
       approvalPolicy: json['approvalPolicy'] as String?,
       createdAt: json['createdAt'] as String? ?? '',

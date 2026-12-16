@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-export type ApprovalPolicy = 'always' | 'high_risk' | 'full_access';
+export type ApprovalPolicy =
+  'always' | 'high_risk' | 'lead_auto' | 'full_access';
 export type GlobalApprovalPolicy = Exclude<ApprovalPolicy, 'full_access'>;
 
 export type ProjectResourcePolicy = 'ask' | 'deny';

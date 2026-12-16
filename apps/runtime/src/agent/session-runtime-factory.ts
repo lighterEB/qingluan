@@ -27,7 +27,9 @@ import {
 import {
   ABORTED_MESSAGE_METADATA_TYPE,
   APPROVAL_RESOLUTION_METADATA_TYPE,
+  AUTO_APPROVED_METADATA_TYPE,
 } from './history-mapper.js';
+import type { AutoApprovalRuleRecord } from '../database/auto-approval-store.js';
 import { ATTACHMENT_METADATA_TYPE } from './message-attachments.js';
 import {
   attachSessionEventBridge,
@@ -139,6 +141,7 @@ interface OpenManagedSessionEntryOptions {
   providerService: ProviderService;
   approvalGate: ApprovalGate;
   getPolicy: () => ApprovalPolicy;
+  listAutoApprovalRules?: () => readonly AutoApprovalRuleRecord[];
   wsHub: WsHub;
   onStatusChange: (
     managed: ManagedSession,
@@ -214,6 +217,28 @@ export async function openManagedSessionEntry(
   const approvalExtension = options.approvalGate.createExtension({
     sessionId,
     getPolicy: () => ref?.approvalPolicy ?? options.getPolicy(),
+    listAutoApprovalRules: options.listAutoApprovalRules,
+    onAutoApproved: (info) => {
+      if (ref) {
+        ref.runtime.session.sessionManager.appendCustomEntry(
+          AUTO_APPROVED_METADATA_TYPE,
+          {
+            toolCallId: info.toolCallId,
+            toolName: info.toolName,
+            reason: info.reason,
+            ...(info.rulePattern ? { rulePattern: info.rulePattern } : {}),
+          },
+        );
+      }
+      options.wsHub.broadcast({
+        type: 'tool.auto_approved',
+        sessionId: info.sessionId,
+        toolCallId: info.toolCallId,
+        toolName: info.toolName,
+        reason: info.reason,
+        ...(info.rulePattern ? { rulePattern: info.rulePattern } : {}),
+      });
+    },
     onRequested: (payload) => {
       if (ref && ref.status !== 'stopping') {
         options.onStatusChange(ref, 'waiting_approval');

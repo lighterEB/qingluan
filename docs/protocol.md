@@ -16,7 +16,7 @@
   - `QINGLUAN_CLIENT_STDIN=1`：Client 持有子进程的专用 stdin 管道，不通过它发送命令。管道关闭表示启动 Runtime 的 Client 已退出；Runtime 自行清理并退出，超时则结束进程。HTTP 或 WebSocket 断开不触发此流程。
 - Runtime 启动就绪后向 stdout 输出单行 JSON 握手信息：
   ```json
-  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"0.1.0-alpha.1","piVersion":"1.8.0"}
+  {"type":"ready","host":"127.0.0.1","port":12345,"pid":67890,"version":"0.1.0-alpha.1","piVersion":"1.10.0"}
   ```
 - Client 收到 `ready` 后连接 WebSocket `/ws`。初次启动时，WebSocket 连通后 Client 并行请求 `GET /api/workspaces` 和 `GET /api/sessions`，两份列表都载入后才进入工作台。列表失败可在启动页重新请求，不重启 Runtime；旧会话正文仍按需获取。启动页不改变握手或超时。Windows 为冷启动最多等待 2 分钟，其他平台为 20 秒。进入工作台后的重连保留当前页面，通过 `GET /api/health` 检查已有 Runtime。
 - 正常退出优先调用 `POST /api/runtime/shutdown` 等待子进程关闭（超时后尝试终止进程）。Windows 和 macOS 正常退出、或由诊断页触发重启前，Client 重新请求 `/api/diagnostics` 核对活跃任务，不使用缓存计数。WebSocket 断开但本地子进程仍在时，尝试使用已有地址和凭据查询。状态未知或存在活跃任务时，需用户明确确认后才关闭 Runtime；若 Runtime 尚未就绪（含重启后的新进程），可取消启动并清理子进程，不等待就绪超时。非预期退出触发重连或错误横幅，Client **不根据连接断开推断 Agent 已停止**。
@@ -62,7 +62,12 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
 - `POST /api/sessions/:id/queue`（`{ mode: "steer" | "followUp", text: string }`）→ `202 { disposition: "queued" | "handled" }`。仅执行中或等待审批且 Pi 原生运行仍活跃时接受非空普通文本，沿用当前执行配置；`handled` 表示输入已由扩展处理。拒绝归档、无可排队执行、重复提交处理中与非法消息；不接受附件、文件引用、命令或模型/权限覆盖。队列顺序由 Pi 决定，不绕过工具审批。
 - `POST /api/sessions/:id/queue/retrieve` → `{ messages: string[] }`。取回本会话已返回的文本和 Pi 尚未消费的引导/后续队列文本，清空这些待处理项，不停止当前执行、不自动提交。停止或执行结算时将尚未消费的原生队列清除并放入 `returned`；已消费的消息仍以真实消息事件和历史为准。`returned` 仅存在于当前 Runtime 进程内，不承诺重启恢复或请求丢失后的重复取回。
-- `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason? }`）→ `{ resolved: true }`
+- `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason?, addToWhitelist?: boolean }`）→ `{ resolved: true }`（当 `decision: "allow"` 且 `addToWhitelist: true` 时，仅允许将非红线、无管道串接的可安全前缀规则写入自动审批白名单；红线命令返回 `400 redline_not_whitelistable`）
+- `GET /api/auto-approval/rules` → `{ rules: AutoApprovalRuleRecord[], redlines: Array<{ id, label }> }`（获取自动审批白名单规则与不可绕过的强制拦截红线列表）
+- `POST /api/auto-approval/rules`（`{ pattern, kind?: "command_prefix" | "tool_name" }`）→ `201 { rule }`（拒绝空白、红线或含串接符号的规则，返回 `400 invalid_auto_approval_rule`）
+- `PATCH /api/auto-approval/rules/:id`（`{ enabled?, pattern? }`）→ `200 { rule }`
+- `DELETE /api/auto-approval/rules/:id` → `204`
+- WebSocket 事件新增 `tool.auto_approved`（`{ sessionId, toolCallId, toolName, reason, rulePattern? }`）；`TimelineToolCall` 新增可选 `autoApproved` / `autoApprovalReason` 并随历史元数据持久留痕；`PendingApprovalPayload` 新增可选 `isRedline` / `suggestedWhitelistPattern` / `suggestedWhitelistKind`；工具权限策略新增 `lead_auto`（主代理自动审批，可作为全局默认或会话策略）。
 - `POST /api/sessions/:id/fork`（`{ entryId? }`）→ `201 SessionDetailDto`（基于 Pi 原生树分叉生成新独立会话）
 - `POST /api/sessions/:id/continue-in-workspace`（`{ workspaceId, archiveSource? }`）→ `201 SessionDetailDto`（通过 `forkFrom` 绑定目标工作目录并可选归档原自由对话）
 - `GET /api/sessions/:id/context` → `{ context: SessionContextDto }`（上下文占用、会话累计统计、当前可用工具及已加载上下文/系统提示词文件元数据 `kind` / `scope`。累计统计读取 Pi 持久化历史，包含输入、输出、缓存读写 Token；`stats.cost` 为 USD 参考值或 `null`，缺少完整计价信息不填零。目录不可用或运行时恢复失败时仍读取历史统计，`contextUsage: null`，工具及上下文文件列表为空。）

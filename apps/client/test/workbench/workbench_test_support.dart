@@ -18,7 +18,27 @@ class FakeRuntimeState {
   int stopCount = 0;
   int approvalCount = 0;
   String? lastApprovalDecision;
+  bool lastApprovalAddToWhitelist = false;
   String approvalPolicy = 'always';
+  final List<Map<String, dynamic>> autoApprovalRules = [
+    {
+      'id': 'builtin-git-status',
+      'pattern': 'git status',
+      'kind': 'command_prefix',
+      'enabled': true,
+      'builtin': true,
+    },
+    {
+      'id': 'builtin-npm-test',
+      'pattern': 'npm test',
+      'kind': 'command_prefix',
+      'enabled': true,
+      'builtin': true,
+    },
+  ];
+  final List<Map<String, dynamic>> autoApprovalRedlines = [
+    {'id': 'git_force_push', 'label': '强制推送 Git 分支'},
+  ];
   int sessionPolicyPatchCount = 0;
   String? lastSessionPolicy;
   Map<String, dynamic>? lastSubmitBody;
@@ -119,6 +139,12 @@ class FakeRuntimeState {
           'defaultThinkingLevel': 'medium',
           'approvalPolicy': approvalPolicy,
         },
+      });
+    }
+    if (path == '/api/auto-approval/rules') {
+      return _jsonResponse({
+        'rules': autoApprovalRules,
+        'redlines': autoApprovalRedlines,
       });
     }
     if (path == '/api/diagnostics') {
@@ -280,6 +306,7 @@ class FakeRuntimeState {
       approvalCount += 1;
       final body = jsonDecode(rawBody) as Map<String, dynamic>;
       lastApprovalDecision = body['decision'] as String?;
+      lastApprovalAddToWhitelist = body['addToWhitelist'] == true;
       return _jsonResponse({'resolved': true});
     }
     return _jsonResponse({});

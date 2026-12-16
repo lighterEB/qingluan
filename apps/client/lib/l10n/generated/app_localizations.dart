@@ -2206,6 +2206,18 @@ abstract class AppLocalizations {
   /// **'自动审批'**
   String get approvalPolicyHighRiskShort;
 
+  /// No description provided for @approvalPolicyLeadAutoShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'主代理自动审批'**
+  String get approvalPolicyLeadAutoShort;
+
+  /// No description provided for @approvalPolicyLeadAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动放行工作区常规读写与白名单命令，高危红线仍需人工确认。'**
+  String get approvalPolicyLeadAuto;
+
   /// No description provided for @approvalPolicyFullAccessShort.
   ///
   /// In zh, this message translates to:
@@ -3252,6 +3264,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前策略：自动审批（该操作触发确认）。'**
   String get approvalPolicyNoteHighRisk;
+
+  /// No description provided for @approvalPolicyNoteLeadAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前策略：主代理自动审批（该操作超出自动放行范围）。'**
+  String get approvalPolicyNoteLeadAuto;
+
+  /// No description provided for @approvalRedlineBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'高危红线'**
+  String get approvalRedlineBadge;
+
+  /// No description provided for @approvalAllowAndWhitelist.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许并加入白名单'**
+  String get approvalAllowAndWhitelist;
+
+  /// No description provided for @toolAutoApprovedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动放行'**
+  String get toolAutoApprovedBadge;
+
+  /// No description provided for @autoApprovalRulesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动审批白名单'**
+  String get autoApprovalRulesTitle;
+
+  /// No description provided for @autoApprovalRuleInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入命令前缀，如 pnpm test'**
+  String get autoApprovalRuleInputHint;
+
+  /// No description provided for @autoApprovalRuleAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加规则'**
+  String get autoApprovalRuleAdd;
+
+  /// No description provided for @autoApprovalRedlinesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制拦截红线（始终人工确认）'**
+  String get autoApprovalRedlinesTitle;
 
   /// No description provided for @approvalPermissionBoundary.
   ///

@@ -1,7 +1,10 @@
 import type { SessionRecord } from '../database/session-store.js';
 import type { SettingsStore } from '../database/settings-store.js';
 import { ServiceError } from '../settings/provider-service.js';
-import type { SessionRunStatus } from '../transport/events.js';
+import type {
+  PendingApprovalPayload,
+  SessionRunStatus,
+} from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { TURN_ASSISTANT_METADATA_TYPE } from './history-mapper.js';
@@ -184,8 +187,16 @@ export function resolveManagedApproval(
   approvalId: string,
   decision: 'allow' | 'deny',
   reason?: string,
+  onAllowWhitelist?: (payload: PendingApprovalPayload) => void,
 ): void {
   deps.getRecordOrThrow(sessionId);
+  const pending = deps.approvalGate.getPending(sessionId, approvalId);
+  if (!pending) {
+    throw new ServiceError(404, 'approval_not_found', '未找到待处理的审批项');
+  }
+  if (decision === 'allow' && onAllowWhitelist) {
+    onAllowWhitelist(pending);
+  }
   if (!deps.approvalGate.resolve(sessionId, approvalId, decision, reason)) {
     throw new ServiceError(404, 'approval_not_found', '未找到待处理的审批项');
   }

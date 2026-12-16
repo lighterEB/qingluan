@@ -9,6 +9,7 @@ import { ResourceCatalogService } from './resources/resource-catalog.js';
 import { ResourceService } from './resources/resource-service.js';
 import { registerResourceRoutes } from './resources/routes.js';
 import { AssistantStore } from './database/assistant-store.js';
+import { AutoApprovalRuleStore } from './database/auto-approval-store.js';
 import { QingluanSessionCoordinator } from './agent/session-manager.js';
 import { ensureRuntimeDirs, type RuntimeConfig } from './config.js';
 import { openRuntimeDatabase } from './database/db.js';
@@ -21,6 +22,7 @@ import {
   registerCoreMiddleware,
   registerSystemRoutes,
 } from './server-hooks.js';
+import { registerAutoApprovalRoutes } from './settings/auto-approval-routes.js';
 import { ProviderService } from './settings/provider-service.js';
 import { registerSettingsRoutes } from './settings/routes.js';
 import { WsHub } from './transport/ws-hub.js';
@@ -40,6 +42,7 @@ interface RuntimeServerContext {
 interface ApiRouteDeps {
   readonly config: RuntimeConfig;
   readonly settingsStore: SettingsStore;
+  readonly autoApprovalStore: AutoApprovalRuleStore;
   readonly workspaceStore: WorkspaceStore;
   readonly assistantStore: AssistantStore;
   readonly providerService: ProviderService;
@@ -57,6 +60,7 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
     isBusyWithProvider: (id) => deps.coordinator.isBusyWithProvider(id),
     getActiveTaskCount: () => deps.coordinator.getActiveTaskCount(),
   });
+  registerAutoApprovalRoutes(app, deps.autoApprovalStore);
   registerWorkspaceRoutes(app, {
     workspaceStore: deps.workspaceStore,
     isWorkspaceBusy: (id) => deps.coordinator.isWorkspaceBusy(id),
@@ -100,6 +104,7 @@ export async function buildRuntimeServer(
   const workspaceStore = new WorkspaceStore(db);
   const sessionStore = new SessionStore(db);
   const settingsStore = new SettingsStore(db);
+  const autoApprovalStore = new AutoApprovalRuleStore(db);
   const assistantStore = new AssistantStore(db);
   const providerService = await ProviderService.create(config, settingsStore);
   const trustService = new WorkspaceTrustService(config.agentDir);
@@ -113,6 +118,7 @@ export async function buildRuntimeServer(
     providerService,
     trustService,
     wsHub,
+    autoApprovalStore,
   );
   const resourceCatalog = new ResourceCatalogService(
     config,
@@ -148,6 +154,7 @@ export async function buildRuntimeServer(
   registerApiRoutes(app, {
     config,
     settingsStore,
+    autoApprovalStore,
     workspaceStore,
     assistantStore,
     providerService,

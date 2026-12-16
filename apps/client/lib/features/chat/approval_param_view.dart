@@ -39,9 +39,11 @@ class _ApprovalParamViewState extends State<ApprovalParamView> {
     final hasStructured = shellCommand != null || filePath != null;
     final formattedJson = const JsonEncoder.withIndent('  ')
         .convert(item.input);
-    final policyText = widget.effectivePolicy == 'high_risk'
-        ? l10n.approvalPolicyNoteHighRisk
-        : l10n.approvalPolicyNoteAlways;
+    final policyText = switch (widget.effectivePolicy) {
+      'high_risk' => l10n.approvalPolicyNoteHighRisk,
+      'lead_auto' => l10n.approvalPolicyNoteLeadAuto,
+      _ => l10n.approvalPolicyNoteAlways,
+    };
     final noteStyle = TextStyle(
       fontSize: 11.5,
       height: 1.45,

@@ -1,8 +1,16 @@
 # 开发进度
 
-更新日期：2026-12-16。当前阶段：**首发功能 #23、模型服务 #25、波浪导航尺 #26、阶段 0 中性视觉与发射台 #30、macOS Intel Skia 兼容与 60 分钟构建超时 #27 均已合入 `main`（`ae815cd`）。应用内更新第一阶段 PR #28 已同步最新 `main` 并重跑四架构 CI；尚未实现安装替换和重启。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；无线上更新可供实测。Pi SDK 为 1.8.0，真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-16。当前阶段：**首发功能 #23、模型服务 #25、波浪导航尺 #26、阶段 0 中性视觉与发射台 #30、macOS Intel Skia 兼容与 60 分钟构建超时 #27、应用内更新第一阶段 #28 均已合入 `main`（`07c351f`）。当前集成阶段 1（Pi SDK 1.10.0 与主代理自动审批 `lead_auto`）。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 阶段 1：Pi SDK 升级 1.10.0 与主代理自动审批（2026-12-16，分支 `feat/stage1-pi-upgrade-lead-auto`）
+
+- 将内置 Runtime 的 `@earendil-works/pi-coding-agent` 从 `1.8.0` 升级至 `1.10.0`（同步 `pi-ai` / `pi-mcp` / `pi-codemode` / `pi-agent-core` `1.10.0`），并归一化 `package-lock.json` 的 registry 来源为 `https://registry.npmjs.org/`；原有 26/26 Pi SDK 预研测试与全量 Runtime 测试无回退。
+- 新增数据库迁移 v7 `add_auto_approval_rules` 与 `AutoApprovalRuleStore`，预置 `git status`/`git diff`/`npm test`/`flutter test` 等安全只读与测试命令白名单；新增 `GET/POST/PATCH/DELETE /api/auto-approval/rules` 接口。
+- 扩展权限策略新增可选「主代理自动审批（`lead_auto`）」（支持全局默认与单会话切换），在 `auto-approval.ts` 与 `approval-gate.ts` 中按严格顺序执行：强制安全红线（`git push --force`、`reset --hard`、根目录/家目录 `rm -rf`、提权、管道执行脚本、删表删库）与含命令串接符（`&&`/`||`/`;`/`|`/`$()`/重定向）的命令绝不自动放行且禁止加入白名单 → 工作区常规文件读写与只读检索自动放行 → 命中启用白名单自动放行 → 其余操作交由人工确认。
+- 新增 `tool.auto_approved` 实时事件与 `qingluan:tool-auto-approved` 持久化历史元数据；审批卡支持高危红线标注与非红线操作的「允许并加入白名单」，工具卡展示「自动放行」及放行原因提示，权限设置页接入 `lead_auto` 选项与白名单规则管理。
+- 验收：Runtime Prettier/ESLint/TypeCheck/Build 及全量 71/71 测试（含新增 `lead-auto-approval.test.ts` 4 项）与 26/26 Pi SDK 预研通过；Client `dart format`、`flutter analyze`（0 issues）、全量 Widget 测试与双进程 E2E 通过。
 
 ## 应用内更新第一阶段（2026-12-15）
 
