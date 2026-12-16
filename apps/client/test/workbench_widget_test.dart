@@ -72,8 +72,9 @@ void _registerWorkbenchLayoutTests() {
       size: const Size(1440, 900),
     );
     expect(find.text('选择工作区或直接开始自由对话'), findsOneWidget);
-    // 侧栏入口和发射台标题各有一次；顶栏不再重复。
-    expect(find.text('新建对话'), findsNWidgets(2));
+    // 侧栏顶部不再重复大号“新建对话”按钮，由分组右侧 + 就地新建；发射台标题出现一次。
+    expect(find.text('新建对话'), findsOneWidget);
+    expect(find.byTooltip('新建对话'), findsAtLeastNWidgets(2));
     expect(tester.takeException(), isNull);
 
     for (final theme in [ThemeMode.light, ThemeMode.dark]) {

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/assistant_avatar.dart';
 import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
@@ -26,6 +27,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
   late final TextEditingController _name;
   late final TextEditingController _description;
   late final TextEditingController _prompt;
+  late String _avatarKey;
   String? _modelKey;
   String? _thinkingLevel;
   late Set<String> _skillIds;
@@ -40,6 +42,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
     _name = TextEditingController(text: assistant?.name ?? '');
     _description = TextEditingController(text: assistant?.description ?? '');
     _prompt = TextEditingController(text: assistant?.systemPrompt ?? '');
+    _avatarKey = resolveAssistantAvatar(assistant?.icon).key;
     _modelKey = assistant?.modelId == null
         ? null
         : '${assistant!.modelProvider}::${assistant.modelId}';
@@ -74,6 +77,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
         await notifier.create(
           name: name,
           description: _description.text.trim(),
+          icon: _avatarKey,
           systemPrompt: _prompt.text,
           modelProvider: parts.length == 2 ? parts[0] : null,
           modelId: parts.length == 2 ? parts[1] : null,
@@ -85,6 +89,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           widget.assistant!.id,
           name: widget.assistant!.isBuiltin ? null : name,
           description: _description.text.trim(),
+          icon: _avatarKey,
           systemPrompt: _prompt.text,
           modelProvider: parts.length == 2 ? parts[0] : null,
           modelId: parts.length == 2 ? parts[1] : null,
@@ -136,6 +141,8 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
                 readOnly: widget.assistant?.isBuiltin ?? false,
                 decoration: InputDecoration(labelText: l10n.assistantName),
               ),
+              const SizedBox(height: 12),
+              _buildAvatarPicker(context, l10n),
               const SizedBox(height: 12),
               TextField(
                 controller: _description,
@@ -214,44 +221,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
                 onChanged: (value) => setState(() => _thinkingLevel = value),
               ),
               const SizedBox(height: 16),
-              Text(l10n.assistantSkills),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.assistantAllSkills),
-                value: _useAllSkills,
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() => _useAllSkills = value),
-              ),
-              if (!_useAllSkills && skills.isEmpty && unavailableSkills.isEmpty)
-                Text(
-                  l10n.assistantSkillsEmpty,
-                  style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
-                )
-              else if (!_useAllSkills)
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final skill in skills)
-                      FilterChip(
-                        label: Text(skill.name),
-                        selected: _skillIds.contains(skill.id),
-                        onSelected: (selected) => setState(() {
-                          if (selected) {
-                            _skillIds.add(skill.id);
-                          } else {
-                            _skillIds.remove(skill.id);
-                          }
-                        }),
-                      ),
-                    for (final id in unavailableSkills)
-                      InputChip(
-                        label: Text(l10n.assistantSkillUnavailable),
-                        onDeleted: () => setState(() => _skillIds.remove(id)),
-                      ),
-                  ],
-                ),
+              _buildSkillsSection(l10n, surfaces, skills, unavailableSkills),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -272,6 +242,99 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.save)),
+      ],
+    );
+  }
+
+  Widget _buildAvatarPicker(BuildContext context, AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.assistantAvatar,
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final spec in assistantAvatarSpecs)
+              Tooltip(
+                message: spec.label,
+                child: InkWell(
+                  onTap: _saving
+                      ? null
+                      : () => setState(() => _avatarKey = spec.key),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _avatarKey == spec.key
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: AssistantAvatarCircle(iconKey: spec.key, size: 32),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSkillsSection(
+    AppLocalizations l10n,
+    QingluanSurfaceColors surfaces,
+    List<SkillCandidate> skills,
+    Set<String> unavailableSkills,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.assistantSkills),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.assistantAllSkills),
+          value: _useAllSkills,
+          onChanged: _saving
+              ? null
+              : (value) => setState(() => _useAllSkills = value),
+        ),
+        if (!_useAllSkills && skills.isEmpty && unavailableSkills.isEmpty)
+          Text(
+            l10n.assistantSkillsEmpty,
+            style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+          )
+        else if (!_useAllSkills)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final skill in skills)
+                FilterChip(
+                  label: Text(skill.name),
+                  selected: _skillIds.contains(skill.id),
+                  onSelected: (selected) => setState(() {
+                    if (selected) {
+                      _skillIds.add(skill.id);
+                    } else {
+                      _skillIds.remove(skill.id);
+                    }
+                  }),
+                ),
+              for (final id in unavailableSkills)
+                InputChip(
+                  label: Text(l10n.assistantSkillUnavailable),
+                  onDeleted: () => setState(() => _skillIds.remove(id)),
+                ),
+            ],
+          ),
       ],
     );
   }

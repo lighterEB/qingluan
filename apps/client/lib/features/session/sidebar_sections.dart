@@ -97,14 +97,18 @@ class SidebarWorkspaceGroup extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
-                iconSize: 14,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                tooltip: l10n.newChat,
-                icon: const Icon(LucideIcons.plus),
-                onPressed: onNewDraft,
-              ),
+              if (workspace.exists)
+                IconButton(
+                  iconSize: 14,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 22,
+                    minHeight: 22,
+                  ),
+                  tooltip: l10n.newChat,
+                  icon: const Icon(LucideIcons.plus),
+                  onPressed: onNewDraft,
+                ),
               IconButton(
                 iconSize: 14,
                 padding: EdgeInsets.zero,

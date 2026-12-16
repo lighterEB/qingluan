@@ -4,6 +4,14 @@
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 阶段 0：中性青鸾视觉统一、侧栏重构、本地 SVG 头像与发射台（2026-12-16，分支 `feat/stage0-neutral-ui-launchpad`）
+
+- 统一全应用为单一「中性青鸾」主题：浅色侧栏 `#F6F6F7` / 主画布 `#FFFFFF` / 主色 `#0A7380`，深色侧栏 `#111113` / 主画布 `#18181B` / 主色 `#34B6C6`，同步更新 `surface_colors.dart`、`theme.dart` 与 `docs/design-system.md`。
+- 重构侧栏顶部为全宽搜索框，移除重复的大号「新建对话」按钮；由「自由对话」与可用工作区标题右侧 `+` 就地新建并复用唯一未发送草稿，目录缺失的工作区隐藏 `+`。
+- 新增 8 枚统一风格的本地扁平 SVG 助手头像资产（`apps/client/assets/avatars/avatar-*.svg`）与 `AssistantAvatarCircle` / `AssistantAvatarBanner` 组件；在发射台新增输入框上方圆形助手快切胶囊条与下方响应式助手卡片矩阵（等高描述槽位，仅展示后端真实已有助手），同步接入输入区助手选择器、设置助手管理卡片网格与助手编辑弹窗头像选择器。
+- 收敛设置侧栏导航为「应用 / 能力与定制 / 系统」三分组（仅保留后端已接通配置页，无占位入口）。
+- 验收：Client `dart format`、`flutter analyze --no-pub`（0 issues）、全量 Widget 测试及新增 `test/stage0_neutral_launchpad_test.dart`、深浅主题 `1280×800` / `900×600` 视觉截图复核（`tool/visual_stage0_capture_test.dart`）。Runtime 与通信协议无变更。
+
 ## macOS Intel 启动兼容修复（2026-12-15）
 
 - 用户报告 Alpha 应用主线程在创建 Metal 渲染管线时无响应，系统着色器编译服务反复出现 `LLVM ERROR`，重启应用仍复现。复制同一应用，设置 `FLTEnableImpeller=false` 并重新临时签名后，用户确认正常启动；可将问题收敛到 Impeller 渲染路径与故障机图形环境的兼容性，具体驱动/编译器缺陷尚未确认。
@@ -11,7 +19,6 @@
 - 本地故障机的手工规避已验证；修复后的正式构建、启动与原生操作待 CI 及同机实测。候选 49445934372 的旧 Intel 包不作为最终交付物。版本仍为 `0.1.0-alpha.1`。
 - 本地 `git diff --check`、版本一致性、CI 范围测试 4/4、源 Info.plist XML 解析和工作流 YAML 解析通过。WSL 无 Xcode，未执行真实 xcconfig 展开、macOS 原生编译或实窗测试；本次包含 CI 校验变更，PR 按规范人工合并。
 - 布尔类型修复 `fe4a5be` 的 CI 49510187624 已通过 Linux/Windows/Apple Silicon，Intel Client 154 项测试全部通过，但原生构建被取消，具体取消原因尚未确认。更新专项 PR #28 的 CI 49508280064 同样在 Intel Client 166 项测试通过后于约 35 分钟作业上限处取消；更早成功的 Intel 作业 152371097272 耗时约 30 分钟。仅将 Intel 桌面 Job 上限从 35 调整为 60 分钟，其他平台、检查、签名与打包条件保持原样；仍需实际原生构建、plist 类型和值及包内 Runtime 验证全部成功。
-
 
 ## 对话导航尺居中与波浪动效（2026-12-10，分支 `feat/timeline-ruler-wave`）
 
