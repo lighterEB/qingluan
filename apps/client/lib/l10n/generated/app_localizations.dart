@@ -1054,11 +1054,59 @@ abstract class AppLocalizations {
   /// **'上下文'**
   String get inspectorContext;
 
+  /// No description provided for @inspectorSubagents.
+  ///
+  /// In zh, this message translates to:
+  /// **'协作'**
+  String get inspectorSubagents;
+
   /// No description provided for @inspectorArtifact.
   ///
   /// In zh, this message translates to:
   /// **'产物'**
   String get inspectorArtifact;
+
+  /// No description provided for @subagentsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前会话尚无子代理执行记录'**
+  String get subagentsEmpty;
+
+  /// No description provided for @subagentsCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消子代理'**
+  String get subagentsCancel;
+
+  /// No description provided for @pipelineRunTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'协作流水线'**
+  String get pipelineRunTitle;
+
+  /// No description provided for @pipelineRunAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'执行流水线'**
+  String get pipelineRunAction;
+
+  /// No description provided for @pipelineInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入交由流水线处理的目标'**
+  String get pipelineInputHint;
+
+  /// No description provided for @assistantCanBePrimary.
+  ///
+  /// In zh, this message translates to:
+  /// **'可作为主对话助手'**
+  String get assistantCanBePrimary;
+
+  /// No description provided for @assistantCanBeDelegated.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许被主代理委派为子代理'**
+  String get assistantCanBeDelegated;
 
   /// No description provided for @artifactHtmlTitle.
   ///

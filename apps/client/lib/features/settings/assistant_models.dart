@@ -9,6 +9,11 @@ class AssistantItem {
     required this.modelId,
     required this.thinkingLevel,
     required this.skillIds,
+    this.allowedTools,
+    this.canBePrimary = true,
+    this.canBeDelegated = true,
+    this.maxConcurrency = 3,
+    this.roleCategory = 'general',
     required this.isBuiltin,
     required this.createdAt,
     required this.updatedAt,
@@ -23,6 +28,11 @@ class AssistantItem {
   final String? modelId;
   final String? thinkingLevel;
   final List<String>? skillIds;
+  final List<String>? allowedTools;
+  final bool canBePrimary;
+  final bool canBeDelegated;
+  final int maxConcurrency;
+  final String roleCategory;
   final bool isBuiltin;
   final String createdAt;
   final String updatedAt;
@@ -32,7 +42,7 @@ class AssistantItem {
       id: json['id'] as String,
       name: json['name'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      icon: json['icon'] as String? ?? 'bot',
+      icon: json['icon'] as String? ?? 'general',
       systemPrompt: json['systemPrompt'] as String? ?? '',
       modelProvider: json['modelProvider'] as String?,
       modelId: json['modelId'] as String?,
@@ -40,6 +50,13 @@ class AssistantItem {
       skillIds: (json['skillIds'] as List<dynamic>?)
           ?.map((item) => item.toString())
           .toList(growable: false),
+      allowedTools: (json['allowedTools'] as List<dynamic>?)
+          ?.map((item) => item.toString())
+          .toList(growable: false),
+      canBePrimary: json['canBePrimary'] as bool? ?? true,
+      canBeDelegated: json['canBeDelegated'] as bool? ?? true,
+      maxConcurrency: (json['maxConcurrency'] as num?)?.toInt() ?? 3,
+      roleCategory: json['roleCategory'] as String? ?? 'general',
       isBuiltin: json['isBuiltin'] as bool? ?? false,
       createdAt: json['createdAt'] as String? ?? '',
       updatedAt: json['updatedAt'] as String? ?? '',

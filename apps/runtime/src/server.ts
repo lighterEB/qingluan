@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { registerSessionRoutes } from './agent/routes.js';
 import { registerAssistantRoutes } from './agent/assistant-routes.js';
 import { registerCommandCatalogRoutes } from './agent/command-catalog.js';
+import { registerMultiAgentRoutes } from './agent/multi-agent-routes.js';
 import { McpService } from './mcp/mcp-service.js';
 import { registerMcpRoutes } from './mcp/routes.js';
 import { PromptService } from './prompts/prompt-service.js';
@@ -15,6 +16,7 @@ import { registerResourceRoutes } from './resources/routes.js';
 import { registerSkillEditorRoutes } from './resources/skill-editor-routes.js';
 import { AssistantStore } from './database/assistant-store.js';
 import { AutoApprovalRuleStore } from './database/auto-approval-store.js';
+import { PipelineStore } from './database/pipeline-store.js';
 import { QingluanSessionCoordinator } from './agent/session-manager.js';
 import { ensureRuntimeDirs, type RuntimeConfig } from './config.js';
 import { openRuntimeDatabase } from './database/db.js';
@@ -49,7 +51,9 @@ interface ApiRouteDeps {
   readonly settingsStore: SettingsStore;
   readonly autoApprovalStore: AutoApprovalRuleStore;
   readonly workspaceStore: WorkspaceStore;
+  readonly sessionStore: SessionStore;
   readonly assistantStore: AssistantStore;
+  readonly pipelineStore: PipelineStore;
   readonly providerService: ProviderService;
   readonly trustService: WorkspaceTrustService;
   readonly coordinator: QingluanSessionCoordinator;
@@ -86,6 +90,14 @@ function registerApiRoutes(app: FastifyInstance, deps: ApiRouteDeps): void {
     assistantStore: deps.assistantStore,
     resourceCatalog: deps.resourceCatalog,
     coordinator: deps.coordinator,
+  });
+  registerMultiAgentRoutes(app, {
+    pipelineStore: deps.pipelineStore,
+    sessionStore: deps.sessionStore,
+    settingsStore: deps.settingsStore,
+    autoApprovalStore: deps.autoApprovalStore,
+    trustService: deps.trustService,
+    orchestrator: deps.coordinator.orchestrator,
   });
   registerResourceRoutes(app, {
     catalog: deps.resourceCatalog,
@@ -128,6 +140,7 @@ export async function buildRuntimeServer(
   const settingsStore = new SettingsStore(db);
   const autoApprovalStore = new AutoApprovalRuleStore(db);
   const assistantStore = new AssistantStore(db);
+  const pipelineStore = new PipelineStore(db);
   const providerService = await ProviderService.create(config, settingsStore);
   const trustService = new WorkspaceTrustService(config.agentDir);
   const wsHub = new WsHub();
@@ -190,7 +203,9 @@ export async function buildRuntimeServer(
     settingsStore,
     autoApprovalStore,
     workspaceStore,
+    sessionStore,
     assistantStore,
+    pipelineStore,
     providerService,
     trustService,
     coordinator,

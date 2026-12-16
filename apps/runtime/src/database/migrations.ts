@@ -115,4 +115,27 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 8,
+    name: 'add_multi_agent_roles_and_pipelines',
+    upSql: `
+      ALTER TABLE assistants ADD COLUMN can_be_primary INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE assistants ADD COLUMN can_be_delegated INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE assistants ADD COLUMN allowed_tools_json TEXT;
+      ALTER TABLE assistants ADD COLUMN mcp_servers_json TEXT;
+      ALTER TABLE assistants ADD COLUMN max_concurrency INTEGER NOT NULL DEFAULT 3;
+      ALTER TABLE assistants ADD COLUMN max_cost_usd REAL;
+      ALTER TABLE assistants ADD COLUMN role_category TEXT NOT NULL DEFAULT 'general';
+
+      CREATE TABLE IF NOT EXISTS agent_pipelines (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        description TEXT NOT NULL DEFAULT '',
+        steps_json TEXT NOT NULL,
+        is_builtin INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ];

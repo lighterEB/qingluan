@@ -98,7 +98,7 @@ void test(
     }>(`/api/sessions/${freeId}/context`);
     assert.deepEqual(
       ctxRes.body.context.availableTools.map((tool) => tool.name).sort(),
-      ['bash', 'edit', 'read', 'write'],
+      ['bash', 'delegate', 'edit', 'read', 'write'],
     );
 
     const wsCreate = await rt.api<{ workspace: { id: string } }>(

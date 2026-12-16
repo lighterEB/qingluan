@@ -18,7 +18,18 @@ interface AssistantBody {
   modelId?: string | null;
   thinkingLevel?: ThinkingLevelSetting | null;
   skillIds?: string[] | null;
+  allowedTools?: string[] | null;
+  mcpServers?: string[] | null;
+  canBePrimary?: boolean;
+  canBeDelegated?: boolean;
+  maxConcurrency?: number;
+  maxCostUsd?: number | null;
+  roleCategory?: string;
 }
+
+const nullableStringArraySchema = {
+  anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }],
+} as const;
 
 const assistantPatchProperties = {
   name: { type: 'string' },
@@ -28,9 +39,14 @@ const assistantPatchProperties = {
   modelProvider: nullableStringSchema,
   modelId: nullableStringSchema,
   thinkingLevel: nullableThinkingLevelSchema,
-  skillIds: {
-    anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }],
-  },
+  skillIds: nullableStringArraySchema,
+  allowedTools: nullableStringArraySchema,
+  mcpServers: nullableStringArraySchema,
+  canBePrimary: { type: 'boolean' },
+  canBeDelegated: { type: 'boolean' },
+  maxConcurrency: { type: 'integer', minimum: 1, maximum: 8 },
+  maxCostUsd: { anyOf: [{ type: 'number', minimum: 0 }, { type: 'null' }] },
+  roleCategory: { type: 'string' },
 } as const;
 
 const assistantBodySchema = {

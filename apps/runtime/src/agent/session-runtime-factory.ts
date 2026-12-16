@@ -49,6 +49,7 @@ function buildResourceLoaderOptions(options: {
   isWorkspaceSession: boolean;
   assistantSystemPrompt: string;
   approvalExtension: ExtensionFactory;
+  extraExtensions?: readonly ExtensionFactory[];
   codemodeMode?: 'on' | 'only';
   codemodeInlineBudget?: number;
 }) {
@@ -86,6 +87,7 @@ function buildResourceLoaderOptions(options: {
         inlineBudget: options.codemodeInlineBudget ?? 0,
       }),
       createToolSearchExtension(),
+      ...(options.extraExtensions ?? []),
       options.approvalExtension,
     ],
     ...(options.assistantSystemPrompt
@@ -112,6 +114,7 @@ async function createManagedAgentRuntime(options: {
   assistantSkillIds: readonly string[] | null;
   providerService: ProviderService;
   approvalExtension: ExtensionFactory;
+  extraExtensions?: readonly ExtensionFactory[];
   codemodeMode?: 'on' | 'only';
   codemodeInlineBudget?: number;
 }): Promise<AgentSessionRuntime> {
@@ -139,6 +142,7 @@ async function createManagedAgentRuntime(options: {
         isWorkspaceSession: options.isWorkspaceSession,
         assistantSystemPrompt: options.assistantSystemPrompt,
         approvalExtension: options.approvalExtension,
+        extraExtensions: options.extraExtensions,
         codemodeMode: options.codemodeMode,
         codemodeInlineBudget: options.codemodeInlineBudget,
       }),
@@ -199,6 +203,7 @@ interface OpenManagedSessionEntryOptions {
   approvalGate: ApprovalGate;
   getPolicy: () => ApprovalPolicy;
   listAutoApprovalRules?: () => readonly AutoApprovalRuleRecord[];
+  extraExtensions?: readonly ExtensionFactory[];
   codemodeMode?: 'on' | 'only';
   codemodeInlineBudget?: number;
   wsHub: WsHub;
@@ -340,6 +345,7 @@ export async function openManagedSessionEntry(
     assistantSkillIds: options.assistant.skillIds,
     providerService: options.providerService,
     approvalExtension,
+    extraExtensions: options.extraExtensions,
     codemodeMode: options.codemodeMode,
     codemodeInlineBudget: options.codemodeInlineBudget,
   });

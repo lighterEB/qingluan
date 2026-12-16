@@ -6,8 +6,9 @@ import '../../core/runtime/runtime_providers.dart';
 import '../session/session_provider.dart';
 import 'inspector_models.dart';
 import 'html_artifact.dart';
+import 'subagents_provider.dart';
 
-enum InspectorTab { changes, files, context, artifact }
+enum InspectorTab { changes, files, context, subagents, artifact }
 
 enum _InspectorRead {
   gitStatus,
@@ -187,6 +188,8 @@ class InspectorNotifier extends Notifier<InspectorState> {
         await loadFiles(workspaceId);
       case InspectorTab.context:
         await loadContext(session?.id);
+      case InspectorTab.subagents:
+        await ref.read(subagentsProvider.notifier).refresh(session?.id);
       case InspectorTab.artifact:
         break;
     }

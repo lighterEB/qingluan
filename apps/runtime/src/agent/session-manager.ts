@@ -62,6 +62,7 @@ import { SessionQueueService, type QueueMode } from './session-queue.js';
 import { SessionQueryService } from './session-queries.js';
 import { loadSessionSkillsById } from './session-resources.js';
 import { SessionRuntimeRegistry } from './session-runtime-registry.js';
+import { SubagentOrchestrator } from './subagent-orchestrator.js';
 import type {
   CompactionResultDto,
   ManagedSession,
@@ -83,6 +84,7 @@ export class QingluanSessionCoordinator {
   private readonly contextDeps: SessionContextDeps &
     Parameters<typeof loadSessionSkillsById>[0];
   private readonly queueService: SessionQueueService;
+  readonly orchestrator: SubagentOrchestrator;
   readonly queries: SessionQueryService;
 
   constructor(
@@ -117,9 +119,17 @@ export class QingluanSessionCoordinator {
       managed: this.managed,
       getRecordOrThrow,
     };
+    this.orchestrator = new SubagentOrchestrator(
+      config,
+      assistantStore,
+      providerService,
+      this.approvalGate,
+      wsHub,
+    );
     this.queueService = new SessionQueueService(shared);
     this.runtimeRegistry = new SessionRuntimeRegistry({
       ...shared,
+      orchestrator: this.orchestrator,
       onStatusChange: setStatus,
       onQueueUpdate: (id) => this.queueService.publish(id),
       onSettled: (m, s, err) => {
@@ -129,20 +139,12 @@ export class QingluanSessionCoordinator {
       },
     });
     this.execDeps = shared;
-    const assertNotBusy = (id: string) => {
-      assertManagedSessionNotBusy(this.execDeps, id);
-      if (this.runtimeRegistry.isOpening(id)) {
-        throw new ServiceError(409, 'session_busy', '会话正在加载，请稍后重试');
-      }
-    };
-    const reservePrompt = (id: string) => {
-      this.assertResourcesAvailable();
-      return reserveManagedSessionPrompt(this.execDeps, id);
-    };
     const ensureManagedSession = (record: SessionRecord) => {
       this.assertResourcesAvailable();
       return this.runtimeRegistry.ensure(record);
     };
+    const assertNotBusy = (id: string) => this.assertSessionNotBusy(id);
+    const reservePrompt = (id: string) => this.reserveSessionPrompt(id);
     this.dispatchDeps = {
       ...shared,
       openManagedEntry: (opts) => this.runtimeRegistry.open(opts),
@@ -181,6 +183,18 @@ export class QingluanSessionCoordinator {
       messageIdForEntry: (sid, eid) =>
         this.runtimeRegistry.messageIdForEntry(sid, eid),
     });
+  }
+
+  private assertSessionNotBusy(id: string): void {
+    assertManagedSessionNotBusy(this.execDeps, id);
+    if (this.runtimeRegistry.isOpening(id)) {
+      throw new ServiceError(409, 'session_busy', '会话正在加载，请稍后重试');
+    }
+  }
+
+  private reserveSessionPrompt(id: string) {
+    this.assertResourcesAvailable();
+    return reserveManagedSessionPrompt(this.execDeps, id);
   }
 
   getActiveTaskCount(): number {
@@ -237,6 +251,7 @@ export class QingluanSessionCoordinator {
   }
 
   async stopSession(sessionId: string): Promise<void> {
+    this.orchestrator.cancelAllForSession(sessionId);
     return stopManagedSession(this.execDeps, sessionId, (m) =>
       this.queueService.recover(m),
     );

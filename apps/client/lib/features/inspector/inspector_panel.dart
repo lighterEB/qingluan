@@ -11,6 +11,7 @@ import 'artifact_tab.dart';
 import 'context_tab.dart';
 import 'files_tab.dart';
 import 'inspector_provider.dart';
+import 'subagents_tab.dart';
 
 class InspectorPanel extends ConsumerWidget {
   const InspectorPanel({
@@ -75,6 +76,16 @@ class InspectorPanel extends ConsumerWidget {
                       ref.read(inspectorProvider.notifier).refreshActiveTab();
                     },
                   ),
+                  _TabButton(
+                    label: l10n.inspectorSubagents,
+                    selected: state.tab == InspectorTab.subagents,
+                    onTap: () {
+                      ref
+                          .read(inspectorProvider.notifier)
+                          .setTab(InspectorTab.subagents);
+                      ref.read(inspectorProvider.notifier).refreshActiveTab();
+                    },
+                  ),
                   if (state.selectedArtifact != null)
                     Flexible(
                       child: _TabButton(
@@ -116,6 +127,7 @@ class InspectorPanel extends ConsumerWidget {
                 InspectorTab.changes => const ChangesTab(),
                 InspectorTab.files => const FilesTab(),
                 InspectorTab.context => const ContextTab(),
+                InspectorTab.subagents => const SubagentsTab(),
                 InspectorTab.artifact => const ArtifactTab(),
               },
             ),

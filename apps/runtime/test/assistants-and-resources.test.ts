@@ -29,7 +29,8 @@ void test('助手 CRUD 校验名称、内置保护、复制与引用清理', asy
     '/api/assistants',
   );
   assert.equal(listed.status, 200);
-  assert.equal(listed.body.assistants.length, 1);
+  const initialCount = listed.body.assistants.length;
+  assert.equal(initialCount, 8);
   const builtin = listed.body.assistants[0];
   assert.equal(builtin.name, '默认助手');
   assert.equal(builtin.isBuiltin, true);
@@ -91,7 +92,7 @@ void test('助手 CRUD 校验名称、内置保护、复制与引用清理', asy
   });
   assert.equal(removed.status, 204);
   const after = await rt.api<{ assistants: AssistantDto[] }>('/api/assistants');
-  assert.equal(after.body.assistants.length, 2);
+  assert.equal(after.body.assistants.length, initialCount + 1);
 });
 
 void test('上限长度助手名称更新校验与复制截断保持唯一', async (t) => {
