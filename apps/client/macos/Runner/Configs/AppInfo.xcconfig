@@ -12,3 +12,9 @@ PRODUCT_BUNDLE_IDENTIFIER = io.github.lightereb.qingluan
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 io.github.lightereb. All rights reserved.
+
+// Xcode expands ARCHS before choosing the source plist. Keep a typed boolean
+// in both plists: Flutter's build tool also reads FLTEnableImpeller as bool.
+// Intel single-architecture builds use Skia; all other builds use Impeller.
+QINGLUAN_PLIST_SUFFIX_x86_64 = -Intel
+INFOPLIST_FILE = Runner/Info$(QINGLUAN_PLIST_SUFFIX_$(ARCHS)).plist

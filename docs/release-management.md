@@ -60,7 +60,7 @@
 | macOS Intel x86_64 | macos-26-intel | `Qingluan-<version>-macos-x64.dmg` |
 | Linux x64 | ubuntu-24.04 | `Qingluan-<version>-linux-x64.tar.gz` |
 
-macOS 使用单架构原生构建，核验 app 与 Node 架构，并验证 DMG 可挂载及包内 Node 可执行。Windows 使用官方固定版本及 SHA-256 的 Inno Setup 7.1.1 编译安装器。Linux 归档完整 bundle。首次 Intel 支持以实际通过 CI 及安装验收为准。候选的清单记录完整 SHA、版本、目标、文件大小、SHA-256、Node 版本、运行 ID 和尝试次数；原生构建编号暂沿用 1，不作为唯一构建 ID。仍需补齐第三方分发许可、实际安装与升级、签名及兼容性检查。未获分发授权前不运行正式候选归档或公开发布。
+macOS 使用单架构原生构建，核验 app 与 Node 架构，并验证 DMG 可挂载及包内 Node 可执行。CI 同时核验生成的 macOS 应用 `FLTEnableImpeller` 的布尔类型和值：Apple Silicon 为 true，Intel 为 false，以规避已发现的 Intel 启动卡死。配置核验不能代替旧显卡实机启动复验。Windows 使用官方固定版本及 SHA-256 的 Inno Setup 7.1.1 编译安装器。Linux 归档完整 bundle。首次 Intel 支持以实际通过 CI 及安装验收为准。候选的清单记录完整 SHA、版本、目标、文件大小、SHA-256、Node 版本、运行 ID 和尝试次数；原生构建编号暂沿用 1，不作为唯一构建 ID。仍需补齐第三方分发许可、实际安装与升级、签名及兼容性检查。未获分发授权前不运行正式候选归档或公开发布。
 
 1. 用户确定发布范围与目标版本，从最新已验证 main 建立发布 PR，更新 VERSION、派生值及 CHANGELOG。
 2. PR 人工审查，完成综合验收并固定源码 Commit。所有目标平台从同一 Commit 构建。

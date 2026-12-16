@@ -1,6 +1,7 @@
 # 开发进度
 
-更新日期：2026-12-15。当前阶段：**首发功能 #23、模型服务 #25、波形导航尺 #26 已合入 main（`6567d1c`），四架构候选构建通过。macOS Intel Metal/Impeller 兼容修复 PR #27 仍有 plist 类型错误待修复。应用内更新第一阶段 PR #28 完成核心及交互专项验收，修复首轮路由回归后的四架构 CI 已通过（`7c3058f`），综合验收改动仍须重跑 CI；尚未实现安装替换和重启。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；无线上更新可供实测。Pi SDK 为 1.8.0，真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-16。当前阶段：**首发功能 #23、模型服务 #25、波浪导航尺 #26、阶段 0 中性视觉与发射台 #30、macOS Intel Skia 兼容与 60 分钟构建超时 #27 均已合入 `main`（`ae815cd`）。应用内更新第一阶段 PR #28 已同步最新 `main` 并重跑四架构 CI；尚未实现安装替换和重启。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；无线上更新可供实测。Pi SDK 为 1.8.0，真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
+
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
 ## 应用内更新第一阶段（2026-12-15）
@@ -11,6 +12,21 @@
 - 当前只实现检查/下载/验证，不自动替换安装、不关闭 Runtime、不重启；平台安装与恢复作为第二阶段。
 - PR #28 初次 CI 因接入更新提示时遗漏 `routerConfig` 导致界面启动断言，已恢复路由配置（`7c3058f`）；本地 Client 全量 160 通过、4 跳过、0 失败，修复后 [CI 49495110108](https://github.com/lighterEB/qingluan/actions/runs/49495110108) 五项全部成功。进一步验收将更新提示移入已就绪的对话工作台，保持原有子树挂载，修复 Router 外层导航风险；手动检查不重复弹出提示，收紧提示栏高度、移除重复状态并对齐设置内容。新增真实工作台 Widget 交互测试覆盖启动就绪边界、导航、草稿保留、手动检查与下载进度。最终 `flutter analyze --no-pub` 无问题；更新、启动及视觉专项合计 19/19 通过。生成深浅主题 1280×800 提示/下载/校验、900×600 校验截图共 8 张，位于 `apps/client/build/visual-qa/updates-final-v2/`，抽查修订后四张并验证窄窗下载目录按钮可滚动至可点击位置；实际 OS 安装、真实 GitHub Release 下载及物理桌面操作尚未验证。综合验收提交需重新通过五项 CI。 最终本地全量 Client 回归 162 通过、4 跳过（本地未提供已验证的 Node/Runtime 集成环境）、0 失败；锁文件、格式、静态分析、版本及 Git diff 检查均通过。
 
+## 阶段 0：中性青鸾视觉统一、侧栏重构、本地 SVG 头像与发射台（2026-12-16，分支 `feat/stage0-neutral-ui-launchpad`）
+
+- 统一全应用为单一「中性青鸾」主题：浅色侧栏 `#F6F6F7` / 主画布 `#FFFFFF` / 主色 `#0A7380`，深色侧栏 `#111113` / 主画布 `#18181B` / 主色 `#34B6C6`，同步更新 `surface_colors.dart`、`theme.dart` 与 `docs/design-system.md`。
+- 重构侧栏顶部为全宽搜索框，移除重复的大号「新建对话」按钮；由「自由对话」与可用工作区标题右侧 `+` 就地新建并复用唯一未发送草稿，目录缺失的工作区隐藏 `+`。
+- 新增 8 枚统一风格的本地扁平 SVG 助手头像资产（`apps/client/assets/avatars/avatar-*.svg`）与 `AssistantAvatarCircle` / `AssistantAvatarBanner` 组件；在发射台新增输入框上方圆形助手快切胶囊条与下方响应式助手卡片矩阵（等高描述槽位，仅展示后端真实已有助手），同步接入输入区助手选择器、设置助手管理卡片网格与助手编辑弹窗头像选择器。
+- 收敛设置侧栏导航为「应用 / 能力与定制 / 系统」三分组（仅保留后端已接通配置页，无占位入口）。
+- 验收：Client `dart format`、`flutter analyze --no-pub`（0 issues）、全量 Widget 测试及新增 `test/stage0_neutral_launchpad_test.dart`、深浅主题 `1280×800` / `900×600` 视觉截图复核（`tool/visual_stage0_capture_test.dart`）。Runtime 与通信协议无变更。
+
+## macOS Intel 启动兼容修复（2026-12-15）
+
+- 用户报告 Alpha 应用主线程在创建 Metal 渲染管线时无响应，系统着色器编译服务反复出现 `LLVM ERROR`，重启应用仍复现。复制同一应用，设置 `FLTEnableImpeller=false` 并重新临时签名后，用户确认正常启动；可将问题收敛到 Impeller 渲染路径与故障机图形环境的兼容性，具体驱动/编译器缺陷尚未确认。
+- Flutter 3.50.1 锁定引擎 `4d35714800` 的 `FlutterDartProject.mm` 从 Info.plist 读取 `FLTEnableImpeller` 并调用 `boolValue`，缺省为开启；`FlutterEngine.mm` 确认关闭后选用 Skia 的 Metal 后端。首轮 CI 49462778917 在 Apple Silicon 构建完成后因 Flutter 工具 `getValueFromFile<bool>` 读取字符串类型而失败，Intel 作业被取消。改为在 Xcode 构建期按单架构 `ARCHS` 选择两份合法 plist（普通 true、Intel false），其余字段保持一致；CI 检查实际生成 plist 的布尔类型和值。不更改 Flutter、Runtime、Dart 业务逻辑或 Windows/Linux 渲染行为。
+- 本地故障机的手工规避已验证；修复后的正式构建、启动与原生操作待 CI 及同机实测。候选 49445934372 的旧 Intel 包不作为最终交付物。版本仍为 `0.1.0-alpha.1`。
+- 本地 `git diff --check`、版本一致性、CI 范围测试 4/4、源 Info.plist XML 解析和工作流 YAML 解析通过。WSL 无 Xcode，未执行真实 xcconfig 展开、macOS 原生编译或实窗测试；本次包含 CI 校验变更，PR 按规范人工合并。
+- 布尔类型修复 `fe4a5be` 的 CI 49510187624 已通过 Linux/Windows/Apple Silicon，Intel Client 154 项测试全部通过，但原生构建被取消，具体取消原因尚未确认。更新专项 PR #28 的 CI 49508280064 同样在 Intel Client 166 项测试通过后于约 35 分钟作业上限处取消；更早成功的 Intel 作业 152371097272 耗时约 30 分钟。仅将 Intel 桌面 Job 上限从 35 调整为 60 分钟，其他平台、检查、签名与打包条件保持原样；仍需实际原生构建、plist 类型和值及包内 Runtime 验证全部成功。
 
 ## 对话导航尺居中与波浪动效（2026-12-10，分支 `feat/timeline-ruler-wave`）
 

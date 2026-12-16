@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/assistant_avatar.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -155,15 +156,27 @@ class ComposerAssistantTrigger extends ConsumerWidget {
         void toggle() =>
             controller.isOpen ? controller.close() : controller.open();
         if (compact) {
-          return _ComposerCompactIconButton(
-            tooltip: label,
-            icon: LucideIcons.bot,
-            onPressed: enabled ? toggle : null,
+          return Tooltip(
+            message: label,
+            child: InkWell(
+              onTap: enabled ? toggle : null,
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Opacity(
+                  opacity: enabled ? 1 : 0.45,
+                  child: AssistantAvatarCircle(
+                    iconKey: current?.icon,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
           );
         }
         return TextButton.icon(
           onPressed: enabled ? toggle : null,
-          icon: const Icon(LucideIcons.bot, size: 14),
+          icon: AssistantAvatarCircle(iconKey: current?.icon, size: 18),
           label: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 100),
             child: Text(
@@ -179,6 +192,10 @@ class ComposerAssistantTrigger extends ConsumerWidget {
       menuChildren: [
         for (final assistant in assistants)
           MenuItemButton(
+            leadingIcon: AssistantAvatarCircle(
+              iconKey: assistant.icon,
+              size: 18,
+            ),
             trailingIcon: assistant.id == current?.id
                 ? const Icon(LucideIcons.check, size: 16)
                 : null,

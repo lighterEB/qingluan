@@ -24,40 +24,40 @@ ThemeData buildQingluanTheme(
       ? QingluanSurfaceColors.dark
       : QingluanSurfaceColors.light;
   final baseScheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF087F8C),
+    seedColor: const Color(0xFF0A7380),
     brightness: brightness,
   );
   final scheme = baseScheme.copyWith(
-    primary: isDark ? const Color(0xFF45CEDF) : const Color(0xFF066C78),
-    onPrimary: isDark ? const Color(0xFF06282E) : Colors.white,
+    primary: isDark ? const Color(0xFF34B6C6) : const Color(0xFF0A7380),
+    onPrimary: isDark ? const Color(0xFF072226) : Colors.white,
     primaryContainer: isDark
-        ? const Color(0xFF133B42)
-        : const Color(0xFFDFF1F3),
+        ? const Color(0xFF15373C)
+        : const Color(0xFFE3F2F4),
     onPrimaryContainer: isDark
-        ? const Color(0xFFAEEFF7)
-        : const Color(0xFF063940),
-    secondary: isDark ? const Color(0xFF9FB0B5) : const Color(0xFF516166),
-    onSecondary: isDark ? const Color(0xFF18282D) : Colors.white,
+        ? const Color(0xFFB3EEF5)
+        : const Color(0xFF073B42),
+    secondary: isDark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B),
+    onSecondary: isDark ? const Color(0xFF18181B) : Colors.white,
     secondaryContainer: isDark
-        ? const Color(0xFF242C2F)
-        : const Color(0xFFE7ECEE),
+        ? const Color(0xFF27272E)
+        : const Color(0xFFEFEFF2),
     onSecondaryContainer: isDark
-        ? const Color(0xFFD7E2E5)
-        : const Color(0xFF1C292D),
-    tertiary: isDark ? const Color(0xFFE5B968) : const Color(0xFF9A6B16),
-    onTertiary: isDark ? const Color(0xFF372400) : Colors.white,
+        ? const Color(0xFFE4E4E7)
+        : const Color(0xFF27272A),
+    tertiary: isDark ? const Color(0xFFE6AE52) : const Color(0xFFB86E10),
+    onTertiary: isDark ? const Color(0xFF332200) : Colors.white,
     tertiaryContainer: isDark
-        ? const Color(0xFF332712)
-        : const Color(0xFFFBF1DC),
+        ? const Color(0xFF342712)
+        : const Color(0xFFFCF2E1),
     onTertiaryContainer: isDark
         ? const Color(0xFFF5DCA8)
-        : const Color(0xFF4C3304),
-    error: isDark ? const Color(0xFFF08A84) : const Color(0xFFB92B27),
-    onError: isDark ? const Color(0xFF410B0B) : Colors.white,
-    errorContainer: isDark ? const Color(0xFF391B1A) : const Color(0xFFFCEAEA),
+        : const Color(0xFF523406),
+    error: isDark ? const Color(0xFFEF7385) : const Color(0xFFC2384A),
+    onError: isDark ? const Color(0xFF410B13) : Colors.white,
+    errorContainer: isDark ? const Color(0xFF3B1B21) : const Color(0xFFFDECEF),
     onErrorContainer: isDark
-        ? const Color(0xFFFCD5D2)
-        : const Color(0xFF5C1210),
+        ? const Color(0xFFFCD5DC)
+        : const Color(0xFF64121F),
     surface: surfaces.sheet,
     onSurface: surfaces.ink,
     surfaceContainerLowest: surfaces.chrome,

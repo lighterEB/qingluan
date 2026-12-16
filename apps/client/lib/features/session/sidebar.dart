@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/alert_dialog.dart';
 import '../../app/tokens.dart';
-import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -259,15 +258,11 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
         SidebarSectionHeader(
           title: l10n.freeChat,
           trailing: IconButton(
-            iconSize: 16,
+            iconSize: 15,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
             tooltip: l10n.newChat,
-            icon: QingluanIcon(
-              QingluanIcons.newSession,
-              size: 16,
-              color: context.surfaces.inkMuted,
-            ),
+            icon: Icon(LucideIcons.plus, color: context.surfaces.inkMuted),
             onPressed: () => ref
                 .read(sessionsProvider.notifier)
                 .startNewDraft(clearWorkspace: true),
@@ -343,80 +338,50 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
   ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OutlinedButton.icon(
-            onPressed: () =>
-                ref.read(sessionsProvider.notifier).startNewDraft(),
-            icon: QingluanIcon(
-              QingluanIcons.newSession,
-              size: 16,
-              color: surfaces.ink,
-            ),
-            label: Text(l10n.newChat),
-            style: OutlinedButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              minimumSize: const Size.fromHeight(32),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(QingluanRadius.md),
-              ),
-              foregroundColor: surfaces.ink,
-              side: BorderSide(color: surfaces.border),
-              backgroundColor: surfaces.sheet,
-            ),
+      child: TextField(
+        controller: _searchController,
+        style: TextStyle(fontSize: 12.5, color: surfaces.ink),
+        onChanged: (v) => ref.read(sessionsProvider.notifier).setSearchQuery(v),
+        decoration: InputDecoration(
+          hintText: l10n.searchChats,
+          prefixIcon: Icon(
+            LucideIcons.search,
+            size: 14,
+            color: surfaces.inkMuted,
           ),
-          const SizedBox(height: 5),
-          TextField(
-            controller: _searchController,
-            style: TextStyle(fontSize: 12.5, color: surfaces.ink),
-            onChanged: (v) =>
-                ref.read(sessionsProvider.notifier).setSearchQuery(v),
-            decoration: InputDecoration(
-              hintText: l10n.searchChats,
-              prefixIcon: Icon(
-                LucideIcons.search,
-                size: 14,
-                color: surfaces.inkMuted,
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 28,
-                minHeight: 30,
-              ),
-              suffixIconConstraints: const BoxConstraints(
-                minWidth: 28,
-                minHeight: 30,
-              ),
-              suffixIcon: hasQuery
-                  ? IconButton(
-                      iconSize: 16,
-                      tooltip: l10n.clearChatSearch,
-                      icon: const Icon(LucideIcons.x),
-                      onPressed: () => ref
-                          .read(sessionsProvider.notifier)
-                          .setSearchQuery(''),
-                    )
-                  : null,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 5,
-              ),
-              filled: true,
-              fillColor: surfaces.hover,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QingluanRadius.sm),
-                borderSide: BorderSide(color: surfaces.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QingluanRadius.md),
-                borderSide: BorderSide.none,
-              ),
-            ),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 30,
+            minHeight: 32,
           ),
-        ],
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 28,
+            minHeight: 32,
+          ),
+          suffixIcon: hasQuery
+              ? IconButton(
+                  iconSize: 15,
+                  tooltip: l10n.clearChatSearch,
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: () =>
+                      ref.read(sessionsProvider.notifier).setSearchQuery(''),
+                )
+              : null,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 7,
+          ),
+          filled: true,
+          fillColor: surfaces.sheet,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(QingluanRadius.md),
+            borderSide: BorderSide(color: surfaces.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(QingluanRadius.md),
+            borderSide: BorderSide(color: surfaces.border),
+          ),
+        ),
       ),
     );
   }

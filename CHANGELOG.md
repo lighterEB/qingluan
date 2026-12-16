@@ -13,4 +13,8 @@
 - 新增应用内更新检查与后台下载：按预览/正式渠道及当前平台匹配 GitHub Release，下载后验证 SHA-256。
 
 
+### Fixed
+
+- macOS Intel 构建默认采用 Skia，规避部分旧款 Mac 在 Impeller 初始化时的 Metal 着色器编译卡死；Apple Silicon 单架构构建保留 Impeller。
+
 当前尚未创建公开或内部正式发布记录。首次发布时整理实际验收通过的功能、已知限制及变更。
