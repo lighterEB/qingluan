@@ -11,6 +11,7 @@ import '../chat/chat_provider.dart';
 import '../session/session_composer_drafts.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
+import 'advanced_settings_card.dart';
 
 class DataManagementPane extends ConsumerStatefulWidget {
   const DataManagementPane({super.key});
@@ -196,6 +197,8 @@ class _DataManagementPaneState extends ConsumerState<DataManagementPane> {
             ),
           ],
         ),
+        const SizedBox(height: 20),
+        const AdvancedRuntimeSettingsCard(),
       ],
     );
   }

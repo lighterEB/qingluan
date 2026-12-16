@@ -185,6 +185,14 @@ class _SubagentRunCard extends StatelessWidget {
       'running' => scheme.primary,
       _ => surfaces.inkMuted,
     };
+    final statusLabel = switch (run.status) {
+      'queued' => '排队中',
+      'running' => '运行中',
+      'completed' => '已完成',
+      'failed' => '失败',
+      'cancelled' => '已取消',
+      _ => run.status,
+    };
     return Material(
       color: surfaces.sheet,
       shape: RoundedRectangleBorder(
@@ -210,7 +218,7 @@ class _SubagentRunCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  run.status,
+                  statusLabel,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

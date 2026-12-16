@@ -45,6 +45,50 @@ class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
     return created;
   }
 
+  Future<WorkspaceItem> cloneGitWorkspace({
+    required String repoUrl,
+    required String targetDir,
+    String? name,
+    String? branch,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final data = await api.postJson('/api/workspaces/git/clone', {
+      'repoUrl': repoUrl.trim(),
+      'targetDir': targetDir.trim(),
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      if (branch != null && branch.trim().isNotEmpty) 'branch': branch.trim(),
+    });
+    final created = WorkspaceItem.fromJson(
+      data['workspace'] as Map<String, dynamic>,
+    );
+    state = [...state, created];
+    return created;
+  }
+
+  Future<WorkspaceItem> createGitWorktree({
+    required String repoPath,
+    required String targetDir,
+    required String branch,
+    bool createBranch = false,
+    String? name,
+  }) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final data = await api.postJson('/api/workspaces/git/worktree', {
+      'repoPath': repoPath.trim(),
+      'targetDir': targetDir.trim(),
+      'branch': branch.trim(),
+      'createBranch': createBranch,
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+    });
+    final created = WorkspaceItem.fromJson(
+      data['workspace'] as Map<String, dynamic>,
+    );
+    state = [...state, created];
+    return created;
+  }
+
   Future<void> removeWorkspace(String id) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
