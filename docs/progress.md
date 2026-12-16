@@ -3,6 +3,14 @@
 更新日期：2026-12-15。当前阶段：**仓库已公开，首发构建专项 #23 与模型服务专项 #25 已合入 main（`944d956`）；旧候选安装包不含模型服务与波浪导航尺，暂不发布。导航尺已完成当前主干上的本地复验，待 PR 托管 CI 与合并；两专项合入后重建首发候选。** 当前 Pi SDK 为 1.8.0。实际第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 阶段 0：中性青鸾视觉统一、侧栏重构、本地 SVG 头像与发射台（2026-12-16，分支 `feat/stage0-neutral-ui-launchpad`）
+
+- 统一全应用为单一「中性青鸾」主题：浅色侧栏 `#F6F6F7` / 主画布 `#FFFFFF` / 主色 `#0A7380`，深色侧栏 `#111113` / 主画布 `#18181B` / 主色 `#34B6C6`，同步更新 `surface_colors.dart`、`theme.dart` 与 `docs/design-system.md`。
+- 重构侧栏顶部为全宽搜索框，移除重复的大号「新建对话」按钮；由「自由对话」与可用工作区标题右侧 `+` 就地新建并复用唯一未发送草稿，目录缺失的工作区隐藏 `+`。
+- 新增 8 枚统一风格的本地扁平 SVG 助手头像资产（`apps/client/assets/avatars/avatar-*.svg`）与 `AssistantAvatarCircle` / `AssistantAvatarBanner` 组件；在发射台新增输入框上方圆形助手快切胶囊条与下方响应式助手卡片矩阵（等高描述槽位，仅展示后端真实已有助手），同步接入输入区助手选择器、设置助手管理卡片网格与助手编辑弹窗头像选择器。
+- 收敛设置侧栏导航为「应用 / 能力与定制 / 系统」三分组（仅保留后端已接通配置页，无占位入口）。
+- 验收：Client `dart format`、`flutter analyze --no-pub`（0 issues）、全量 Widget 测试及新增 `test/stage0_neutral_launchpad_test.dart`、深浅主题 `1280×800` / `900×600` 视觉截图复核（`tool/visual_stage0_capture_test.dart`）。Runtime 与通信协议无变更。
+
 ## 对话导航尺居中与波浪动效（2026-12-10，分支 `feat/timeline-ruler-wave`）
 
 - 将 `TimelineRuler` 调整为对话区右侧垂直居中停靠（`10px` 固定槽距，高度上限为可用高度 78%），宽窗留白 ≥40px 时轨道宽 `32px`，窄窗沿用既有 `contentInset - 2` 不遮挡正文。刻度改为右齐平圆角短条，移除当前轮次外描边框改为略长加亮条，保留待审批、失败与查找命中语义色。

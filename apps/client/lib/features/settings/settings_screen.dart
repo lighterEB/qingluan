@@ -108,31 +108,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       SettingsSectionItem(
         id: 'providers',
-        group: l10n.settingsGroupAgent,
+        group: l10n.settingsGroupCapabilities,
         title: l10n.settingsProviders,
-        icon: LucideIcons.share2,
+        icon: LucideIcons.layers,
         keywords: '模型服务商 provider api key 密钥 连接 默认模型 思考深度 自定义模型',
       ),
       SettingsSectionItem(
-        id: 'permissions',
-        group: l10n.settingsGroupAgent,
-        title: l10n.settingsPermissions,
-        icon: LucideIcons.shield,
-        keywords: '权限 安全 审批 高风险 工具',
-      ),
-      SettingsSectionItem(
         id: 'assistants',
-        group: l10n.settingsGroupCustom,
+        group: l10n.settingsGroupCapabilities,
         title: l10n.settingsAssistants,
-        icon: LucideIcons.bot,
-        keywords: '助手 assistant 提示词 角色 技能',
+        icon: LucideIcons.users,
+        keywords: '助手 assistant 提示词 角色 技能 头像',
       ),
       SettingsSectionItem(
         id: 'resources',
-        group: l10n.settingsGroupCustom,
+        group: l10n.settingsGroupCapabilities,
         title: l10n.settingsResources,
         icon: LucideIcons.package,
         keywords: '扩展 技能 扩展包 资源 重载 reload',
+      ),
+      SettingsSectionItem(
+        id: 'permissions',
+        group: l10n.settingsGroupSystem,
+        title: l10n.settingsPermissions,
+        icon: LucideIcons.shield,
+        keywords: '权限 安全 审批 高风险 工具',
       ),
       SettingsSectionItem(
         id: 'data',
@@ -276,6 +276,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildPane(String id) {
     if (id == 'appearance') return const AppearancePane();
+    if (id == 'assistants') return const AssistantsPane();
     if (id == 'providers') {
       return ProvidersPane(
         onUnsavedChanges: (pending) => _unsavedProviderChanges = pending,
@@ -284,7 +285,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final pane = switch (id) {
       'shortcuts' => const ShortcutsPane(),
       'permissions' => const PermissionsPane(),
-      'assistants' => const AssistantsPane(),
       'resources' => const ResourcesPane(),
       'data' => const DataManagementPane(),
       'diagnostics' => const DiagnosticsPane(),
