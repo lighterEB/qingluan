@@ -14,11 +14,13 @@ import 'shortcuts_pane.dart';
 import 'assistants_pane.dart';
 import 'diagnostics_pane.dart';
 import 'data_management_pane.dart';
+import 'mcp_pane.dart';
 import 'permissions_pane.dart';
 import 'prompts_pane.dart';
 import 'provider_dialogs.dart';
 import 'providers_pane.dart';
 import 'resources_pane.dart';
+import 'skills_pane.dart';
 import 'settings_models.dart';
 import 'settings_nav.dart';
 
@@ -127,6 +129,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: l10n.settingsAssistants,
         icon: LucideIcons.users,
         keywords: '助手 assistant 提示词 角色 技能 头像',
+      ),
+      SettingsSectionItem(
+        id: 'mcp',
+        group: l10n.settingsGroupCapabilities,
+        title: l10n.settingsMcp,
+        icon: LucideIcons.plug,
+        keywords: 'mcp codemode tool search stdio http 工具 服务',
+      ),
+      SettingsSectionItem(
+        id: 'skills',
+        group: l10n.settingsGroupCapabilities,
+        title: l10n.settingsSkills,
+        icon: LucideIcons.sparkles,
+        keywords: '技能 skill markdown 模板',
       ),
       SettingsSectionItem(
         id: 'resources',
@@ -285,6 +301,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildPane(String id) {
     if (id == 'appearance') return const AppearancePane();
     if (id == 'prompts') return const PromptsPane();
+    if (id == 'mcp') return const McpPane();
+    if (id == 'skills') return const SkillsPane();
     if (id == 'assistants') return const AssistantsPane();
     if (id == 'providers') {
       return ProvidersPane(

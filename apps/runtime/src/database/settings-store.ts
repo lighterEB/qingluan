@@ -85,6 +85,7 @@ export const SETTINGS_KEYS = {
   disabledProviders: 'disabled_providers',
   disabledModels: 'disabled_models',
   customProviders: 'custom_providers',
+  codemodeSettings: 'codemode_settings',
 } as const;
 
 export function modelKey(providerId: string, modelId: string): string {

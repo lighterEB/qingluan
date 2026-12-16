@@ -1,9 +1,12 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { ThinkingLevel } from '@earendil-works/pi-agent-core';
 import {
   createAgentSessionFromServices,
   createAgentSessionRuntime,
   createAgentSessionServices,
+  createCodemodeExtension,
+  createMcpExtension,
+  createToolSearchExtension,
   SessionManager,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
@@ -17,6 +20,7 @@ import type {
   ApprovalPolicy,
   ThinkingLevelSetting,
 } from '../database/settings-store.js';
+import { loadRuntimeMcpConfig } from '../mcp/mcp-config.js';
 import type { ProviderService } from '../settings/provider-service.js';
 import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
@@ -38,7 +42,6 @@ import {
 } from './session-events.js';
 import type { ManagedSession } from './session-types.js';
 
-const BUILTIN_SESSION_TOOLS = ['read', 'write', 'edit', 'bash'] as const;
 const DISABLED_BUILTIN_EXTENSIONS = ['mcp', 'codemode', 'tool-search'] as const;
 
 function buildResourceLoaderOptions(options: {
@@ -46,6 +49,8 @@ function buildResourceLoaderOptions(options: {
   isWorkspaceSession: boolean;
   assistantSystemPrompt: string;
   approvalExtension: ExtensionFactory;
+  codemodeMode?: 'on' | 'only';
+  codemodeInlineBudget?: number;
 }) {
   const agentDirResolved = resolve(options.agentDir);
   return {
@@ -64,7 +69,25 @@ function buildResourceLoaderOptions(options: {
           ),
         }),
     disabledBuiltinExtensions: [...DISABLED_BUILTIN_EXTENSIONS],
-    extensionFactories: [options.approvalExtension],
+    extensionFactories: [
+      createMcpExtension({
+        startupWaitMs: 5000,
+        logPath: join(options.agentDir, 'mcp.log'),
+        loadConfig: (ctx) =>
+          loadRuntimeMcpConfig({
+            agentDir: options.agentDir,
+            cwd: ctx.cwd,
+            projectTrusted:
+              options.isWorkspaceSession && ctx.isProjectTrusted(),
+          }),
+      }),
+      createCodemodeExtension({
+        mode: options.codemodeMode ?? 'on',
+        inlineBudget: options.codemodeInlineBudget ?? 0,
+      }),
+      createToolSearchExtension(),
+      options.approvalExtension,
+    ],
     ...(options.assistantSystemPrompt
       ? {
           appendSystemPromptOverride: (base: string[]) => [
@@ -89,6 +112,8 @@ async function createManagedAgentRuntime(options: {
   assistantSkillIds: readonly string[] | null;
   providerService: ProviderService;
   approvalExtension: ExtensionFactory;
+  codemodeMode?: 'on' | 'only';
+  codemodeInlineBudget?: number;
 }): Promise<AgentSessionRuntime> {
   const factory: CreateAgentSessionRuntimeFactory = async ({
     cwd,
@@ -114,6 +139,8 @@ async function createManagedAgentRuntime(options: {
         isWorkspaceSession: options.isWorkspaceSession,
         assistantSystemPrompt: options.assistantSystemPrompt,
         approvalExtension: options.approvalExtension,
+        codemodeMode: options.codemodeMode,
+        codemodeInlineBudget: options.codemodeInlineBudget,
       }),
     });
     if (options.assistantSkillIds !== null) {
@@ -146,8 +173,8 @@ async function createManagedAgentRuntime(options: {
       ...(options.thinkingLevel
         ? { thinkingLevel: options.thinkingLevel as ThinkingLevel }
         : {}),
-      tools: [...BUILTIN_SESSION_TOOLS],
     });
+    await result.session.bindExtensions({ mode: 'json' });
     return { ...result, services, diagnostics: services.diagnostics };
   };
 
@@ -172,6 +199,8 @@ interface OpenManagedSessionEntryOptions {
   approvalGate: ApprovalGate;
   getPolicy: () => ApprovalPolicy;
   listAutoApprovalRules?: () => readonly AutoApprovalRuleRecord[];
+  codemodeMode?: 'on' | 'only';
+  codemodeInlineBudget?: number;
   wsHub: WsHub;
   onStatusChange: (
     managed: ManagedSession,
@@ -311,6 +340,8 @@ export async function openManagedSessionEntry(
     assistantSkillIds: options.assistant.skillIds,
     providerService: options.providerService,
     approvalExtension,
+    codemodeMode: options.codemodeMode,
+    codemodeInlineBudget: options.codemodeInlineBudget,
   });
 
   const managed: ManagedSession = {

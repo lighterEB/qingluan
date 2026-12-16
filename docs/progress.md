@@ -3,6 +3,13 @@
 更新日期：2026-12-15。当前阶段：**仓库已公开，首发构建专项 #23 与模型服务专项 #25 已合入 main（`944d956`）；旧候选安装包不含模型服务与波浪导航尺，暂不发布。导航尺已完成当前主干上的本地复验，待 PR 托管 CI 与合并；两专项合入后重建首发候选。** 当前 Pi SDK 为 1.8.0。实际第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 阶段 3：MCP 服务、Codemode / Tool Search 与独立技能管理（2026-12-16，分支 `feat/stage3-mcp-codemode-skills`）
+
+- 在 Runtime 新增 `McpService`（`src/mcp/mcp-config.ts`、`src/mcp/mcp-service.ts`、`src/mcp/routes.ts`）与用户 `SKILL.md` 编辑接口（`src/resources/skill-editor-routes.ts`）；支持 Stdio 与 Streamable HTTP 传输（显式拒绝旧版 SSE）、`codemode` / `deferred` / `direct` / `hidden` 四档暴露策略、单工具 `toolExposure`、`mcpServers` JSON 导入、`@earendil-works/pi-mcp` 真实连通探测与工具列表读取，以及 Codemode 模式设置。
+- 在 `session-runtime-factory.ts` 接入 Pi 1.10.0 原生 `createMcpExtension`（通过 `loadRuntimeMcpConfig` 指向 `agentDir/mcp.json` 及受信任项目 `.pi/mcp.json`）、`createCodemodeExtension`、`createToolSearchExtension`，并修正 `createAgentSessionFromServices` 的工具白名单限制与 `bindExtensions({ mode: 'json' })` 绑定，使 MCP 工具在审批链路下可被真实调用。
+- Client 设置页「能力与定制」新增独立「MCP 服务」（`mcp_pane.dart`、`mcp_dialogs.dart`、`mcp_provider.dart`）与「技能管理」（`skills_pane.dart`）面板，支持服务增删改、JSON 导入、连通与工具探测、Codemode 策略配置及个人 `SKILL.md` 新建/编辑/启停/删除。
+- 验收：Runtime Prettier/ESLint/TypeCheck/Build 及全量 75/75 测试通过（含 `mcp-and-skills.test.ts` 实测拒绝 SSE、导入 JSON、真实 stdio 探针、会话真实调用 `mcp__fixture__ping_echo` 且 `hidden` 工具不可见，以及自定义 `SKILL.md` 全流程）；Client 格式、静态分析及 `stage3_mcp_skills_test.dart` 与工作台回归测试通过。
+
 ## 阶段 2：四层全局提示词与提示词模板（2026-12-16，分支 `feat/stage2-global-prompts-templates`）
 
 - 在 `session-runtime-factory.ts` 启用 Pi 1.10.0 原生 `noPromptTemplates: false` 与个人 `agentDir/AGENTS.md` 上下文加载（自由对话通过 `agentsFilesOverride` 严格隔离，仅加载个人 `AGENTS.md` 而不加载任何工作区文件），并将助手角色提示词改为 `appendSystemPromptOverride` 追加，避免覆盖用户 `APPEND_SYSTEM.md`。

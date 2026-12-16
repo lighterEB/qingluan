@@ -8,9 +8,10 @@ import {
 } from './assistant-config.js';
 import type { AutoApprovalRuleStore } from '../database/auto-approval-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
-import type {
-  SettingsStore,
-  ThinkingLevelSetting,
+import {
+  SETTINGS_KEYS,
+  type SettingsStore,
+  type ThinkingLevelSetting,
 } from '../database/settings-store.js';
 import { ProviderService, ServiceError } from '../settings/provider-service.js';
 import { parseApprovalPolicy } from '../settings/approval-policy.js';
@@ -151,6 +152,10 @@ export class SessionRuntimeRegistry {
 
   open(options: ManagedSessionOpenOptions): Promise<ManagedSession> {
     const sessionId = options.sessionManager.getSessionId();
+    const codemode = this.options.settingsStore.getJson<{
+      mode?: 'on' | 'only';
+      inlineBudget?: number;
+    }>(SETTINGS_KEYS.codemodeSettings, {});
     return openManagedSessionEntry({
       ...options,
       isProjectTrusted:
@@ -159,6 +164,8 @@ export class SessionRuntimeRegistry {
       agentDir: this.options.config.agentDir,
       providerService: this.options.providerService,
       approvalGate: this.options.approvalGate,
+      codemodeMode: codemode.mode === 'only' ? 'only' : 'on',
+      codemodeInlineBudget: codemode.inlineBudget ?? 0,
       getPolicy: () => {
         const record = this.options.sessionStore.getById(sessionId);
         return parseApprovalPolicy(
