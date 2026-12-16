@@ -2683,6 +2683,12 @@ abstract class AppLocalizations {
   /// **'能力与定制'**
   String get settingsGroupCapabilities;
 
+  /// No description provided for @settingsPrompts.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词与规则'**
+  String get settingsPrompts;
+
   /// No description provided for @settingsAssistants.
   ///
   /// In zh, this message translates to:
@@ -2694,6 +2700,138 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'扩展'**
   String get settingsResources;
+
+  /// No description provided for @commandPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'模板'**
+  String get commandPrompt;
+
+  /// No description provided for @promptsTabRules.
+  ///
+  /// In zh, this message translates to:
+  /// **'常驻规则'**
+  String get promptsTabRules;
+
+  /// No description provided for @promptsTabTemplates.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词模板'**
+  String get promptsTabTemplates;
+
+  /// No description provided for @promptsAppendSystemLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'全局附加提示词（APPEND_SYSTEM.md）'**
+  String get promptsAppendSystemLabel;
+
+  /// No description provided for @promptsAppendSystemHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'追加到每轮对话的系统提示词末尾'**
+  String get promptsAppendSystemHint;
+
+  /// No description provided for @promptsPersonalRulesLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人规则与偏好（AGENTS.md）'**
+  String get promptsPersonalRulesLabel;
+
+  /// No description provided for @promptsPersonalRulesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'跨工作区生效的个人约定与输出偏好'**
+  String get promptsPersonalRulesHint;
+
+  /// No description provided for @promptsSystemOverrideLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖基础系统提示词（SYSTEM.md，高级）'**
+  String get promptsSystemOverrideLabel;
+
+  /// No description provided for @promptsSystemOverrideHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空以沿用默认系统提示词'**
+  String get promptsSystemOverrideHint;
+
+  /// No description provided for @promptsSaveRules.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存规则'**
+  String get promptsSaveRules;
+
+  /// No description provided for @promptsSavedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词规则已保存'**
+  String get promptsSavedNotice;
+
+  /// No description provided for @promptsPreviewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'生效层合成预览'**
+  String get promptsPreviewTitle;
+
+  /// No description provided for @promptsPreviewEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前组合下没有额外的自定义提示词层。'**
+  String get promptsPreviewEmpty;
+
+  /// No description provided for @promptsTemplateNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建模板'**
+  String get promptsTemplateNew;
+
+  /// No description provided for @promptsTemplateEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑模板'**
+  String get promptsTemplateEdit;
+
+  /// No description provided for @promptsTemplateName.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令名'**
+  String get promptsTemplateName;
+
+  /// No description provided for @promptsTemplateDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'说明'**
+  String get promptsTemplateDescription;
+
+  /// No description provided for @promptsTemplateArgHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数提示（可选，如 [范围]）'**
+  String get promptsTemplateArgHint;
+
+  /// No description provided for @promptsTemplateContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'模板正文（支持 \$1、\$@ 占位符）'**
+  String get promptsTemplateContent;
+
+  /// No description provided for @promptsTemplateEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无提示词模板'**
+  String get promptsTemplateEmpty;
+
+  /// No description provided for @promptsScopeUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人'**
+  String get promptsScopeUser;
+
+  /// No description provided for @promptsScopeWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区'**
+  String get promptsScopeWorkspace;
 
   /// No description provided for @assistantAvatar.
   ///

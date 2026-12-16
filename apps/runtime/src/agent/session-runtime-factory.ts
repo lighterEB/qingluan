@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import type { ThinkingLevel } from '@earendil-works/pi-agent-core';
 import {
   createAgentSessionFromServices,
@@ -40,6 +41,41 @@ import type { ManagedSession } from './session-types.js';
 const BUILTIN_SESSION_TOOLS = ['read', 'write', 'edit', 'bash'] as const;
 const DISABLED_BUILTIN_EXTENSIONS = ['mcp', 'codemode', 'tool-search'] as const;
 
+function buildResourceLoaderOptions(options: {
+  agentDir: string;
+  isWorkspaceSession: boolean;
+  assistantSystemPrompt: string;
+  approvalExtension: ExtensionFactory;
+}) {
+  const agentDirResolved = resolve(options.agentDir);
+  return {
+    noExtensions: false,
+    noSkills: false,
+    noPromptTemplates: false,
+    noThemes: true,
+    noContextFiles: false,
+    agentsFilesOverride: options.isWorkspaceSession
+      ? undefined
+      : (current: {
+          agentsFiles: Array<{ path: string; content: string }>;
+        }) => ({
+          agentsFiles: current.agentsFiles.filter((file) =>
+            resolve(file.path).startsWith(agentDirResolved),
+          ),
+        }),
+    disabledBuiltinExtensions: [...DISABLED_BUILTIN_EXTENSIONS],
+    extensionFactories: [options.approvalExtension],
+    ...(options.assistantSystemPrompt
+      ? {
+          appendSystemPromptOverride: (base: string[]) => [
+            ...base,
+            options.assistantSystemPrompt,
+          ],
+        }
+      : {}),
+  };
+}
+
 async function createManagedAgentRuntime(options: {
   cwd: string;
   agentDir: string;
@@ -73,18 +109,12 @@ async function createManagedAgentRuntime(options: {
       agentDir,
       modelRuntime: options.providerService.modelRuntime,
       settingsManager,
-      resourceLoaderOptions: {
-        noExtensions: false,
-        noSkills: false,
-        noPromptTemplates: true,
-        noThemes: true,
-        noContextFiles: !options.isWorkspaceSession,
-        disabledBuiltinExtensions: [...DISABLED_BUILTIN_EXTENSIONS],
-        extensionFactories: [options.approvalExtension],
-        ...(options.assistantSystemPrompt
-          ? { appendSystemPrompt: [options.assistantSystemPrompt] }
-          : {}),
-      },
+      resourceLoaderOptions: buildResourceLoaderOptions({
+        agentDir,
+        isWorkspaceSession: options.isWorkspaceSession,
+        assistantSystemPrompt: options.assistantSystemPrompt,
+        approvalExtension: options.approvalExtension,
+      }),
     });
     if (options.assistantSkillIds !== null) {
       // Pi 在 skillsOverride 返回后才补齐来源；按最终标识过滤，避免同名技能被误选。

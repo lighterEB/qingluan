@@ -4,6 +4,13 @@
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 阶段 2：四层全局提示词与提示词模板（2026-12-16，分支 `feat/stage2-global-prompts-templates`）
+
+- 在 `session-runtime-factory.ts` 启用 Pi 1.10.0 原生 `noPromptTemplates: false` 与个人 `agentDir/AGENTS.md` 上下文加载（自由对话通过 `agentsFilesOverride` 严格隔离，仅加载个人 `AGENTS.md` 而不加载任何工作区文件），并将助手角色提示词改为 `appendSystemPromptOverride` 追加，避免覆盖用户 `APPEND_SYSTEM.md`。
+- 新增 `PromptService`（`apps/runtime/src/prompts/prompt-service.ts`）与路由（`apps/runtime/src/prompts/routes.ts`），提供 `APPEND_SYSTEM.md` / `AGENTS.md` / `SYSTEM.md` 读写、基于真实 `DefaultResourceLoader` 的生效层合成预览（`/api/prompts/preview`）、以及 `prompts/*.md` 模板 CRUD；同步接入 `/api/commands` 返回 `source: "prompt"` 并遵守工作区可信门控。
+- Client 在设置「能力与定制」新增「提示词与规则」面板（`prompts_pane.dart`、`prompts_provider.dart`、`prompt_template_dialog.dart`），提供常驻规则编辑、按工作区+助手切换的实时分层预览、以及模板新建/编辑/删除；输入区 `/` 补全支持「模板」标记与命令回填。
+- 验收：Runtime Prettier/ESLint/TypeCheck/Build 及全量 73/73 测试通过（含 `prompts-and-templates.test.ts` 实测四层进入模型系统消息与 `/review` 原生展开）；Client 格式、静态分析及 `stage2_prompts_test.dart` 与回归测试通过。
+
 ## 阶段 1：Pi SDK 升级 1.10.0 与主代理自动审批（2026-12-16，分支 `feat/stage1-pi-upgrade-lead-auto`）
 
 - 将内置 Runtime 的 `@earendil-works/pi-coding-agent` 从 `1.8.0` 升级至 `1.10.0`（同步 `pi-ai` / `pi-mcp` / `pi-codemode` / `pi-agent-core` `1.10.0`），并归一化 `package-lock.json` 的 registry 来源为 `https://registry.npmjs.org/`；原有 26/26 Pi SDK 预研测试与全量 Runtime 测试无回退。

@@ -1375,10 +1375,79 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGroupCapabilities => '能力与定制';
 
   @override
+  String get settingsPrompts => '提示词与规则';
+
+  @override
   String get settingsAssistants => '助手';
 
   @override
   String get settingsResources => '扩展';
+
+  @override
+  String get commandPrompt => '模板';
+
+  @override
+  String get promptsTabRules => '常驻规则';
+
+  @override
+  String get promptsTabTemplates => '提示词模板';
+
+  @override
+  String get promptsAppendSystemLabel => '全局附加提示词（APPEND_SYSTEM.md）';
+
+  @override
+  String get promptsAppendSystemHint => '追加到每轮对话的系统提示词末尾';
+
+  @override
+  String get promptsPersonalRulesLabel => '个人规则与偏好（AGENTS.md）';
+
+  @override
+  String get promptsPersonalRulesHint => '跨工作区生效的个人约定与输出偏好';
+
+  @override
+  String get promptsSystemOverrideLabel => '覆盖基础系统提示词（SYSTEM.md，高级）';
+
+  @override
+  String get promptsSystemOverrideHint => '留空以沿用默认系统提示词';
+
+  @override
+  String get promptsSaveRules => '保存规则';
+
+  @override
+  String get promptsSavedNotice => '提示词规则已保存';
+
+  @override
+  String get promptsPreviewTitle => '生效层合成预览';
+
+  @override
+  String get promptsPreviewEmpty => '当前组合下没有额外的自定义提示词层。';
+
+  @override
+  String get promptsTemplateNew => '新建模板';
+
+  @override
+  String get promptsTemplateEdit => '编辑模板';
+
+  @override
+  String get promptsTemplateName => '命令名';
+
+  @override
+  String get promptsTemplateDescription => '说明';
+
+  @override
+  String get promptsTemplateArgHint => '参数提示（可选，如 [范围]）';
+
+  @override
+  String get promptsTemplateContent => '模板正文（支持 \$1、\$@ 占位符）';
+
+  @override
+  String get promptsTemplateEmpty => '暂无提示词模板';
+
+  @override
+  String get promptsScopeUser => '个人';
+
+  @override
+  String get promptsScopeWorkspace => '工作区';
 
   @override
   String get assistantAvatar => '头像';

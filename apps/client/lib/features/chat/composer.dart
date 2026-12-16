@@ -140,7 +140,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   }
 
   void _selectCommand(CommandMenuItem item) {
-    if (item.source == 'skill') {
+    if (item.source == 'skill' || item.source == 'prompt') {
       _setText('${item.command} ');
       _focusNode.requestFocus();
     } else {

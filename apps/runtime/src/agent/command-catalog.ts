@@ -20,7 +20,7 @@ export interface CommandCatalogItem {
   readonly name: string;
   readonly command: string;
   readonly description: string;
-  readonly source: 'builtin' | 'skill';
+  readonly source: 'builtin' | 'skill' | 'prompt';
   readonly scope?: 'user' | 'workspace';
   readonly argHint?: string;
   readonly available: boolean;
@@ -32,6 +32,15 @@ export interface CommandCatalogDeps {
   readonly workspaceStore: WorkspaceStore;
   readonly trustService: WorkspaceTrustService;
   readonly getSessionSkills: (sessionId: string) => Promise<Skill[]>;
+  readonly listPromptTemplates?: (workspaceId?: string) => Promise<
+    Array<{
+      readonly name: string;
+      readonly command: string;
+      readonly description: string;
+      readonly argumentHint?: string;
+      readonly scope: 'user' | 'workspace';
+    }>
+  >;
 }
 
 export async function loadDefaultSkills(options: {
@@ -153,9 +162,24 @@ export function registerCommandCatalogRoutes(
             deps.assistantStore,
           ).skillIds,
         );
+    const promptTemplates = deps.listPromptTemplates
+      ? await deps.listPromptTemplates(workspaceId)
+      : [];
+    const promptCommands: CommandCatalogItem[] = promptTemplates.map(
+      (item) => ({
+        name: item.name,
+        command: item.command,
+        description: item.description,
+        source: 'prompt',
+        scope: item.scope,
+        ...(item.argumentHint ? { argHint: item.argumentHint } : {}),
+        available: true,
+      }),
+    );
     return {
       commands: [
         ...builtinCommands(Boolean(sessionId)),
+        ...promptCommands,
         ...skillCommands(skills),
       ],
     };
