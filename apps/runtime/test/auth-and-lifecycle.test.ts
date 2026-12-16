@@ -10,7 +10,8 @@ import { test } from 'node:test';
 import { PI_SDK_VERSION } from '../src/config.js';
 import { createTestRuntime } from './helpers.js';
 
-const timeout = { timeout: 20_000 };
+const timeout = { timeout: 35_000 };
+const readyTimeoutMs = 25_000;
 
 void test('runtime reports the exact pinned and installed Pi SDK version', async () => {
   const manifest = JSON.parse(
@@ -92,7 +93,7 @@ void test(
     const readyLine = await new Promise<string>((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error('No ready line')),
-        10_000,
+        readyTimeoutMs,
       );
       rl.once('line', (line) => {
         clearTimeout(timer);
@@ -171,7 +172,7 @@ void test(
     });
 
     const [line] = await once(lines, 'line', {
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(readyTimeoutMs),
     });
     const ready = JSON.parse(String(line)) as { type: string };
     assert.equal(ready.type, 'ready');

@@ -13,6 +13,8 @@ import '../inspector/inspector_provider.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../session/sidebar.dart';
+import '../settings/update_banner.dart';
+
 import '../workspace/workspace_trust_banner.dart';
 import 'conversation_stage.dart';
 import 'desktop_commands.dart';
@@ -79,16 +81,18 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
 
     return Scaffold(
       backgroundColor: surfaces.chrome,
-      body: LayoutBuilder(
-        builder: (context, constraints) => _buildWorkbenchColumns(
-          context,
-          constraints.maxWidth,
-          runtimeState: runtimeState,
-          session: layout.session,
-          sidebarCollapsed: layout.sidebarCollapsed,
-          inspectorOpen: layout.inspectorOpen,
-          inspectorTab: inspector.tab,
-          inspectorWidth: inspector.width,
+      body: UpdateBanner(
+        child: LayoutBuilder(
+          builder: (context, constraints) => _buildWorkbenchColumns(
+            context,
+            constraints.maxWidth,
+            runtimeState: runtimeState,
+            session: layout.session,
+            sidebarCollapsed: layout.sidebarCollapsed,
+            inspectorOpen: layout.inspectorOpen,
+            inspectorTab: inspector.tab,
+            inspectorWidth: inspector.width,
+          ),
         ),
       ),
     );

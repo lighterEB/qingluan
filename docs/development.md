@@ -280,6 +280,8 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 - 私有仓库：同仓库可信 PR 使用专用 Linux、Windows 自托管 runner（独立非管理员账号 `qingluan-ci`）；不执行 fork PR。CI scope 使用[变更范围规则](../.github/ci-scope.py) 判断是否追加托管 macOS。关键共享代码、原生 macOS、依赖、发布打包及未知路径默认三平台；重命名检查原路径与新路径。`macos-required` 标签强制追加；手动 `full=false` 仅供双平台诊断，标签及默认手动构建均要求三平台。
 - 公开仓库：同仓库及 fork PR 均仅使用 GitHub 标准托管 runner（`ubuntu-24.04`、`windows-2025`、`macos-26`、`macos-26-intel`），始终验收四个架构，不受 `full` 或路径分类影响。公开前必须注销仓库及其他可访问的持久自托管 runner；工作流条件不是安全边界。CI 只读令牌、不持久化 checkout 凭据、不使用发布密钥、不通过 `pull_request_target` 执行 PR 代码。外部贡献者的运行审批由 GitHub 设置控制。
 - 工作流及 CI 策略变更必须人工审查；发布前须对同一候选提交取得四个架构实际成功记录；未调度、取消、失败或不可用均不视为通过。
+- Intel 托管 Runner 原生冷构建耗时较长，`Desktop (macos-intel)` 作业超时上限为 60 分钟；其他作业保持现有上限。不改变测试、打包校验或必需检查范围。
+
 
 实际调度的架构按 `mise.toml` 锁定 Node.js，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建、包内 Node.js 版本及架构和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出。CI 测试只使用本地模型替身，不读取模型密钥。Xvfb 软件渲染不代替实机交互验收。普通 CI 不打包和上传产物；发布准备 PR 演练打包，独立手动 Release candidate 工作流归档已验证候选，不做分发签名或自动发布，见[版本管理与发布规范](release-management.md)。
 
