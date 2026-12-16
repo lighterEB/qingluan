@@ -44,6 +44,10 @@ flutter run -d macos
 
 渲染后端按目标架构在 Xcode 构建期选择：`arm64` 单架构启用 Impeller，`x86_64` 单架构关闭 Impeller，回退到 Skia 的 Metal 后端（不是 CPU 软件渲染）。`Runner/Configs/AppInfo.xcconfig` 根据 `ARCHS` 选择 `Info.plist` 或 `Info-Intel.plist`，两份 plist 只在布尔型 `FLTEnableImpeller` 值上不同，避免字符串值造成 Flutter 3.50.1 构建工具类型错误。修改其他应用元数据时保持两份 plist 同步。CI 检查实际构建的 Info.plist 的布尔类型和值；旧 Intel GPU 的真实启动和操作仍须在故障机器复验。无需用户修改安装后的应用。
 
+## 应用内更新
+
+Release 构建在界面首帧后自动检查一次 GitHub Releases；设置 → 版本与更新也可手动检查。当前 Alpha 版本使用预览渠道（预发布及正式版），稳定版只接收正式版。发现新版本后自动后台下载当前平台安装包，并校验同名 `.sha256` 文件；新版本提示仅在启动就绪后的工作台展示，手动检查直接在更新页反馈。下载文件保存在系统缓存目录，可从更新页打开所在目录。发布者必须把安装包及其 `.sha256`、`.manifest.json` 一起上传为 GitHub Release assets。Actions Artifacts 不作为更新源。当前版本仅实现检查、下载和完整性校验，不会自动替换应用或安装；安装与重启流程仍待独立开发和验收。
+
 ## Linux 开发与构建（x64）
 
 使用 Ubuntu 24.04 x64 构建；按项目锁定 Flutter 与 Node.js（完整官方 Node 发行目录含配套 npm），准备 Linux 原生开发依赖：
