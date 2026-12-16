@@ -4,6 +4,13 @@
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
 
+## 阶段 4：多 Agent 统一角色池、单进程并行调度器、协作流水线与子代理检视器（2026-12-16，分支 `feat/stage4-multi-agent-orchestrator`）
+
+- 新增 SQLite 迁移 v8 `add_multi_agent_roles_and_pipelines`，在 `assistants` 表扩展 `can_be_primary`、`can_be_delegated`、`allowed_tools_json`、`mcp_servers_json`、`max_concurrency`、`max_cost_usd`、`role_category` 字段，预置 8 个统一内置角色（`builtin-default` 与代码评审、架构设计、排障调试、产品设计、深度研究、数据分析、构建运维，对应 8 枚本地 SVG 头像）；新增 `agent_pipelines` 表及 `PipelineStore`，预置「规划 → 实现 → 评审」与「定位 → 修复 → 核验」两条内置流水线。
+- 新增单进程多 Agent 调度器（`src/agent/subagent-orchestrator.ts`、`src/agent/subagent-runner.ts`）与路由（`src/agent/multi-agent-routes.ts`）：在同进程隔离内存 `AgentSession` 中运行子代理，原生向父会话注册 `delegate` 并行工具（`executionMode: "parallel"`），强制最大嵌套深度 2 层、并发上限 4、父会话停止级联取消、工具白名单、共享父级审批门控与 `pi.appendUsage()` 真实用量归集，并广播 `subagent.spawned` / `subagent.progress` / `subagent.completed` 实时事件。
+- Client 助手模型与编辑器新增主对话/被委派开关；右侧检视器新增「协作」页签（`subagents_provider.dart`、`subagents_tab.dart`），实时展示子代理状态、工具活动、结果摘要与取消入口，并支持直接在当前会话触发协作流水线。
+- 验收：Runtime Prettier/ESLint/TypeCheck/Build 及全量 77/77 测试通过（含 `multi-agent.test.ts` 实测 8 内置角色、流水线 CRUD、`delegate` 工具真实单进程拉起子代理与双步 `{{previous}}` 移交流水线）；Client 格式、静态分析及 `stage4_multi_agent_test.dart` 与工作台回归测试通过。
+
 ## 阶段 3：MCP 服务、Codemode / Tool Search 与独立技能管理（2026-12-16，分支 `feat/stage3-mcp-codemode-skills`）
 
 - 在 Runtime 新增 `McpService`（`src/mcp/mcp-config.ts`、`src/mcp/mcp-service.ts`、`src/mcp/routes.ts`）与用户 `SKILL.md` 编辑接口（`src/resources/skill-editor-routes.ts`）；支持 Stdio 与 Streamable HTTP 传输（显式拒绝旧版 SSE）、`codemode` / `deferred` / `direct` / `hidden` 四档暴露策略、单工具 `toolExposure`、`mcpServers` JSON 导入、`@earendil-works/pi-mcp` 真实连通探测与工具列表读取，以及 Codemode 模式设置。

@@ -80,12 +80,14 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
   Future<AssistantItem> create({
     required String name,
     String description = '',
-    String icon = 'bot',
+    String icon = 'general',
     String systemPrompt = '',
     String? modelProvider,
     String? modelId,
     String? thinkingLevel,
     List<String>? skillIds,
+    bool canBePrimary = true,
+    bool canBeDelegated = true,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
@@ -98,6 +100,8 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
       'modelId': modelId,
       'thinkingLevel': thinkingLevel,
       'skillIds': skillIds,
+      'canBePrimary': canBePrimary,
+      'canBeDelegated': canBeDelegated,
     });
     await refresh();
     return AssistantItem.fromJson(data['assistant'] as Map<String, dynamic>);
@@ -116,6 +120,8 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
     bool clearThinking = false,
     List<String>? skillIds,
     bool useAllSkills = false,
+    bool? canBePrimary,
+    bool? canBeDelegated,
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
@@ -136,6 +142,8 @@ class AssistantsNotifier extends Notifier<AssistantsState> {
       else
         'thinkingLevel': ?thinkingLevel,
       if (useAllSkills) 'skillIds': null else 'skillIds': ?skillIds,
+      'canBePrimary': ?canBePrimary,
+      'canBeDelegated': ?canBeDelegated,
     });
     await refresh();
     return AssistantItem.fromJson(data['assistant'] as Map<String, dynamic>);

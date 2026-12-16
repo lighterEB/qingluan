@@ -328,7 +328,7 @@ void test(
     const context = await rt.api<{
       context: { availableTools: Array<{ name: string }> };
     }>(`/api/sessions/${fullAccess.body.session.id}/context`);
-    assert.equal(context.body.context.availableTools.length, 4);
+    assert.equal(context.body.context.availableTools.length, 5);
     const request = JSON.parse(model.requests[0]) as {
       tools?: unknown[];
       messages: Array<{ role: string; content: string }>;
@@ -338,7 +338,7 @@ void test(
       .map((message) => message.content)
       .join('\n');
     assert.doesNotMatch(systemPrompt, /已禁用本地文件读写/u);
-    assert.equal(request.tools?.length, 4);
+    assert.equal(request.tools?.length, 5);
 
     await rt.api('/api/settings', {
       method: 'PATCH',
@@ -380,7 +380,7 @@ void test(
       enabledContext.body.context.availableTools
         .map((tool) => tool.name)
         .sort(),
-      ['bash', 'edit', 'read', 'write'],
+      ['bash', 'delegate', 'edit', 'read', 'write'],
     );
   },
 );
@@ -435,7 +435,7 @@ void test(
     const context = await rt.api<{
       context: { availableTools: Array<{ name: string }> };
     }>(`/api/sessions/${submit.body.session.id}/context`);
-    assert.equal(context.body.context.availableTools.length, 4);
+    assert.equal(context.body.context.availableTools.length, 5);
 
     const highRisk = await rt.api<{ session: { approvalPolicy: string } }>(
       `/api/sessions/${submit.body.session.id}`,
@@ -452,7 +452,7 @@ void test(
       enabledContext.body.context.availableTools
         .map((tool) => tool.name)
         .sort(),
-      ['bash', 'edit', 'read', 'write'],
+      ['bash', 'delegate', 'edit', 'read', 'write'],
     );
   },
 );

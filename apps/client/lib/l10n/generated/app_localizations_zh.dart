@@ -522,7 +522,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get inspectorContext => '上下文';
 
   @override
+  String get inspectorSubagents => '协作';
+
+  @override
   String get inspectorArtifact => '产物';
+
+  @override
+  String get subagentsEmpty => '当前会话尚无子代理执行记录';
+
+  @override
+  String get subagentsCancel => '取消子代理';
+
+  @override
+  String get pipelineRunTitle => '协作流水线';
+
+  @override
+  String get pipelineRunAction => '执行流水线';
+
+  @override
+  String get pipelineInputHint => '输入交由流水线处理的目标';
+
+  @override
+  String get assistantCanBePrimary => '可作为主对话助手';
+
+  @override
+  String get assistantCanBeDelegated => '允许被主代理委派为子代理';
 
   @override
   String get artifactHtmlTitle => 'HTML 代码';

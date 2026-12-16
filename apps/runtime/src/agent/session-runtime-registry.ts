@@ -19,6 +19,7 @@ import type { SessionRunStatus } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import type { ApprovalGate } from './approval-gate.js';
+import type { SubagentOrchestrator } from './subagent-orchestrator.js';
 import { parseStreamMessageSequence } from './session-events.js';
 import { isSessionRunBusy } from './session-execution.js';
 import { openManagedSessionEntry } from './session-runtime-factory.js';
@@ -46,6 +47,7 @@ interface SessionRuntimeRegistryOptions {
   readonly providerService: ProviderService;
   readonly trustService: WorkspaceTrustService;
   readonly approvalGate: ApprovalGate;
+  readonly orchestrator?: SubagentOrchestrator;
   readonly wsHub: WsHub;
   readonly managed: Map<string, ManagedSession>;
   readonly onStatusChange: (
@@ -156,25 +158,42 @@ export class SessionRuntimeRegistry {
       mode?: 'on' | 'only';
       inlineBudget?: number;
     }>(SETTINGS_KEYS.codemodeSettings, {});
+    const isProjectTrusted =
+      options.isWorkspaceSession &&
+      this.options.trustService.isPathTrusted(options.cwd);
+    const getPolicy = () => {
+      const record = this.options.sessionStore.getById(sessionId);
+      return parseApprovalPolicy(
+        record?.approvalPolicy ??
+          this.options.settingsStore.getSnapshot().approvalPolicy,
+      );
+    };
+    const listAutoApprovalRules = () =>
+      this.options.autoApprovalStore?.listEnabled() ?? [];
+    const extraExtensions = this.options.orchestrator
+      ? [
+          this.options.orchestrator.createDelegateExtension({
+            parentSessionId: sessionId,
+            cwd: options.cwd,
+            isWorkspaceSession: options.isWorkspaceSession,
+            isProjectTrusted,
+            depth: 1,
+            getPolicy,
+            listAutoApprovalRules,
+          }),
+        ]
+      : [];
     return openManagedSessionEntry({
       ...options,
-      isProjectTrusted:
-        options.isWorkspaceSession &&
-        this.options.trustService.isPathTrusted(options.cwd),
+      isProjectTrusted,
       agentDir: this.options.config.agentDir,
       providerService: this.options.providerService,
       approvalGate: this.options.approvalGate,
+      extraExtensions,
       codemodeMode: codemode.mode === 'only' ? 'only' : 'on',
       codemodeInlineBudget: codemode.inlineBudget ?? 0,
-      getPolicy: () => {
-        const record = this.options.sessionStore.getById(sessionId);
-        return parseApprovalPolicy(
-          record?.approvalPolicy ??
-            this.options.settingsStore.getSnapshot().approvalPolicy,
-        );
-      },
-      listAutoApprovalRules: () =>
-        this.options.autoApprovalStore?.listEnabled() ?? [],
+      getPolicy,
+      listAutoApprovalRules,
       wsHub: this.options.wsHub,
       onStatusChange: this.options.onStatusChange,
       onSettled: this.options.onSettled,

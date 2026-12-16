@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
+import { BUILTIN_ROLE_SEEDS } from './builtin-roles.js';
 import type { ThinkingLevelSetting } from './settings-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 
@@ -14,6 +15,13 @@ export interface AssistantRecord {
   readonly modelId: string | null;
   readonly thinkingLevel: ThinkingLevelSetting | null;
   readonly skillIds: readonly string[] | null;
+  readonly allowedTools: readonly string[] | null;
+  readonly mcpServers: readonly string[] | null;
+  readonly canBePrimary: boolean;
+  readonly canBeDelegated: boolean;
+  readonly maxConcurrency: number;
+  readonly maxCostUsd: number | null;
+  readonly roleCategory: string;
   readonly isBuiltin: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -28,10 +36,16 @@ export interface AssistantInput {
   readonly modelId?: string | null;
   readonly thinkingLevel?: ThinkingLevelSetting | null;
   readonly skillIds?: readonly string[] | null;
+  readonly allowedTools?: readonly string[] | null;
+  readonly mcpServers?: readonly string[] | null;
+  readonly canBePrimary?: boolean;
+  readonly canBeDelegated?: boolean;
+  readonly maxConcurrency?: number;
+  readonly maxCostUsd?: number | null;
+  readonly roleCategory?: string;
 }
 
 export const DEFAULT_ASSISTANT_ID = 'builtin-default';
-const DEFAULT_ASSISTANT_NAME = '默认助手';
 const MAX_ASSISTANT_NAME_LENGTH = 40;
 
 interface AssistantRow {
@@ -44,23 +58,32 @@ interface AssistantRow {
   model_id: string | null;
   thinking_level: ThinkingLevelSetting | null;
   skill_ids_json: string;
+  allowed_tools_json: string | null;
+  mcp_servers_json: string | null;
+  can_be_primary: number;
+  can_be_delegated: number;
+  max_concurrency: number;
+  max_cost_usd: number | null;
+  role_category: string;
   is_builtin: number;
   created_at: string;
   updated_at: string;
 }
 
-function mapRow(row: AssistantRow): AssistantRecord {
-  let skillIds: string[] | null = null;
+function parseOptionalStringList(raw: string | null): string[] | null {
+  if (!raw) return null;
   try {
-    const parsed: unknown = JSON.parse(row.skill_ids_json);
+    const parsed: unknown = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      skillIds = parsed.filter(
-        (item): item is string => typeof item === 'string',
-      );
+      return parsed.filter((item): item is string => typeof item === 'string');
     }
   } catch {
-    skillIds = null;
+    return null;
   }
+  return null;
+}
+
+function mapRow(row: AssistantRow): AssistantRecord {
   return {
     id: row.id,
     name: row.name,
@@ -70,7 +93,17 @@ function mapRow(row: AssistantRow): AssistantRecord {
     modelProvider: row.model_provider,
     modelId: row.model_id,
     thinkingLevel: row.thinking_level,
-    skillIds,
+    skillIds: parseOptionalStringList(row.skill_ids_json),
+    allowedTools: parseOptionalStringList(row.allowed_tools_json),
+    mcpServers: parseOptionalStringList(row.mcp_servers_json),
+    canBePrimary: row.can_be_primary !== 0,
+    canBeDelegated: row.can_be_delegated !== 0,
+    maxConcurrency: Math.max(1, Math.min(8, Number(row.max_concurrency) || 3)),
+    maxCostUsd:
+      typeof row.max_cost_usd === 'number' && Number.isFinite(row.max_cost_usd)
+        ? row.max_cost_usd
+        : null,
+    roleCategory: row.role_category || 'general',
     isBuiltin: row.is_builtin === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -92,27 +125,48 @@ function validateAssistantName(rawName: string): string {
   return name;
 }
 
+function normalizeOptionalList(
+  value: readonly string[] | null | undefined,
+): string[] | null {
+  if (value == null) return null;
+  return [...new Set(value.map((s) => s.trim()).filter(Boolean))];
+}
+
 function normalizeInput(input: AssistantInput): AssistantInput {
   const name = validateAssistantName(input.name);
+  const rawMax = input.maxConcurrency ?? 3;
   return {
     ...input,
     name,
     description: (input.description ?? '').trim(),
-    icon: input.icon?.trim() || 'bot',
+    icon: input.icon?.trim() || 'general',
     systemPrompt: input.systemPrompt ?? '',
-    skillIds: input.skillIds == null ? null : [...new Set(input.skillIds)],
+    skillIds: normalizeOptionalList(input.skillIds),
+    allowedTools: normalizeOptionalList(input.allowedTools),
+    mcpServers: normalizeOptionalList(input.mcpServers),
+    canBePrimary: input.canBePrimary ?? true,
+    canBeDelegated: input.canBeDelegated ?? true,
+    maxConcurrency: Math.max(1, Math.min(8, Math.floor(rawMax))),
+    maxCostUsd:
+      typeof input.maxCostUsd === 'number' && input.maxCostUsd > 0
+        ? input.maxCostUsd
+        : null,
+    roleCategory: input.roleCategory?.trim() || 'general',
   };
 }
 
 export class AssistantStore {
   constructor(private readonly db: DatabaseSync) {
-    this.ensureDefault();
+    this.ensureBuiltins();
   }
 
   list(): AssistantRecord[] {
     const rows = this.db
-      .prepare('SELECT * FROM assistants ORDER BY is_builtin DESC, name ASC')
-      .all() as unknown as AssistantRow[];
+      .prepare(
+        `SELECT * FROM assistants
+         ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, is_builtin DESC, name ASC`,
+      )
+      .all(DEFAULT_ASSISTANT_ID) as unknown as AssistantRow[];
     return rows.map(mapRow);
   }
 
@@ -139,19 +193,30 @@ export class AssistantStore {
       .prepare(
         `INSERT INTO assistants (
           id, name, description, icon, system_prompt, model_provider, model_id,
-          thinking_level, skill_ids_json, is_builtin, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+          thinking_level, skill_ids_json, allowed_tools_json, mcp_servers_json,
+          can_be_primary, can_be_delegated, max_concurrency, max_cost_usd,
+          role_category, is_builtin, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       )
       .run(
         id,
         normalized.name,
         normalized.description ?? '',
-        normalized.icon ?? 'bot',
+        normalized.icon ?? 'general',
         normalized.systemPrompt ?? '',
         normalized.modelProvider ?? null,
         normalized.modelId ?? null,
         normalized.thinkingLevel ?? null,
         JSON.stringify(normalized.skillIds ?? null),
+        normalized.allowedTools
+          ? JSON.stringify(normalized.allowedTools)
+          : null,
+        normalized.mcpServers ? JSON.stringify(normalized.mcpServers) : null,
+        normalized.canBePrimary === false ? 0 : 1,
+        normalized.canBeDelegated === false ? 0 : 1,
+        normalized.maxConcurrency ?? 3,
+        normalized.maxCostUsd ?? null,
+        normalized.roleCategory ?? 'general',
         now,
         now,
       );
@@ -173,11 +238,32 @@ export class AssistantStore {
         : validateAssistantName(input.name);
     if (name !== current.name) this.assertNameAvailable(name, id);
     const now = new Date().toISOString();
+    const nextAllowed =
+      input.allowedTools === undefined
+        ? current.allowedTools
+        : normalizeOptionalList(input.allowedTools);
+    const nextMcps =
+      input.mcpServers === undefined
+        ? current.mcpServers
+        : normalizeOptionalList(input.mcpServers);
+    const nextMaxConc =
+      input.maxConcurrency !== undefined
+        ? Math.max(1, Math.min(8, Math.floor(input.maxConcurrency)))
+        : current.maxConcurrency;
+    const nextMaxCost =
+      input.maxCostUsd !== undefined
+        ? input.maxCostUsd && input.maxCostUsd > 0
+          ? input.maxCostUsd
+          : null
+        : current.maxCostUsd;
     this.db
       .prepare(
         `UPDATE assistants SET
           name = ?, description = ?, icon = ?, system_prompt = ?,
           model_provider = ?, model_id = ?, thinking_level = ?, skill_ids_json = ?,
+          allowed_tools_json = ?, mcp_servers_json = ?,
+          can_be_primary = ?, can_be_delegated = ?,
+          max_concurrency = ?, max_cost_usd = ?, role_category = ?,
           updated_at = ? WHERE id = ?`,
       )
       .run(
@@ -195,10 +281,15 @@ export class AssistantStore {
         JSON.stringify(
           input.skillIds === undefined
             ? current.skillIds
-            : input.skillIds === null
-              ? null
-              : [...new Set(input.skillIds)],
+            : normalizeOptionalList(input.skillIds),
         ),
+        nextAllowed ? JSON.stringify(nextAllowed) : null,
+        nextMcps ? JSON.stringify(nextMcps) : null,
+        (input.canBePrimary ?? current.canBePrimary) ? 1 : 0,
+        (input.canBeDelegated ?? current.canBeDelegated) ? 1 : 0,
+        nextMaxConc,
+        nextMaxCost,
+        input.roleCategory?.trim() || current.roleCategory,
         now,
         id,
       );
@@ -230,6 +321,13 @@ export class AssistantStore {
       modelId: source.modelId,
       thinkingLevel: source.thinkingLevel,
       skillIds: source.skillIds,
+      allowedTools: source.allowedTools,
+      mcpServers: source.mcpServers,
+      canBePrimary: source.canBePrimary,
+      canBeDelegated: source.canBeDelegated,
+      maxConcurrency: source.maxConcurrency,
+      maxCostUsd: source.maxCostUsd,
+      roleCategory: source.roleCategory,
     });
   }
 
@@ -267,18 +365,31 @@ export class AssistantStore {
     return affected;
   }
 
-  private ensureDefault(): void {
-    const existing = this.getById(DEFAULT_ASSISTANT_ID);
-    if (existing) return;
+  private ensureBuiltins(): void {
     const now = new Date().toISOString();
-    this.db
-      .prepare(
-        `INSERT OR IGNORE INTO assistants (
-          id, name, description, icon, system_prompt, model_provider, model_id,
-          thinking_level, skill_ids_json, is_builtin, created_at, updated_at
-        ) VALUES (?, ?, '', 'bot', '', NULL, NULL, NULL, 'null', 1, ?, ?)`,
-      )
-      .run(DEFAULT_ASSISTANT_ID, DEFAULT_ASSISTANT_NAME, now, now);
+    const stmt = this.db.prepare(
+      `INSERT OR IGNORE INTO assistants (
+        id, name, description, icon, system_prompt, model_provider, model_id,
+        thinking_level, skill_ids_json, allowed_tools_json, mcp_servers_json,
+        can_be_primary, can_be_delegated, max_concurrency, max_cost_usd,
+        role_category, is_builtin, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, 'null', ?, NULL, ?, ?, 3, NULL, ?, 1, ?, ?)`,
+    );
+    for (const seed of BUILTIN_ROLE_SEEDS) {
+      stmt.run(
+        seed.id,
+        seed.name,
+        seed.description,
+        seed.icon,
+        seed.systemPrompt,
+        seed.allowedTools ? JSON.stringify(seed.allowedTools) : null,
+        seed.canBePrimary ? 1 : 0,
+        seed.canBeDelegated ? 1 : 0,
+        seed.roleCategory,
+        now,
+        now,
+      );
+    }
   }
 
   private assertNameAvailable(name: string, excludeId?: string): void {

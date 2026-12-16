@@ -229,6 +229,53 @@ class FakeRuntimeState {
         },
       });
     }
+    if (path == '/api/pipelines') {
+      return _jsonResponse({
+        'pipelines': [
+          {
+            'id': 'builtin-plan-implement-review',
+            'name': '规划 → 实现 → 评审',
+            'description': '架构师梳理方案，主助手落地修改，代码评审把关风险',
+            'steps': [
+              {
+                'roleId': 'builtin-architect',
+                'label': '方案规划',
+                'promptTemplate': '{{input}}',
+              },
+              {
+                'roleId': 'builtin-default',
+                'label': '落地实现',
+                'promptTemplate': '{{previous}}',
+              },
+              {
+                'roleId': 'builtin-reviewer',
+                'label': '代码评审',
+                'promptTemplate': '{{previous}}',
+              },
+            ],
+            'isBuiltin': true,
+          },
+        ],
+      });
+    }
+    if (path.endsWith('/subagents')) {
+      return _jsonResponse({
+        'runs': [
+          {
+            'id': 'run-1',
+            'parentSessionId': 'sess-ws',
+            'roleId': 'builtin-reviewer',
+            'roleName': '代码评审',
+            'roleIcon': 'reviewer',
+            'task': '审查本次改动边界',
+            'status': 'completed',
+            'depth': 1,
+            'output': '未发现高危风险。',
+            'startedAt': '2026-12-16T08:00:00.000Z',
+          },
+        ],
+      });
+    }
     if (path == '/api/diagnostics') {
       diagnosticsRequests += 1;
       return _jsonResponse({

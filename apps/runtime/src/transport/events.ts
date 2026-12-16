@@ -90,6 +90,31 @@ export interface PendingApprovalPayload {
   readonly createdAt: string;
 }
 
+export type SubagentRunStatus =
+  'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+export interface SubagentRunPayload {
+  readonly id: string;
+  readonly parentSessionId: string;
+  readonly roleId: string;
+  readonly roleName: string;
+  readonly roleIcon: string;
+  readonly task: string;
+  readonly status: SubagentRunStatus;
+  readonly depth: number;
+  readonly pipelineId?: string;
+  readonly stepLabel?: string;
+  readonly previewText?: string;
+  readonly output?: string;
+  readonly activeTool?: string;
+  readonly durationMs?: number;
+  readonly usage?: TimelineMessageUsage;
+  readonly costUsd?: number;
+  readonly errorMessage?: string;
+  readonly startedAt: string;
+  readonly finishedAt?: string;
+}
+
 export interface SessionQueueSnapshot {
   readonly steering: string[];
   readonly followUp: string[];
@@ -210,4 +235,22 @@ export type RuntimeWsEvent =
     }
   | {
       readonly type: 'resources.reloaded';
+    }
+  | {
+      readonly type: 'subagent.spawned';
+      readonly sessionId: string;
+      readonly run: SubagentRunPayload;
+    }
+  | {
+      readonly type: 'subagent.progress';
+      readonly sessionId: string;
+      readonly runId: string;
+      readonly status: SubagentRunStatus;
+      readonly previewText?: string;
+      readonly activeTool?: string;
+    }
+  | {
+      readonly type: 'subagent.completed';
+      readonly sessionId: string;
+      readonly run: SubagentRunPayload;
     };

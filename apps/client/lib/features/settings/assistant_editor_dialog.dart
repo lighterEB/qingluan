@@ -32,6 +32,8 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
   String? _thinkingLevel;
   late Set<String> _skillIds;
   late bool _useAllSkills;
+  late bool _canBePrimary;
+  late bool _canBeDelegated;
   String? _error;
   bool _saving = false;
 
@@ -49,6 +51,8 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
     _thinkingLevel = assistant?.thinkingLevel;
     _skillIds = {...?assistant?.skillIds};
     _useAllSkills = assistant?.skillIds == null;
+    _canBePrimary = assistant?.canBePrimary ?? true;
+    _canBeDelegated = assistant?.canBeDelegated ?? true;
   }
 
   @override
@@ -83,6 +87,8 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           modelId: parts.length == 2 ? parts[1] : null,
           thinkingLevel: _thinkingLevel,
           skillIds: _useAllSkills ? null : _skillIds.toList(growable: false),
+          canBePrimary: _canBePrimary,
+          canBeDelegated: _canBeDelegated,
         );
       } else {
         await notifier.update(
@@ -98,6 +104,8 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           clearThinking: _thinkingLevel == null,
           useAllSkills: _useAllSkills,
           skillIds: _skillIds.toList(growable: false),
+          canBePrimary: _canBePrimary,
+          canBeDelegated: _canBeDelegated,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -220,7 +228,26 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
                 enabled: !_saving,
                 onChanged: (value) => setState(() => _thinkingLevel = value),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.assistantCanBePrimary),
+                value: _canBePrimary,
+                onChanged: _saving
+                    ? null
+                    : (v) => setState(() => _canBePrimary = v),
+              ),
+              SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.assistantCanBeDelegated),
+                value: _canBeDelegated,
+                onChanged: _saving
+                    ? null
+                    : (v) => setState(() => _canBeDelegated = v),
+              ),
+              const SizedBox(height: 12),
               _buildSkillsSection(l10n, surfaces, skills, unavailableSkills),
               if (_error != null) ...[
                 const SizedBox(height: 12),
