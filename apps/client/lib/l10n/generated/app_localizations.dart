@@ -1558,6 +1558,162 @@ abstract class AppLocalizations {
   /// **'状态与诊断'**
   String get settingsDiagnostics;
 
+  /// No description provided for @settingsUpdates.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本与更新'**
+  String get settingsUpdates;
+
+  /// No description provided for @updateCurrentVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本'**
+  String get updateCurrentVersion;
+
+  /// No description provided for @updateChannel.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新渠道'**
+  String get updateChannel;
+
+  /// No description provided for @updateChannelPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览版'**
+  String get updateChannelPreview;
+
+  /// No description provided for @updateChannelStable.
+  ///
+  /// In zh, this message translates to:
+  /// **'正式版'**
+  String get updateChannelStable;
+
+  /// No description provided for @updateIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查是否有新版本。'**
+  String get updateIdle;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查更新…'**
+  String get updateChecking;
+
+  /// No description provided for @updateNoReleases.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用更新'**
+  String get updateNoReleases;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前已是最新版本'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本，正在准备下载。'**
+  String get updateFound;
+
+  /// No description provided for @updateAvailableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本 {version}'**
+  String updateAvailableTitle(String version);
+
+  /// No description provided for @updatePublishedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布日期：{date}'**
+  String updatePublishedAt(String date);
+
+  /// No description provided for @updatePackageSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装包大小：{size}'**
+  String updatePackageSize(String size);
+
+  /// No description provided for @updateReleaseNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新内容'**
+  String get updateReleaseNotes;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载更新…'**
+  String get updateDownloading;
+
+  /// No description provided for @updateDownloadComplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载完成，SHA-256 校验通过'**
+  String get updateDownloadComplete;
+
+  /// No description provided for @updateDownloadPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件位置'**
+  String get updateDownloadPath;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新操作失败，请稍后重试。'**
+  String get updateFailed;
+
+  /// No description provided for @updateRetryDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新下载'**
+  String get updateRetryDownload;
+
+  /// No description provided for @updateViewRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看完整发布说明'**
+  String get updateViewRelease;
+
+  /// No description provided for @updateNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现青鸾新版本 {version}。'**
+  String updateNotice(String version);
+
+  /// No description provided for @updateViewUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更新'**
+  String get updateViewUpdate;
+
+  /// No description provided for @updateDismiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后'**
+  String get updateDismiss;
+
+  /// No description provided for @updateOpenFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开下载目录'**
+  String get updateOpenFolder;
+
+  /// No description provided for @updateOpenFolderFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开下载目录'**
+  String get updateOpenFolderFailed;
+
   /// No description provided for @themeModeLabel.
   ///
   /// In zh, this message translates to:
