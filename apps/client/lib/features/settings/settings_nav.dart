@@ -52,7 +52,7 @@ class SettingsNavColumn extends StatelessWidget {
     return SizedBox(
       width: 224,
       child: Material(
-        color: surfaces.subtle,
+        color: surfaces.chrome,
         shape: Border(right: BorderSide(color: surfaces.border)),
         child: Column(
           children: [

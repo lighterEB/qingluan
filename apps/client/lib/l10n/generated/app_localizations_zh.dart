@@ -1280,10 +1280,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGroupCustom => '自定义';
 
   @override
+  String get settingsGroupCapabilities => '能力与定制';
+
+  @override
   String get settingsAssistants => '助手';
 
   @override
   String get settingsResources => '扩展';
+
+  @override
+  String get assistantAvatar => '头像';
 
   @override
   String get assistantNew => '新建助手';

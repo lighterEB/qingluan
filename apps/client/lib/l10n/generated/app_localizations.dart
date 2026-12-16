@@ -2509,6 +2509,12 @@ abstract class AppLocalizations {
   /// **'自定义'**
   String get settingsGroupCustom;
 
+  /// No description provided for @settingsGroupCapabilities.
+  ///
+  /// In zh, this message translates to:
+  /// **'能力与定制'**
+  String get settingsGroupCapabilities;
+
   /// No description provided for @settingsAssistants.
   ///
   /// In zh, this message translates to:
@@ -2520,6 +2526,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'扩展'**
   String get settingsResources;
+
+  /// No description provided for @assistantAvatar.
+  ///
+  /// In zh, this message translates to:
+  /// **'头像'**
+  String get assistantAvatar;
 
   /// No description provided for @assistantNew.
   ///

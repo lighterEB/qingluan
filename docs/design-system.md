@@ -42,47 +42,47 @@
 
 | 角色 | 浅色 | 深色 | 用途 |
 | --- | --- | --- | --- |
-| primary | `#066C78` | `#45CEDF` | 主行动点、当前选中强调 |
-| primary-hover | `#055A65` | `#62D8E7` | 主按钮悬停 |
-| on-primary | `#FFFFFF` | `#06282E` | 主色上文字 |
-| primary-container | `#DFF1F3` | `#133B42` | 弱强调容器 |
-| on-primary-container | `#063940` | `#AEEFF7` | 弱强调容器文字 |
-| secondary | `#516166` | `#9FB0B5` | 次要信息 |
-| secondary-container | `#E7ECEE` | `#242C2F` | 次要容器 |
+| primary | `#0A7380` | `#34B6C6` | 主行动点、当前选中强调 |
+| primary-hover | `#085E69` | `#4EC4D3` | 主按钮悬停 |
+| on-primary | `#FFFFFF` | `#072226` | 主色上文字 |
+| primary-container | `#E6F2F4` | `#163237` | 弱强调容器 |
+| on-primary-container | `#074D56` | `#AEEFF7` | 弱强调容器文字 |
+| secondary | `#52525B` | `#A1A1AA` | 次要信息 |
+| secondary-container | `#F4F5F7` | `#27272A` | 次要容器 |
 | tertiary | `#9A6B16` | `#E5B968` | 需用户注意的信号（琥珀） |
 | tertiary-container | `#FBF1DC` | `#332712` | 注意容器 |
 | on-tertiary-container | `#4C3304` | `#F5DCA8` | 注意容器文字 |
-| error | `#B92B27` | `#F08A84` | 错误、危险操作 |
-| error-container | `#FCEAEA` | `#391B1A` | 错误容器 |
-| on-error-container | `#5C1210` | `#FCD5D2` | 错误容器文字 |
+| error | `#C2384A` | `#E56B7A` | 错误、危险操作 |
+| error-container | `#FDECEF` | `#391B1F` | 错误容器 |
+| on-error-container | `#6A1723` | `#FAD2D8` | 错误容器文字 |
 
 #### L2 青鸾表面与语义色
 
 | 令牌 | 浅色 | 深色 | 用途 |
 | --- | --- | --- | --- |
-| chrome | `#EFF2F3` | `#111517` | 应用底、侧栏底 |
-| sheet | `#FFFFFF` | `#171C1E` | 主舞台、面板表面 |
-| subtle | `#F6F8F9` | `#1D2326` | 次级表面、用户气泡、工具卡 |
-| raised | `#FFFFFF` | `#21282B` | 抬升表面（菜单、浮层） |
-| hover | `rgba(18,28,31,.05)` | `rgba(230,238,240,.06)` | 悬停叠加 |
-| pressed | `rgba(18,28,31,.09)` | `rgba(230,238,240,.10)` | 按压叠加 |
-| selected | `#E4EAEC` | `#242D30` | 选中态背景 |
-| ink | `#161D1F` | `#E3EAEB` | 主要文字 |
-| ink-secondary | `#4B575B` | `#A6B3B7` | 次要文字 |
-| ink-muted | `#6C787C` | `#7C898E` | 弱化文字、图标 |
-| ink-disabled | `#9EA8AC` | `#556166` | 禁用文字 |
-| border | `#E1E6E8` | `#273033` | 常规描边 |
-| border-subtle | `#ECEFF0` | `#20282B` | 轻描边、分隔 |
-| border-strong | `#C8D1D4` | `#374347` | 强描边、输入区 |
-| code-bg | `#F4F6F7` | `#121719` | 代码块背景 |
-| diff-add-bg | `rgba(21,115,71,.10)` | `rgba(90,196,147,.13)` | 新增行背景 |
-| diff-add-ink | `#0F5936` | `#82DBB1` | 新增行文字 |
-| diff-del-bg | `rgba(185,43,39,.10)` | `rgba(240,138,132,.13)` | 删除行背景 |
-| diff-del-ink | `#8E1E1B` | `#F5A39E` | 删除行文字 |
-| success | `#157347` | `#5AC493` | 完成态 |
+| chrome | `#F6F6F7` | `#111113` | 应用底、侧栏底 |
+| sheet | `#FFFFFF` | `#18181B` | 主舞台、面板表面 |
+| subtle | `#F4F5F7` | `#1F1F23` | 次级表面、用户气泡、工具卡 |
+| raised | `#FFFFFF` | `#232329` | 抬升表面（菜单、浮层） |
+| hover | `rgba(24,24,27,.05)` | `rgba(255,255,255,.06)` | 悬停叠加 |
+| pressed | `rgba(24,24,27,.09)` | `rgba(255,255,255,.10)` | 按压叠加 |
+| selected | `#E6F2F4` | `#163237` | 选中态背景 |
+| ink | `#18181B` | `#F4F4F5` | 主要文字 |
+| ink-secondary | `#52525B` | `#A1A1AA` | 次要文字 |
+| ink-muted | `#71717A` | `#71717A` | 弱化文字、图标 |
+| ink-disabled | `#A1A1AA` | `#52525B` | 禁用文字 |
+| border | `#E6E6EA` | `#2A2A30` | 常规描边 |
+| border-subtle | `#EFEFF2` | `#232328` | 轻描边、分隔 |
+| border-strong | `#D1D5DB` | `#3F3F46` | 强描边、输入区 |
+| code-bg | `#F7F8FA` | `#141417` | 代码块背景 |
+| diff-add-bg | `rgba(22,128,74,.10)` | `rgba(74,222,128,.13)` | 新增行背景 |
+| diff-add-ink | `#0F5936` | `#86EFAC` | 新增行文字 |
+| diff-del-bg | `rgba(194,56,74,.10)` | `rgba(229,107,122,.13)` | 删除行背景 |
+| diff-del-ink | `#8E1E2B` | `#FDA4AF` | 删除行文字 |
+| success | `#16804A` | `#4ADE80` | 完成态 |
 | success-container | `#E5F4EC` | `#143225` | 完成态容器 |
 | on-success-container | `#0B3D26` | `#BCECD6` | 完成态容器文字 |
-| scrim | `rgba(16,25,28,.32)` | `rgba(0,0,0,.54)` | 模态遮罩 |
+| scrim | `rgba(15,23,42,.28)` | `rgba(0,0,0,.58)` | 模态遮罩 |
 
 > 涨跌语义：青鸾不涉及证券行情，无需红涨绿跌约定；diff 的新增（绿）与删除（红）遵循开发者工具通用语义。
 
