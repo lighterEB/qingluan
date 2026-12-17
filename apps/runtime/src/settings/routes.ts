@@ -12,6 +12,7 @@ import {
   type ThinkingLevelSetting,
 } from '../database/settings-store.js';
 import { ProviderService, ServiceError } from './provider-service.js';
+import { validateThinkingLevel } from './provider-types.js';
 import { parseGlobalApprovalPolicy } from './approval-policy.js';
 import {
   discoverProviderModels,
@@ -287,6 +288,17 @@ function registerAppSettingsRoutes(
         body.approvalPolicy === undefined
           ? undefined
           : parseGlobalApprovalPolicy(body.approvalPolicy);
+      const defaultThinkingLevel =
+        body.defaultThinkingLevel === undefined
+          ? undefined
+          : validateThinkingLevel(body.defaultThinkingLevel);
+      if (
+        body.projectResourcePolicy !== undefined &&
+        body.projectResourcePolicy !== 'ask' &&
+        body.projectResourcePolicy !== 'deny'
+      ) {
+        throw new ServiceError(400, 'invalid_policy', '无效的工作区资源策略');
+      }
       if (body.defaultModel !== undefined) {
         if (
           body.defaultModel.mode === 'fixed' &&
@@ -306,10 +318,10 @@ function registerAppSettingsRoutes(
           body.defaultModel,
         );
       }
-      if (body.defaultThinkingLevel !== undefined) {
+      if (defaultThinkingLevel !== undefined) {
         deps.settingsStore.setJson(
           SETTINGS_KEYS.defaultThinking,
-          body.defaultThinkingLevel,
+          defaultThinkingLevel,
         );
       }
       if (approvalPolicy !== undefined) {
@@ -319,12 +331,6 @@ function registerAppSettingsRoutes(
         );
       }
       if (body.projectResourcePolicy !== undefined) {
-        if (
-          body.projectResourcePolicy !== 'ask' &&
-          body.projectResourcePolicy !== 'deny'
-        ) {
-          throw new ServiceError(400, 'invalid_policy', '无效的工作区资源策略');
-        }
         deps.settingsStore.setJson(
           SETTINGS_KEYS.projectResourcePolicy,
           body.projectResourcePolicy,

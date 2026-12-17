@@ -45,9 +45,9 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
     _description = TextEditingController(text: assistant?.description ?? '');
     _prompt = TextEditingController(text: assistant?.systemPrompt ?? '');
     _avatarKey = resolveAssistantAvatar(assistant?.icon).key;
-    _modelKey = assistant?.modelId == null
+    _modelKey = assistant?.modelProvider == null || assistant?.modelId == null
         ? null
-        : '${assistant!.modelProvider}::${assistant.modelId}';
+        : encodeModelSelection(assistant!.modelProvider!, assistant.modelId!);
     _thinkingLevel = assistant?.thinkingLevel;
     _skillIds = {...?assistant?.skillIds};
     _useAllSkills = assistant?.skillIds == null;
@@ -74,7 +74,7 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
       _saving = true;
       _error = null;
     });
-    final parts = _modelKey?.split('::') ?? const [];
+    final selection = parseModelSelection(_modelKey);
     try {
       final notifier = ref.read(assistantsProvider.notifier);
       if (widget.assistant == null) {
@@ -83,8 +83,8 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           description: _description.text.trim(),
           icon: _avatarKey,
           systemPrompt: _prompt.text,
-          modelProvider: parts.length == 2 ? parts[0] : null,
-          modelId: parts.length == 2 ? parts[1] : null,
+          modelProvider: selection?.providerId,
+          modelId: selection?.modelId,
           thinkingLevel: _thinkingLevel,
           skillIds: _useAllSkills ? null : _skillIds.toList(growable: false),
           canBePrimary: _canBePrimary,
@@ -97,10 +97,10 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
           description: _description.text.trim(),
           icon: _avatarKey,
           systemPrompt: _prompt.text,
-          modelProvider: parts.length == 2 ? parts[0] : null,
-          modelId: parts.length == 2 ? parts[1] : null,
+          modelProvider: selection?.providerId,
+          modelId: selection?.modelId,
           thinkingLevel: _thinkingLevel,
-          clearModel: parts.length != 2,
+          clearModel: selection == null,
           clearThinking: _thinkingLevel == null,
           useAllSkills: _useAllSkills,
           skillIds: _skillIds.toList(growable: false),
@@ -122,10 +122,12 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
     final surfaces = context.surfaces;
     final models = ref.watch(settingsBundleProvider.select((b) => b.models));
     final availableModels = models.where((model) => model.available);
-    final modelKey = _modelKey;
-    final selectedModel = models
-        .where((model) => model.key == modelKey)
-        .firstOrNull;
+    final modelSelection = parseModelSelection(_modelKey);
+    final selectedModel = modelSelection == null
+        ? null
+        : models
+              .where((model) => _matchesSelection(model, modelSelection))
+              .firstOrNull;
     final levels = selectedModel?.thinkingLevels ?? allModelThinkingLevels;
     final savedLevel = _thinkingLevel;
     final catalog = ref.watch(assistantsProvider);
@@ -169,66 +171,15 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
                 ),
               ),
               const SizedBox(height: 16),
-              QingluanSelect<String?>(
-                value: _modelKey,
-                label: l10n.assistantDefaultModel,
-                options: [
-                  QingluanSelectOption<String?>(
-                    value: null,
-                    label: l10n.assistantFollowAppDefault,
-                  ),
-                  if (modelKey != null &&
-                      !availableModels.any((model) => model.key == modelKey))
-                    QingluanSelectOption<String?>(
-                      value: modelKey,
-                      enabled: false,
-                      label:
-                          '${modelKey.replaceFirst('::', ' / ')} · ${l10n.unavailableModelSuffix}',
-                    ),
-                  for (final model in availableModels)
-                    QingluanSelectOption<String?>(
-                      value: model.key,
-                      label: '${model.providerId} / ${model.name}',
-                    ),
-                ],
-                enabled: !_saving,
-                onChanged: (value) => setState(() {
-                  _modelKey = value;
-                  final selected = models
-                      .where((model) => model.key == value)
-                      .firstOrNull;
-                  if (selected != null &&
-                      !selected.thinkingLevels.contains(_thinkingLevel)) {
-                    _thinkingLevel = null;
-                  }
-                }),
+              _buildModelPicker(
+                l10n: l10n,
+                models: models,
+                availableModels: availableModels,
+                modelSelection: modelSelection,
               ),
               const SizedBox(height: 16),
-              QingluanSelect<String?>(
-                value: savedLevel,
-                label: l10n.defaultThinkingLabel,
-                options: [
-                  QingluanSelectOption<String?>(
-                    value: null,
-                    label: l10n.assistantFollowAppDefault,
-                  ),
-                  if (savedLevel != null && !levels.contains(savedLevel))
-                    QingluanSelectOption<String?>(
-                      value: savedLevel,
-                      enabled: false,
-                      label:
-                          '${thinkingLevelLabel(l10n, savedLevel)} · ${l10n.unavailableModelSuffix}',
-                    ),
-                  for (final level in levels)
-                    QingluanSelectOption<String?>(
-                      value: level,
-                      label: thinkingLevelLabel(l10n, level),
-                    ),
-                ],
-                enabled: !_saving,
-                onChanged: (value) => setState(() => _thinkingLevel = value),
-              ),
-              const SizedBox(height: 12),
+              _buildThinkingPicker(l10n, savedLevel, levels),
+              const SizedBox(height: 16),
               SwitchListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
@@ -270,6 +221,92 @@ class _AssistantEditorDialogState extends ConsumerState<AssistantEditorDialog> {
         ),
         FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.save)),
       ],
+    );
+  }
+
+  bool _matchesSelection(ModelItem model, ModelSelection selection) {
+    return model.providerId == selection.providerId &&
+        model.modelId == selection.modelId;
+  }
+
+  Widget _buildModelPicker({
+    required AppLocalizations l10n,
+    required List<ModelItem> models,
+    required Iterable<ModelItem> availableModels,
+    required ModelSelection? modelSelection,
+  }) {
+    final modelKey = _modelKey;
+    final unavailableSelection =
+        modelKey != null &&
+            modelSelection != null &&
+            !availableModels.any(
+              (model) => _matchesSelection(model, modelSelection),
+            )
+        ? (key: modelKey, selection: modelSelection)
+        : null;
+    return QingluanSelect<String?>(
+      value: modelKey,
+      label: l10n.assistantDefaultModel,
+      options: [
+        QingluanSelectOption<String?>(
+          value: null,
+          label: l10n.assistantFollowAppDefault,
+        ),
+        if (unavailableSelection != null)
+          QingluanSelectOption<String?>(
+            value: unavailableSelection.key,
+            enabled: false,
+            label:
+                '${unavailableSelection.selection.providerId} / ${unavailableSelection.selection.modelId} · ${l10n.unavailableModelSuffix}',
+          ),
+        for (final model in availableModels)
+          QingluanSelectOption<String?>(
+            value: model.key,
+            label: '${model.providerId} / ${model.name}',
+          ),
+      ],
+      enabled: !_saving,
+      onChanged: (value) => setState(() {
+        _modelKey = value;
+        final selected = models
+            .where((model) => model.key == value)
+            .firstOrNull;
+        if (selected != null &&
+            !selected.thinkingLevels.contains(_thinkingLevel)) {
+          _thinkingLevel = null;
+        }
+      }),
+    );
+  }
+
+  Widget _buildThinkingPicker(
+    AppLocalizations l10n,
+    String? savedLevel,
+    List<String> levels,
+  ) {
+    return QingluanSelect<String?>(
+      value: savedLevel,
+      label: l10n.defaultThinkingLabel,
+      options: [
+        QingluanSelectOption<String?>(
+          value: null,
+          label: l10n.assistantFollowAppDefault,
+        ),
+        if (savedLevel != null && !levels.contains(savedLevel))
+          QingluanSelectOption<String?>(
+            value: savedLevel,
+            enabled: false,
+            label:
+                '${thinkingLevelLabel(l10n, savedLevel)} · ${l10n.unavailableModelSuffix}',
+          ),
+        for (final level in levels)
+          QingluanSelectOption<String?>(
+            value: level,
+            label: thinkingLevelLabel(l10n, level),
+          ),
+      ],
+      enabled: !_saving,
+      onChanged: (value) => setState(() => _thinkingLevel = value),
     );
   }
 
