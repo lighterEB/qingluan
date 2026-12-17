@@ -37,6 +37,15 @@ class AssistantItem {
   final String createdAt;
   final String updatedAt;
 
+  static const _readOnlyToolNames = {'read', 'grep', 'find', 'ls'};
+
+  bool get hasRestrictedTools => allowedTools != null;
+
+  bool get isReadOnlyTools =>
+      allowedTools != null &&
+      allowedTools!.isNotEmpty &&
+      allowedTools!.every(_readOnlyToolNames.contains);
+
   factory AssistantItem.fromJson(Map<String, dynamic> json) {
     return AssistantItem(
       id: json['id'] as String,

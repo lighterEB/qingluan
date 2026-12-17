@@ -41,15 +41,38 @@ class _SubagentsTabState extends ConsumerState<SubagentsTab> {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final state = ref.watch(subagentsProvider);
-    final sessionId = ref.watch(
-      sessionsProvider.select((s) => s.selectedSessionId),
+    final selectedSession = ref.watch(
+      sessionsProvider.select((s) => s.selectedSession),
     );
+    final sessionId = selectedSession?.id;
+    final canLaunchPipeline =
+        selectedSession != null &&
+        !selectedSession.archived &&
+        !selectedSession.workspaceMissing;
     final pipelineId = _selectedPipelineId ?? state.pipelines.firstOrNull?.id;
 
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        if (sessionId != null && state.pipelines.isNotEmpty) ...[
+        if (selectedSession != null && !canLaunchPipeline) ...[
+          Container(
+            key: const Key('subagents_readonly_notice'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: surfaces.subtle,
+              borderRadius: BorderRadius.circular(QingluanRadius.md),
+              border: Border.all(color: surfaces.borderSubtle),
+            ),
+            child: Text(
+              selectedSession.archived
+                  ? l10n.archivedReadOnlyNotice
+                  : l10n.workspaceMissingShort,
+              style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (canLaunchPipeline && state.pipelines.isNotEmpty) ...[
           _PipelineLauncherCard(
             pipelines: state.pipelines,
             selectedId: pipelineId,
@@ -58,7 +81,7 @@ class _SubagentsTabState extends ConsumerState<SubagentsTab> {
             onSelected: (id) => setState(() => _selectedPipelineId = id),
             onRun: pipelineId == null
                 ? null
-                : () => _runPipeline(sessionId, pipelineId),
+                : () => _runPipeline(selectedSession.id, pipelineId),
           ),
           const SizedBox(height: 14),
         ],
