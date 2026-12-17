@@ -160,6 +160,16 @@ async function deleteUserSkillFile(root: string, name: string): Promise<void> {
   }
 }
 
+function isEditableCustomSkill(
+  root: string,
+  name: string,
+  resolvedTarget: string,
+): boolean {
+  const clean = name.trim();
+  if (!SKILL_NAME_RE.test(clean)) return false;
+  return resolve(join(root, clean, 'SKILL.md')) === resolvedTarget;
+}
+
 export function registerSkillEditorRoutes(
   app: FastifyInstance,
   deps: SkillEditorRouteDeps,
@@ -188,7 +198,11 @@ export function registerSkillEditorRoutes(
           description: matched.description,
           path: matched.path,
           scope: matched.scope,
-          editable: resolvedTarget.startsWith(userSkillsRoot()),
+          editable: isEditableCustomSkill(
+            userSkillsRoot(),
+            matched.name,
+            resolvedTarget,
+          ),
           raw,
           body: parseSkillBody(raw),
         },
