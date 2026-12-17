@@ -163,6 +163,7 @@ final subagentsProvider = NotifierProvider<SubagentsNotifier, SubagentsState>(
 
 class SubagentsNotifier extends Notifier<SubagentsState> {
   StreamSubscription<Map<String, dynamic>>? _sub;
+  int _refreshGeneration = 0;
 
   @override
   SubagentsState build() {
@@ -171,6 +172,7 @@ class SubagentsNotifier extends Notifier<SubagentsState> {
     final sessionId = ref.watch(
       sessionsProvider.select((s) => s.selectedSessionId),
     );
+    _refreshGeneration += 1;
     _sub?.cancel();
     _sub = controller.events.listen((ev) => _onEvent(sessionId, ev));
     ref.onDispose(() => _sub?.cancel());
@@ -182,6 +184,7 @@ class SubagentsNotifier extends Notifier<SubagentsState> {
 
   void _onEvent(String? sessionId, Map<String, dynamic> event) {
     if (sessionId == null || event['sessionId'] != sessionId) return;
+    if (ref.read(sessionsProvider).selectedSessionId != sessionId) return;
     final type = event['type'] as String?;
     if (type == 'subagent.spawned' || type == 'subagent.completed') {
       final raw = event['run'] as Map<String, dynamic>?;
@@ -215,12 +218,18 @@ class SubagentsNotifier extends Notifier<SubagentsState> {
   Future<void> refresh(String? sessionId) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final generation = ++_refreshGeneration;
     final pipesFuture = api.getJson('/api/pipelines');
     final runsFuture = sessionId != null
         ? api.getJson('/api/sessions/$sessionId/subagents')
         : Future.value(const <String, dynamic>{'runs': []});
     final results = await Future.wait([pipesFuture, runsFuture]);
-    if (!ref.mounted) return;
+    if (!ref.mounted ||
+        _refreshGeneration != generation ||
+        ref.read(runtimeApiProvider) != api ||
+        ref.read(sessionsProvider).selectedSessionId != sessionId) {
+      return;
+    }
     final pipes = (results[0]['pipelines'] as List<dynamic>? ?? const [])
         .map((e) => AgentPipelineItem.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
@@ -248,8 +257,11 @@ class SubagentsNotifier extends Notifier<SubagentsState> {
     try {
       await api.postJson('/api/sessions/$sessionId/pipelines/$pipelineId/run', {
         'input': input,
-      });
+      }, const Duration(minutes: 10));
       await refresh(sessionId);
+    } on TimeoutException {
+      await refresh(sessionId);
+      rethrow;
     } finally {
       if (ref.mounted) {
         state = state.copyWith(runningPipeline: false);

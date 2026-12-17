@@ -4,6 +4,24 @@ import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 import 'session_queue.dart';
 
+bool hasActiveContextOverflow(
+  SessionSummary session,
+  List<TimelineMessageItem> messages,
+) {
+  if (session.status == SessionRunStatus.failed &&
+      isContextOverflowErrorMessage(session.errorMessage)) {
+    return true;
+  }
+  for (var i = messages.length - 1; i >= 0; i -= 1) {
+    final msg = messages[i];
+    if (msg.role == 'compaction') return false;
+    if (msg.role != 'assistant' || msg.isAborted) continue;
+    if (isContextOverflowErrorMessage(msg.errorMessage)) return true;
+    if (msg.stopReason != null && !msg.hasError) return false;
+  }
+  return false;
+}
+
 SessionChatState mergeSessionDetailState(
   Map<String, dynamic> data, {
   required SessionSummary session,
@@ -70,12 +88,8 @@ SessionChatState mergeSessionDetailState(
     compacting: existing.compacting,
     compactionError: existing.compactionError,
     contextOverflow:
-        existing.contextOverflow ||
-        (session.status == SessionRunStatus.failed &&
-            isContextOverflowErrorMessage(session.errorMessage)) ||
-        syncedMessages.any(
-          (m) => !m.isAborted && isContextOverflowErrorMessage(m.errorMessage),
-        ),
+        (busy && existing.contextOverflow) ||
+        hasActiveContextOverflow(session, syncedMessages),
     loading: false,
   );
 }
