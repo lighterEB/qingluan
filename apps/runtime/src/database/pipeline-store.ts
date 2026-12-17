@@ -171,6 +171,12 @@ export class PipelineStore {
     return row ? mapRow(row) : undefined;
   }
 
+  isRoleReferenced(roleId: string): boolean {
+    return this.list().some((pipeline) =>
+      pipeline.steps.some((step) => step.roleId === roleId),
+    );
+  }
+
   getOrThrow(id: string): PipelineRecord {
     const found = this.getById(id);
     if (!found) {

@@ -4,6 +4,7 @@ import {
   type AssistantStore,
 } from '../database/assistant-store.js';
 import type { AutoApprovalRuleStore } from '../database/auto-approval-store.js';
+import type { PipelineStore } from '../database/pipeline-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   ApprovalPolicy,
@@ -19,6 +20,7 @@ import { ApprovalGate } from './approval-gate.js';
 import { addPendingApprovalToWhitelist } from './auto-approval.js';
 import {
   archiveManagedSession,
+  deleteAssistantRecord,
   deleteManagedSession,
   patchManagedSession,
   renameManagedSession,
@@ -48,6 +50,7 @@ import {
 import {
   assertManagedSessionNotBusy,
   countActiveSessions,
+  createManagedStatusSetter,
   isProviderSessionBusy,
   isManagedSessionBusy,
   isSessionRunBusy,
@@ -57,7 +60,6 @@ import {
   resolveManagedApproval,
   startManagedPrompt,
   stopManagedSession,
-  updateManagedStatus,
   type SessionExecutionDeps,
 } from './session-execution.js';
 import { SessionQueueService, type QueueMode } from './session-queue.js';
@@ -103,21 +105,18 @@ export class QingluanSessionCoordinator {
     providerService: ProviderService,
     trustService: WorkspaceTrustService,
     private readonly wsHub: WsHub,
+    pipelineStore: PipelineStore,
     private readonly autoApprovalStore?: AutoApprovalRuleStore,
   ) {
     this.sessionsDir = config.sessionsDir;
-    const getRecordOrThrow = (id: string) => this.getRecordOrThrow(id);
-    const setStatus = (
-      m: ManagedSession,
-      s: SessionStatusSummary['status'],
-      err?: string,
-    ) => updateManagedStatus(wsHub, m, s, err);
+    const setStatus = createManagedStatusSetter(wsHub);
     const shared = {
       config,
       workspaceStore,
       sessionStore,
       settingsStore,
       autoApprovalStore,
+      pipelineStore,
       assistantStore,
       providerService,
       trustService,
@@ -125,7 +124,9 @@ export class QingluanSessionCoordinator {
       promptReservations: this.promptReservations,
       wsHub,
       managed: this.managed,
-      getRecordOrThrow,
+      getRecordOrThrow: (id: string) => this.getRecordOrThrow(id),
+      hasActiveSubagents: (id: string) => this.orchestrator.hasActiveRuns(id),
+      listActiveSubagentSessions: () => this.orchestrator.getActiveSessionIds(),
     };
     this.orchestrator = new SubagentOrchestrator(
       config,
@@ -140,11 +141,7 @@ export class QingluanSessionCoordinator {
       orchestrator: this.orchestrator,
       onStatusChange: setStatus,
       onQueueUpdate: (id) => this.queueService.publish(id),
-      onSettled: (m, s, err) => {
-        this.queueService.recover(m);
-        sessionStore.touch(m.sessionId, new Date().toISOString());
-        setStatus(m, s, err);
-      },
+      onSettled: (m, s, err) => this.handleSessionSettled(setStatus, m, s, err),
     });
     this.execDeps = shared;
     const ensureManagedSession = (record: SessionRecord) => {
@@ -159,7 +156,9 @@ export class QingluanSessionCoordinator {
       disposeManagedSession: (id) => this.runtimeRegistry.dispose(id),
       ensureManagedSession,
       reservePrompt,
-      isBusy: (managed) => isSessionRunBusy(managed.status),
+      isBusy: (managed) =>
+        isSessionRunBusy(managed.status) ||
+        this.orchestrator.hasActiveRuns(managed.sessionId),
       startPrompt: (managed, msg) =>
         startManagedPrompt(this.execDeps, managed, msg),
     };
@@ -168,6 +167,7 @@ export class QingluanSessionCoordinator {
       runtimeRegistry: this.runtimeRegistry,
       reserve: (id) => this.promptReservations.reserve(id),
       assertNotBusy,
+      assertRoleNotBusy: (roleId) => this.assertRoleNotBusy(roleId),
     };
     this.branchDeps = {
       ...shared,
@@ -194,6 +194,32 @@ export class QingluanSessionCoordinator {
     });
   }
 
+  private assertRoleNotBusy(roleId: string): void {
+    if (!this.orchestrator.isRoleBusy(roleId)) return;
+    throw new ServiceError(
+      409,
+      'session_busy',
+      '角色正在执行子代理任务，暂不可删除',
+    );
+  }
+
+  private handleSessionSettled(
+    setStatus: ReturnType<typeof createManagedStatusSetter>,
+    managed: ManagedSession,
+    status: Parameters<ReturnType<typeof createManagedStatusSetter>>[1],
+    errorMessage?: string,
+  ): void {
+    this.queueService.recover(managed);
+    this.sessionStore.touch(managed.sessionId, new Date().toISOString());
+    setStatus(managed, status, errorMessage);
+    if (
+      this.runtimeRegistry.consumePendingReload(managed.sessionId) &&
+      !this.orchestrator.hasActiveRuns(managed.sessionId)
+    ) {
+      void this.runtimeRegistry.dispose(managed.sessionId);
+    }
+  }
+
   private assertSessionNotBusy(id: string): void {
     assertManagedSessionNotBusy(this.execDeps, id);
     if (this.runtimeRegistry.isOpening(id)) {
@@ -207,7 +233,7 @@ export class QingluanSessionCoordinator {
   }
 
   getActiveTaskCount(): number {
-    return countActiveSessions(this.execDeps);
+    return countActiveSessions(this.execDeps) + this.pendingSubmissions.size;
   }
 
   getSessionStorageDiagnostics(): Promise<SessionStorageDiagnostics> {
@@ -223,7 +249,10 @@ export class QingluanSessionCoordinator {
   }
 
   isBusyWithProvider(providerId: string): boolean {
-    return isProviderSessionBusy(this.execDeps, providerId);
+    return (
+      isProviderSessionBusy(this.execDeps, providerId) ||
+      this.orchestrator.isProviderBusy(providerId)
+    );
   }
 
   getTurnBaseline(sessionId?: string): GitBaseline | null {
@@ -329,22 +358,13 @@ export class QingluanSessionCoordinator {
   }
 
   deleteAssistant(assistantId: string): void {
-    const affected = this.sessionStore
-      .list()
-      .filter((record) => record.assistantId === assistantId);
-    for (const record of affected) {
-      assertManagedSessionNotBusy(this.execDeps, record.id);
-    }
-    this.adminDeps.assistantStore.delete(assistantId);
-    for (const record of affected) {
-      this.wsHub.broadcast({ type: 'session.updated', sessionId: record.id });
-      this.wsHub.broadcast({ type: 'context.updated', sessionId: record.id });
-    }
+    deleteAssistantRecord(this.adminDeps, assistantId);
   }
 
   async deleteSession(sessionId: string, archivedOnly = false): Promise<void> {
     await deleteManagedSession(this.adminDeps, sessionId, archivedOnly);
     this.queueService.forget(sessionId);
+    this.orchestrator.cleanupForSession(sessionId);
   }
 
   async forkSession(
@@ -438,9 +458,12 @@ export class QingluanSessionCoordinator {
     for (const [id, managed] of [...this.managed.entries()]) {
       if (
         !isSessionRunBusy(managed.status) &&
-        !this.runtimeRegistry.isOpening(id)
+        !this.runtimeRegistry.isOpening(id) &&
+        !this.orchestrator.hasActiveRuns(id)
       ) {
         await this.runtimeRegistry.dispose(id);
+      } else {
+        this.runtimeRegistry.markPendingReload(id);
       }
     }
     this.wsHub.broadcast({ type: 'resources.reloaded' });
@@ -453,6 +476,7 @@ export class QingluanSessionCoordinator {
 
   async disposeAll(): Promise<void> {
     this.approvalGate.cancelAll();
+    await this.orchestrator.shutdown();
     await this.disposeManagedRuntimes();
   }
 

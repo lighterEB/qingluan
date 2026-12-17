@@ -67,6 +67,10 @@ export class SessionPromptReservations {
   has(sessionId: string): boolean {
     return this.sessionIds.has(sessionId);
   }
+
+  list(): string[] {
+    return [...this.sessionIds];
+  }
 }
 
 export interface SessionMessageInput {

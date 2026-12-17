@@ -1,38 +1,51 @@
 import { randomUUID } from 'node:crypto';
-import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Usage } from '@earendil-works/pi-ai';
 
 import type { RuntimeConfig } from '../config.js';
-import type {
-  AssistantRecord,
-  AssistantStore,
-} from '../database/assistant-store.js';
+import type { AssistantStore } from '../database/assistant-store.js';
+import type { AssistantRecord } from '../database/assistant-store.js';
 import type { AutoApprovalRuleRecord } from '../database/auto-approval-store.js';
-import type {
-  PipelineRecord,
-  PipelineStep,
-} from '../database/pipeline-store.js';
+import type { PipelineStep } from '../database/pipeline-store.js';
 import type { ApprovalPolicy } from '../database/settings-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { ProviderService } from '../settings/provider-service.js';
 import type { SubagentRunPayload } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
+import {
+  createDelegateExtension,
+  type DelegateExtensionOptions,
+} from './subagent-delegate.js';
+import {
+  executePipeline,
+  type PipelineExecutionOptions,
+} from './subagent-pipeline.js';
+import { assertPipelineRoles, resolveDelegatedRole } from './subagent-roles.js';
+import {
+  SubagentRunRegistry,
+  type ActiveRunControl,
+} from './subagent-run-registry.js';
 import { executeChildSubagentSession } from './subagent-runner.js';
+import {
+  MAX_SUBAGENT_CONCURRENCY,
+  SubagentSlots,
+  type SubagentSlotLease,
+} from './subagent-slots.js';
 
 export const MAX_SUBAGENT_DEPTH = 2;
-export const MAX_SUBAGENT_CONCURRENCY = 4;
-
-interface ActiveRunControl {
-  run: SubagentRunPayload;
-  abortController: AbortController;
-}
+export { MAX_SUBAGENT_CONCURRENCY };
 
 export interface RunSubagentInput {
   readonly parentSessionId: string;
   readonly cwd: string;
   readonly isWorkspaceSession: boolean;
   readonly isProjectTrusted: boolean;
+  readonly getIsProjectTrusted?: () => boolean;
+  readonly parentModel?: {
+    readonly providerId: string;
+    readonly modelId: string;
+  };
   readonly roleId: string;
   readonly task: string;
   readonly context?: string;
@@ -40,6 +53,7 @@ export interface RunSubagentInput {
   readonly pipelineId?: string;
   readonly stepLabel?: string;
   readonly parentSignal?: AbortSignal;
+  readonly parentSlot?: SubagentSlotLease;
   readonly getPolicy: () => ApprovalPolicy;
   readonly listAutoApprovalRules: () => readonly AutoApprovalRuleRecord[];
   readonly onUsage?: (entry: {
@@ -51,12 +65,10 @@ export interface RunSubagentInput {
 }
 
 export class SubagentOrchestrator {
-  private readonly runsBySession = new Map<
-    string,
-    Map<string, ActiveRunControl>
-  >();
-  private readonly runningCountBySession = new Map<string, number>();
-  private readonly waitersBySession = new Map<string, Array<() => void>>();
+  private readonly runs = new SubagentRunRegistry();
+  private readonly slots = new SubagentSlots();
+  private readonly activeRunPromises = new Set<Promise<unknown>>();
+  private shuttingDown = false;
 
   constructor(
     private readonly config: RuntimeConfig,
@@ -67,90 +79,55 @@ export class SubagentOrchestrator {
   ) {}
 
   listForSession(sessionId: string): SubagentRunPayload[] {
-    const map = this.runsBySession.get(sessionId);
-    return map ? [...map.values()].map((entry) => entry.run) : [];
+    return this.runs.list(sessionId);
+  }
+
+  hasActiveRuns(sessionId: string): boolean {
+    return this.runs.hasActive(sessionId);
+  }
+
+  getActiveSessionIds(): string[] {
+    return this.runs.activeSessionIds();
+  }
+
+  isProviderBusy(providerId: string): boolean {
+    return this.runs.isProviderBusy(providerId);
+  }
+
+  isRoleBusy(roleId: string): boolean {
+    return this.runs.isRoleBusy(roleId);
   }
 
   cancelRun(sessionId: string, runId: string): boolean {
-    const entry = this.runsBySession.get(sessionId)?.get(runId);
-    if (!entry) return false;
-    if (entry.run.status !== 'queued' && entry.run.status !== 'running') {
-      return false;
-    }
-    entry.abortController.abort();
-    return true;
+    return this.runs.cancel(sessionId, runId);
   }
 
   cancelAllForSession(sessionId: string): void {
-    const map = this.runsBySession.get(sessionId);
-    if (!map) return;
-    for (const entry of map.values()) {
-      if (entry.run.status === 'queued' || entry.run.status === 'running') {
-        entry.abortController.abort();
-      }
-    }
+    this.runs.cancelAll(sessionId);
   }
 
-  private resolveDelegatedRole(roleRef: string): AssistantRecord {
-    const trimmed = roleRef.trim();
-    const role =
-      this.assistantStore.getById(trimmed) ??
-      this.assistantStore
-        .list()
-        .find((item) => item.name === trimmed || item.icon === trimmed);
-    if (!role) {
-      throw new ServiceError(
-        404,
-        'subagent_role_not_found',
-        `未找到角色：${roleRef}`,
-      );
-    }
-    if (!role.canBeDelegated) {
-      throw new ServiceError(
-        400,
-        'subagent_role_not_delegable',
-        `角色「${role.name}」未开启被委派权限`,
-      );
-    }
-    return role;
+  cleanupForSession(sessionId: string): void {
+    this.runs.removeSession(sessionId);
+    this.slots.cleanup(sessionId);
   }
 
-  private async acquireSlot(
-    sessionId: string,
-    signal: AbortSignal,
-  ): Promise<void> {
-    const current = this.runningCountBySession.get(sessionId) ?? 0;
-    if (current < MAX_SUBAGENT_CONCURRENCY) {
-      this.runningCountBySession.set(sessionId, current + 1);
-      return;
-    }
-    await new Promise<void>((resolve, reject) => {
-      if (signal.aborted) {
-        reject(new Error('子代理任务已取消'));
-        return;
-      }
-      const queue = this.waitersBySession.get(sessionId) ?? [];
-      const onSlot = () => {
-        signal.removeEventListener('abort', onAbort);
-        const nowCount = this.runningCountBySession.get(sessionId) ?? 0;
-        this.runningCountBySession.set(sessionId, nowCount + 1);
-        resolve();
-      };
-      const onAbort = () => {
-        const idx = queue.indexOf(onSlot);
-        if (idx >= 0) queue.splice(idx, 1);
-        reject(new Error('子代理任务已取消'));
-      };
-      signal.addEventListener('abort', onAbort, { once: true });
-      queue.push(onSlot);
-      this.waitersBySession.set(sessionId, queue);
-    });
+  disposeAll(): void {
+    this.shuttingDown = true;
+    this.runs.disposeAll();
+    this.slots.cleanupAll();
   }
 
-  private releaseSlot(sessionId: string): void {
-    const current = this.runningCountBySession.get(sessionId) ?? 0;
-    this.runningCountBySession.set(sessionId, Math.max(0, current - 1));
-    this.waitersBySession.get(sessionId)?.shift()?.();
+  async shutdown(timeoutMs = 5_000): Promise<void> {
+    this.disposeAll();
+    if (this.activeRunPromises.size === 0) return;
+    await Promise.race([
+      Promise.allSettled([...this.activeRunPromises]),
+      delay(timeoutMs),
+    ]);
+  }
+
+  assertPipelineRoles(steps: readonly PipelineStep[]): void {
+    assertPipelineRoles(this.assistantStore, steps);
   }
 
   private registerRun(
@@ -173,12 +150,9 @@ export class SubagentOrchestrator {
     const control: ActiveRunControl = {
       run,
       abortController: new AbortController(),
+      providerId: role.modelProvider,
     };
-    const sessionRuns =
-      this.runsBySession.get(input.parentSessionId) ??
-      new Map<string, ActiveRunControl>();
-    sessionRuns.set(run.id, control);
-    this.runsBySession.set(input.parentSessionId, sessionRuns);
+    this.runs.add(input.parentSessionId, control);
     this.wsHub.broadcast({
       type: 'subagent.spawned',
       sessionId: input.parentSessionId,
@@ -187,7 +161,10 @@ export class SubagentOrchestrator {
     return control;
   }
 
-  private buildNestedExtensions(input: RunSubagentInput): ExtensionFactory[] {
+  private buildNestedExtensions(
+    input: RunSubagentInput,
+    slot: SubagentSlotLease,
+  ) {
     if (input.depth >= MAX_SUBAGENT_DEPTH) return [];
     return [
       this.createDelegateExtension({
@@ -195,14 +172,89 @@ export class SubagentOrchestrator {
         cwd: input.cwd,
         isWorkspaceSession: input.isWorkspaceSession,
         isProjectTrusted: input.isProjectTrusted,
+        ...(input.getIsProjectTrusted
+          ? { getIsProjectTrusted: input.getIsProjectTrusted }
+          : {}),
+        ...(input.parentModel
+          ? { getParentModel: () => input.parentModel }
+          : {}),
         depth: input.depth + 1,
+        parentSlot: slot,
         getPolicy: input.getPolicy,
         listAutoApprovalRules: input.listAutoApprovalRules,
       }),
     ];
   }
 
+  private async executeRun(
+    input: RunSubagentInput,
+    role: AssistantRecord,
+    control: ActiveRunControl,
+    lease: SubagentSlotLease,
+    startedMs: number,
+  ): Promise<void> {
+    this.runs.update(input.parentSessionId, control, {
+      ...control.run,
+      status: 'running',
+    });
+    this.wsHub.broadcast({
+      type: 'subagent.progress',
+      sessionId: input.parentSessionId,
+      runId: control.run.id,
+      status: 'running',
+    });
+    const exec = await executeChildSubagentSession(
+      {
+        agentDir: this.config.agentDir,
+        providerService: this.providerService,
+        approvalGate: this.approvalGate,
+        wsHub: this.wsHub,
+      },
+      {
+        runId: control.run.id,
+        parentSessionId: input.parentSessionId,
+        cwd: input.cwd,
+        isWorkspaceSession: input.isWorkspaceSession,
+        isProjectTrusted: input.isProjectTrusted,
+        ...(input.getIsProjectTrusted
+          ? { getIsProjectTrusted: input.getIsProjectTrusted }
+          : {}),
+        ...(input.parentModel ? { parentModel: input.parentModel } : {}),
+        role,
+        task: input.task,
+        context: input.context,
+        signal: control.abortController.signal,
+        extraExtensions: this.buildNestedExtensions(input, lease),
+        getPolicy: input.getPolicy,
+        listAutoApprovalRules: input.listAutoApprovalRules,
+        onModelResolved: (model) => {
+          control.providerId = model.provider;
+        },
+        onUsage: input.onUsage,
+      },
+    );
+    this.runs.update(input.parentSessionId, control, {
+      ...control.run,
+      status: control.abortController.signal.aborted
+        ? 'cancelled'
+        : 'completed',
+      output: exec.output,
+      previewText: exec.output.slice(0, 200),
+      durationMs: Date.now() - startedMs,
+      ...(exec.usage ? { usage: exec.usage } : {}),
+      ...(exec.costUsd !== undefined ? { costUsd: exec.costUsd } : {}),
+      finishedAt: new Date().toISOString(),
+    });
+  }
+
   async runSubagent(input: RunSubagentInput): Promise<SubagentRunPayload> {
+    if (this.shuttingDown) {
+      throw new ServiceError(
+        503,
+        'runtime_shutting_down',
+        '运行时正在关闭，无法启动新协作任务',
+      );
+    }
     if (input.depth > MAX_SUBAGENT_DEPTH) {
       throw new ServiceError(
         400,
@@ -210,201 +262,80 @@ export class SubagentOrchestrator {
         `子代理嵌套层级已达上限（最大 ${MAX_SUBAGENT_DEPTH} 层）`,
       );
     }
-    const role = this.resolveDelegatedRole(input.roleId);
+    const taskPromise = this.runSubagentInternal(input);
+    this.activeRunPromises.add(taskPromise);
+    try {
+      return await taskPromise;
+    } finally {
+      this.activeRunPromises.delete(taskPromise);
+    }
+  }
+
+  private async runSubagentInternal(
+    input: RunSubagentInput,
+  ): Promise<SubagentRunPayload> {
+    const role = resolveDelegatedRole(this.assistantStore, input.roleId);
+    input.parentSlot?.pause();
     const control = this.registerRun(role, input);
     const startedMs = Date.now();
     const onParentAbort = () => control.abortController.abort();
-    input.parentSignal?.addEventListener('abort', onParentAbort, {
-      once: true,
-    });
-
-    let slotAcquired = false;
+    if (input.parentSignal?.aborted) control.abortController.abort();
+    else {
+      input.parentSignal?.addEventListener('abort', onParentAbort, {
+        once: true,
+      });
+    }
+    let lease: SubagentSlotLease | null = null;
     try {
-      await this.acquireSlot(
+      lease = await this.slots.acquire(
         input.parentSessionId,
+        role.id,
+        role.maxConcurrency,
         control.abortController.signal,
       );
-      slotAcquired = true;
-      control.run = { ...control.run, status: 'running' };
-      this.wsHub.broadcast({
-        type: 'subagent.progress',
-        sessionId: input.parentSessionId,
-        runId: control.run.id,
-        status: 'running',
-      });
-      const exec = await executeChildSubagentSession(
-        {
-          agentDir: this.config.agentDir,
-          providerService: this.providerService,
-          approvalGate: this.approvalGate,
-          wsHub: this.wsHub,
-        },
-        {
-          runId: control.run.id,
-          parentSessionId: input.parentSessionId,
-          cwd: input.cwd,
-          isWorkspaceSession: input.isWorkspaceSession,
-          isProjectTrusted: input.isProjectTrusted,
-          role,
-          task: input.task,
-          context: input.context,
-          signal: control.abortController.signal,
-          extraExtensions: this.buildNestedExtensions(input),
-          getPolicy: input.getPolicy,
-          listAutoApprovalRules: input.listAutoApprovalRules,
-          onUsage: input.onUsage,
-        },
-      );
-      control.run = {
-        ...control.run,
-        status: control.abortController.signal.aborted
-          ? 'cancelled'
-          : 'completed',
-        output: exec.output,
-        previewText: exec.output.slice(0, 200),
-        durationMs: Date.now() - startedMs,
-        ...(exec.usage ? { usage: exec.usage } : {}),
-        costUsd: exec.costUsd,
-        finishedAt: new Date().toISOString(),
-      };
+      if (control.abortController.signal.aborted) {
+        throw new Error('子代理任务已取消');
+      }
+      await this.executeRun(input, role, control, lease, startedMs);
     } catch (error) {
       const cancelled = control.abortController.signal.aborted;
       const msg = error instanceof Error ? error.message : String(error);
-      control.run = {
+      this.runs.update(input.parentSessionId, control, {
         ...control.run,
         status: cancelled ? 'cancelled' : 'failed',
         errorMessage: cancelled ? '任务已取消' : msg,
         durationMs: Date.now() - startedMs,
         finishedAt: new Date().toISOString(),
-      };
+      });
     } finally {
       input.parentSignal?.removeEventListener('abort', onParentAbort);
-      if (slotAcquired) this.releaseSlot(input.parentSessionId);
+      lease?.release();
+      this.runs.finish(input.parentSessionId, control);
       this.wsHub.broadcast({
         type: 'subagent.completed',
         sessionId: input.parentSessionId,
         run: control.run,
       });
+      if (input.parentSlot) await input.parentSlot.resume();
     }
     return control.run;
   }
 
-  async runPipeline(options: {
-    pipeline: PipelineRecord;
-    input: string;
-    parentSessionId: string;
-    cwd: string;
-    isWorkspaceSession: boolean;
-    isProjectTrusted: boolean;
-    getPolicy: () => ApprovalPolicy;
-    listAutoApprovalRules: () => readonly AutoApprovalRuleRecord[];
-  }): Promise<{ runs: SubagentRunPayload[]; finalOutput: string }> {
-    const runs: SubagentRunPayload[] = [];
-    let previousOutput = '';
-    for (const group of groupPipelineSteps(options.pipeline.steps)) {
-      const groupRuns = await Promise.all(
-        group.map((step) =>
-          this.runSubagent({
-            parentSessionId: options.parentSessionId,
-            cwd: options.cwd,
-            isWorkspaceSession: options.isWorkspaceSession,
-            isProjectTrusted: options.isProjectTrusted,
-            roleId: step.roleId,
-            task: step.promptTemplate
-              .replaceAll('{{input}}', options.input)
-              .replaceAll('{{previous}}', previousOutput),
-            depth: 1,
-            pipelineId: options.pipeline.id,
-            stepLabel: step.label,
-            getPolicy: options.getPolicy,
-            listAutoApprovalRules: options.listAutoApprovalRules,
-          }),
-        ),
+  async runPipeline(
+    options: PipelineExecutionOptions,
+  ): Promise<{ runs: SubagentRunPayload[]; finalOutput: string }> {
+    if (this.shuttingDown) {
+      throw new ServiceError(
+        503,
+        'runtime_shutting_down',
+        '运行时正在关闭，无法启动新流水线',
       );
-      runs.push(...groupRuns);
-      const failed = groupRuns.find((r) => r.status !== 'completed');
-      if (failed) return { runs, finalOutput: failed.errorMessage ?? '' };
-      previousOutput = groupRuns
-        .map((r) => `[${r.stepLabel ?? r.roleName}]\n${r.output ?? ''}`)
-        .join('\n\n');
     }
-    return { runs, finalOutput: previousOutput };
+    this.assertPipelineRoles(options.pipeline.steps);
+    return executePipeline(options, (input) => this.runSubagent(input));
   }
 
-  createDelegateExtension(options: {
-    parentSessionId: string;
-    cwd: string;
-    isWorkspaceSession: boolean;
-    isProjectTrusted: boolean;
-    depth: number;
-    getPolicy: () => ApprovalPolicy;
-    listAutoApprovalRules: () => readonly AutoApprovalRuleRecord[];
-  }): ExtensionFactory {
-    return (pi) => {
-      pi.registerTool({
-        name: 'delegate',
-        label: '委派子代理',
-        description:
-          '将边界清晰的子任务委派给指定角色（如 builtin-reviewer、builtin-architect、builtin-debugger 等）在独立上下文中执行，支持并发调用。',
-        executionMode: 'parallel',
-        parameters: {
-          type: 'object',
-          properties: {
-            roleId: { type: 'string', description: '目标角色 ID 或名称' },
-            task: {
-              type: 'string',
-              description: '自包含的子任务目标与期望交付',
-            },
-            context: { type: 'string', description: '显式移交上下文（可选）' },
-          },
-          required: ['roleId', 'task'],
-        } as never,
-        execute: async (_toolCallId, rawParams, signal) => {
-          const params = rawParams as {
-            roleId: string;
-            task: string;
-            context?: string;
-          };
-          const run = await this.runSubagent({
-            ...options,
-            roleId: params.roleId,
-            task: params.task,
-            context: params.context,
-            parentSignal: signal,
-            onUsage: (u) => {
-              pi.appendUsage({
-                kind: 'subagent',
-                provider: u.provider,
-                model: u.model,
-                usage: u.usage,
-                note: u.note,
-              });
-            },
-          });
-          const text =
-            run.status === 'completed'
-              ? `【${run.roleName}】\n${run.output ?? ''}`
-              : `子代理「${run.roleName}」执行${run.status === 'cancelled' ? '已取消' : '失败'}：${run.errorMessage ?? ''}`;
-          return { content: [{ type: 'text', text }], details: { run } };
-        },
-      });
-    };
+  createDelegateExtension(options: DelegateExtensionOptions) {
+    return createDelegateExtension(options, (input) => this.runSubagent(input));
   }
-}
-
-function groupPipelineSteps(steps: readonly PipelineStep[]): PipelineStep[][] {
-  const groups: PipelineStep[][] = [];
-  for (const step of steps) {
-    const prev = groups.at(-1);
-    if (
-      step.parallelGroup &&
-      prev &&
-      prev[0]?.parallelGroup === step.parallelGroup
-    ) {
-      prev.push(step);
-    } else {
-      groups.push([step]);
-    }
-  }
-  return groups;
 }
