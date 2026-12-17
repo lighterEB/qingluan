@@ -211,3 +211,72 @@ void test(
     assert.equal(del.status, 204);
   },
 );
+
+void test(
+  'CR-058 rejects duplicate prompt template creation without overwriting existing content',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+    const first = await rt.api<{ template: { name: string; content: string } }>(
+      '/api/prompts/templates',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'audit',
+          description: '原始描述',
+          content: '原始模板正文，绝不能被覆盖。',
+        }),
+      },
+    );
+    assert.equal(first.status, 201);
+
+    const dup = await rt.api<{ error: string; message: string }>(
+      '/api/prompts/templates',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'audit',
+          description: '新描述',
+          content: '试图覆盖的新内容',
+        }),
+      },
+    );
+    assert.equal(dup.status, 409);
+    assert.equal(dup.body.error, 'template_exists');
+
+    const listed = await rt.api<{
+      templates: Array<{ name: string; content: string; description: string }>;
+    }>('/api/prompts/templates');
+    const saved = listed.body.templates.find((item) => item.name === 'audit');
+    assert.ok(saved);
+    assert.equal(saved.description, '原始描述');
+    assert.match(saved.content, /原始模板正文，绝不能被覆盖。/);
+
+    // Concurrent POST with same name: exactly one succeeds (201), one gets 409
+    const [a, b] = await Promise.all([
+      rt.api('/api/prompts/templates', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'race-tpl', content: '内容 A' }),
+      }),
+      rt.api('/api/prompts/templates', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'race-tpl', content: '内容 B' }),
+      }),
+    ]);
+    assert.deepEqual([a.status, b.status].sort(), [201, 409]);
+
+    // Explicit PUT still updates existing template
+    const updated = await rt.api<{ template: { content: string } }>(
+      '/api/prompts/templates/audit',
+      {
+        method: 'PUT',
+        body: JSON.stringify({
+          description: '已更新',
+          content: '通过 PUT 更新后的正文。',
+        }),
+      },
+    );
+    assert.equal(updated.status, 200);
+    assert.match(updated.body.template.content, /通过 PUT 更新后的正文。/);
+  },
+);
