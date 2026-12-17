@@ -86,6 +86,10 @@ export class SubagentOrchestrator {
     return this.runs.isProviderBusy(providerId);
   }
 
+  isRoleBusy(roleId: string): boolean {
+    return this.runs.isRoleBusy(roleId);
+  }
+
   cancelRun(sessionId: string, runId: string): boolean {
     return this.runs.cancel(sessionId, runId);
   }

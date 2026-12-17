@@ -25,6 +25,7 @@ export interface SessionAdministrationDeps {
   reserve(sessionId: string): () => void;
   getRecordOrThrow(sessionId: string): SessionRecord;
   assertNotBusy(sessionId: string): void;
+  assertRoleNotBusy(roleId: string): void;
 }
 
 export function renameManagedSession(
@@ -120,6 +121,22 @@ export function updateManagedAssistant(
     deps.managed.get(sessionId),
     deps.approvalGate,
   );
+}
+
+export function deleteAssistantRecord(
+  deps: SessionAdministrationDeps,
+  assistantId: string,
+): void {
+  const affected = deps.sessionStore
+    .list()
+    .filter((record) => record.assistantId === assistantId);
+  for (const record of affected) deps.assertNotBusy(record.id);
+  deps.assertRoleNotBusy(assistantId);
+  deps.assistantStore.delete(assistantId);
+  for (const record of affected) {
+    deps.wsHub.broadcast({ type: 'session.updated', sessionId: record.id });
+    deps.wsHub.broadcast({ type: 'context.updated', sessionId: record.id });
+  }
 }
 
 export async function deleteManagedSession(

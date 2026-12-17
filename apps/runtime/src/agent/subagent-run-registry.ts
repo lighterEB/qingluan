@@ -59,6 +59,15 @@ export class SubagentRunRegistry {
     return [...this.activeBySession.keys()];
   }
 
+  isRoleBusy(roleId: string): boolean {
+    for (const sessionRuns of this.activeBySession.values()) {
+      for (const control of sessionRuns.values()) {
+        if (control.run.roleId === roleId) return true;
+      }
+    }
+    return false;
+  }
+
   isProviderBusy(providerId: string): boolean {
     for (const sessionRuns of this.activeBySession.values()) {
       for (const control of sessionRuns.values()) {
