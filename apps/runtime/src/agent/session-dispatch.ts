@@ -200,23 +200,28 @@ export async function dispatchNewSession(
     throw new ServiceError(400, 'assistant_not_found', '指定的助手不可用');
   }
   const now = new Date().toISOString();
-  deps.sessionStore.create({
-    id: sessionId,
-    title: summarizeTitle(message.titleText),
-    workspaceId,
-    cwd,
-    sessionFile,
-    archived: false,
-    modelProvider: model.provider,
-    modelId: model.id,
-    thinkingLevel: clampedThinking,
-    ...overrides,
-    approvalPolicy,
-    assistantId: assistant.assistantId,
-    parentSessionId: null,
-    createdAt: now,
-    updatedAt: now,
-  });
+  try {
+    deps.sessionStore.create({
+      id: sessionId,
+      title: summarizeTitle(message.titleText),
+      workspaceId,
+      cwd,
+      sessionFile,
+      archived: false,
+      modelProvider: model.provider,
+      modelId: model.id,
+      thinkingLevel: clampedThinking,
+      ...overrides,
+      approvalPolicy,
+      assistantId: assistant.assistantId,
+      parentSessionId: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+  } catch (error) {
+    await deps.disposeManagedSession(sessionId);
+    throw error;
+  }
 
   managed.turnBaseline = turnBaseline;
   deps.startPrompt(managed, message);

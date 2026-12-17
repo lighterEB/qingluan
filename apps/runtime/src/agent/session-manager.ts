@@ -62,6 +62,10 @@ import { SessionQueueService, type QueueMode } from './session-queue.js';
 import { SessionQueryService } from './session-queries.js';
 import { loadSessionSkillsById } from './session-resources.js';
 import { SessionRuntimeRegistry } from './session-runtime-registry.js';
+import {
+  diagnoseSessionStorage,
+  type SessionStorageDiagnostics,
+} from './session-storage-diagnostics.js';
 import { SubagentOrchestrator } from './subagent-orchestrator.js';
 import type {
   CompactionResultDto,
@@ -71,6 +75,7 @@ import type {
 } from './session-types.js';
 
 export class QingluanSessionCoordinator {
+  private readonly sessionsDir: string;
   private readonly managed = new Map<string, ManagedSession>();
   private readonly promptReservations = new SessionPromptReservations();
   private readonly pendingSubmissions = new Set<SessionSubmitInput>();
@@ -98,6 +103,7 @@ export class QingluanSessionCoordinator {
     private readonly wsHub: WsHub,
     private readonly autoApprovalStore?: AutoApprovalRuleStore,
   ) {
+    this.sessionsDir = config.sessionsDir;
     const getRecordOrThrow = (id: string) => this.getRecordOrThrow(id);
     const setStatus = (
       m: ManagedSession,
@@ -199,6 +205,10 @@ export class QingluanSessionCoordinator {
 
   getActiveTaskCount(): number {
     return countActiveSessions(this.execDeps);
+  }
+
+  getSessionStorageDiagnostics(): Promise<SessionStorageDiagnostics> {
+    return diagnoseSessionStorage(this.sessionStore, this.sessionsDir);
   }
 
   isWorkspaceBusy(workspaceId: string): boolean {

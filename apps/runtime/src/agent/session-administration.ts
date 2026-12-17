@@ -1,4 +1,6 @@
-import { rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { rename, rm } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 
 import type { AssistantStore } from '../database/assistant-store.js';
 import { resolveAssistantDefaults } from './assistant-config.js';
@@ -122,6 +124,30 @@ export function updateManagedAssistant(
   );
 }
 
+function isMissingFileError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    (error as NodeJS.ErrnoException).code === 'ENOENT'
+  );
+}
+
+async function moveSessionFileForDeletion(
+  sessionFile: string,
+): Promise<string | null> {
+  const tempPath = join(
+    dirname(sessionFile),
+    `.${basename(sessionFile)}.deleting-${randomUUID()}`,
+  );
+  try {
+    await rename(sessionFile, tempPath);
+    return tempPath;
+  } catch (error) {
+    if (isMissingFileError(error)) return null;
+    throw error;
+  }
+}
+
 export async function deleteManagedSession(
   deps: SessionAdministrationDeps,
   sessionId: string,
@@ -135,8 +161,18 @@ export async function deleteManagedSession(
   const release = deps.reserve(sessionId);
   try {
     await deps.runtimeRegistry.dispose(sessionId);
-    await rm(record.sessionFile, { force: true });
-    deps.sessionStore.delete(sessionId);
+    const tempPath = await moveSessionFileForDeletion(record.sessionFile);
+    try {
+      deps.sessionStore.delete(sessionId);
+    } catch (error) {
+      if (tempPath) {
+        await rename(tempPath, record.sessionFile);
+      }
+      throw error;
+    }
+    if (tempPath) {
+      await rm(tempPath, { force: true });
+    }
     deps.runtimeRegistry.forgetSession(sessionId);
     deps.wsHub.broadcast({ type: 'session.updated', sessionId });
   } finally {

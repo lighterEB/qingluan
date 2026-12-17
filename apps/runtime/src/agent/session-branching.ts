@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises';
+
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
@@ -62,28 +64,33 @@ async function createForkedSessionRecord(options: {
   }
   const newId = reader.getSessionId();
   const now = new Date().toISOString();
-  options.sessionStore.create({
-    id: newId,
-    title: `${options.source.title}（分支）`,
-    workspaceId: options.source.workspaceId,
-    cwd: options.source.cwd,
-    sessionFile: branchedPath,
-    archived: false,
-    modelProvider: options.source.modelProvider,
-    modelId: options.source.modelId,
-    thinkingLevel: options.source.thinkingLevel,
-    modelOverrideProvider: options.source.modelOverrideProvider,
-    modelOverrideId: options.source.modelOverrideId,
-    thinkingOverride: options.source.thinkingOverride,
-    approvalPolicy:
-      options.source.approvalPolicy === 'full_access'
-        ? 'always'
-        : options.source.approvalPolicy,
-    assistantId: options.source.assistantId,
-    parentSessionId: options.source.id,
-    createdAt: now,
-    updatedAt: now,
-  });
+  try {
+    options.sessionStore.create({
+      id: newId,
+      title: `${options.source.title}（分支）`,
+      workspaceId: options.source.workspaceId,
+      cwd: options.source.cwd,
+      sessionFile: branchedPath,
+      archived: false,
+      modelProvider: options.source.modelProvider,
+      modelId: options.source.modelId,
+      thinkingLevel: options.source.thinkingLevel,
+      modelOverrideProvider: options.source.modelOverrideProvider,
+      modelOverrideId: options.source.modelOverrideId,
+      thinkingOverride: options.source.thinkingOverride,
+      approvalPolicy:
+        options.source.approvalPolicy === 'full_access'
+          ? 'always'
+          : options.source.approvalPolicy,
+      assistantId: options.source.assistantId,
+      parentSessionId: options.source.id,
+      createdAt: now,
+      updatedAt: now,
+    });
+  } catch (error) {
+    await rm(branchedPath, { force: true });
+    throw error;
+  }
   options.wsHub.broadcast({ type: 'session.updated', sessionId: newId });
   return newId;
 }
@@ -157,30 +164,39 @@ async function createContinuedWorkspaceSession(options: {
   }
   const now = new Date().toISOString();
   const newId = forked.getSessionId();
-  options.sessionStore.create({
-    id: newId,
-    title: options.source.title,
-    workspaceId: options.targetWorkspaceId,
-    cwd: options.targetCwd,
-    sessionFile: forkedFile,
-    archived: false,
-    modelProvider: options.source.modelProvider,
-    modelId: options.source.modelId,
-    thinkingLevel: options.source.thinkingLevel,
-    modelOverrideProvider: options.source.modelOverrideProvider,
-    modelOverrideId: options.source.modelOverrideId,
-    thinkingOverride: options.source.thinkingOverride,
-    approvalPolicy:
-      options.source.approvalPolicy === 'full_access'
-        ? 'always'
-        : options.source.approvalPolicy,
-    assistantId: options.source.assistantId,
-    parentSessionId: options.source.id,
-    createdAt: now,
-    updatedAt: now,
-  });
+  try {
+    options.sessionStore.transaction(() => {
+      options.sessionStore.create({
+        id: newId,
+        title: options.source.title,
+        workspaceId: options.targetWorkspaceId,
+        cwd: options.targetCwd,
+        sessionFile: forkedFile,
+        archived: false,
+        modelProvider: options.source.modelProvider,
+        modelId: options.source.modelId,
+        thinkingLevel: options.source.thinkingLevel,
+        modelOverrideProvider: options.source.modelOverrideProvider,
+        modelOverrideId: options.source.modelOverrideId,
+        thinkingOverride: options.source.thinkingOverride,
+        approvalPolicy:
+          options.source.approvalPolicy === 'full_access'
+            ? 'always'
+            : options.source.approvalPolicy,
+        assistantId: options.source.assistantId,
+        parentSessionId: options.source.id,
+        createdAt: now,
+        updatedAt: now,
+      });
+      if (options.archiveSource) {
+        options.sessionStore.updateArchived(options.source.id, true, now);
+      }
+    });
+  } catch (error) {
+    await rm(forkedFile, { force: true });
+    throw error;
+  }
   if (options.archiveSource) {
-    options.sessionStore.updateArchived(options.source.id, true, now);
     options.wsHub.broadcast({
       type: 'session.updated',
       sessionId: options.source.id,

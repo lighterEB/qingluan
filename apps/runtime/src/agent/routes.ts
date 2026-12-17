@@ -34,6 +34,10 @@ function registerSessionCrudRoutes(
     sessions: await coordinator.queries.listSessions(),
   }));
 
+  app.get('/api/sessions/diagnostics', async () => ({
+    diagnostics: await coordinator.getSessionStorageDiagnostics(),
+  }));
+
   app.post<{
     Body: {
       text: string;
