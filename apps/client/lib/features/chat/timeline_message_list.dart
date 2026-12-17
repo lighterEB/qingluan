@@ -181,6 +181,10 @@ class TimelineMessageList extends ConsumerWidget {
           message: message,
           sessionId: sessionId,
           canQuote: canQuote,
+          streaming:
+              connected &&
+              activeSession?.status == SessionRunStatus.running &&
+              identical(message, rows.last.last),
           executionExpanded: expanded,
           showMeta: showMeta,
           searchMatched: matchedIds.contains(message.id),
