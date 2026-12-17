@@ -110,13 +110,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   }) {
     final surfaces = context.surfaces;
     final sidebarWidth = sidebarCollapsed ? 0.0 : _sidebarWidth;
-    final stageInsets = EdgeInsets.fromLTRB(
-      sidebarCollapsed ? QingluanSpacing.sm : 0,
-      QingluanSpacing.sm,
-      QingluanSpacing.sm,
-      QingluanSpacing.sm,
-    );
-    final stageWidth = availableWidth - sidebarWidth - stageInsets.horizontal;
+    final stageWidth = availableWidth - sidebarWidth;
     final maxInspectorWidth =
         stageWidth - _inspectorResizeHandleWidth - _minimumStageWidth;
     final showDockedInspector =
@@ -190,7 +184,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
           if (showInspectorOverlay)
             const SingleActivator(LogicalKeyboardKey.escape): _closeInspector,
         },
-        child: Padding(padding: stageInsets, child: columns),
+        child: columns,
       ),
     );
   }
@@ -217,10 +211,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
         width: width,
         child: Material(
           color: context.surfaces.sheet,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(QingluanRadius.lg),
-            side: BorderSide(color: dividerColor),
-          ),
+          shape: Border(left: BorderSide(color: dividerColor)),
           clipBehavior: Clip.antiAlias,
           child: InspectorPanel(width: width, onClose: _closeInspector),
         ),
@@ -242,10 +233,9 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     final surfaces = context.surfaces;
     return Material(
       color: surfaces.sheet,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.lg),
-        side: BorderSide(color: surfaces.border),
-      ),
+      shape: sidebarCollapsed
+          ? null
+          : Border(left: BorderSide(color: surfaces.border)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [

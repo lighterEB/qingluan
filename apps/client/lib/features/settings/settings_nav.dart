@@ -116,31 +116,9 @@ class SettingsNavColumn extends StatelessWidget {
                           for (final item in filtered.where(
                             (e) => e.group == group,
                           ))
-                            ListTile(
-                              dense: true,
-                              visualDensity: const VisualDensity(
-                                horizontal: -2,
-                                vertical: -4,
-                              ),
-                              minVerticalPadding: 0,
-                              minTileHeight: 26,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              horizontalTitleGap: 8,
-                              hoverColor: surfaces.hover,
+                            _SettingsNavItemTile(
+                              item: item,
                               selected: item.id == selectedId,
-                              selectedTileColor: surfaces.selected,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  QingluanRadius.sm,
-                                ),
-                              ),
-                              leading: Icon(item.icon, size: 15),
-                              title: Text(
-                                item.title,
-                                style: const TextStyle(fontSize: 12.5),
-                              ),
                               onTap: () => onSelect(item.id),
                             ),
                         ],
@@ -170,6 +148,72 @@ class SettingsNavColumn extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsNavItemTile extends StatelessWidget {
+  const _SettingsNavItemTile({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SettingsSectionItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      dense: true,
+      minTileHeight: 28,
+      minVerticalPadding: 0,
+      visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+      contentPadding: const EdgeInsets.only(left: 0, right: 10),
+      horizontalTitleGap: 8,
+      minLeadingWidth: 26,
+      selected: selected,
+      selectedTileColor: surfaces.selected,
+      hoverColor: surfaces.hover,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(QingluanRadius.sm),
+      ),
+      onTap: onTap,
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: 3,
+            height: selected ? 16 : 0,
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: const BorderRadius.horizontal(
+                right: Radius.circular(3),
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Icon(
+            item.icon,
+            size: 14.5,
+            color: selected ? scheme.primary : surfaces.inkSecondary,
+          ),
+        ],
+      ),
+      title: Text(
+        item.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          color: selected ? scheme.primary : surfaces.inkSecondary,
         ),
       ),
     );

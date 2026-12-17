@@ -39,8 +39,15 @@ void main() {
     await tester.tap(find.text('新建助手'));
     await tester.pumpAndSettle();
 
-    expect(find.text('可作为主对话助手'), findsOneWidget);
-    expect(find.text('允许被主代理委派为子代理'), findsOneWidget);
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text('可作为主对话助手')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('允许被主代理委派为子代理')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

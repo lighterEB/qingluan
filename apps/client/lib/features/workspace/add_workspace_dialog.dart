@@ -4,6 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/alert_dialog.dart';
+import '../../app/theme.dart';
+import '../../app/tokens.dart';
+import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'workspace_models.dart';
 import 'workspace_provider.dart';
@@ -126,27 +129,31 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
   Widget _dirField({
     required TextEditingController controller,
     required String label,
+    Key? fieldKey,
     String? hint,
     bool autofocus = false,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    return TextField(
-      controller: controller,
-      enabled: !_busy,
-      autofocus: autofocus,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        suffixIcon: Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: TextButton.icon(
-            onPressed: _busy ? null : () => _chooseDir(controller),
-            icon: const Icon(LucideIcons.folderOpen, size: 16),
-            label: Text(l10n.resourceBrowse),
+    return V4FieldGroup(
+      label: label,
+      child: TextField(
+        key: fieldKey,
+        controller: controller,
+        enabled: !_busy,
+        autofocus: autofocus,
+        decoration: InputDecoration(
+          hintText: hint ?? l10n.workspacePathHint,
+          suffixIcon: Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: TextButton.icon(
+              onPressed: _busy ? null : () => _chooseDir(controller),
+              icon: const Icon(LucideIcons.folderOpen, size: 16),
+              label: Text(l10n.resourceBrowse),
+            ),
           ),
         ),
+        onSubmitted: (_) => _submit(),
       ),
-      onSubmitted: (_) => _submit(),
     );
   }
 
@@ -162,51 +169,43 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<_WorkspaceAddMode>(
-              segments: [
-                ButtonSegment(
-                  value: _WorkspaceAddMode.local,
-                  label: Text(l10n.workspaceSourceLocal),
-                ),
-                ButtonSegment(
-                  value: _WorkspaceAddMode.gitClone,
-                  label: Text(l10n.workspaceSourceGitClone),
-                ),
-                ButtonSegment(
-                  value: _WorkspaceAddMode.gitWorktree,
-                  label: Text(l10n.workspaceSourceGitWorktree),
-                ),
-              ],
-              selected: {_mode},
-              onSelectionChanged: _busy
-                  ? null
-                  : (v) => setState(() {
-                      _mode = v.first;
-                      _error = null;
-                    }),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _nameController,
+            _WorkspaceSourceGrid(
+              selected: _mode,
               enabled: !_busy,
-              decoration: InputDecoration(labelText: l10n.workspaceName),
+              onChanged: (next) => setState(() {
+                _mode = next;
+                _error = null;
+              }),
+            ),
+            const SizedBox(height: 16),
+            V4FieldGroup(
+              label: l10n.workspaceName,
+              child: TextField(
+                key: const Key('add_workspace_name'),
+                controller: _nameController,
+                enabled: !_busy,
+                decoration: const InputDecoration(hintText: '留空自动使用目录名'),
+              ),
             ),
             const SizedBox(height: 12),
             if (_mode == _WorkspaceAddMode.local)
               _dirField(
+                fieldKey: const Key('add_workspace_path'),
                 controller: _pathController,
                 label: l10n.workspacePath,
                 hint: l10n.workspacePathHint,
                 autofocus: true,
               )
             else if (_mode == _WorkspaceAddMode.gitClone) ...[
-              TextField(
-                controller: _repoUrlController,
-                enabled: !_busy,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: l10n.workspaceGitRepoUrl,
-                  hintText: 'https://github.com/org/repo.git',
+              V4FieldGroup(
+                label: l10n.workspaceGitRepoUrl,
+                child: TextField(
+                  controller: _repoUrlController,
+                  enabled: !_busy,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    hintText: 'https://github.com/org/repo.git',
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -215,10 +214,13 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
                 label: l10n.workspaceGitTargetDir,
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _branchController,
-                enabled: !_busy,
-                decoration: InputDecoration(labelText: l10n.workspaceGitBranch),
+              V4FieldGroup(
+                label: l10n.workspaceGitBranch,
+                child: TextField(
+                  controller: _branchController,
+                  enabled: !_busy,
+                  decoration: const InputDecoration(hintText: '可选，如 main'),
+                ),
               ),
             ] else ...[
               _dirField(
@@ -232,11 +234,14 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
                 label: l10n.workspaceGitTargetDir,
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _branchController,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: l10n.workspaceGitWorktreeBranch,
+              V4FieldGroup(
+                label: l10n.workspaceGitWorktreeBranch,
+                child: TextField(
+                  controller: _branchController,
+                  enabled: !_busy,
+                  decoration: const InputDecoration(
+                    hintText: '例如 feat/new-task',
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
@@ -267,6 +272,110 @@ class _AddWorkspaceDialogState extends State<_AddWorkspaceDialog> {
         ),
         FilledButton(onPressed: _busy ? null : _submit, child: Text(l10n.add)),
       ],
+    );
+  }
+}
+
+class _WorkspaceSourceGrid extends StatelessWidget {
+  const _WorkspaceSourceGrid({
+    required this.selected,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final _WorkspaceAddMode selected;
+  final bool enabled;
+  final ValueChanged<_WorkspaceAddMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final items = [
+      (_WorkspaceAddMode.local, LucideIcons.folder, l10n.workspaceSourceLocal),
+      (
+        _WorkspaceAddMode.gitClone,
+        LucideIcons.gitBranch,
+        l10n.workspaceSourceGitClone,
+      ),
+      (
+        _WorkspaceAddMode.gitWorktree,
+        LucideIcons.gitFork,
+        l10n.workspaceSourceGitWorktree,
+      ),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _SourceModeCard(
+              icon: items[i].$2,
+              label: items[i].$3,
+              selected: selected == items[i].$1,
+              onTap: enabled ? () => onChanged(items[i].$1) : null,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SourceModeCard extends StatelessWidget {
+  const _SourceModeCard({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? scheme.primaryContainer : surfaces.sheet,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
+        side: BorderSide(
+          color: selected ? scheme.primary : surfaces.border,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: surfaces.hover,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? scheme.primary : surfaces.inkSecondary,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.2,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? scheme.onPrimaryContainer : surfaces.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -138,9 +138,10 @@ void main() {
     await tester.pumpWidget(_buildTestApp(container, const AssistantsPane()));
     await tester.pumpAndSettle();
 
-    expect(find.text('默认助手'), findsOneWidget);
+    // 助手卡片与右侧常驻详情抽屉会同时呈现当前选中助手名称
+    expect(find.text('默认助手'), findsWidgets);
     expect(find.text('研究助手'), findsOneWidget);
-    expect(find.text('内置'), findsOneWidget);
+    expect(find.text('内置'), findsWidgets);
     expect(find.widgetWithText(FilledButton, '新建助手'), findsOneWidget);
 
     final deleteButtons = find.byTooltip('删除');

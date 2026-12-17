@@ -79,6 +79,26 @@ class SubagentRunItem {
   }
 }
 
+class AgentPipelineStepItem {
+  const AgentPipelineStepItem({
+    required this.roleId,
+    required this.label,
+    this.parallelGroup,
+  });
+
+  final String roleId;
+  final String label;
+  final String? parallelGroup;
+
+  factory AgentPipelineStepItem.fromJson(Map<String, dynamic> json) {
+    return AgentPipelineStepItem(
+      roleId: json['roleId'] as String? ?? '',
+      label: json['label'] as String? ?? '',
+      parallelGroup: json['parallelGroup'] as String?,
+    );
+  }
+}
+
 class AgentPipelineItem {
   const AgentPipelineItem({
     required this.id,
@@ -86,6 +106,7 @@ class AgentPipelineItem {
     required this.description,
     required this.stepCount,
     required this.isBuiltin,
+    this.steps = const [],
   });
 
   final String id;
@@ -93,15 +114,21 @@ class AgentPipelineItem {
   final String description;
   final int stepCount;
   final bool isBuiltin;
+  final List<AgentPipelineStepItem> steps;
 
   factory AgentPipelineItem.fromJson(Map<String, dynamic> json) {
-    final steps = json['steps'] as List<dynamic>? ?? const [];
+    final rawSteps = json['steps'] as List<dynamic>? ?? const [];
+    final steps = rawSteps
+        .whereType<Map<String, dynamic>>()
+        .map(AgentPipelineStepItem.fromJson)
+        .toList(growable: false);
     return AgentPipelineItem(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       description: json['description'] as String? ?? '',
       stepCount: steps.length,
       isBuiltin: json['isBuiltin'] as bool? ?? false,
+      steps: steps,
     );
   }
 }

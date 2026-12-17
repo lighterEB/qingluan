@@ -2,16 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/select.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
+import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../workspace/workspace_provider.dart';
-import 'assistants_provider.dart';
+import 'prompt_preview_drawer.dart';
 import 'prompt_template_dialog.dart';
+import 'prompt_templates_grid.dart';
 import 'prompts_provider.dart';
 
-/// 提示词与规则设置面板：常驻规则 + 生效合成预览 + 提示词模板。
+/// 提示词与规则设置面板（v4：顶部四层继承链 + 下划线标签 + 右侧常驻实时合成预览抽屉）。
 class PromptsPane extends ConsumerStatefulWidget {
   const PromptsPane({super.key});
 
@@ -24,6 +24,7 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
   final _personalCtrl = TextEditingController();
   final _overrideCtrl = TextEditingController();
   int _tab = 0;
+  bool _replaceMode = false;
   bool _hydrated = false;
   bool _saving = false;
   String? _previewWorkspaceId;
@@ -49,6 +50,15 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
     _appendCtrl.text = global.appendSystem;
     _personalCtrl.text = global.personalRules;
     _overrideCtrl.text = global.systemOverride;
+    _replaceMode =
+        global.systemOverride.trim().isNotEmpty &&
+        global.appendSystem.trim().isEmpty;
+  }
+
+  void _insertQuickRule(String line) {
+    final target = _replaceMode ? _overrideCtrl : _appendCtrl;
+    final current = target.text.trimRight();
+    target.text = current.isEmpty ? line : '$current\n$line';
   }
 
   Future<void> _saveGlobal() async {
@@ -84,376 +94,282 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
     final state = ref.watch(promptsProvider);
     _syncIfNeeded(state.global);
 
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.settingsPrompts,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
+    return V4TwoColumnStage(
+      drawer: PromptPreviewDrawer(
+        preview: state.preview,
+        workspaceId: _previewWorkspaceId,
+        assistantId: _previewAssistantId,
+        onChanged: (wsId, aId) {
+          setState(() {
+            _previewWorkspaceId = wsId;
+            _previewAssistantId = aId;
+          });
+          ref
+              .read(promptsProvider.notifier)
+              .setPreviewContext(workspaceId: wsId, assistantId: aId);
+        },
+      ),
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          V4PageHeader(
+            title: l10n.settingsPrompts,
+            actions: [
+              if (_tab == 1)
+                FilledButton.icon(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const PromptTemplateDialog(),
                   ),
-                  SegmentedButton<int>(
-                    segments: [
-                      ButtonSegment(
-                        value: 0,
-                        label: Text(l10n.promptsTabRules),
-                      ),
-                      ButtonSegment(
-                        value: 1,
-                        label: Text(l10n.promptsTabTemplates),
-                      ),
-                    ],
-                    selected: {_tab},
-                    onSelectionChanged: (v) => setState(() => _tab = v.first),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (_tab == 0) ...[
-                _GlobalRulesCard(
-                  appendCtrl: _appendCtrl,
-                  personalCtrl: _personalCtrl,
-                  overrideCtrl: _overrideCtrl,
-                  saving: _saving,
-                  onSave: _saveGlobal,
+                  icon: const Icon(LucideIcons.plus, size: 15),
+                  label: Text(l10n.promptsTemplateNew),
+                )
+              else
+                FilledButton(
+                  onPressed: _saving ? null : _saveGlobal,
+                  child: Text(l10n.promptsSaveRules),
                 ),
-                const SizedBox(height: 16),
-                _PromptPreviewCard(
-                  preview: state.preview,
-                  workspaceId: _previewWorkspaceId,
-                  assistantId: _previewAssistantId,
-                  onChanged: (wsId, aId) {
-                    setState(() {
-                      _previewWorkspaceId = wsId;
-                      _previewAssistantId = aId;
-                    });
-                    ref
-                        .read(promptsProvider.notifier)
-                        .setPreviewContext(workspaceId: wsId, assistantId: aId);
-                  },
-                ),
-              ] else
-                _PromptTemplatesCard(templates: state.templates),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+          _PromptLayerChain(activeIndex: _tab == 0 ? 0 : -1),
+          const SizedBox(height: 12),
+          V4TabsLine(
+            tabs: [l10n.promptsTabRules, l10n.promptsTabTemplates],
+            selectedIndex: _tab,
+            onSelected: (i) => setState(() => _tab = i),
+          ),
+          const SizedBox(height: 16),
+          if (_tab == 0)
+            _GlobalRulesEditor(
+              replaceMode: _replaceMode,
+              appendCtrl: _appendCtrl,
+              overrideCtrl: _overrideCtrl,
+              personalCtrl: _personalCtrl,
+              onModeChanged: (replace) =>
+                  setState(() => _replaceMode = replace),
+              onInsertQuickRule: _insertQuickRule,
+            )
+          else
+            PromptTemplatesGrid(templates: state.templates),
+        ],
+      ),
     );
   }
 }
 
-class _GlobalRulesCard extends StatelessWidget {
-  const _GlobalRulesCard({
+class _PromptLayerChain extends StatelessWidget {
+  const _PromptLayerChain({required this.activeIndex});
+
+  final int activeIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    const labels = [
+      '全局基础指令 (APPEND_SYSTEM.md)',
+      '个人偏好 (AGENTS.md)',
+      '工作区规范',
+      '当前助手指令',
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: surfaces.subtle,
+        borderRadius: BorderRadius.circular(QingluanRadius.xl),
+        border: Border.all(color: surfaces.border),
+      ),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (var i = 0; i < labels.length; i++) ...[
+            if (i > 0)
+              Icon(LucideIcons.arrowRight, size: 13, color: surfaces.inkMuted),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: i == activeIndex
+                    ? scheme.primaryContainer
+                    : surfaces.sheet,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: i == activeIndex
+                      ? scheme.primary.withValues(alpha: 0.32)
+                      : surfaces.border,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 16,
+                    height: 16,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i == activeIndex
+                          ? scheme.primary
+                          : surfaces.subtle,
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: i == activeIndex
+                            ? scheme.onPrimary
+                            : surfaces.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    labels[i],
+                    style: TextStyle(
+                      fontSize: 11.8,
+                      fontWeight: i == activeIndex
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: i == activeIndex
+                          ? scheme.onPrimaryContainer
+                          : surfaces.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GlobalRulesEditor extends StatelessWidget {
+  const _GlobalRulesEditor({
+    required this.replaceMode,
     required this.appendCtrl,
-    required this.personalCtrl,
     required this.overrideCtrl,
-    required this.saving,
-    required this.onSave,
+    required this.personalCtrl,
+    required this.onModeChanged,
+    required this.onInsertQuickRule,
   });
 
+  final bool replaceMode;
   final TextEditingController appendCtrl;
-  final TextEditingController personalCtrl;
   final TextEditingController overrideCtrl;
-  final bool saving;
-  final VoidCallback onSave;
+  final TextEditingController personalCtrl;
+  final ValueChanged<bool> onModeChanged;
+  final ValueChanged<String> onInsertQuickRule;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: appendCtrl,
-              minLines: 3,
-              maxLines: 6,
+    final scheme = Theme.of(context).colorScheme;
+    final monoStyle = TextStyle(
+      fontSize: 12.5,
+      height: 1.55,
+      fontFamily: QingluanFonts.mono,
+      fontFamilyFallback: QingluanFonts.monoFallback,
+      color: surfaces.ink,
+    );
+    const quickRules = [
+      ('+ 简体中文输出', '- 回答默认使用简体中文，代码与命令保留原文'),
+      ('+ 先给结论', '- 先给结论再给细节，不重复复述问题'),
+      ('+ 最小改动', '- 优先最小有效改动，不夹带无关重构'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('追加指令 (APPEND_SYSTEM)')),
+              ButtonSegment(value: true, label: Text('替换指令 (SYSTEM)')),
+            ],
+            selected: {replaceMode},
+            onSelectionChanged: (v) => onModeChanged(v.first),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (replaceMode) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: scheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(QingluanRadius.md),
+              border: Border.all(color: scheme.tertiary.withValues(alpha: 0.4)),
+            ),
+            child: Text(
+              l10n.promptsSystemOverrideHint,
+              style: TextStyle(fontSize: 12, color: scheme.onTertiaryContainer),
+            ),
+          ),
+          V4FieldGroup(
+            label: l10n.promptsSystemOverrideLabel,
+            child: TextField(
+              controller: overrideCtrl,
+              minLines: 6,
+              maxLines: 10,
+              style: monoStyle,
               decoration: InputDecoration(
-                labelText: l10n.promptsAppendSystemLabel,
+                filled: true,
+                fillColor: surfaces.codeBg,
+                hintText: l10n.promptsSystemOverrideHint,
+              ),
+            ),
+          ),
+        ] else
+          V4FieldGroup(
+            label: l10n.promptsAppendSystemLabel,
+            child: TextField(
+              controller: appendCtrl,
+              minLines: 6,
+              maxLines: 10,
+              style: monoStyle,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: surfaces.codeBg,
                 hintText: l10n.promptsAppendSystemHint,
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: personalCtrl,
-              minLines: 3,
-              maxLines: 6,
-              decoration: InputDecoration(
-                labelText: l10n.promptsPersonalRulesLabel,
-                hintText: l10n.promptsPersonalRulesHint,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(top: 8),
-              title: Text(
-                l10n.promptsSystemOverrideLabel,
-                style: TextStyle(fontSize: 13, color: surfaces.inkSecondary),
-              ),
-              children: [
-                TextField(
-                  controller: overrideCtrl,
-                  minLines: 3,
-                  maxLines: 6,
-                  decoration: InputDecoration(
-                    hintText: l10n.promptsSystemOverrideHint,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                onPressed: saving ? null : onSave,
-                child: Text(l10n.promptsSaveRules),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PromptPreviewCard extends ConsumerWidget {
-  const _PromptPreviewCard({
-    required this.preview,
-    required this.workspaceId,
-    required this.assistantId,
-    required this.onChanged,
-  });
-
-  final PromptPreviewData preview;
-  final String? workspaceId;
-  final String? assistantId;
-  final void Function(String? workspaceId, String? assistantId) onChanged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final workspaces = ref.watch(workspacesProvider);
-    final assistants = ref.watch(assistantsProvider).assistants;
-
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.promptsPreviewTitle,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                Text(
-                  '${preview.layers.length} 层 · ${preview.totalChars} 字符',
-                  style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: QingluanSelect<String?>(
-                    value: workspaceId,
-                    label: l10n.workspaces,
-                    options: [
-                      QingluanSelectOption(value: null, label: l10n.freeChat),
-                      for (final ws in workspaces)
-                        QingluanSelectOption(value: ws.id, label: ws.name),
-                    ],
-                    onChanged: (next) => onChanged(next, assistantId),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: QingluanSelect<String?>(
-                    value: assistantId,
-                    label: l10n.settingsAssistants,
-                    options: [
-                      for (final a in assistants)
-                        QingluanSelectOption(
-                          value: a.isBuiltin ? null : a.id,
-                          label: a.name,
-                        ),
-                    ],
-                    onChanged: (next) => onChanged(workspaceId, next),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (preview.layers.isEmpty)
-              Text(
-                l10n.promptsPreviewEmpty,
-                style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
-              )
-            else
-              for (final layer in preview.layers)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: surfaces.sheet,
-                    borderRadius: BorderRadius.circular(QingluanRadius.md),
-                    border: Border.all(color: surfaces.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              layer.label,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: surfaces.ink,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${layer.charCount} 字符',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: surfaces.inkMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        layer.content.trim(),
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: surfaces.inkSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PromptTemplatesCard extends ConsumerWidget {
-  const _PromptTemplatesCard({required this.templates});
-
-  final List<PromptTemplateItem> templates;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.icon(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => const PromptTemplateDialog(),
-                ),
-                icon: const Icon(LucideIcons.plus, size: 15),
-                label: Text(l10n.promptsTemplateNew),
+            for (final item in quickRules)
+              ActionChip(
+                label: Text(item.$1, style: const TextStyle(fontSize: 11.5)),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onInsertQuickRule(item.$2),
               ),
-            ),
-            const SizedBox(height: 12),
-            if (templates.isEmpty)
-              Text(
-                l10n.promptsTemplateEmpty,
-                style: TextStyle(color: surfaces.inkMuted),
-              )
-            else
-              for (final item in templates)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    item.argumentHint != null
-                        ? '${item.command} ${item.argumentHint}'
-                        : item.command,
-                    style: TextStyle(
-                      fontFamily: QingluanFonts.mono,
-                      fontFamilyFallback: QingluanFonts.monoFallback,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${item.scope == 'workspace' ? l10n.promptsScopeWorkspace : l10n.promptsScopeUser} · ${item.description}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: item.editable
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: l10n.promptsTemplateEdit,
-                              icon: const Icon(LucideIcons.pencil, size: 15),
-                              onPressed: () => showDialog<void>(
-                                context: context,
-                                builder: (_) =>
-                                    PromptTemplateDialog(template: item),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: l10n.delete,
-                              icon: const Icon(LucideIcons.trash2, size: 15),
-                              onPressed: () => ref
-                                  .read(promptsProvider.notifier)
-                                  .deleteTemplate(item.name),
-                            ),
-                          ],
-                        )
-                      : null,
-                ),
           ],
         ),
-      ),
+        const SizedBox(height: 18),
+        V4FieldGroup(
+          label: l10n.promptsPersonalRulesLabel,
+          child: TextField(
+            controller: personalCtrl,
+            minLines: 5,
+            maxLines: 9,
+            style: monoStyle,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: surfaces.codeBg,
+              hintText: l10n.promptsPersonalRulesHint,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

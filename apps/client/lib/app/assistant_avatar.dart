@@ -134,27 +134,35 @@ class AssistantAvatarBanner extends StatelessWidget {
     required this.iconKey,
     this.height = 68,
     this.badge,
+    this.alignLeft = false,
   });
 
   final String? iconKey;
   final double height;
   final Widget? badge;
+  final bool alignLeft;
 
   @override
   Widget build(BuildContext context) {
     final spec = resolveAssistantAvatar(iconKey);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
+      width: double.infinity,
       height: height,
       color: isDark ? spec.darkBg : spec.lightBg,
       child: Stack(
-        alignment: Alignment.bottomCenter,
+        alignment: alignLeft ? Alignment.bottomLeft : Alignment.bottomCenter,
         children: [
-          SvgPicture.asset(
-            spec.asset,
-            width: height - 8,
-            height: height - 8,
-            fit: BoxFit.contain,
+          Padding(
+            padding: alignLeft
+                ? const EdgeInsets.only(left: 14)
+                : EdgeInsets.zero,
+            child: SvgPicture.asset(
+              spec.asset,
+              width: height - 8,
+              height: height - 8,
+              fit: BoxFit.contain,
+            ),
           ),
           if (badge case final tag?) Positioned(top: 8, right: 8, child: tag),
         ],

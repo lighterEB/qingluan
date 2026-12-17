@@ -2,8 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/select.dart';
-import '../../app/theme.dart';
-import '../../app/tokens.dart';
+import '../../app/v4_surface.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -78,7 +77,7 @@ class AdvancedSettingsNotifier extends Notifier<AdvancedRuntimeSettingsData> {
   }
 }
 
-/// 上下文压缩、Prompt 缓存、传输模式与代理配置卡片。
+/// 上下文压缩、Prompt 缓存、传输模式与代理配置（v4 扁平分组列表 + 外置标签）。
 class AdvancedRuntimeSettingsCard extends ConsumerStatefulWidget {
   const AdvancedRuntimeSettingsCard({super.key});
 
@@ -101,7 +100,6 @@ class _AdvancedRuntimeSettingsCardState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
     final data = ref.watch(advancedSettingsProvider);
     final notifier = ref.read(advancedSettingsProvider.notifier);
     if (!_synced && data.httpProxy.isNotEmpty) {
@@ -109,95 +107,103 @@ class _AdvancedRuntimeSettingsCardState
       _synced = true;
     }
 
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V4SectionTitle(text: l10n.advancedRuntimeTitle),
+        const SizedBox(height: 10),
+        V4FlatList(
           children: [
-            Text(
-              l10n.advancedRuntimeTitle,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
+            V4FlatRow(
               title: Text(l10n.advancedCompaction),
-              value: data.compactionEnabled,
-              onChanged: (v) => notifier.patch({'compactionEnabled': v}),
+              trailing: Switch(
+                value: data.compactionEnabled,
+                onChanged: (v) => notifier.patch({'compactionEnabled': v}),
+              ),
             ),
-            SwitchListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
+            V4FlatRow(
               title: Text(l10n.advancedRetry),
-              value: data.retryEnabled,
-              onChanged: (v) => notifier.patch({'retryEnabled': v}),
+              trailing: Switch(
+                value: data.retryEnabled,
+                onChanged: (v) => notifier.patch({'retryEnabled': v}),
+              ),
             ),
-            const SizedBox(height: 8),
-            QingluanSelect<String>(
-              value: data.cacheWarming,
-              label: l10n.advancedCacheWarming,
-              options: [
-                QingluanSelectOption(
-                  value: 'off',
-                  label: l10n.advancedCacheOff,
-                ),
-                QingluanSelectOption(
-                  value: 'streaming',
-                  label: l10n.advancedCacheStreaming,
-                ),
-                QingluanSelectOption(
-                  value: 'idle',
-                  label: l10n.advancedCacheIdle,
-                ),
-              ],
-              onChanged: (v) => notifier.patch({'cacheWarming': v}),
-            ),
-            const SizedBox(height: 12),
-            QingluanSelect<String>(
-              value: data.transport,
-              label: l10n.advancedTransport,
-              options: const [
-                QingluanSelectOption(value: 'auto', label: '自动（auto）'),
-                QingluanSelectOption(value: 'sse', label: 'SSE 流式'),
-                QingluanSelectOption(value: 'websocket', label: 'WebSocket'),
-                QingluanSelectOption(
-                  value: 'websocket-cached',
-                  label: 'WebSocket（缓存会话）',
-                ),
-              ],
-              onChanged: (v) => notifier.patch({'transport': v}),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _proxyCtrl,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: l10n.advancedProxy,
-                      hintText: 'http://127.0.0.1:7890',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  V4FieldGroup(
+                    label: l10n.advancedCacheWarming,
+                    child: QingluanSelect<String>(
+                      value: data.cacheWarming,
+                      options: [
+                        QingluanSelectOption(
+                          value: 'off',
+                          label: l10n.advancedCacheOff,
+                        ),
+                        QingluanSelectOption(
+                          value: 'streaming',
+                          label: l10n.advancedCacheStreaming,
+                        ),
+                        QingluanSelectOption(
+                          value: 'idle',
+                          label: l10n.advancedCacheIdle,
+                        ),
+                      ],
+                      onChanged: (v) => notifier.patch({'cacheWarming': v}),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () =>
-                      notifier.patch({'httpProxy': _proxyCtrl.text.trim()}),
-                  child: Text(l10n.save),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  V4FieldGroup(
+                    label: l10n.advancedTransport,
+                    child: QingluanSelect<String>(
+                      value: data.transport,
+                      options: const [
+                        QingluanSelectOption(value: 'auto', label: '自动（auto）'),
+                        QingluanSelectOption(value: 'sse', label: 'SSE 流式'),
+                        QingluanSelectOption(
+                          value: 'websocket',
+                          label: 'WebSocket',
+                        ),
+                        QingluanSelectOption(
+                          value: 'websocket-cached',
+                          label: 'WebSocket（缓存会话）',
+                        ),
+                      ],
+                      onChanged: (v) => notifier.patch({'transport': v}),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  V4FieldGroup(
+                    label: l10n.advancedProxy,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _proxyCtrl,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              hintText: 'http://127.0.0.1:7890',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: () => notifier.patch({
+                            'httpProxy': _proxyCtrl.text.trim(),
+                          }),
+                          child: Text(l10n.save),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
