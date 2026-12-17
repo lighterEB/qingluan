@@ -55,20 +55,28 @@ class _McpServerDialogState extends ConsumerState<McpServerDialog> {
       _error = null;
     });
     try {
+      final isEdit = widget.server != null;
+      final args = _args.text
+          .trim()
+          .split(RegExp(r'\s+'))
+          .where((a) => a.isNotEmpty)
+          .toList();
       final config = <String, dynamic>{
         'type': _transport == 'http' ? 'streamable-http' : 'stdio',
         'exposure': _exposure,
-        if (_desc.text.trim().isNotEmpty) 'description': _desc.text.trim(),
+        'description': _desc.text.trim(),
         if (_transport == 'stdio') ...{
           'command': _command.text.trim(),
-          if (_args.text.trim().isNotEmpty)
-            'args': _args.text
-                .trim()
-                .split(RegExp(r'\s+'))
-                .where((a) => a.isNotEmpty)
-                .toList(),
+          'args': args,
+          if (isEdit) ...{'url': null, 'headers': null, 'oauth': null},
         } else ...{
           'url': _url.text.trim(),
+          if (isEdit) ...{
+            'command': null,
+            'args': null,
+            'env': null,
+            'cwd': null,
+          },
         },
       };
       await ref

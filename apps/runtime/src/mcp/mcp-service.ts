@@ -17,6 +17,7 @@ import { ServiceError } from '../settings/provider-service.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import {
   assertValidServerName,
+  mergeMcpServerEntry,
   normalizeMcpServerEntry,
   parseMcpImportPayload,
   type McpExposure,
@@ -194,14 +195,19 @@ export class McpService {
     config: Record<string, unknown>;
   }): Promise<McpServerItemDto> {
     const cleanName = assertValidServerName(options.name);
-    const entry = normalizeMcpServerEntry(options.config, {
-      allowProjectOverride: options.scope === 'workspace',
-    });
     const targetPath = await this.targetFilePath(
       options.scope,
       options.workspaceId,
     );
     const doc = await readMcpFile(targetPath);
+    const existing = doc.mcpServers?.[cleanName];
+    const entry = existing
+      ? mergeMcpServerEntry(existing, options.config, {
+          allowProjectOverride: options.scope === 'workspace',
+        })
+      : normalizeMcpServerEntry(options.config, {
+          allowProjectOverride: options.scope === 'workspace',
+        });
     const nextServers = { ...(doc.mcpServers ?? {}), [cleanName]: entry };
     await writeMcpFile(targetPath, { ...doc, mcpServers: nextServers });
     return toDto(cleanName, entry, options.scope, targetPath);

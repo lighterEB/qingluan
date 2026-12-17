@@ -34,24 +34,16 @@ class McpServerItem {
   final String configPath;
   final Map<String, String> toolExposure;
 
-  Map<String, dynamic> toMutableConfig({
-    bool? enabledOverride,
-    String? exposureOverride,
-    Map<String, String>? toolExposureOverride,
+  /// 编辑提交只包含变更字段；省略字段由 Runtime 保留原值。
+  Map<String, dynamic> toConfigPatch({
+    bool? enabled,
+    String? exposure,
+    Map<String, String>? toolExposure,
   }) {
     return {
-      'enabled': enabledOverride ?? enabled,
-      'exposure': exposureOverride ?? exposure,
-      'description': description,
-      if (transport == 'stdio') ...{
-        'command': command ?? '',
-        'args': args,
-      } else ...{
-        'url': url ?? '',
-        'protocol': protocol,
-      },
-      'timeout': timeout,
-      'toolExposure': toolExposureOverride ?? toolExposure,
+      'enabled': ?enabled,
+      'exposure': ?exposure,
+      'toolExposure': ?toolExposure,
     };
   }
 
