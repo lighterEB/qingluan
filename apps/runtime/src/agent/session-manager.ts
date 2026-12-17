@@ -361,6 +361,7 @@ export class QingluanSessionCoordinator {
   async deleteSession(sessionId: string, archivedOnly = false): Promise<void> {
     await deleteManagedSession(this.adminDeps, sessionId, archivedOnly);
     this.queueService.forget(sessionId);
+    this.orchestrator.cleanupForSession(sessionId);
   }
 
   async forkSession(
@@ -469,6 +470,7 @@ export class QingluanSessionCoordinator {
 
   async disposeAll(): Promise<void> {
     this.approvalGate.cancelAll();
+    this.orchestrator.disposeAll();
     await this.disposeManagedRuntimes();
   }
 
