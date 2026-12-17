@@ -6,6 +6,7 @@ import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import { ABORTED_MESSAGE_METADATA_TYPE } from './history-mapper.js';
 import {
   assertSessionHistoryConsistent,
   openConsistentSessionManager,
@@ -27,10 +28,31 @@ export interface SessionBranchingDeps {
 
 const NON_FORKABLE_STOP_REASONS = new Set(['aborted', 'error', 'toolUse']);
 
+function collectAbortedEntryIds(
+  branch: ReturnType<SessionManager['getBranch']>,
+): Set<string> {
+  const aborted = new Set<string>();
+  for (const entry of branch) {
+    if (
+      entry.type !== 'custom' ||
+      entry.customType !== ABORTED_MESSAGE_METADATA_TYPE
+    ) {
+      continue;
+    }
+    const data = entry.data as Record<string, unknown> | undefined;
+    if (data && typeof data.targetEntryId === 'string') {
+      aborted.add(data.targetEntryId);
+    }
+  }
+  return aborted;
+}
+
 function isCompletedAssistantEntry(
   entry: ReturnType<SessionManager['getEntry']>,
+  abortedEntryIds: ReadonlySet<string>,
 ): boolean {
   if (!entry || entry.type !== 'message') return false;
+  if (abortedEntryIds.has(entry.id)) return false;
   const msg = entry.message as unknown as Record<string, unknown>;
   if (msg.role !== 'assistant') return false;
   const stopReason = typeof msg.stopReason === 'string' ? msg.stopReason : '';
@@ -39,10 +61,11 @@ function isCompletedAssistantEntry(
 
 function findForkableAssistantEntryId(
   branch: ReturnType<SessionManager['getBranch']>,
+  abortedEntryIds: ReadonlySet<string>,
 ): string | undefined {
   const match = [...branch]
     .reverse()
-    .find((entry) => isCompletedAssistantEntry(entry));
+    .find((entry) => isCompletedAssistantEntry(entry, abortedEntryIds));
   return match?.id;
 }
 
@@ -57,8 +80,10 @@ async function createForkedSessionRecord(options: {
     options.source,
     options.sessionsDir,
   );
+  const branch = reader.getBranch();
+  const abortedEntryIds = collectAbortedEntryIds(branch);
   const targetId =
-    options.entryId ?? findForkableAssistantEntryId(reader.getBranch());
+    options.entryId ?? findForkableAssistantEntryId(branch, abortedEntryIds);
   if (!targetId) {
     throw new ServiceError(
       400,
@@ -70,7 +95,7 @@ async function createForkedSessionRecord(options: {
   if (!targetEntry) {
     throw new ServiceError(404, 'entry_not_found', '指定的历史节点不存在');
   }
-  if (!isCompletedAssistantEntry(targetEntry)) {
+  if (!isCompletedAssistantEntry(targetEntry, abortedEntryIds)) {
     throw new ServiceError(
       400,
       'invalid_fork_entry',
