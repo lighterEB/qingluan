@@ -1,8 +1,23 @@
 # 开发进度
 
-更新日期：2026-12-17。当前阶段：**阶段 0–5（PR #30–#35）、macOS Intel 兼容与 60 分钟超时（PR #27）及应用内更新第一阶段（PR #28）均已合入 `main`（`05d1804`）。当前专项：`feat/v4-ui-parity` 按 v4 交互原型统一客户端视觉结构、外置表单标签与右侧常驻详情抽屉。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面实窗交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-17。当前阶段：**阶段 0–5（PR #30–#35）、macOS Intel 兼容与 60 分钟超时（PR #27）、应用内更新第一阶段（PR #28）、客户端 v4 交互统一（PR #36）及对话交互修复（PR #38）均已合入 `main`（`fc5dac8`）。当前专项：`docs/code-audit-baseline` 归档工程质量审计基线、64 项问题台账与整改计划，并按阶段 1–8 推进审计整改。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面实窗交互、安装升级、分发签名及第三方许可仍有未验证项。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 工程质量审计基线（阶段 0，2026-12-17，分支 `docs/code-audit-baseline`）
+
+- 以 `main` / `0eca036` 为基线完成八轮静态审计，新增 [代码审计报告](code-audit.md)、[问题台账](code-review-issues.md) 与 [整改计划](remediation-plan.md)；共记录 64 项问题（P1 17 / P2 41 / P3 6），分别标注已确认、待复现、待产品决策或规范问题，并保留涉及文件、影响、最小修复方向、回归验收及修复记录。本阶段未修改业务代码。
+- 基线核对：本地与远端 `main` 一致为 `0eca036`；`node scripts/version.mjs --check` 通过（`0.1.0-alpha.1`，原生 `0.1.0`）；CI 范围策略测试 4/4 通过；`scripts/*.sh` 与 `scripts/*.mjs` 语法检查通过。
+- 远端验收记录：常规 CI [49954664715](https://github.com/lighterEB/qingluan/actions/runs/49954664715) 五项作业成功；Release candidate [49966148192](https://github.com/lighterEB/qingluan/actions/runs/49966148192) 五项作业成功，并生成 `qingluan-windows-x64`、`qingluan-macos-arm64`、`qingluan-macos-x64`、`qingluan-linux-x64` 四个未过期候选归档；GitHub Releases 当前为空，尚无正式 Release。候选归档属于 Actions Artifacts，不作为应用内更新源。
+- 主要发布阻塞方向：用户配置与文件数据保护（CR-057、CR-039、CR-040、CR-027、CR-041、CR-046 等）、角色权限与信任/审批一致性（CR-015、CR-016、CR-028、CR-030 等）、多 Agent 调度与生命周期可靠性（CR-001、CR-002、CR-019、CR-036 等）、真实第三方模型与三平台安装升级/签名/许可实机验收，以及文档状态同步（CR-009～CR-011）。详细关闭条件与分阶段顺序见审计报告和整改计划。
+- 明确未验证：本阶段未重新执行完整本地 Runtime/Client 测试、三平台实机构建、真实模型网关、签名安装或视觉交互验收；已完成的是静态审计、文档归档、版本/范围/脚本语法基线和 GitHub 既有结果核对；不得用已合并或 CI 成功替代发布验收。
+
+## 对话交互修复：正文右键菜单、连续滚轮与流式打字机（2026-12-17，分支 `fix/chat-interaction-streaming`）
+
+- 右键菜单：消息正文改由应用提供 `AdaptiveTextSelectionToolbar.editableText` 菜单，避免 `flutter_markdown_plus` 默认菜单依赖 `flutter/material.dart` 本地化而与独立 `material_ui` 不通用；修复前模拟环境在 macOS 缺少 `CupertinoLocalizations`、Windows 缺少 `MaterialLocalizations`，修复后 Widget 变体验证菜单可关闭、全选与复制通过（macOS 通过 ⌘A 全选，剪贴板文本为 `Hello world`）。无新增依赖，未改变用户消息、代码块或复制反馈。
+- 流式打字机：新增 `streaming_markdown.dart`。仅对当前运行中、未出错、非终态且未开启系统减少动效的最后一条实时助手消息做平滑追加；相邻增量按 48ms 合并并在积压时加速追赶，UTF-16 截断点对齐完整字素，代理对跨增量时等待完整到达再显示；首包、历史快照、会话切换、搜索定位、停止或终态、错误及减少动效直接显示完整正文，不重播。实测 40 次 Markdown 增量以 24ms 间隔追加时，可见正文数据更新次数由 40 次降至 20 次，最终内容与原文一致。
+- 连续滚轮：`LinearWheelScrollController` 改为单一 `DrivenScrollActivity` 与可重定目标 `Simulation`，连续离散滚轮从上一帧位置与时间续接，避免每次输入重启 ticker 停留在第零帧；保留精密触控板小步幅、Ctrl/Meta 组合键与系统减少动效直通，拖动、反向滚动、程序跳转与离底暂停跟随行为不变。模拟每 16ms `-40px` 连续 8 次滚轮并穿插流式增量：总位移最终 `320px`，128ms 时从修复前 `0px` 改善至 `171.84px`；停滚后阅读位置保持并出现「有新内容」提示。以上为 Widget／模拟输入数据，不代表原生物理帧率。
+- 验收范围：Runtime `build` 通过；Client `flutter analyze --no-pub` 0 问题；全量 `flutter test --no-pub --concurrency=2` **184 通过、2 跳过**，2 个 SP-10 用例因未设置 `QINGLUAN_SPIKE_NODE` 跳过；指定 Node.js 26.13.1 补跑 `runtime_process_test.dart` **10/10** 通过（包含前述两个跳过项）；macOS Debug 构建通过；相关聚合测试 **33 项**通过，包含千轮历史专项；消息右键菜单与流式打字机新增回归通过。原生 macOS/Windows 实窗右键菜单、物理滚轮与触控板手感、系统减少动效动态切换、真机帧率及跨平台 CI 仍未验证。
 
 ## 客户端 v4 交互原型视觉还原与表单修复（2026-12-17，分支 `feat/v4-ui-parity`）
 
