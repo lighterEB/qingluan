@@ -43,8 +43,8 @@ async function assertProjectedHistoryAndFork(
     reopened.body.messages.map((message) => message.id),
     detail.body.messages.map((message) => message.id),
   );
-  const assistantId = reopened.body.messages.find(
-    (message) => message.role === 'assistant',
+  const assistantId = reopened.body.messages.findLast(
+    (message) => message.role === 'assistant' && message.text.trim().length > 0,
   )?.id;
   assert.ok(assistantId);
   const fork = await rt.api(`/api/sessions/${sessionId}/fork`, {

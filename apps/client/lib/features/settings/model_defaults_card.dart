@@ -48,19 +48,36 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final bundle = ref.watch(settingsBundleProvider);
-    final defaultModelValue =
+    final fixedSelection =
         bundle.settings.defaultModelMode == 'fixed' &&
             bundle.settings.defaultModelProvider != null &&
             bundle.settings.defaultModelId != null
-        ? '${bundle.settings.defaultModelProvider}::${bundle.settings.defaultModelId}'
-        : '__auto__';
+        ? (
+            providerId: bundle.settings.defaultModelProvider!,
+            modelId: bundle.settings.defaultModelId!,
+          )
+        : null;
+    final defaultModelValue = fixedSelection == null
+        ? '__auto__'
+        : encodeModelSelection(
+            fixedSelection.providerId,
+            fixedSelection.modelId,
+          );
     final defaultModelUnavailable =
-        defaultModelValue != '__auto__' &&
-        !bundle.availableModels.any((model) => model.key == defaultModelValue);
+        fixedSelection != null &&
+        !bundle.availableModels.any(
+          (model) =>
+              model.providerId == fixedSelection.providerId &&
+              model.modelId == fixedSelection.modelId,
+        );
     final canSave = widget.enabled && !_saving;
     final unavailableModel = defaultModelUnavailable
         ? bundle.models
-              .where((model) => model.key == defaultModelValue)
+              .where(
+                (model) =>
+                    model.providerId == fixedSelection.providerId &&
+                    model.modelId == fixedSelection.modelId,
+              )
               .firstOrNull
         : null;
     final unavailableLabel = unavailableModel == null
@@ -101,14 +118,16 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
                 if (value == '__auto__') {
                   await _update(defaultModel: {'mode': 'auto'});
                 } else {
-                  final sep = value.indexOf('::');
-                  await _update(
-                    defaultModel: {
-                      'mode': 'fixed',
-                      'providerId': value.substring(0, sep),
-                      'modelId': value.substring(sep + 2),
-                    },
-                  );
+                  final selection = parseModelSelection(value);
+                  if (selection != null) {
+                    await _update(
+                      defaultModel: {
+                        'mode': 'fixed',
+                        'providerId': selection.providerId,
+                        'modelId': selection.modelId,
+                      },
+                    );
+                  }
                 }
               },
             ),

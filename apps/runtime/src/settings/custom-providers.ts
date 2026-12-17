@@ -8,6 +8,7 @@ import type {
 } from '../database/settings-store.js';
 import {
   ServiceError,
+  validateModelConfig,
   validateProviderBaseUrl,
   directoryProtocolFor,
   writeModelsJson,
@@ -17,8 +18,6 @@ import {
 } from './provider-types.js';
 
 const DEFAULT_PROVIDER_API = 'openai-completions';
-const DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000;
-const DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
 
 export interface CustomProviderDeps {
   readonly modelsPath: string;
@@ -44,6 +43,30 @@ export async function syncModelsJsonAndRefresh(
     deps.settingsStore.getCustomProviders(),
   );
   await deps.modelRuntime.refresh({ allowNetwork: false });
+}
+
+async function rollbackCustomProviders(
+  deps: Pick<
+    CustomProviderDeps,
+    'modelsPath' | 'settingsStore' | 'modelRuntime'
+  >,
+  previousMap: Record<string, CustomProviderInput>,
+  cleanupAuthProviderId?: string,
+): Promise<void> {
+  deps.settingsStore.setCustomProviders(previousMap);
+  if (cleanupAuthProviderId) {
+    try {
+      await deps.modelRuntime.logout(cleanupAuthProviderId);
+      await deps.modelRuntime.settleCredentialWrites();
+    } catch {
+      // Best-effort credential rollback.
+    }
+  }
+  try {
+    await syncModelsJsonAndRefresh(deps);
+  } catch {
+    // Best-effort derived models.json rollback.
+  }
 }
 
 export interface AddCustomProviderInput {
@@ -79,26 +102,31 @@ export async function addCustomProvider(
   if (deps.modelRuntime.getProvider(id)) {
     throw new ServiceError(409, 'provider_exists', '该服务商标识已存在');
   }
+  const models = (input.models ?? []).map((model) => {
+    validateModelConfig(model);
+    return { ...model, directoryMissing: false };
+  });
   const custom: CustomProviderInput = {
     id,
     name: input.name.trim() || id,
     api: input.api.trim() || DEFAULT_PROVIDER_API,
     baseUrl: validateProviderBaseUrl(input.baseUrl),
     directoryProtocol: input.directoryProtocol ?? directoryProtocolFor(input),
-    models: (input.models ?? []).map((model) => ({
-      ...model,
-      directoryMissing: false,
-    })),
+    models,
   };
-  const customMap = deps.settingsStore.getCustomProviders();
-  customMap[id] = custom;
-  deps.settingsStore.setCustomProviders(customMap);
-  await syncModelsJsonAndRefresh(deps);
-
-  if (input.apiKey?.trim()) {
-    await deps.setApiKey(id, input.apiKey.trim());
+  const previousMap = deps.settingsStore.getCustomProviders();
+  const nextMap = { ...previousMap, [id]: custom };
+  deps.settingsStore.setCustomProviders(nextMap);
+  try {
+    await syncModelsJsonAndRefresh(deps);
+    if (input.apiKey?.trim()) {
+      await deps.setApiKey(id, input.apiKey.trim());
+    }
+    return deps.getProviderSummaryOrThrow(id);
+  } catch (error) {
+    await rollbackCustomProviders(deps, previousMap, id);
+    throw error;
   }
-  return deps.getProviderSummaryOrThrow(id);
 }
 
 export async function updateCustomProviderConfig(
@@ -106,8 +134,8 @@ export async function updateCustomProviderConfig(
   providerId: string,
   patch: UpdateProviderPatch,
 ): Promise<void> {
-  const customMap = deps.settingsStore.getCustomProviders();
-  const custom = customMap[providerId];
+  const previousMap = deps.settingsStore.getCustomProviders();
+  const custom = previousMap[providerId];
   if (
     !custom ||
     (patch.name === undefined &&
@@ -137,10 +165,17 @@ export async function updateCustomProviderConfig(
       ? { directoryModels: undefined, directoryRefreshedAt: undefined }
       : {}),
   };
-  customMap[providerId] = updated;
-  deps.settingsStore.setCustomProviders(customMap);
-  await syncModelsJsonAndRefresh(deps);
-  deps.checkResults.delete(providerId);
+  deps.settingsStore.setCustomProviders({
+    ...previousMap,
+    [providerId]: updated,
+  });
+  try {
+    await syncModelsJsonAndRefresh(deps);
+    deps.checkResults.delete(providerId);
+  } catch (error) {
+    await rollbackCustomProviders(deps, previousMap);
+    throw error;
+  }
 }
 
 export async function deleteCustomProvider(
@@ -165,6 +200,7 @@ export async function deleteCustomProvider(
   }
   delete customMap[providerId];
   deps.settingsStore.setCustomProviders(customMap);
+  deps.settingsStore.clearDisabledProviderState(providerId);
   await deps.modelRuntime.logout(providerId);
   await deps.modelRuntime.settleCredentialWrites();
   await syncModelsJsonAndRefresh(deps);
@@ -197,13 +233,7 @@ export async function addCustomModel(
   if (edit && !exists) {
     throw new ServiceError(404, 'model_not_found', '未找到可编辑的自定义模型');
   }
-  if (modelInput.maxTokens > modelInput.contextWindow) {
-    throw new ServiceError(
-      400,
-      'invalid_model_limits',
-      '最大输出上限不能超过上下文上限',
-    );
-  }
+  validateModelConfig(modelInput);
   const nextModel: CustomModelInput = {
     id,
     name: modelInput.name.trim() || id,
@@ -219,30 +249,33 @@ export async function addCustomModel(
     thinkingLevelMap: modelInput.thinkingLevelMap,
     compat: modelInput.compat,
     capabilitiesConfirmed: true,
-    contextWindow:
-      Number.isFinite(modelInput.contextWindow) && modelInput.contextWindow > 0
-        ? modelInput.contextWindow
-        : DEFAULT_CONTEXT_WINDOW_TOKENS,
-    maxTokens:
-      Number.isFinite(modelInput.maxTokens) && modelInput.maxTokens > 0
-        ? modelInput.maxTokens
-        : DEFAULT_MAX_OUTPUT_TOKENS,
+    contextWindow: modelInput.contextWindow,
+    maxTokens: modelInput.maxTokens,
   };
-  customMap[providerId] = {
-    ...custom,
-    models: edit
-      ? custom.models.map((m) => (m.id === id ? nextModel : m))
-      : [...custom.models, nextModel],
+  const previousMap = deps.settingsStore.getCustomProviders();
+  const nextMap = {
+    ...previousMap,
+    [providerId]: {
+      ...custom,
+      models: edit
+        ? custom.models.map((m) => (m.id === id ? nextModel : m))
+        : [...custom.models, nextModel],
+    },
   };
-  deps.settingsStore.setCustomProviders(customMap);
-  await syncModelsJsonAndRefresh(deps);
-  const created = deps
-    .listModels()
-    .find((m) => m.providerId === providerId && m.modelId === id);
-  if (!created) {
-    throw new ServiceError(500, 'model_register_failed', '模型注册失败');
+  deps.settingsStore.setCustomProviders(nextMap);
+  try {
+    await syncModelsJsonAndRefresh(deps);
+    const created = deps
+      .listModels()
+      .find((m) => m.providerId === providerId && m.modelId === id);
+    if (!created) {
+      throw new ServiceError(500, 'model_register_failed', '模型注册失败');
+    }
+    return created;
+  } catch (error) {
+    await rollbackCustomProviders(deps, previousMap);
+    throw error;
   }
-  return created;
 }
 
 export async function deleteCustomModel(
@@ -260,5 +293,6 @@ export async function deleteCustomModel(
     models: custom.models.filter((m) => m.id !== modelId),
   };
   deps.settingsStore.setCustomProviders(customMap);
+  deps.settingsStore.clearDisabledModelState(providerId, modelId);
   await syncModelsJsonAndRefresh(deps);
 }
