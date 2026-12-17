@@ -51,13 +51,15 @@ class _McpServerDrawerState extends State<McpServerDrawer> {
         V4FlatList(
           children: [
             V4FlatRow(
-              title: const Text('连接状态'),
+              title: Text(l10n.mcpConnectionTestLabel),
               subtitle: Text(
                 probe == null
-                    ? (s.enabled ? '尚未检测' : '已停用')
+                    ? (s.enabled
+                          ? l10n.mcpProbeNotTested
+                          : l10n.mcpProbeDisabled)
                     : probe.ok
-                    ? '已连接 · ${probe.latencyMs}ms'
-                    : '连接失败：${probe.error ?? ''}',
+                    ? l10n.mcpProbeSuccess(probe.latencyMs)
+                    : l10n.mcpProbeFailed(probe.error ?? ''),
                 style: TextStyle(
                   color: probe == null
                       ? surfaces.inkMuted
@@ -72,9 +74,11 @@ class _McpServerDrawerState extends State<McpServerDrawer> {
               ),
             ),
             V4FlatRow(
-              title: const Text('传输方式'),
+              title: Text(l10n.mcpTransportLabel),
               subtitle: Text(
-                s.transport == 'http' ? 'Streamable HTTP' : 'stdio 本地进程',
+                s.transport == 'http'
+                    ? 'Streamable HTTP'
+                    : l10n.mcpTransportStdio,
               ),
               trailing: V4Pill(text: s.protocol, mono: true),
             ),
@@ -82,8 +86,8 @@ class _McpServerDrawerState extends State<McpServerDrawer> {
         ),
         const SizedBox(height: 14),
         V4FieldGroup(
-          label: '服务级暴露策略',
-          hint: '默认 codemode 按需调用，减少首轮上下文占用。',
+          label: l10n.mcpExposureLabel,
+          hint: l10n.mcpExposureHint,
           child: QingluanSelect<String>(
             value: s.exposure,
             options: const [

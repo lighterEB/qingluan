@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../app/v4_surface.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../workspace/workspace_models.dart';
 import '../workspace/workspace_provider.dart';
@@ -15,11 +16,31 @@ import 'settings_provider.dart';
 class PermissionsPane extends ConsumerWidget {
   const PermissionsPane({super.key});
 
+  Future<void> _updateSettings(
+    BuildContext context,
+    SettingsBundleNotifier notifier, {
+    String? approvalPolicy,
+    String? projectResourcePolicy,
+  }) async {
+    try {
+      await notifier.updateAppSettings(
+        approvalPolicy: approvalPolicy,
+        projectResourcePolicy: projectResourcePolicy,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
+    final connected = ref.watch(runtimeApiProvider) != null;
     final settings = ref.watch(
       settingsBundleProvider.select((b) => b.settings),
     );
@@ -31,13 +52,32 @@ class PermissionsPane extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           V4PageHeader(title: l10n.settingsPermissions),
+          if (!connected) ...[
+            const SizedBox(height: 12),
+            V4SurfaceCard(
+              backgroundColor: surfaces.subtle,
+              child: Row(
+                children: [
+                  Icon(LucideIcons.wifiOff, size: 15, color: scheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.settingsDisconnectedNotice,
+                      style: TextStyle(fontSize: 12, color: scheme.error),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           V4SectionTitle(text: l10n.approvalPolicyLabel),
           const SizedBox(height: 10),
           _ApprovalPolicyGrid(
             policy: settings.approvalPolicy,
+            enabled: connected,
             onChanged: (next) =>
-                notifier.updateAppSettings(approvalPolicy: next),
+                _updateSettings(context, notifier, approvalPolicy: next),
           ),
           if (settings.approvalPolicy == 'lead_auto') ...[
             const SizedBox(height: 18),
@@ -48,13 +88,14 @@ class PermissionsPane extends ConsumerWidget {
           const SizedBox(height: 10),
           _ResourcePolicyList(
             policy: settings.projectResourcePolicy,
+            enabled: connected,
             onChanged: (next) =>
-                notifier.updateAppSettings(projectResourcePolicy: next),
+                _updateSettings(context, notifier, projectResourcePolicy: next),
           ),
           const SizedBox(height: 20),
           V4SectionTitle(text: l10n.workspaceTrustListTitle),
           const SizedBox(height: 10),
-          _WorkspaceTrustList(workspaces: workspaces),
+          _WorkspaceTrustList(workspaces: workspaces, enabled: connected),
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(14),
@@ -88,9 +129,14 @@ class PermissionsPane extends ConsumerWidget {
 }
 
 class _ApprovalPolicyGrid extends StatelessWidget {
-  const _ApprovalPolicyGrid({required this.policy, required this.onChanged});
+  const _ApprovalPolicyGrid({
+    required this.policy,
+    required this.enabled,
+    required this.onChanged,
+  });
 
   final String policy;
+  final bool enabled;
   final ValueChanged<String> onChanged;
 
   @override
@@ -102,21 +148,18 @@ class _ApprovalPolicyGrid extends StatelessWidget {
         icon: LucideIcons.shieldCheck,
         title: l10n.approvalPolicyAlwaysShort,
         desc: l10n.approvalPolicyAlways,
-        badge: null,
       ),
       (
         value: 'high_risk',
         icon: LucideIcons.shieldAlert,
         title: l10n.approvalPolicyHighRiskShort,
         desc: l10n.approvalPolicyHighRisk,
-        badge: null,
       ),
       (
         value: 'lead_auto',
         icon: LucideIcons.zap,
         title: l10n.approvalPolicyLeadAutoShort,
         desc: l10n.approvalPolicyLeadAuto,
-        badge: '低打断',
       ),
     ];
     return LayoutBuilder(
@@ -124,57 +167,51 @@ class _ApprovalPolicyGrid extends StatelessWidget {
         final wide = constraints.maxWidth >= 640;
         const gap = 10.0;
         Widget buildCard(
-          ({
-            String value,
-            IconData icon,
-            String title,
-            String desc,
-            String? badge,
-          })
-          item,
+          ({String value, IconData icon, String title, String desc}) item,
         ) {
-          return V4SurfaceCard(
-            selected: policy == item.value,
-            onTap: () => onChanged(item.value),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: 15,
-                      color: policy == item.value
-                          ? Theme.of(context).colorScheme.primary
-                          : context.surfaces.inkSecondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: context.surfaces.ink,
+          return Opacity(
+            opacity: enabled ? 1 : 0.6,
+            child: V4SurfaceCard(
+              selected: policy == item.value,
+              onTap: enabled ? () => onChanged(item.value) : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        item.icon,
+                        size: 15,
+                        color: policy == item.value
+                            ? Theme.of(context).colorScheme.primary
+                            : context.surfaces.inkSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: context.surfaces.ink,
+                          ),
                         ),
                       ),
-                    ),
-                    if (item.badge != null)
-                      V4Pill(text: item.badge!, tone: V4PillTone.accent),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  item.desc,
-                  style: TextStyle(
-                    fontSize: 11.8,
-                    height: 1.45,
-                    color: context.surfaces.inkMuted,
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    item.desc,
+                    style: TextStyle(
+                      fontSize: 11.8,
+                      height: 1.45,
+                      color: context.surfaces.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -207,9 +244,14 @@ class _ApprovalPolicyGrid extends StatelessWidget {
 }
 
 class _ResourcePolicyList extends StatelessWidget {
-  const _ResourcePolicyList({required this.policy, required this.onChanged});
+  const _ResourcePolicyList({
+    required this.policy,
+    required this.enabled,
+    required this.onChanged,
+  });
 
   final String policy;
+  final bool enabled;
   final ValueChanged<String> onChanged;
 
   @override
@@ -218,13 +260,14 @@ class _ResourcePolicyList extends StatelessWidget {
     return RadioGroup<String>(
       groupValue: policy,
       onChanged: (next) {
-        if (next != null) onChanged(next);
+        if (enabled && next != null) onChanged(next);
       },
       child: V4FlatList(
         children: [
           RadioListTile<String>(
             dense: true,
             value: 'ask',
+            enabled: enabled,
             title: Text(l10n.resourcePolicyAskShort),
             subtitle: Text(
               l10n.resourcePolicyAsk,
@@ -234,6 +277,7 @@ class _ResourcePolicyList extends StatelessWidget {
           RadioListTile<String>(
             dense: true,
             value: 'deny',
+            enabled: enabled,
             title: Text(l10n.trustDenyAlways),
             subtitle: Text(
               l10n.resourcePolicyDeny,
@@ -247,9 +291,10 @@ class _ResourcePolicyList extends StatelessWidget {
 }
 
 class _WorkspaceTrustList extends ConsumerWidget {
-  const _WorkspaceTrustList({required this.workspaces});
+  const _WorkspaceTrustList({required this.workspaces, required this.enabled});
 
   final List<WorkspaceItem> workspaces;
+  final bool enabled;
 
   Future<void> _applyDecision(
     BuildContext context,
@@ -296,20 +341,23 @@ class _WorkspaceTrustList extends ConsumerWidget {
               children: [
                 if (ws.trustStatus != 'trusted')
                   TextButton(
-                    onPressed: () =>
-                        _applyDecision(context, ref, ws.id, 'trust'),
+                    onPressed: enabled
+                        ? () => _applyDecision(context, ref, ws.id, 'trust')
+                        : null,
                     child: Text(l10n.trustWorkspace),
                   ),
                 if (ws.trustStatus != 'denied')
                   TextButton(
-                    onPressed: () =>
-                        _applyDecision(context, ref, ws.id, 'deny'),
+                    onPressed: enabled
+                        ? () => _applyDecision(context, ref, ws.id, 'deny')
+                        : null,
                     child: Text(l10n.trustDenyAlways),
                   ),
                 if (ws.trustStatus != 'undecided')
                   TextButton(
-                    onPressed: () =>
-                        _applyDecision(context, ref, ws.id, 'reset'),
+                    onPressed: enabled
+                        ? () => _applyDecision(context, ref, ws.id, 'reset')
+                        : null,
                     child: Text(l10n.trustRevoke),
                   ),
               ],

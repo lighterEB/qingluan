@@ -6,6 +6,7 @@ import '../../app/assistant_avatar.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../app/v4_surface.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'assistant_models.dart';
 import 'assistants_provider.dart';
@@ -109,16 +110,17 @@ class _AssistantDetailDrawerState extends ConsumerState<AssistantDetailDrawer> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
+    final connected = ref.watch(runtimeApiProvider) != null;
     final a = widget.assistant;
     final modelText = a.modelProvider != null && a.modelId != null
         ? '${a.modelProvider} / ${a.modelId}'
         : l10n.assistantFollowAppDefault;
     final toolText = a.allowedTools == null || a.allowedTools!.isEmpty
-        ? '工作区全部可用工具'
+        ? l10n.assistantDefaultToolsAll
         : a.allowedTools!.join(' / ');
     final skillText = a.skillIds == null
         ? l10n.assistantAllSkills
-        : '${a.skillIds!.length} 项指定技能';
+        : l10n.assistantSelectedSkillsCount(a.skillIds!.length);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,20 +131,20 @@ class _AssistantDetailDrawerState extends ConsumerState<AssistantDetailDrawer> {
           children: [
             V4FlatRow(
               title: Text(l10n.assistantCanBePrimary),
-              subtitle: const Text('在发射台与对话切角菜单中展示'),
+              subtitle: Text(l10n.assistantCanBePrimaryDesc),
               trailing: Switch(
                 value: a.canBePrimary,
-                onChanged: _updating
+                onChanged: _updating || !connected
                     ? null
                     : (v) => _toggleFlags(canBePrimary: v),
               ),
             ),
             V4FlatRow(
               title: Text(l10n.assistantCanBeDelegated),
-              subtitle: const Text('允许主代理并行派发子任务'),
+              subtitle: Text(l10n.assistantCanBeDelegatedDesc),
               trailing: Switch(
                 value: a.canBeDelegated,
-                onChanged: _updating
+                onChanged: _updating || !connected
                     ? null
                     : (v) => _toggleFlags(canBeDelegated: v),
               ),
@@ -152,17 +154,25 @@ class _AssistantDetailDrawerState extends ConsumerState<AssistantDetailDrawer> {
         const SizedBox(height: 14),
         V4FlatList(
           children: [
-            V4FlatRow(title: const Text('默认模型'), subtitle: Text(modelText)),
-            V4FlatRow(title: const Text('工具边界'), subtitle: Text(toolText)),
             V4FlatRow(
-              title: const Text('技能与并发'),
-              subtitle: Text('$skillText · 最大并发 ${a.maxConcurrency}'),
+              title: Text(l10n.assistantDefaultModel),
+              subtitle: Text(modelText),
+            ),
+            V4FlatRow(
+              title: Text(l10n.assistantToolBoundaryLabel),
+              subtitle: Text(toolText),
+            ),
+            V4FlatRow(
+              title: Text(l10n.assistantSkillsAndConcurrencyLabel),
+              subtitle: Text(
+                '$skillText · ${l10n.assistantMaxConcurrencyLabel(a.maxConcurrency)}',
+              ),
             ),
           ],
         ),
         const SizedBox(height: 14),
         V4FieldGroup(
-          label: '角色系统指令（L4）',
+          label: l10n.assistantRolePromptLabel,
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
@@ -173,7 +183,7 @@ class _AssistantDetailDrawerState extends ConsumerState<AssistantDetailDrawer> {
             ),
             child: Text(
               a.systemPrompt.trim().isEmpty
-                  ? '（未设置额外系统指令，沿用全局提示词）'
+                  ? l10n.assistantRolePromptEmpty
                   : a.systemPrompt.trim(),
               maxLines: 6,
               overflow: TextOverflow.ellipsis,
@@ -193,18 +203,18 @@ class _AssistantDetailDrawerState extends ConsumerState<AssistantDetailDrawer> {
           runSpacing: 8,
           children: [
             FilledButton.icon(
-              onPressed: widget.onEdit,
+              onPressed: connected ? widget.onEdit : null,
               icon: const Icon(LucideIcons.pencil, size: 14),
-              label: const Text('编辑配置'),
+              label: Text(l10n.assistantEditConfig),
             ),
             OutlinedButton.icon(
-              onPressed: widget.onDuplicate,
+              onPressed: connected ? widget.onDuplicate : null,
               icon: const Icon(LucideIcons.copy, size: 14),
               label: Text(l10n.assistantDuplicate),
             ),
             if (widget.canDelete)
               OutlinedButton.icon(
-                onPressed: widget.onDelete,
+                onPressed: connected ? widget.onDelete : null,
                 icon: Icon(
                   LucideIcons.trash2,
                   size: 14,

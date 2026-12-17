@@ -875,5 +875,45 @@
     "placeholders": {
       "reasoning": { "type": "int" }
     }
-  }
+  },
+  "settingsDisconnectedNotice": "本地运行时未连接，依赖运行时的设置修改已暂停。",
+  "assistantCanBePrimaryDesc": "可在新建对话和助手菜单中选择",
+  "assistantCanBeDelegatedDesc": "允许其他助手委派任务",
+  "assistantDefaultToolsAll": "工作区全部可用工具",
+  "assistantSelectedSkillsCount": "{count} 项指定技能",
+  "@assistantSelectedSkillsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "assistantToolBoundaryLabel": "工具边界",
+  "assistantSkillsAndConcurrencyLabel": "技能与并发",
+  "assistantMaxConcurrencyLabel": "最大并发 {count}",
+  "@assistantMaxConcurrencyLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "assistantRolePromptLabel": "角色系统指令",
+  "assistantRolePromptEmpty": "未设置额外系统指令，沿用全局提示词",
+  "assistantEditConfig": "编辑配置",
+  "mcpConnectionTestLabel": "连接测试",
+  "mcpProbeNotTested": "尚未测试",
+  "mcpProbeDisabled": "已停用",
+  "mcpProbeSuccess": "上次测试成功 · {ms}ms",
+  "@mcpProbeSuccess": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "mcpProbeFailed": "测试失败：{error}",
+  "@mcpProbeFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "mcpTransportLabel": "传输方式",
+  "mcpTransportStdio": "stdio 本地进程",
+  "mcpExposureLabel": "服务级暴露策略",
+  "mcpExposureHint": "默认按需调用，减少首轮上下文占用。"
 }
