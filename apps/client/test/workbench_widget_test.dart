@@ -251,8 +251,8 @@ void _registerInspectorDockingTest() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('inspector_docked')), findsOneWidget);
     expect(find.byKey(const Key('inspector_overlay')), findsNothing);
-    // 1024 - 两侧留白 16 - 分隔拖拽区 4 - 主面板最小宽度 500。
-    expect(tester.getSize(find.byType(InspectorPanel)).width, 504);
+    // 1024 - 分隔拖拽区 4 - 主面板最小宽度 500。
+    expect(tester.getSize(find.byType(InspectorPanel)).width, 520);
     expect(container.read(inspectorProvider).width, 620);
 
     await tester.tap(find.byTooltip('展开侧栏'));

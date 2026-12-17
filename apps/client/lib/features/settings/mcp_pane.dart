@@ -5,101 +5,174 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/select.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
+import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'mcp_dialogs.dart';
+import 'mcp_drawer.dart';
 import 'mcp_provider.dart';
 
-/// MCP 服务管理与 Codemode / Tool Search 设置面板。
-class McpPane extends ConsumerWidget {
+/// MCP 服务管理与 Codemode / Tool Search 设置面板（v4：筛选栏 + 2 列卡片网格 + 右侧三页签抽屉）。
+class McpPane extends ConsumerStatefulWidget {
   const McpPane({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<McpPane> createState() => _McpPaneState();
+}
+
+class _McpPaneState extends ConsumerState<McpPane> {
+  String _scopeFilter = 'all';
+  String? _selectedName;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final state = ref.watch(mcpProvider);
     final notifier = ref.read(mcpProvider.notifier);
 
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.settingsMcp,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => const McpImportDialog(),
-                    ),
-                    icon: const Icon(LucideIcons.fileJson, size: 15),
-                    label: Text(l10n.mcpImportJson),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton.icon(
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => const McpServerDialog(),
-                    ),
-                    icon: const Icon(LucideIcons.plus, size: 15),
-                    label: Text(l10n.mcpAddServer),
-                  ),
-                ],
+    final filtered = state.servers
+        .where((s) => _scopeFilter == 'all' || s.scope == _scopeFilter)
+        .toList(growable: false);
+    final selected =
+        filtered.where((s) => s.name == _selectedName).firstOrNull ??
+        filtered.firstOrNull;
+
+    return V4TwoColumnStage(
+      drawer: selected == null
+          ? null
+          : McpServerDrawer(
+              server: selected,
+              probe: state.probeByServer[selected.name],
+              probing: state.probingServers.contains(selected.name),
+              onProbe: () => notifier.probeServer(selected.name),
+              onEdit: () => showDialog<void>(
+                context: context,
+                builder: (_) => McpServerDialog(server: selected),
               ),
-              const SizedBox(height: 16),
-              _CodemodeSettingsCard(
-                settings: state.settings,
-                onAutoEnableChanged: (v) =>
-                    notifier.updateSettings(autoEnableCodemode: v),
-                onModeChanged: (v) => notifier.updateSettings(codemodeMode: v),
+              onDelete: () =>
+                  notifier.deleteServer(selected.name, scope: selected.scope),
+              onChangeExposure: (exposure) => notifier.saveServer(
+                name: selected.name,
+                scope: selected.scope,
+                config: selected.toMutableConfig(exposureOverride: exposure),
               ),
-              const SizedBox(height: 16),
-              if (state.servers.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(
-                    l10n.mcpEmpty,
-                    style: TextStyle(color: surfaces.inkMuted),
-                  ),
-                )
-              else
-                for (final server in state.servers)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _McpServerCard(
-                      server: server,
-                      probe: state.probeByServer[server.name],
-                      probing: state.probingServers.contains(server.name),
-                      onProbe: () => notifier.probeServer(server.name),
-                      onEdit: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => McpServerDialog(server: server),
-                      ),
-                      onDelete: () => notifier.deleteServer(
-                        server.name,
-                        scope: server.scope,
-                      ),
-                    ),
-                  ),
+              onChangeToolExposure: (toolName, exposure) {
+                final next = Map<String, String>.from(selected.toolExposure);
+                if (exposure == 'inherit') {
+                  next.remove(toolName);
+                } else {
+                  next[toolName] = exposure;
+                }
+                notifier.saveServer(
+                  name: selected.name,
+                  scope: selected.scope,
+                  config: selected.toMutableConfig(toolExposureOverride: next),
+                );
+              },
+            ),
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          V4PageHeader(
+            title: l10n.settingsMcp,
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const McpImportDialog(),
+                ),
+                icon: const Icon(LucideIcons.fileJson, size: 15),
+                label: Text(l10n.mcpImportJson),
+              ),
+              FilledButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const McpServerDialog(),
+                ),
+                icon: const Icon(LucideIcons.plus, size: 15),
+                label: Text(l10n.mcpAddServer),
+              ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ChoiceChip(
+                label: Text('全部 (${state.servers.length})'),
+                selected: _scopeFilter == 'all',
+                onSelected: (_) => setState(() => _scopeFilter = 'all'),
+              ),
+              ChoiceChip(
+                label: Text(l10n.promptsScopeUser),
+                selected: _scopeFilter == 'user',
+                onSelected: (_) => setState(() => _scopeFilter = 'user'),
+              ),
+              ChoiceChip(
+                label: Text(l10n.promptsScopeWorkspace),
+                selected: _scopeFilter == 'workspace',
+                onSelected: (_) => setState(() => _scopeFilter = 'workspace'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _CodemodeBar(
+            settings: state.settings,
+            onAutoEnableChanged: (v) =>
+                notifier.updateSettings(autoEnableCodemode: v),
+            onModeChanged: (v) => notifier.updateSettings(codemodeMode: v),
+          ),
+          const SizedBox(height: 16),
+          if (filtered.isEmpty)
+            V4SurfaceCard(
+              backgroundColor: surfaces.subtle,
+              child: Text(
+                l10n.mcpEmpty,
+                style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 520 ? 2 : 1;
+                const gap = 12.0;
+                final width = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final server in filtered)
+                      SizedBox(
+                        width: width,
+                        child: _McpServerGridCard(
+                          server: server,
+                          selected: selected?.name == server.name,
+                          probe: state.probeByServer[server.name],
+                          onSelect: () =>
+                              setState(() => _selectedName = server.name),
+                          onToggleEnabled: (next) => notifier.saveServer(
+                            name: server.name,
+                            scope: server.scope,
+                            config: server.toMutableConfig(
+                              enabledOverride: next,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 }
 
-class _CodemodeSettingsCard extends StatelessWidget {
-  const _CodemodeSettingsCard({
+class _CodemodeBar extends StatelessWidget {
+  const _CodemodeBar({
     required this.settings,
     required this.onAutoEnableChanged,
     required this.onModeChanged,
@@ -112,33 +185,22 @@ class _CodemodeSettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.mcpCodemodeTitle,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.mcpAutoEnableCodemode),
-              value: settings.autoEnableCodemode,
-              onChanged: onAutoEnableChanged,
-            ),
-            const SizedBox(height: 8),
-            QingluanSelect<String>(
+    return V4FlatList(
+      children: [
+        V4FlatRow(
+          title: Text(l10n.mcpCodemodeTitle),
+          subtitle: Text(l10n.mcpAutoEnableCodemode),
+          trailing: Switch(
+            value: settings.autoEnableCodemode,
+            onChanged: onAutoEnableChanged,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: V4FieldGroup(
+            label: l10n.mcpCodemodeMode,
+            child: QingluanSelect<String>(
               value: settings.codemodeMode,
-              label: l10n.mcpCodemodeMode,
               options: [
                 QingluanSelectOption(
                   value: 'on',
@@ -151,113 +213,141 @@ class _CodemodeSettingsCard extends StatelessWidget {
               ],
               onChanged: onModeChanged,
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _McpServerCard extends StatelessWidget {
-  const _McpServerCard({
+class _McpServerGridCard extends StatelessWidget {
+  const _McpServerGridCard({
     required this.server,
+    required this.selected,
     required this.probe,
-    required this.probing,
-    required this.onProbe,
-    required this.onEdit,
-    required this.onDelete,
+    required this.onSelect,
+    required this.onToggleEnabled,
   });
 
   final McpServerItem server;
+  final bool selected;
   final McpProbeResult? probe;
-  final bool probing;
-  final VoidCallback onProbe;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback onSelect;
+  final ValueChanged<bool> onToggleEnabled;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
     final endpoint =
         server.url ?? '${server.command ?? ''} ${server.args.join(' ')}'.trim();
-    return Material(
-      color: surfaces.sheet,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    server.name,
-                    style: Theme.of(context).textTheme.titleSmall,
+    final dotColor = !server.enabled
+        ? surfaces.inkMuted
+        : probe == null
+        ? scheme.primary
+        : probe!.ok
+        ? surfaces.success
+        : scheme.error;
+    final statusText = !server.enabled
+        ? '已停用'
+        : probe == null
+        ? '已配置'
+        : probe!.ok
+        ? '已连接 · ${probe!.latencyMs}ms'
+        : '连接异常';
+
+    return V4SurfaceCard(
+      selected: selected,
+      onTap: onSelect,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              V4CardIconBox(
+                icon: server.transport == 'http'
+                    ? LucideIcons.globe
+                    : LucideIcons.plug,
+                accent: server.enabled,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      server.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: surfaces.ink,
+                      ),
+                    ),
+                    Text(
+                      server.scope == 'workspace' ? '项目级' : '用户级',
+                      style: TextStyle(
+                        fontSize: 11.2,
+                        color: surfaces.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(value: server.enabled, onChanged: onToggleEnabled),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            server.description.isNotEmpty
+                ? server.description
+                : (endpoint.isEmpty ? '未填写启动命令或地址' : endpoint),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.8,
+              height: 1.4,
+              color: surfaces.inkMuted,
+              fontFamily: server.description.isEmpty
+                  ? QingluanFonts.mono
+                  : null,
+              fontFamilyFallback: server.description.isEmpty
+                  ? QingluanFonts.monoFallback
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: dotColor,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  statusText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: surfaces.inkSecondary,
                   ),
                 ),
-                Chip(
-                  label: Text(
-                    '${server.transport} · ${server.exposure}',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const SizedBox(width: 6),
-                OutlinedButton(
-                  onPressed: probing ? null : onProbe,
-                  child: Text(probing ? '...' : l10n.mcpProbe),
-                ),
-                IconButton(
-                  tooltip: l10n.assistantEdit,
-                  icon: const Icon(LucideIcons.pencil, size: 15),
-                  onPressed: onEdit,
-                ),
-                IconButton(
-                  tooltip: l10n.delete,
-                  icon: const Icon(LucideIcons.trash2, size: 15),
-                  onPressed: onDelete,
-                ),
-              ],
-            ),
-            if (server.description.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                server.description,
-                style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
+              ),
+              V4Pill(
+                text: '${server.transport} · ${server.exposure}',
+                tone: V4PillTone.accent,
+                mono: true,
               ),
             ],
-            const SizedBox(height: 4),
-            Text(
-              endpoint,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontFamily: QingluanFonts.mono,
-                fontFamilyFallback: QingluanFonts.monoFallback,
-                color: surfaces.inkMuted,
-              ),
-            ),
-            if (probe != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                probe!.ok
-                    ? '已连接（${probe!.latencyMs}ms）· 发现 ${probe!.tools.length} 个工具：${probe!.tools.take(6).join('、')}'
-                    : '连接失败：${probe!.error ?? ''}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: probe!.ok ? surfaces.success : scheme.error,
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

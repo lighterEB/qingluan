@@ -40,9 +40,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'appearance',
     'shortcuts',
     'providers',
-    'permissions',
+    'prompts',
     'assistants',
+    'mcp',
+    'skills',
     'resources',
+    'permissions',
     'data',
     'diagnostics',
     'updates',
@@ -208,36 +211,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       onFocusSettingsSearch: _searchFocus.requestFocus,
       child: Scaffold(
         backgroundColor: surfaces.chrome,
-        body: Padding(
-          padding: const EdgeInsets.all(QingluanSpacing.sm),
-          child: Material(
-            color: surfaces.sheet,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(QingluanRadius.lg),
-              side: BorderSide(color: surfaces.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
-                Expanded(
-                  child: Row(
-                    children: [
-                      SettingsNavColumn(
-                        searchController: _searchController,
-                        searchFocus: _searchFocus,
-                        filtered: filtered,
-                        selectedId: _selectedId,
-                        onQueryChanged: (value) =>
-                            setState(() => _query = value),
-                        onSelect: _selectSection,
-                      ),
-                      Expanded(child: _buildPane(_selectedId)),
-                    ],
-                  ),
+        body: Material(
+          color: surfaces.sheet,
+          child: Column(
+            children: [
+              _buildTopBar(context, l10n, surfaces, runtimeState, activeItem),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SettingsNavColumn(
+                      searchController: _searchController,
+                      searchFocus: _searchFocus,
+                      filtered: filtered,
+                      selectedId: _selectedId,
+                      onQueryChanged: (value) => setState(() => _query = value),
+                      onSelect: _selectSection,
+                    ),
+                    Expanded(child: _buildPane(_selectedId)),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -313,6 +308,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (id == 'mcp') return const McpPane();
     if (id == 'skills') return const SkillsPane();
     if (id == 'assistants') return const AssistantsPane();
+    if (id == 'permissions') return const PermissionsPane();
     if (id == 'updates') return const UpdatesPane();
     if (id == 'providers') {
       return ProvidersPane(
@@ -321,7 +317,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     final pane = switch (id) {
       'shortcuts' => const ShortcutsPane(),
-      'permissions' => const PermissionsPane(),
       'resources' => const ResourcesPane(),
       'data' => const DataManagementPane(),
       'diagnostics' => const DiagnosticsPane(),

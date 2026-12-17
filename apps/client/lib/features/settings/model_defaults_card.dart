@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/select.dart';
 import '../../app/theme.dart';
+import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'add_model_dialog.dart';
 import 'settings_models.dart';
@@ -66,70 +67,74 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
         ? '${bundle.settings.defaultModelProvider} · ${bundle.settings.defaultModelId}'
         : '${unavailableModel.name} (${unavailableModel.providerId})';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: surfaces.subtle,
         border: Border(top: BorderSide(color: surfaces.border)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final modelPicker = QingluanSelect<String>(
-            value: defaultModelValue,
+          final modelPicker = V4FieldGroup(
             label: l10n.defaultModelLabel,
-            enabled: canSave,
-            options: [
-              QingluanSelectOption<String>(
-                value: '__auto__',
-                label: l10n.defaultModelAuto,
-              ),
-              if (defaultModelUnavailable)
+            child: QingluanSelect<String>(
+              value: defaultModelValue,
+              enabled: canSave,
+              options: [
                 QingluanSelectOption<String>(
-                  value: defaultModelValue,
-                  enabled: false,
-                  label: '$unavailableLabel · ${l10n.unavailableModelSuffix}',
+                  value: '__auto__',
+                  label: l10n.defaultModelAuto,
                 ),
-              ...bundle.availableModels.map(
-                (m) => QingluanSelectOption<String>(
-                  value: m.key,
-                  label: '${m.name} (${m.providerId})',
-                ),
-              ),
-            ],
-            onChanged: (value) async {
-              if (value == '__auto__') {
-                await _update(defaultModel: {'mode': 'auto'});
-              } else {
-                final sep = value.indexOf('::');
-                await _update(
-                  defaultModel: {
-                    'mode': 'fixed',
-                    'providerId': value.substring(0, sep),
-                    'modelId': value.substring(sep + 2),
-                  },
-                );
-              }
-            },
-          );
-          final thinkingPicker = QingluanSelect<String>(
-            value:
-                allModelThinkingLevels.contains(
-                  bundle.settings.defaultThinkingLevel,
-                )
-                ? bundle.settings.defaultThinkingLevel
-                : 'medium',
-            label: l10n.defaultThinkingLabel,
-            enabled: canSave,
-            options: allModelThinkingLevels
-                .map(
-                  (level) => QingluanSelectOption<String>(
-                    value: level,
-                    label: thinkingLevelLabel(l10n, level),
+                if (defaultModelUnavailable)
+                  QingluanSelectOption<String>(
+                    value: defaultModelValue,
+                    enabled: false,
+                    label: '$unavailableLabel · ${l10n.unavailableModelSuffix}',
                   ),
-                )
-                .toList(growable: false),
-            onChanged: (value) async {
-              await _update(defaultThinkingLevel: value);
-            },
+                ...bundle.availableModels.map(
+                  (m) => QingluanSelectOption<String>(
+                    value: m.key,
+                    label: '${m.name} (${m.providerId})',
+                  ),
+                ),
+              ],
+              onChanged: (value) async {
+                if (value == '__auto__') {
+                  await _update(defaultModel: {'mode': 'auto'});
+                } else {
+                  final sep = value.indexOf('::');
+                  await _update(
+                    defaultModel: {
+                      'mode': 'fixed',
+                      'providerId': value.substring(0, sep),
+                      'modelId': value.substring(sep + 2),
+                    },
+                  );
+                }
+              },
+            ),
+          );
+          final thinkingPicker = V4FieldGroup(
+            label: l10n.defaultThinkingLabel,
+            child: QingluanSelect<String>(
+              value:
+                  allModelThinkingLevels.contains(
+                    bundle.settings.defaultThinkingLevel,
+                  )
+                  ? bundle.settings.defaultThinkingLevel
+                  : 'medium',
+              enabled: canSave,
+              options: allModelThinkingLevels
+                  .map(
+                    (level) => QingluanSelectOption<String>(
+                      value: level,
+                      label: thinkingLevelLabel(l10n, level),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) async {
+                await _update(defaultThinkingLevel: value);
+              },
+            ),
           );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

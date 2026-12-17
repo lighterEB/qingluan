@@ -23,14 +23,14 @@ class QingluanSelect<T> extends StatefulWidget {
   const QingluanSelect({
     super.key,
     required this.value,
-    required this.label,
+    this.label,
     required this.options,
     required this.onChanged,
     this.enabled = true,
   });
 
   final T value;
-  final String label;
+  final String? label;
   final List<QingluanSelectOption<T>> options;
   final ValueChanged<T> onChanged;
   final bool enabled;
@@ -159,7 +159,9 @@ class _QingluanSelectState<T> extends State<QingluanSelect<T>> {
             isEmpty: selected == null,
             baseStyle: theme.dropdownMenuTheme.textStyle,
             decoration: InputDecoration(
-              labelText: widget.label,
+              labelText: (widget.label?.isNotEmpty ?? false)
+                  ? widget.label
+                  : null,
               enabled: enabled,
               suffixIcon: Icon(
                 controller.isOpen

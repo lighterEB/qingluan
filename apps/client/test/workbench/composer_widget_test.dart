@@ -67,10 +67,13 @@ void _registerLaunchControlTests() {
     await tester.tap(addWorkspace);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, '目录路径'),
+      find.byKey(const Key('add_workspace_path')),
       '/tmp/qa-project',
     );
-    await tester.enterText(find.widgetWithText(TextField, '工作区名称'), 'QA 工程');
+    await tester.enterText(
+      find.byKey(const Key('add_workspace_name')),
+      'QA 工程',
+    );
     await tester.tap(find.widgetWithText(FilledButton, '添加'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -105,8 +108,8 @@ void _registerLaunchControlTests() {
     await tester.tap(find.widgetWithText(MenuItemButton, '添加工作区'));
     await tester.pumpAndSettle();
 
-    final pathField = find.widgetWithText(TextField, '目录路径');
-    final nameField = find.widgetWithText(TextField, '工作区名称');
+    final pathField = find.byKey(const Key('add_workspace_path'));
+    final nameField = find.byKey(const Key('add_workspace_name'));
     final choose = find.descendant(
       of: find.byType(AlertDialog),
       matching: find.text('选择目录'),

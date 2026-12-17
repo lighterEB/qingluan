@@ -1,16 +1,17 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
+import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../workspace/workspace_models.dart';
 import '../workspace/workspace_provider.dart';
 import 'auto_approval_rules_card.dart';
 import 'settings_provider.dart';
 
-/// 权限与安全设置面板。
+/// 权限与安全设置面板（v4 卡片选择 + 扁平列表风格）。
 class PermissionsPane extends ConsumerWidget {
   const PermissionsPane({super.key});
 
@@ -25,63 +26,69 @@ class PermissionsPane extends ConsumerWidget {
     final notifier = ref.read(settingsBundleProvider.notifier);
     final workspaces = ref.watch(workspacesProvider);
 
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(
-          l10n.settingsPermissions,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 20),
-        _ApprovalPolicyCard(
-          policy: settings.approvalPolicy,
-          onChanged: (next) => notifier.updateAppSettings(approvalPolicy: next),
-        ),
-        if (settings.approvalPolicy == 'lead_auto') ...[
-          const SizedBox(height: 16),
-          const AutoApprovalRulesCard(),
-        ],
-        const SizedBox(height: 16),
-        _ResourcePolicyCard(
-          policy: settings.projectResourcePolicy,
-          onChanged: (next) =>
-              notifier.updateAppSettings(projectResourcePolicy: next),
-        ),
-        const SizedBox(height: 16),
-        _WorkspaceTrustCard(workspaces: workspaces),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(QingluanRadius.xl),
-            border: Border.all(color: surfaces.border),
+    return V4TwoColumnStage(
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          V4PageHeader(title: l10n.settingsPermissions),
+          const SizedBox(height: 18),
+          V4SectionTitle(text: l10n.approvalPolicyLabel),
+          const SizedBox(height: 10),
+          _ApprovalPolicyGrid(
+            policy: settings.approvalPolicy,
+            onChanged: (next) =>
+                notifier.updateAppSettings(approvalPolicy: next),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(LucideIcons.shield, size: 20, color: scheme.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n.securityBoundaryNote,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: surfaces.inkSecondary,
+          if (settings.approvalPolicy == 'lead_auto') ...[
+            const SizedBox(height: 18),
+            const AutoApprovalRulesCard(),
+          ],
+          const SizedBox(height: 20),
+          V4SectionTitle(text: l10n.resourcePolicyLabel),
+          const SizedBox(height: 10),
+          _ResourcePolicyList(
+            policy: settings.projectResourcePolicy,
+            onChanged: (next) =>
+                notifier.updateAppSettings(projectResourcePolicy: next),
+          ),
+          const SizedBox(height: 20),
+          V4SectionTitle(text: l10n.workspaceTrustListTitle),
+          const SizedBox(height: 10),
+          _WorkspaceTrustList(workspaces: workspaces),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: surfaces.subtle,
+              borderRadius: BorderRadius.circular(QingluanRadius.xl),
+              border: Border.all(color: surfaces.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(LucideIcons.shield, size: 18, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.securityBoundaryNote,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.5,
+                      color: surfaces.inkSecondary,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _ApprovalPolicyCard extends StatelessWidget {
-  const _ApprovalPolicyCard({required this.policy, required this.onChanged});
+class _ApprovalPolicyGrid extends StatelessWidget {
+  const _ApprovalPolicyGrid({required this.policy, required this.onChanged});
 
   final String policy;
   final ValueChanged<String> onChanged;
@@ -89,66 +96,118 @@ class _ApprovalPolicyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
+    final items = [
+      (
+        value: 'always',
+        icon: LucideIcons.shieldCheck,
+        title: l10n.approvalPolicyAlwaysShort,
+        desc: l10n.approvalPolicyAlways,
+        badge: null,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: RadioGroup<String>(
-          groupValue: policy,
-          onChanged: (next) {
-            if (next != null) onChanged(next);
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      (
+        value: 'high_risk',
+        icon: LucideIcons.shieldAlert,
+        title: l10n.approvalPolicyHighRiskShort,
+        desc: l10n.approvalPolicyHighRisk,
+        badge: null,
+      ),
+      (
+        value: 'lead_auto',
+        icon: LucideIcons.zap,
+        title: l10n.approvalPolicyLeadAutoShort,
+        desc: l10n.approvalPolicyLeadAuto,
+        badge: '低打断',
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 640;
+        const gap = 10.0;
+        Widget buildCard(
+          ({
+            String value,
+            IconData icon,
+            String title,
+            String desc,
+            String? badge,
+          })
+          item,
+        ) {
+          return V4SurfaceCard(
+            selected: policy == item.value,
+            onTap: () => onChanged(item.value),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      item.icon,
+                      size: 15,
+                      color: policy == item.value
+                          ? Theme.of(context).colorScheme.primary
+                          : context.surfaces.inkSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: context.surfaces.ink,
+                        ),
+                      ),
+                    ),
+                    if (item.badge != null)
+                      V4Pill(text: item.badge!, tone: V4PillTone.accent),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  item.desc,
+                  style: TextStyle(
+                    fontSize: 11.8,
+                    height: 1.45,
+                    color: context.surfaces.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        if (!wide) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                l10n.approvalPolicyLabel,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 10),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                value: 'always',
-                title: Text(l10n.approvalPolicyAlwaysShort),
-                subtitle: Text(
-                  l10n.approvalPolicyAlways,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                value: 'high_risk',
-                title: Text(l10n.approvalPolicyHighRiskShort),
-                subtitle: Text(
-                  l10n.approvalPolicyHighRisk,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                value: 'lead_auto',
-                title: Text(l10n.approvalPolicyLeadAutoShort),
-                subtitle: Text(
-                  l10n.approvalPolicyLeadAuto,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ),
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(height: gap),
+                buildCard(items[i]),
+              ],
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(width: gap),
+                Expanded(child: buildCard(items[i])),
+              ],
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-class _ResourcePolicyCard extends StatelessWidget {
-  const _ResourcePolicyCard({required this.policy, required this.onChanged});
+class _ResourcePolicyList extends StatelessWidget {
+  const _ResourcePolicyList({required this.policy, required this.onChanged});
 
   final String policy;
   final ValueChanged<String> onChanged;
@@ -156,57 +215,39 @@ class _ResourcePolicyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: RadioGroup<String>(
-          groupValue: policy,
-          onChanged: (next) {
-            if (next != null) onChanged(next);
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.resourcePolicyLabel,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 10),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                value: 'ask',
-                title: Text(l10n.resourcePolicyAskShort),
-                subtitle: Text(
-                  l10n.resourcePolicyAsk,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                value: 'deny',
-                title: Text(l10n.trustDenyAlways),
-                subtitle: Text(
-                  l10n.resourcePolicyDeny,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ),
-            ],
+    return RadioGroup<String>(
+      groupValue: policy,
+      onChanged: (next) {
+        if (next != null) onChanged(next);
+      },
+      child: V4FlatList(
+        children: [
+          RadioListTile<String>(
+            dense: true,
+            value: 'ask',
+            title: Text(l10n.resourcePolicyAskShort),
+            subtitle: Text(
+              l10n.resourcePolicyAsk,
+              style: TextStyle(color: context.surfaces.inkMuted, fontSize: 12),
+            ),
           ),
-        ),
+          RadioListTile<String>(
+            dense: true,
+            value: 'deny',
+            title: Text(l10n.trustDenyAlways),
+            subtitle: Text(
+              l10n.resourcePolicyDeny,
+              style: TextStyle(color: context.surfaces.inkMuted, fontSize: 12),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _WorkspaceTrustCard extends ConsumerWidget {
-  const _WorkspaceTrustCard({required this.workspaces});
+class _WorkspaceTrustList extends ConsumerWidget {
+  const _WorkspaceTrustList({required this.workspaces});
 
   final List<WorkspaceItem> workspaces;
 
@@ -232,80 +273,49 @@ class _WorkspaceTrustCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
-    return Material(
-      color: surfaces.subtle,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(color: surfaces.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.workspaceTrustListTitle,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 10),
-            if (workspaces.isEmpty)
-              Text(
-                l10n.noWorkspaces,
-                style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
-              )
-            else
-              for (final ws in workspaces)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              ws.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            Text(
-                              '${_trustLabel(l10n, ws.trustStatus)} · ${ws.path}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: surfaces.inkSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (ws.trustStatus != 'trusted')
-                        TextButton(
-                          onPressed: () =>
-                              _applyDecision(context, ref, ws.id, 'trust'),
-                          child: Text(l10n.trustWorkspace),
-                        ),
-                      if (ws.trustStatus != 'denied')
-                        TextButton(
-                          onPressed: () =>
-                              _applyDecision(context, ref, ws.id, 'deny'),
-                          child: Text(l10n.trustDenyAlways),
-                        ),
-                      if (ws.trustStatus != 'undecided')
-                        TextButton(
-                          onPressed: () =>
-                              _applyDecision(context, ref, ws.id, 'reset'),
-                          child: Text(l10n.trustRevoke),
-                        ),
-                    ],
-                  ),
-                ),
-          ],
+    if (workspaces.isEmpty) {
+      return V4SurfaceCard(
+        child: Text(
+          l10n.noWorkspaces,
+          style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
         ),
-      ),
+      );
+    }
+    return V4FlatList(
+      children: [
+        for (final ws in workspaces)
+          V4FlatRow(
+            title: Text(ws.name),
+            subtitle: Text(
+              '${_trustLabel(l10n, ws.trustStatus)} · ${ws.path}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: Wrap(
+              spacing: 4,
+              children: [
+                if (ws.trustStatus != 'trusted')
+                  TextButton(
+                    onPressed: () =>
+                        _applyDecision(context, ref, ws.id, 'trust'),
+                    child: Text(l10n.trustWorkspace),
+                  ),
+                if (ws.trustStatus != 'denied')
+                  TextButton(
+                    onPressed: () =>
+                        _applyDecision(context, ref, ws.id, 'deny'),
+                    child: Text(l10n.trustDenyAlways),
+                  ),
+                if (ws.trustStatus != 'undecided')
+                  TextButton(
+                    onPressed: () =>
+                        _applyDecision(context, ref, ws.id, 'reset'),
+                    child: Text(l10n.trustRevoke),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 

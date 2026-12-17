@@ -14,7 +14,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Codemode 与工具检索'), findsOneWidget);
-    expect(find.text('github'), findsOneWidget);
+    // 选中服务同时显示在卡片网格与右侧常驻详情抽屉
+    expect(find.text('github'), findsWidgets);
     expect(find.text('stdio · codemode'), findsOneWidget);
     expect(find.text('导入 JSON'), findsOneWidget);
     expect(find.text('添加服务'), findsOneWidget);

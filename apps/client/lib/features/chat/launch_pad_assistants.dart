@@ -201,57 +201,101 @@ class _LaunchAssistantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: surfaces.sheet,
-      shape: RoundedRectangleBorder(
+    final desc = assistant.description.trim();
+    final roleBadge = assistant.canBeDelegated
+        ? (assistant.canBePrimary ? '主 / 子共用' : '子代理')
+        : (assistant.isBuiltin ? '默认' : '独立执行');
+    return DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        side: BorderSide(
-          color: selected ? scheme.primary : surfaces.border,
-          width: selected ? 1.5 : 1,
-        ),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.14),
+                  spreadRadius: 2,
+                ),
+              ]
+            : null,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        hoverColor: surfaces.hover,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AssistantAvatarBanner(iconKey: assistant.icon, height: 62),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: surfaces.sheet,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(QingluanRadius.xl),
+          side: BorderSide(
+            color: selected ? scheme.primary : surfaces.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          hoverColor: surfaces.hover,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
                 children: [
-                  Text(
-                    assistant.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: surfaces.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  SizedBox(
-                    height: 32,
-                    child: Text(
-                      assistant.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.35,
-                        color: surfaces.inkMuted,
+                  AssistantAvatarBanner(iconKey: assistant.icon, height: 54),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: surfaces.sheet.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: surfaces.borderSubtle),
+                      ),
+                      child: Text(
+                        roleBadge,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: surfaces.inkSecondary,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      assistant.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.8,
+                        fontWeight: FontWeight.w600,
+                        color: surfaces.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    SizedBox(
+                      height: 30,
+                      child: Text(
+                        desc.isEmpty ? '通用对话与任务协作' : desc,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.2,
+                          height: 1.32,
+                          color: surfaces.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

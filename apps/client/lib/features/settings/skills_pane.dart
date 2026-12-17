@@ -1,26 +1,60 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
+import '../../app/v4_surface.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'resource_models.dart';
 import 'resources_provider.dart';
+import 'skill_editor_dialog.dart';
 
-/// 独立技能管理面板：浏览、启停与编辑用户 SKILL.md。
-class SkillsPane extends ConsumerWidget {
+/// 独立技能管理面板（v4：2 列卡片网格 + 右侧常驻 SKILL.md 详情与编辑抽屉）。
+class SkillsPane extends ConsumerStatefulWidget {
   const SkillsPane({super.key});
 
-  Future<void> _openEditor(
-    BuildContext context,
-    WidgetRef ref,
-    ResourceItem? skill,
-  ) async {
-    String initialBody = '';
-    if (skill != null) {
+  @override
+  ConsumerState<SkillsPane> createState() => _SkillsPaneState();
+}
+
+class _SkillsPaneState extends ConsumerState<SkillsPane> {
+  String? _selectedId;
+  String? _loadedPath;
+  String _loadedBody = '';
+  bool _loadingBody = false;
+
+  Future<void> _ensureBodyLoaded(ResourceItem? skill) async {
+    if (skill == null || _loadedPath == skill.path) return;
+    _loadedPath = skill.path;
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) return;
+    setState(() {
+      _loadingBody = true;
+      _loadedBody = '';
+    });
+    try {
+      final resp = await api.getJson(
+        '/api/skills/content?path=${Uri.encodeQueryComponent(skill.path)}',
+      );
+      final data = resp['skill'] as Map<String, dynamic>?;
+      if (mounted && _loadedPath == skill.path) {
+        setState(() => _loadedBody = data?['body'] as String? ?? '');
+      }
+    } catch (_) {
+      // 保留空正文，避免未连通或只读文件报错打断页面。
+    } finally {
+      if (mounted && _loadedPath == skill.path) {
+        setState(() => _loadingBody = false);
+      }
+    }
+  }
+
+  Future<void> _openEditor(BuildContext context, ResourceItem? skill) async {
+    String initialBody = skill?.path == _loadedPath ? _loadedBody : '';
+    if (skill != null && initialBody.isEmpty) {
       final api = ref.read(runtimeApiProvider);
       if (api != null) {
         try {
@@ -35,12 +69,15 @@ class SkillsPane extends ConsumerWidget {
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (_) =>
-          _SkillEditorDialog(skill: skill, initialBody: initialBody),
+      builder: (_) => SkillEditorDialog(skill: skill, initialBody: initialBody),
     );
+    if (mounted) {
+      _loadedPath = null;
+      setState(() {});
+    }
   }
 
-  Future<void> _deleteSkill(WidgetRef ref, String name) async {
+  Future<void> _deleteSkill(String name) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
     await api.delete('/api/skills/custom/${Uri.encodeComponent(name)}');
@@ -48,206 +85,287 @@ class SkillsPane extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final state = ref.watch(resourcesProvider);
     final skills = state.catalog.skills;
+    final selected =
+        skills.where((s) => s.id == _selectedId).firstOrNull ??
+        skills.firstOrNull;
+    if (selected != null && _loadedPath != selected.path) {
+      Future.microtask(() => _ensureBodyLoaded(selected));
+    }
 
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.settingsSkills,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () => _openEditor(context, ref, null),
-                    icon: const Icon(LucideIcons.plus, size: 15),
-                    label: Text(l10n.skillNew),
-                  ),
-                ],
+    return V4TwoColumnStage(
+      drawer: selected == null
+          ? null
+          : _SkillDetailDrawer(
+              skill: selected,
+              body: _loadedPath == selected.path ? _loadedBody : '',
+              loading: _loadingBody,
+              onEdit: () => _openEditor(context, selected),
+              onDelete: () => _deleteSkill(selected.name),
+            ),
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          V4PageHeader(
+            title: l10n.settingsSkills,
+            actions: [
+              FilledButton.icon(
+                onPressed: () => _openEditor(context, null),
+                icon: const Icon(LucideIcons.plus, size: 15),
+                label: Text(l10n.skillNew),
               ),
-              const SizedBox(height: 16),
-              if (skills.isEmpty)
-                Text(
-                  l10n.skillEmpty,
-                  style: TextStyle(color: surfaces.inkMuted),
-                )
-              else
-                for (final skill in skills)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: surfaces.sheet,
-                      borderRadius: BorderRadius.circular(QingluanRadius.xl),
-                      border: Border.all(color: surfaces.border),
-                    ),
-                    child: ListTile(
-                      title: Text('/skill:${skill.name}'),
-                      subtitle: Text(
-                        '${skill.scope == 'workspace' ? l10n.promptsScopeWorkspace : l10n.promptsScopeUser} · ${skill.description}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Switch(
-                            value: skill.enabled,
-                            onChanged: (next) => ref
-                                .read(resourcesProvider.notifier)
-                                .toggle(item: skill, enabled: next),
-                          ),
-                          if (skill.scope == 'user' &&
-                              skill.origin != 'package') ...[
-                            IconButton(
-                              tooltip: l10n.skillEdit,
-                              icon: const Icon(LucideIcons.pencil, size: 15),
-                              onPressed: () => _openEditor(context, ref, skill),
-                            ),
-                            IconButton(
-                              tooltip: l10n.delete,
-                              icon: const Icon(LucideIcons.trash2, size: 15),
-                              onPressed: () => _deleteSkill(ref, skill.name),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 16),
+          if (skills.isEmpty)
+            V4SurfaceCard(
+              backgroundColor: surfaces.subtle,
+              child: Text(
+                l10n.skillEmpty,
+                style: TextStyle(fontSize: 12.5, color: surfaces.inkMuted),
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 520 ? 2 : 1;
+                const gap = 12.0;
+                final width = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final skill in skills)
+                      SizedBox(
+                        width: width,
+                        child: _SkillGridCard(
+                          skill: skill,
+                          selected: selected?.id == skill.id,
+                          onSelect: () =>
+                              setState(() => _selectedId = skill.id),
+                          onToggle: (next) => ref
+                              .read(resourcesProvider.notifier)
+                              .toggle(item: skill, enabled: next),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 }
 
-class _SkillEditorDialog extends ConsumerStatefulWidget {
-  const _SkillEditorDialog({this.skill, this.initialBody = ''});
+class _SkillGridCard extends StatelessWidget {
+  const _SkillGridCard({
+    required this.skill,
+    required this.selected,
+    required this.onSelect,
+    required this.onToggle,
+  });
 
-  final ResourceItem? skill;
-  final String initialBody;
-
-  @override
-  ConsumerState<_SkillEditorDialog> createState() => _SkillEditorDialogState();
-}
-
-class _SkillEditorDialogState extends ConsumerState<_SkillEditorDialog> {
-  late final TextEditingController _name;
-  late final TextEditingController _desc;
-  late final TextEditingController _body;
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _name = TextEditingController(text: widget.skill?.name ?? '');
-    _desc = TextEditingController(text: widget.skill?.description ?? '');
-    _body = TextEditingController(text: widget.initialBody);
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _desc.dispose();
-    _body.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final api = ref.read(runtimeApiProvider);
-    if (api == null) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final isEdit = widget.skill != null;
-      if (isEdit) {
-        await api.putJson(
-          '/api/skills/custom/${Uri.encodeComponent(_name.text.trim())}',
-          {'description': _desc.text.trim(), 'content': _body.text},
-        );
-      } else {
-        await api.postJson('/api/skills/custom', {
-          'name': _name.text.trim(),
-          'description': _desc.text.trim(),
-          'content': _body.text,
-        });
-      }
-      await ref.read(resourcesProvider.notifier).refresh();
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (mounted) setState(() => _error = '$error');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
+  final ResourceItem skill;
+  final bool selected;
+  final VoidCallback onSelect;
+  final ValueChanged<bool> onToggle;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isEdit = widget.skill != null;
-    return QingluanAlertDialog(
-      title: Text(isEdit ? l10n.skillEdit : l10n.skillNew),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final surfaces = context.surfaces;
+    return V4SurfaceCard(
+      selected: selected,
+      onTap: onSelect,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              TextField(
-                controller: _name,
-                readOnly: isEdit,
-                decoration: InputDecoration(labelText: l10n.skillNameLabel),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _desc,
-                decoration: InputDecoration(
-                  labelText: l10n.promptsTemplateDescription,
+              V4CardIconBox(icon: LucideIcons.sparkles, accent: skill.enabled),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      skill.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: surfaces.ink,
+                      ),
+                    ),
+                    Text(
+                      '/skill:${skill.name}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.2,
+                        fontFamily: QingluanFonts.mono,
+                        fontFamilyFallback: QingluanFonts.monoFallback,
+                        color: surfaces.inkMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _body,
-                minLines: 6,
-                maxLines: 12,
-                decoration: InputDecoration(labelText: l10n.skillContentLabel),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _error!,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ],
+              Switch(value: skill.enabled, onChanged: onToggle),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            skill.description.isEmpty ? '无简介' : skill.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.8,
+              height: 1.4,
+              color: surfaces.inkMuted,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            children: [
+              V4Pill(
+                text: skill.scope == 'workspace'
+                    ? l10n.promptsScopeWorkspace
+                    : l10n.promptsScopeUser,
+              ),
+              V4Pill(text: skill.origin, tone: V4PillTone.accent),
+            ],
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
+    );
+  }
+}
+
+class _SkillDetailDrawer extends StatelessWidget {
+  const _SkillDetailDrawer({
+    required this.skill,
+    required this.body,
+    required this.loading,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final ResourceItem skill;
+  final String body;
+  final bool loading;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final editable = skill.scope == 'user' && skill.origin != 'package';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    skill.name,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: surfaces.ink,
+                    ),
+                  ),
+                  Text(
+                    skill.path,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontFamily: QingluanFonts.mono,
+                      fontFamilyFallback: QingluanFonts.monoFallback,
+                      color: surfaces.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ActionChip(
+              label: Text(
+                '/skill:${skill.name}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontFamily: QingluanFonts.mono,
+                  fontFamilyFallback: QingluanFonts.monoFallback,
+                ),
+              ),
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: '/skill:${skill.name}'));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('已复制 /skill:${skill.name}')),
+                );
+              },
+            ),
+          ],
         ),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.save)),
+        const SizedBox(height: 14),
+        V4FieldGroup(
+          label: 'SKILL.md 指令内容',
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 160),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: surfaces.codeBg,
+              borderRadius: BorderRadius.circular(QingluanRadius.sm),
+              border: Border.all(color: surfaces.border),
+            ),
+            child: loading
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                : SelectableText(
+                    body.trim().isEmpty ? skill.description : body.trim(),
+                    style: TextStyle(
+                      fontSize: 11.8,
+                      height: 1.55,
+                      fontFamily: QingluanFonts.mono,
+                      fontFamilyFallback: QingluanFonts.monoFallback,
+                      color: surfaces.inkSecondary,
+                    ),
+                  ),
+          ),
+        ),
+        if (editable) ...[
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: onEdit,
+                icon: const Icon(LucideIcons.pencil, size: 14),
+                label: Text(l10n.skillEdit),
+              ),
+              OutlinedButton.icon(
+                onPressed: onDelete,
+                icon: Icon(LucideIcons.trash2, size: 14, color: scheme.error),
+                label: Text(l10n.delete, style: TextStyle(color: scheme.error)),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

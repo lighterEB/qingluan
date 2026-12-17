@@ -17,6 +17,7 @@ class McpServerItem {
     this.timeout = 60,
     this.protocol = 'auto',
     this.configPath = '',
+    this.toolExposure = const {},
   });
 
   final String name;
@@ -31,8 +32,31 @@ class McpServerItem {
   final int timeout;
   final String protocol;
   final String configPath;
+  final Map<String, String> toolExposure;
+
+  Map<String, dynamic> toMutableConfig({
+    bool? enabledOverride,
+    String? exposureOverride,
+    Map<String, String>? toolExposureOverride,
+  }) {
+    return {
+      'enabled': enabledOverride ?? enabled,
+      'exposure': exposureOverride ?? exposure,
+      'description': description,
+      if (transport == 'stdio') ...{
+        'command': command ?? '',
+        'args': args,
+      } else ...{
+        'url': url ?? '',
+        'protocol': protocol,
+      },
+      'timeout': timeout,
+      'toolExposure': toolExposureOverride ?? toolExposure,
+    };
+  }
 
   factory McpServerItem.fromJson(Map<String, dynamic> json) {
+    final rawTools = json['toolExposure'] as Map<String, dynamic>? ?? const {};
     return McpServerItem(
       name: json['name'] as String? ?? '',
       scope: json['scope'] as String? ?? 'user',
@@ -48,6 +72,9 @@ class McpServerItem {
       timeout: (json['timeout'] as num?)?.toInt() ?? 60,
       protocol: json['protocol'] as String? ?? 'auto',
       configPath: json['configPath'] as String? ?? '',
+      toolExposure: {
+        for (final entry in rawTools.entries) entry.key: entry.value.toString(),
+      },
     );
   }
 }

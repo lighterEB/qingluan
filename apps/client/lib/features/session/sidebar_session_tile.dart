@@ -2,10 +2,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/assistant_avatar.dart';
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../chat/chat_provider.dart';
+import '../settings/assistants_provider.dart';
 import '../workspace/workspace_models.dart';
 import 'session_models.dart';
 import 'session_provider.dart';
@@ -34,6 +36,16 @@ class SidebarSessionTile extends ConsumerWidget {
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
     final canMutate = connected && !session.status.isBusy;
+    final assistantIcon = ref.watch(
+      assistantsProvider.select(
+        (state) => state.assistants
+            .where((a) => a.id == session.assistantId)
+            .firstOrNull
+            ?.icon,
+      ),
+    );
+    final showStatus =
+        session.workspaceMissing || session.status != SessionRunStatus.idle;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 1),
@@ -51,10 +63,7 @@ class SidebarSessionTile extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           child: Row(
             children: [
-              _SessionStatusIcon(
-                status: session.status,
-                missing: session.workspaceMissing,
-              ),
+              AssistantAvatarCircle(iconKey: assistantIcon, size: 18),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -68,6 +77,13 @@ class SidebarSessionTile extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (showStatus) ...[
+                const SizedBox(width: 4),
+                _SessionStatusIcon(
+                  status: session.status,
+                  missing: session.workspaceMissing,
+                ),
+              ],
               MenuAnchor(
                 builder: (context, controller, child) => IconButton(
                   iconSize: 15,

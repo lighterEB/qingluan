@@ -82,7 +82,7 @@ class WorkbenchTopBar extends ConsumerWidget {
         builder: (context, constraints) {
           final width = constraints.maxWidth;
           final showWorkspace = width >= 460;
-          final showBranch = width >= 620 && hasBranch;
+          final showBranch = width >= 680 && hasBranch;
           final compactChanges = width < 420;
           return Row(
             children: [

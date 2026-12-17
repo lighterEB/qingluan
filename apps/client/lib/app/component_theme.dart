@@ -152,10 +152,9 @@ InputDecorationTheme _inputTheme(
   );
   return InputDecorationTheme(
     isDense: true,
-    filled: true,
-    fillColor: surfaces.sheet,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    constraints: const BoxConstraints(minHeight: 34),
+    filled: false,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    constraints: const BoxConstraints(minHeight: 36),
     hintStyle: _sans(base, 12.5, surfaces.inkMuted),
     labelStyle: _sans(base, 12.5, surfaces.inkSecondary),
     floatingLabelStyle: _sans(base, 11.5, scheme.primary),
@@ -163,10 +162,10 @@ InputDecorationTheme _inputTheme(
     suffixIconColor: surfaces.inkMuted,
     prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
     suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-    border: fieldBorder(surfaces.border),
-    enabledBorder: fieldBorder(surfaces.border),
+    border: fieldBorder(surfaces.borderStrong),
+    enabledBorder: fieldBorder(surfaces.borderStrong),
     focusedBorder: fieldBorder(scheme.primary),
-    disabledBorder: fieldBorder(surfaces.borderSubtle),
+    disabledBorder: fieldBorder(surfaces.border),
     errorBorder: fieldBorder(scheme.error),
     focusedErrorBorder: fieldBorder(scheme.error),
   );
@@ -253,27 +252,34 @@ ThemeData _controlTheme(ThemeData base, QingluanSurfaceColors surfaces) {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ).copyWith(overlayColor: _overlay(base, surfaces)),
     ),
-    switchTheme: SwitchThemeData(
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      trackOutlineWidth: const WidgetStatePropertyAll(1),
-      trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return Colors.transparent;
-        return surfaces.borderStrong;
-      }),
-      trackColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) {
-          return surfaces.borderSubtle;
-        }
-        return states.contains(WidgetState.selected)
-            ? scheme.primary
-            : surfaces.selected;
-      }),
-      thumbColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) return surfaces.inkDisabled;
-        return states.contains(WidgetState.selected)
-            ? scheme.onPrimary
-            : surfaces.inkMuted;
-      }),
-    ),
+    switchTheme: _switchTheme(scheme, surfaces),
+  );
+}
+
+SwitchThemeData _switchTheme(
+  ColorScheme scheme,
+  QingluanSurfaceColors surfaces,
+) {
+  return SwitchThemeData(
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    trackOutlineWidth: const WidgetStatePropertyAll(1),
+    trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.selected)) return Colors.transparent;
+      return surfaces.borderStrong;
+    }),
+    trackColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return surfaces.borderSubtle;
+      }
+      return states.contains(WidgetState.selected)
+          ? scheme.primary
+          : surfaces.selected;
+    }),
+    thumbColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return surfaces.inkDisabled;
+      return states.contains(WidgetState.selected)
+          ? scheme.onPrimary
+          : surfaces.inkMuted;
+    }),
   );
 }

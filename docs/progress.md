@@ -1,8 +1,15 @@
 # 开发进度
 
-更新日期：2026-12-16。当前阶段：**首发功能 #23、模型服务 #25、波浪导航尺 #26、阶段 0 中性视觉与发射台 #30、macOS Intel Skia 兼容与 60 分钟构建超时 #27、应用内更新第一阶段 #28 均已合入 `main`（`07c351f`）。当前集成阶段 1（Pi SDK 1.10.0 与主代理自动审批 `lead_auto`）。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-17。当前阶段：**阶段 0–5（PR #30–#35）、macOS Intel 兼容与 60 分钟超时（PR #27）及应用内更新第一阶段（PR #28）均已合入 `main`（`05d1804`）。当前专项：`feat/v4-ui-parity` 按 v4 交互原型统一客户端视觉结构、外置表单标签与右侧常驻详情抽屉。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面实窗交互、安装升级、分发签名及第三方许可仍有未验证项。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 客户端 v4 交互原型视觉还原与表单修复（2026-12-17，分支 `feat/v4-ui-parity`）
+
+- 公共视觉原语与表单修复：新增 `lib/app/v4_surface.dart` 与 `lib/app/v4_controls.dart`（`V4TwoColumnStage`、`V4PageHeader`、`V4TabsLine`、`V4SurfaceCard`、`V4FlatList`、`V4FieldGroup`、`V4Pill`、`V4CardIconBox`）；调整 `QingluanSelect` 支持 `label` 可空外置，并在 `component_theme.dart` 提升深浅主题输入框边框对比度，根治实机截图暴露的浮动标签骑线压线与深色边框过暗问题。
+- 工作台与弹窗对齐 v4：去除 `workbench_screen.dart` 侧栏与检视器外层嵌框留白，实现桌面边到边贴边布局；`sidebar_session_tile.dart` 为会话项补充 18px 角色 SVG 头像；`launch_pad_assistants.dart` 与 `assistant_avatar.dart` 将助手卡片横幅铺满通栏柔色背景；`add_workspace_dialog.dart` 全部输入框改为 `V4FieldGroup` 外置标签；`model_defaults_card.dart` 与 `advanced_settings_card.dart` 统一切换为外置标签表单。
+- 设置三栏结构与右侧 344px 常驻详情抽屉：重写 `settings_screen.dart` / `settings_nav.dart` 为无外框三栏壳层（224px 紧凑分组 `ListTile` 导航 + 中栏主内容 + 右侧 344px 常驻抽屉，窄窗自动下沉）；依次按 v4 重构「助手」（双标签 + 3 列角色卡 + 底部流水线轨 + 右侧 `AssistantDrawer`）、「提示词与规则」（四层继承链 + 追加/替换切换 + 快捷规则 + 右侧 `PromptPreviewDrawer`）、「MCP 服务」（筛选胶囊 + Codemode 区 + 服务卡网格 + 右侧三标签 `McpDrawer`）、「技能管理」（2 列卡片 + 右侧 `SKILL.md` 预览/编辑抽屉）与「权限与安全」（3 列等高审批策略卡 + 主代理自动审批白名单与红线）。
+- 验收：Client `dart format --output=none --set-exit-if-changed lib test tool`、`flutter analyze --no-pub`（0 issues）、全量 Widget 测试（175 通过、4 跳过、0 失败）及全部改动 Dart 文件行数/类/方法上限审计通过；新增 `tool/visual_v4_parity_capture_test.dart` 使用中文字体生成 10 张 1280×800 深浅主题多页截图并逐张视觉复核（修正了添加工作区浮动标签、助手卡徽标重叠、技能空态居中对齐与权限卡等高对齐）；原生 Windows/macOS/Linux 实窗交互与四架构 CI 待 PR 触发验证。
 
 ## 阶段 5：本地与 Git（克隆 / Worktree）双源工作区及 Pi 高级配置（2026-12-16，分支 `feat/stage5-workspace-git-and-advanced`）
 
