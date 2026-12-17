@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,11 +53,23 @@ class _FixedInspectorNotifier extends InspectorNotifier {
 }
 
 class _FixedSubagentsNotifier extends SubagentsNotifier {
-  _FixedSubagentsNotifier(this._initial);
+  _FixedSubagentsNotifier(this._initial, {this.onRunPipeline});
   final SubagentsState _initial;
+  final Future<void> Function(String input)? onRunPipeline;
 
   @override
   SubagentsState build() => _initial;
+
+  @override
+  Future<void> runPipeline({
+    required String sessionId,
+    required String pipelineId,
+    required String input,
+  }) async {
+    if (onRunPipeline != null) {
+      await onRunPipeline!(input);
+    }
+  }
 }
 
 Widget _wrap(ProviderContainer container, Widget child) {
@@ -138,6 +152,8 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          runtimeAutoStartProvider.overrideWithValue(false),
+          runtimeApiProvider.overrideWithValue(null),
           appearanceStorageProvider.overrideWithValue(
             MemoryAppearanceStorage(),
           ),
@@ -185,6 +201,8 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          runtimeAutoStartProvider.overrideWithValue(false),
+          runtimeApiProvider.overrideWithValue(null),
           assistantsProvider.overrideWith(
             () => _FixedAssistantsNotifier(
               const AssistantsState(assistants: [_defaultRole, _reviewerRole]),
@@ -254,6 +272,8 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          runtimeAutoStartProvider.overrideWithValue(false),
+          runtimeApiProvider.overrideWithValue(null),
           sessionsProvider.overrideWith(
             () => _FixedSessionsNotifier(
               SessionsState(
@@ -308,6 +328,83 @@ void main() {
       );
       expect(find.text('历史评审任务'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CR-026 preserves new pipeline draft typed while previous run completes and survives disposal',
+    (tester) async {
+      final activeSession = SessionSummary(
+        id: 'sess-active',
+        title: '活动会话',
+        workspaceId: 'ws-1',
+        cwd: '/tmp/ws',
+        archived: false,
+        modelProvider: null,
+        modelId: null,
+        thinkingLevel: null,
+        assistantId: 'builtin-default',
+        parentSessionId: null,
+        status: SessionRunStatus.idle,
+        errorMessage: null,
+        workspaceMissing: false,
+        pendingApprovalsCount: 0,
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      );
+      final runCompleter = Completer<void>();
+      final container = ProviderContainer(
+        overrides: [
+          runtimeAutoStartProvider.overrideWithValue(false),
+          runtimeApiProvider.overrideWithValue(null),
+          sessionsProvider.overrideWith(
+            () => _FixedSessionsNotifier(
+              SessionsState(
+                sessions: [activeSession],
+                selectedSessionId: activeSession.id,
+              ),
+            ),
+          ),
+          subagentsProvider.overrideWith(
+            () => _FixedSubagentsNotifier(
+              const SubagentsState(
+                pipelines: [
+                  AgentPipelineItem(
+                    id: 'pipe-1',
+                    name: '规划 → 实现',
+                    description: '测试流水线',
+                    stepCount: 1,
+                    isBuiltin: true,
+                    steps: [
+                      AgentPipelineStepItem(
+                        roleId: 'builtin-reviewer',
+                        label: '评审',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              onRunPipeline: (_) => runCompleter.future,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(_wrap(container, const SubagentsTab()));
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField), '任务 A');
+      await tester.tap(find.byType(FilledButton));
+      await tester.pump();
+
+      // User starts typing task B before task A finishes
+      await tester.enterText(find.byType(TextField), '任务 B 草稿');
+      runCompleter.complete();
+      await tester.pumpAndSettle();
+
+      // Task B draft must NOT be wiped by task A's completion
+      expect(find.text('任务 B 草稿'), findsOneWidget);
     },
   );
 }

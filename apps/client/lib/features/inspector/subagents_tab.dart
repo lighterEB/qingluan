@@ -28,12 +28,26 @@ class _SubagentsTabState extends ConsumerState<SubagentsTab> {
   }
 
   Future<void> _runPipeline(String sessionId, String pipelineId) async {
-    final text = _input.text.trim();
+    final submittedRaw = _input.text;
+    final text = submittedRaw.trim();
     if (text.isEmpty) return;
-    await ref
-        .read(subagentsProvider.notifier)
-        .runPipeline(sessionId: sessionId, pipelineId: pipelineId, input: text);
-    _input.clear();
+    try {
+      await ref
+          .read(subagentsProvider.notifier)
+          .runPipeline(
+            sessionId: sessionId,
+            pipelineId: pipelineId,
+            input: text,
+          );
+      if (mounted && _input.text == submittedRaw) {
+        _input.clear();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
   }
 
   @override
