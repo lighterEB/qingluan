@@ -148,6 +148,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('流式输出时连续滚轮逐帧前进，停滚后保留阅读位置', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.add({'id': 'long', 'title': '正在回复', 'status': 'running'})
+      ..messagesBySession['long'] = [
+        _message('u2', List.filled(48, '历史正文').join('\n'), 'user'),
+        _message('a2', '开始回复', 'assistant'),
+      ];
+    final container = await pumpWorkbench(
+      tester,
+      fake,
+      size: const Size(900, 600),
+    );
+    container.read(sessionsProvider.notifier).selectSession('long');
+    await container.read(chatProvider.notifier).loadSession('long');
+    await _settle(tester);
+    final position = _controller(tester).position;
+    final start = position.pixels;
+    final samples = <double>[];
+    void appendReply() {
+      container.read(runtimeControllerProvider.notifier).emitEventForTest({
+        'type': 'message.delta',
+        'sessionId': 'long',
+        'messageId': 'a2',
+        'kind': 'text',
+        'delta': '\n\n继续输出。',
+      });
+    }
+
+    for (var i = 0; i < 8; i++) {
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          kind: PointerDeviceKind.mouse,
+          position: tester.getCenter(_scroll),
+          scrollDelta: const Offset(0, -40),
+        ),
+      );
+      if (i.isEven) appendReply();
+      await tester.pump(const Duration(milliseconds: 16));
+      samples.add(start - position.pixels);
+    }
+    await _settle(tester);
+    // 首帧建立动画时钟，后续帧必须在连续输入期间就有位移。
+    expect(samples.last, lessThan(320));
+    for (var i = 1; i < samples.length; i++) {
+      expect(samples[i], greaterThan(samples[i - 1]), reason: '$samples');
+    }
+    expect(position.pixels, closeTo(start - 320, 1));
+    expect(position.maxScrollExtent, greaterThan(start));
+    appendReply();
+    await _settle(tester);
+    expect(position.pixels, closeTo(start - 320, 1));
+    expect(container.read(timelineNewContentProvider), isTrue);
+  });
+
   testWidgets('底部轻滚立即暂停跟随，手动滚回底部后恢复跟随', (tester) async {
     final fake = FakeRuntimeState()
       ..sessions.add({'id': 'long', 'title': '正在回复', 'status': 'running'})
