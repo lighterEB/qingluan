@@ -12,9 +12,10 @@ export function renderPipelineTemplate(
   input: string,
   previousOutput: string,
 ): string {
-  return template
-    .replaceAll('{{input}}', input)
-    .replaceAll('{{previous}}', previousOutput);
+  return template.replace(
+    /\{\{(input|previous)\}\}/g,
+    (_match, token: string) => (token === 'input' ? input : previousOutput),
+  );
 }
 
 export function groupPipelineSteps(
