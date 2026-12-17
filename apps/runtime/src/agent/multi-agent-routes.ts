@@ -80,17 +80,25 @@ function registerPipelineCrudRoutes(
   app.post<{ Body: PipelineInput }>(
     '/api/pipelines',
     { schema: { body: createPipelineSchema } },
-    async (request, reply) =>
-      reply
+    async (request, reply) => {
+      deps.orchestrator.assertPipelineRoles(request.body.steps);
+      return reply
         .code(201)
-        .send({ pipeline: deps.pipelineStore.create(request.body) }),
+        .send({ pipeline: deps.pipelineStore.create(request.body) });
+    },
   );
   app.patch<{ Params: { id: string }; Body: Partial<PipelineInput> }>(
     '/api/pipelines/:id',
     { schema: { body: patchPipelineSchema } },
-    async (request) => ({
-      pipeline: deps.pipelineStore.update(request.params.id, request.body),
-    }),
+    async (request) => {
+      const current = deps.pipelineStore.getOrThrow(request.params.id);
+      deps.orchestrator.assertPipelineRoles(
+        request.body.steps ?? current.steps,
+      );
+      return {
+        pipeline: deps.pipelineStore.update(request.params.id, request.body),
+      };
+    },
   );
   app.delete<{ Params: { id: string } }>(
     '/api/pipelines/:id',

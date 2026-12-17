@@ -4,6 +4,7 @@ import {
   type AssistantStore,
 } from '../database/assistant-store.js';
 import type { AutoApprovalRuleStore } from '../database/auto-approval-store.js';
+import type { PipelineStore } from '../database/pipeline-store.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type {
   ApprovalPolicy,
@@ -97,6 +98,7 @@ export class QingluanSessionCoordinator {
     providerService: ProviderService,
     trustService: WorkspaceTrustService,
     private readonly wsHub: WsHub,
+    pipelineStore: PipelineStore,
     private readonly autoApprovalStore?: AutoApprovalRuleStore,
   ) {
     const setStatus = createManagedStatusSetter(wsHub);
@@ -106,6 +108,7 @@ export class QingluanSessionCoordinator {
       sessionStore,
       settingsStore,
       autoApprovalStore,
+      pipelineStore,
       assistantStore,
       providerService,
       trustService,

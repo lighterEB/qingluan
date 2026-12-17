@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 
 import type { AssistantStore } from '../database/assistant-store.js';
+import type { PipelineStore } from '../database/pipeline-store.js';
 import { resolveAssistantDefaults } from './assistant-config.js';
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type { ApprovalPolicy } from '../database/settings-store.js';
@@ -21,6 +22,7 @@ export interface SessionAdministrationDeps {
   readonly runtimeRegistry: SessionRuntimeRegistry;
   readonly wsHub: WsHub;
   readonly approvalGate: ApprovalGate;
+  readonly pipelineStore: PipelineStore;
   readonly managed: ReadonlyMap<string, ManagedSession>;
   reserve(sessionId: string): () => void;
   getRecordOrThrow(sessionId: string): SessionRecord;
@@ -132,6 +134,18 @@ export function deleteAssistantRecord(
     .filter((record) => record.assistantId === assistantId);
   for (const record of affected) deps.assertNotBusy(record.id);
   deps.assertRoleNotBusy(assistantId);
+  const assistant = deps.assistantStore.getById(assistantId);
+  if (
+    assistant &&
+    !assistant.isBuiltin &&
+    deps.pipelineStore.isRoleReferenced(assistantId)
+  ) {
+    throw new ServiceError(
+      409,
+      'assistant_referenced_by_pipeline',
+      '角色仍被协作流水线引用，无法删除',
+    );
+  }
   deps.assistantStore.delete(assistantId);
   for (const record of affected) {
     deps.wsHub.broadcast({ type: 'session.updated', sessionId: record.id });
