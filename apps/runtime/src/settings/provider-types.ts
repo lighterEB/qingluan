@@ -31,6 +31,7 @@ const ALL_THINKING_LEVELS: readonly ThinkingLevelSetting[] = [
   'xhigh',
   'max',
 ];
+const MAX_THINKING_MAP_VALUE_LENGTH = 128;
 
 export interface ProviderCheckResult {
   readonly ok: boolean;
@@ -84,6 +85,64 @@ export class ServiceError extends Error {
   ) {
     super(message);
   }
+}
+
+export function validateModelLimits(
+  contextWindow: number,
+  maxTokens: number,
+): void {
+  if (
+    !Number.isSafeInteger(contextWindow) ||
+    !Number.isSafeInteger(maxTokens) ||
+    contextWindow <= 0 ||
+    maxTokens <= 0 ||
+    maxTokens > contextWindow
+  ) {
+    throw new ServiceError(
+      400,
+      'invalid_model_limits',
+      '请输入有效的上下文与最大输出上限，且最大输出不能超过上下文',
+    );
+  }
+}
+
+export function validateThinkingLevel(level: string): ThinkingLevelSetting {
+  if (!ALL_THINKING_LEVELS.includes(level as ThinkingLevelSetting)) {
+    throw new ServiceError(400, 'invalid_thinking_level', '无效的思考档位');
+  }
+  return level as ThinkingLevelSetting;
+}
+
+export function validateModelThinkingConfig(
+  input: Pick<CustomModelInput, 'thinkingLevels' | 'thinkingLevelMap'>,
+): void {
+  for (const level of input.thinkingLevels ?? []) {
+    validateThinkingLevel(level);
+  }
+  for (const [level, mapped] of Object.entries(input.thinkingLevelMap ?? {})) {
+    validateThinkingLevel(level);
+    if (
+      typeof mapped !== 'string' ||
+      mapped.length === 0 ||
+      mapped.length > MAX_THINKING_MAP_VALUE_LENGTH
+    ) {
+      throw new ServiceError(
+        400,
+        'invalid_thinking_level',
+        '无效的思考档位映射',
+      );
+    }
+  }
+}
+
+export function validateModelConfig(
+  input: Pick<
+    CustomModelInput,
+    'contextWindow' | 'maxTokens' | 'thinkingLevels' | 'thinkingLevelMap'
+  >,
+): void {
+  validateModelLimits(input.contextWindow, input.maxTokens);
+  validateModelThinkingConfig(input);
 }
 
 export function validateProviderBaseUrl(rawUrl: string): string {

@@ -8,6 +8,7 @@ import type {
 } from '../database/settings-store.js';
 import {
   ServiceError,
+  validateModelConfig,
   validateProviderBaseUrl,
   directoryProtocolFor,
   writeModelsJson,
@@ -17,8 +18,6 @@ import {
 } from './provider-types.js';
 
 const DEFAULT_PROVIDER_API = 'openai-completions';
-const DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000;
-const DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
 
 export interface CustomProviderDeps {
   readonly modelsPath: string;
@@ -79,16 +78,17 @@ export async function addCustomProvider(
   if (deps.modelRuntime.getProvider(id)) {
     throw new ServiceError(409, 'provider_exists', '该服务商标识已存在');
   }
+  const models = (input.models ?? []).map((model) => {
+    validateModelConfig(model);
+    return { ...model, directoryMissing: false };
+  });
   const custom: CustomProviderInput = {
     id,
     name: input.name.trim() || id,
     api: input.api.trim() || DEFAULT_PROVIDER_API,
     baseUrl: validateProviderBaseUrl(input.baseUrl),
     directoryProtocol: input.directoryProtocol ?? directoryProtocolFor(input),
-    models: (input.models ?? []).map((model) => ({
-      ...model,
-      directoryMissing: false,
-    })),
+    models,
   };
   const customMap = deps.settingsStore.getCustomProviders();
   customMap[id] = custom;
@@ -198,13 +198,7 @@ export async function addCustomModel(
   if (edit && !exists) {
     throw new ServiceError(404, 'model_not_found', '未找到可编辑的自定义模型');
   }
-  if (modelInput.maxTokens > modelInput.contextWindow) {
-    throw new ServiceError(
-      400,
-      'invalid_model_limits',
-      '最大输出上限不能超过上下文上限',
-    );
-  }
+  validateModelConfig(modelInput);
   const nextModel: CustomModelInput = {
     id,
     name: modelInput.name.trim() || id,
@@ -220,14 +214,8 @@ export async function addCustomModel(
     thinkingLevelMap: modelInput.thinkingLevelMap,
     compat: modelInput.compat,
     capabilitiesConfirmed: true,
-    contextWindow:
-      Number.isFinite(modelInput.contextWindow) && modelInput.contextWindow > 0
-        ? modelInput.contextWindow
-        : DEFAULT_CONTEXT_WINDOW_TOKENS,
-    maxTokens:
-      Number.isFinite(modelInput.maxTokens) && modelInput.maxTokens > 0
-        ? modelInput.maxTokens
-        : DEFAULT_MAX_OUTPUT_TOKENS,
+    contextWindow: modelInput.contextWindow,
+    maxTokens: modelInput.maxTokens,
   };
   customMap[providerId] = {
     ...custom,
