@@ -11,6 +11,9 @@ export interface DelegateExtensionOptions {
   readonly cwd: string;
   readonly isWorkspaceSession: boolean;
   readonly isProjectTrusted: boolean;
+  readonly getIsProjectTrusted?: () => boolean;
+  readonly getParentModel?: () =>
+    { readonly providerId: string; readonly modelId: string } | undefined;
   readonly depth: number;
   readonly parentSlot?: SubagentSlotLease;
   readonly getPolicy: () => ApprovalPolicy;
@@ -46,8 +49,10 @@ export function createDelegateExtension(
           task: string;
           context?: string;
         };
+        const parentModel = options.getParentModel?.();
         const run = await runSubagent({
           ...options,
+          ...(parentModel ? { parentModel } : {}),
           roleId: params.roleId,
           task: params.task,
           context: params.context,

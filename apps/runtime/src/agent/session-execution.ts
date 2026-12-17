@@ -80,6 +80,7 @@ export function countActiveSessions(
 ): number {
   const sessionIds = new Set([
     ...deps.managed.keys(),
+    ...deps.promptReservations.list(),
     ...deps.listActiveSubagentSessions(),
   ]);
   let count = 0;

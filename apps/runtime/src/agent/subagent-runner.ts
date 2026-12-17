@@ -34,6 +34,11 @@ export interface ChildSessionRunParams {
   readonly cwd: string;
   readonly isWorkspaceSession: boolean;
   readonly isProjectTrusted: boolean;
+  readonly getIsProjectTrusted?: () => boolean;
+  readonly parentModel?: {
+    readonly providerId: string;
+    readonly modelId: string;
+  };
   readonly role: AssistantRecord;
   readonly task: string;
   readonly context?: string;
@@ -120,9 +125,12 @@ async function openChildSession(
     compaction: { enabled: true },
     cacheWarming: 'off',
   });
-  settingsManager.setProjectTrusted(
-    params.isWorkspaceSession && params.isProjectTrusted,
-  );
+  const trusted =
+    params.isWorkspaceSession &&
+    (params.getIsProjectTrusted
+      ? params.getIsProjectTrusted()
+      : params.isProjectTrusted);
+  settingsManager.setProjectTrusted(trusted);
   const approvalExtension = deps.approvalGate.createExtension({
     sessionId: params.parentSessionId,
     getPolicy: params.getPolicy,
@@ -174,22 +182,13 @@ async function openChildSession(
     },
   });
   throwIfCancelled(params.signal);
-  const explicitModel =
-    params.role.modelProvider && params.role.modelId
-      ? deps.providerService.modelRuntime.getModel(
-          params.role.modelProvider,
-          params.role.modelId,
-        )
-      : undefined;
-  const fallbackModel =
-    explicitModel ??
-    (await deps.providerService.modelRuntime.getAvailable())[0];
+  const resolvedModel = resolveSubagentModel(deps, params);
   throwIfCancelled(params.signal);
   const sessionManager = SessionManager.inMemory(params.cwd);
   const { session } = await createAgentSessionFromServices({
     services,
     sessionManager,
-    ...(fallbackModel ? { model: fallbackModel } : {}),
+    ...(resolvedModel ? { model: resolvedModel } : {}),
     ...(params.role.thinkingLevel
       ? { thinkingLevel: params.role.thinkingLevel as ThinkingLevel }
       : {}),
@@ -201,11 +200,37 @@ async function openChildSession(
     throwIfCancelled(params.signal);
     await session.bindExtensions({ mode: 'json' });
     throwIfCancelled(params.signal);
-    return { session, model: fallbackModel };
+    return { session, model: resolvedModel };
   } catch (error) {
     await session.dispose();
     throw error;
   }
+}
+
+function resolveSubagentModel(
+  deps: ChildSessionRunDeps,
+  params: ChildSessionRunParams,
+) {
+  if (params.role.modelProvider && params.role.modelId) {
+    return deps.providerService.resolveEffectiveModel({
+      providerId: params.role.modelProvider,
+      modelId: params.role.modelId,
+    });
+  }
+  if (params.parentModel) {
+    const parentAvailable = deps.providerService
+      .listModels()
+      .some(
+        (m) =>
+          m.available &&
+          m.providerId === params.parentModel!.providerId &&
+          m.modelId === params.parentModel!.modelId,
+      );
+    if (parentAvailable) {
+      return deps.providerService.resolveEffectiveModel(params.parentModel);
+    }
+  }
+  return deps.providerService.resolveEffectiveModel();
 }
 
 export async function executeChildSubagentSession(

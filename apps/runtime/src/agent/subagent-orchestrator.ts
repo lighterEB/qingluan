@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Usage } from '@earendil-works/pi-ai';
 
 import type { RuntimeConfig } from '../config.js';
@@ -40,6 +41,11 @@ export interface RunSubagentInput {
   readonly cwd: string;
   readonly isWorkspaceSession: boolean;
   readonly isProjectTrusted: boolean;
+  readonly getIsProjectTrusted?: () => boolean;
+  readonly parentModel?: {
+    readonly providerId: string;
+    readonly modelId: string;
+  };
   readonly roleId: string;
   readonly task: string;
   readonly context?: string;
@@ -61,6 +67,8 @@ export interface RunSubagentInput {
 export class SubagentOrchestrator {
   private readonly runs = new SubagentRunRegistry();
   private readonly slots = new SubagentSlots();
+  private readonly activeRunPromises = new Set<Promise<unknown>>();
+  private shuttingDown = false;
 
   constructor(
     private readonly config: RuntimeConfig,
@@ -104,8 +112,18 @@ export class SubagentOrchestrator {
   }
 
   disposeAll(): void {
+    this.shuttingDown = true;
     this.runs.disposeAll();
     this.slots.cleanupAll();
+  }
+
+  async shutdown(timeoutMs = 5_000): Promise<void> {
+    this.disposeAll();
+    if (this.activeRunPromises.size === 0) return;
+    await Promise.race([
+      Promise.allSettled([...this.activeRunPromises]),
+      delay(timeoutMs),
+    ]);
   }
 
   assertPipelineRoles(steps: readonly PipelineStep[]): void {
@@ -154,6 +172,12 @@ export class SubagentOrchestrator {
         cwd: input.cwd,
         isWorkspaceSession: input.isWorkspaceSession,
         isProjectTrusted: input.isProjectTrusted,
+        ...(input.getIsProjectTrusted
+          ? { getIsProjectTrusted: input.getIsProjectTrusted }
+          : {}),
+        ...(input.parentModel
+          ? { getParentModel: () => input.parentModel }
+          : {}),
         depth: input.depth + 1,
         parentSlot: slot,
         getPolicy: input.getPolicy,
@@ -192,6 +216,10 @@ export class SubagentOrchestrator {
         cwd: input.cwd,
         isWorkspaceSession: input.isWorkspaceSession,
         isProjectTrusted: input.isProjectTrusted,
+        ...(input.getIsProjectTrusted
+          ? { getIsProjectTrusted: input.getIsProjectTrusted }
+          : {}),
+        ...(input.parentModel ? { parentModel: input.parentModel } : {}),
         role,
         task: input.task,
         context: input.context,
@@ -220,6 +248,13 @@ export class SubagentOrchestrator {
   }
 
   async runSubagent(input: RunSubagentInput): Promise<SubagentRunPayload> {
+    if (this.shuttingDown) {
+      throw new ServiceError(
+        503,
+        'runtime_shutting_down',
+        '运行时正在关闭，无法启动新协作任务',
+      );
+    }
     if (input.depth > MAX_SUBAGENT_DEPTH) {
       throw new ServiceError(
         400,
@@ -227,6 +262,18 @@ export class SubagentOrchestrator {
         `子代理嵌套层级已达上限（最大 ${MAX_SUBAGENT_DEPTH} 层）`,
       );
     }
+    const taskPromise = this.runSubagentInternal(input);
+    this.activeRunPromises.add(taskPromise);
+    try {
+      return await taskPromise;
+    } finally {
+      this.activeRunPromises.delete(taskPromise);
+    }
+  }
+
+  private async runSubagentInternal(
+    input: RunSubagentInput,
+  ): Promise<SubagentRunPayload> {
     const role = resolveDelegatedRole(this.assistantStore, input.roleId);
     input.parentSlot?.pause();
     const control = this.registerRun(role, input);
@@ -277,6 +324,13 @@ export class SubagentOrchestrator {
   async runPipeline(
     options: PipelineExecutionOptions,
   ): Promise<{ runs: SubagentRunPayload[]; finalOutput: string }> {
+    if (this.shuttingDown) {
+      throw new ServiceError(
+        503,
+        'runtime_shutting_down',
+        '运行时正在关闭，无法启动新流水线',
+      );
+    }
     this.assertPipelineRoles(options.pipeline.steps);
     return executePipeline(options, (input) => this.runSubagent(input));
   }

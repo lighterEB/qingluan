@@ -17,7 +17,7 @@ import type { SessionStatusSummary } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ApprovalGate } from './approval-gate.js';
-import { isPatternForbidden, suggestWhitelistRule } from './auto-approval.js';
+import { addPendingApprovalToWhitelist } from './auto-approval.js';
 import {
   archiveManagedSession,
   deleteAssistantRecord,
@@ -133,11 +133,7 @@ export class QingluanSessionCoordinator {
       orchestrator: this.orchestrator,
       onStatusChange: setStatus,
       onQueueUpdate: (id) => this.queueService.publish(id),
-      onSettled: (m, s, err) => {
-        this.queueService.recover(m);
-        sessionStore.touch(m.sessionId, new Date().toISOString());
-        setStatus(m, s, err);
-      },
+      onSettled: (m, s, err) => this.handleSessionSettled(setStatus, m, s, err),
     });
     this.execDeps = shared;
     const ensureManagedSession = (record: SessionRecord) => {
@@ -198,6 +194,23 @@ export class QingluanSessionCoordinator {
     );
   }
 
+  private handleSessionSettled(
+    setStatus: ReturnType<typeof createManagedStatusSetter>,
+    managed: ManagedSession,
+    status: Parameters<ReturnType<typeof createManagedStatusSetter>>[1],
+    errorMessage?: string,
+  ): void {
+    this.queueService.recover(managed);
+    this.sessionStore.touch(managed.sessionId, new Date().toISOString());
+    setStatus(managed, status, errorMessage);
+    if (
+      this.runtimeRegistry.consumePendingReload(managed.sessionId) &&
+      !this.orchestrator.hasActiveRuns(managed.sessionId)
+    ) {
+      void this.runtimeRegistry.dispose(managed.sessionId);
+    }
+  }
+
   private assertSessionNotBusy(id: string): void {
     assertManagedSessionNotBusy(this.execDeps, id);
     if (this.runtimeRegistry.isOpening(id)) {
@@ -211,7 +224,7 @@ export class QingluanSessionCoordinator {
   }
 
   getActiveTaskCount(): number {
-    return countActiveSessions(this.execDeps);
+    return countActiveSessions(this.execDeps) + this.pendingSubmissions.size;
   }
 
   isWorkspaceBusy(workspaceId: string): boolean {
@@ -287,41 +300,8 @@ export class QingluanSessionCoordinator {
       decision,
       reason,
       addToWhitelist
-        ? (pending) => {
-            if (pending.isRedline) {
-              throw new ServiceError(
-                400,
-                'redline_not_whitelistable',
-                '高危红线操作禁止加入白名单',
-              );
-            }
-            const suggested = suggestWhitelistRule(
-              pending.toolName,
-              pending.input,
-            );
-            if (!suggested) {
-              throw new ServiceError(
-                400,
-                'not_whitelistable',
-                '该操作无法提取为安全的白名单规则',
-              );
-            }
-            const forbidden = isPatternForbidden(
-              suggested.pattern,
-              suggested.kind,
-            );
-            if (forbidden) {
-              throw new ServiceError(
-                400,
-                'redline_not_whitelistable',
-                forbidden,
-              );
-            }
-            this.autoApprovalStore?.upsertEnabled(
-              suggested.pattern,
-              suggested.kind,
-            );
-          }
+        ? (pending) =>
+            addPendingApprovalToWhitelist(this.autoApprovalStore, pending)
         : undefined,
     );
   }
@@ -461,9 +441,12 @@ export class QingluanSessionCoordinator {
     for (const [id, managed] of [...this.managed.entries()]) {
       if (
         !isSessionRunBusy(managed.status) &&
-        !this.runtimeRegistry.isOpening(id)
+        !this.runtimeRegistry.isOpening(id) &&
+        !this.orchestrator.hasActiveRuns(id)
       ) {
         await this.runtimeRegistry.dispose(id);
+      } else {
+        this.runtimeRegistry.markPendingReload(id);
       }
     }
     this.wsHub.broadcast({ type: 'resources.reloaded' });
@@ -476,7 +459,7 @@ export class QingluanSessionCoordinator {
 
   async disposeAll(): Promise<void> {
     this.approvalGate.cancelAll();
-    this.orchestrator.disposeAll();
+    await this.orchestrator.shutdown();
     await this.disposeManagedRuntimes();
   }
 

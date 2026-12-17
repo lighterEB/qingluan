@@ -44,6 +44,11 @@ export interface PipelineExecutionOptions {
   readonly cwd: string;
   readonly isWorkspaceSession: boolean;
   readonly isProjectTrusted: boolean;
+  readonly getIsProjectTrusted?: () => boolean;
+  readonly parentModel?: {
+    readonly providerId: string;
+    readonly modelId: string;
+  };
   readonly getPolicy: () => ApprovalPolicy;
   readonly listAutoApprovalRules: () => readonly AutoApprovalRuleRecord[];
   readonly onUsage?: RunSubagentInput['onUsage'];
@@ -63,6 +68,10 @@ export async function executePipeline(
           cwd: options.cwd,
           isWorkspaceSession: options.isWorkspaceSession,
           isProjectTrusted: options.isProjectTrusted,
+          ...(options.getIsProjectTrusted
+            ? { getIsProjectTrusted: options.getIsProjectTrusted }
+            : {}),
+          ...(options.parentModel ? { parentModel: options.parentModel } : {}),
           roleId: step.roleId,
           task: renderPipelineTemplate(
             step.promptTemplate,

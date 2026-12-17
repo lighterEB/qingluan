@@ -69,11 +69,20 @@ interface SessionRuntimeRegistryOptions {
 export class SessionRuntimeRegistry {
   private readonly opening = new Map<string, Promise<ManagedSession>>();
   private readonly messageIdsBySession = new Map<string, Map<string, string>>();
+  private readonly pendingReload = new Set<string>();
 
   constructor(private readonly options: SessionRuntimeRegistryOptions) {}
 
   isOpening(sessionId: string): boolean {
     return this.opening.has(sessionId);
+  }
+
+  markPendingReload(sessionId: string): void {
+    this.pendingReload.add(sessionId);
+  }
+
+  consumePendingReload(sessionId: string): boolean {
+    return this.pendingReload.delete(sessionId);
   }
 
   async ensure(record: SessionRecord): Promise<ManagedSession> {
@@ -121,8 +130,10 @@ export class SessionRuntimeRegistry {
       record.assistantId,
       this.options.assistantStore,
     );
+    const needsReload = this.pendingReload.delete(record.id);
     if (
       existing &&
+      !needsReload &&
       JSON.stringify(existing.assistant) === JSON.stringify(assistant)
     ) {
       return existing;
@@ -167,9 +178,20 @@ export class SessionRuntimeRegistry {
         DEFAULT_ADVANCED_SETTINGS,
       ),
     );
-    const isProjectTrusted =
+    const getIsProjectTrusted = () =>
       options.isWorkspaceSession &&
       this.options.trustService.isPathTrusted(options.cwd);
+    const isProjectTrusted = getIsProjectTrusted();
+    const getParentModel = () => {
+      const active = this.options.managed.get(sessionId)?.runtime.session.model;
+      if (active) {
+        return { providerId: active.provider, modelId: active.id };
+      }
+      const record = this.options.sessionStore.getById(sessionId);
+      const providerId = record?.modelOverrideProvider ?? record?.modelProvider;
+      const modelId = record?.modelOverrideId ?? record?.modelId;
+      return providerId && modelId ? { providerId, modelId } : undefined;
+    };
     const getPolicy = () => {
       const record = this.options.sessionStore.getById(sessionId);
       return parseApprovalPolicy(
@@ -186,6 +208,8 @@ export class SessionRuntimeRegistry {
             cwd: options.cwd,
             isWorkspaceSession: options.isWorkspaceSession,
             isProjectTrusted,
+            getIsProjectTrusted,
+            getParentModel,
             depth: 1,
             getPolicy,
             listAutoApprovalRules,
@@ -225,6 +249,7 @@ export class SessionRuntimeRegistry {
   }
 
   async dispose(sessionId: string): Promise<void> {
+    this.pendingReload.delete(sessionId);
     const managed = this.options.managed.get(sessionId);
     if (!managed) return;
     this.options.approvalGate.cancelForSession(sessionId);
