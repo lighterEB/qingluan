@@ -367,7 +367,7 @@ export class QingluanSessionCoordinator {
     sessionId: string,
     entryId?: string,
   ): Promise<SessionDetailDto> {
-    const newId = forkManagedSession(this.branchDeps, sessionId, entryId);
+    const newId = await forkManagedSession(this.branchDeps, sessionId, entryId);
     return this.queries.getSessionDetail(newId);
   }
 

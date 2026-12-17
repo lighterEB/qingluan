@@ -1,4 +1,4 @@
-import { SessionManager } from '@earendil-works/pi-coding-agent';
+import type { SessionManager } from '@earendil-works/pi-coding-agent';
 
 import type { RuntimeConfig } from '../config.js';
 import type { AssistantStore } from '../database/assistant-store.js';
@@ -25,6 +25,7 @@ import type { ApprovalGate } from './approval-gate.js';
 import type { SubagentOrchestrator } from './subagent-orchestrator.js';
 import { parseStreamMessageSequence } from './session-events.js';
 import { isSessionRunBusy } from './session-execution.js';
+import { openConsistentSessionManager } from './session-history.js';
 import { openManagedSessionEntry } from './session-runtime-factory.js';
 import {
   isSessionWorkspaceMissing,
@@ -133,8 +134,8 @@ export class SessionRuntimeRegistry {
       await this.dispose(record.id);
     }
 
-    const sessionManager = SessionManager.open(
-      record.sessionFile,
+    const sessionManager = await openConsistentSessionManager(
+      record,
       this.options.config.sessionsDir,
     );
     const managed = await this.open({

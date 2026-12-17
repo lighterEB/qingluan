@@ -4,6 +4,10 @@ import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import {
+  assertSessionHistoryConsistent,
+  openConsistentSessionManager,
+} from './session-history.js';
 import type { SessionRuntimeRegistry } from './session-runtime-registry.js';
 import { resolveWorkspaceCwd } from './session-types.js';
 
@@ -29,15 +33,15 @@ function findForkableAssistantEntryId(
   return match?.id;
 }
 
-function createForkedSessionRecord(options: {
+async function createForkedSessionRecord(options: {
   source: SessionRecord;
   sessionsDir: string;
   sessionStore: SessionStore;
   wsHub: WsHub;
   entryId?: string;
-}): string {
-  const reader = SessionManager.open(
-    options.source.sessionFile,
+}): Promise<string> {
+  const reader = await openConsistentSessionManager(
+    options.source,
     options.sessionsDir,
   );
   const targetId =
@@ -84,14 +88,14 @@ function createForkedSessionRecord(options: {
   return newId;
 }
 
-export function forkManagedSession(
+export async function forkManagedSession(
   deps: SessionBranchingDeps,
   sessionId: string,
   entryId?: string,
-): string {
+): Promise<string> {
   const source = deps.getRecordOrThrow(sessionId);
   deps.assertNotBusy(sessionId);
-  return createForkedSessionRecord({
+  return await createForkedSessionRecord({
     source,
     sessionsDir: deps.sessionsDir,
     sessionStore: deps.sessionStore,
@@ -121,7 +125,7 @@ export async function continueManagedInWorkspace(
   if (!deps.workspaceStore.getById(workspaceId)) {
     throw new ServiceError(404, 'workspace_not_found', '指定工作区不存在');
   }
-  return createContinuedWorkspaceSession({
+  return await createContinuedWorkspaceSession({
     source,
     targetWorkspaceId: workspaceId,
     targetCwd: cwd,
@@ -132,7 +136,7 @@ export async function continueManagedInWorkspace(
   });
 }
 
-function createContinuedWorkspaceSession(options: {
+async function createContinuedWorkspaceSession(options: {
   source: SessionRecord;
   targetWorkspaceId: string;
   targetCwd: string;
@@ -140,7 +144,8 @@ function createContinuedWorkspaceSession(options: {
   archiveSource: boolean;
   sessionStore: SessionStore;
   wsHub: WsHub;
-}): string {
+}): Promise<string> {
+  await assertSessionHistoryConsistent(options.source);
   const forked = SessionManager.forkFrom(
     options.source.sessionFile,
     options.targetCwd,
