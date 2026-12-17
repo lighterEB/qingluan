@@ -367,8 +367,14 @@ export class AssistantStore {
 
   private ensureBuiltins(): void {
     const now = new Date().toISOString();
+    const existsById = this.db.prepare(
+      'SELECT id FROM assistants WHERE id = ?',
+    );
+    const existsByName = this.db.prepare(
+      'SELECT id FROM assistants WHERE name = ?',
+    );
     const stmt = this.db.prepare(
-      `INSERT OR IGNORE INTO assistants (
+      `INSERT INTO assistants (
         id, name, description, icon, system_prompt, model_provider, model_id,
         thinking_level, skill_ids_json, allowed_tools_json, mcp_servers_json,
         can_be_primary, can_be_delegated, max_concurrency, max_cost_usd,
@@ -376,9 +382,22 @@ export class AssistantStore {
       ) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, 'null', ?, NULL, ?, ?, 3, NULL, ?, 1, ?, ?)`,
     );
     for (const seed of BUILTIN_ROLE_SEEDS) {
+      if (existsById.get(seed.id)) continue;
+      // 旧库可能已有同名自定义助手：保留用户记录与名称，为内置角色生成唯一名称。
+      let name = seed.name.slice(0, MAX_ASSISTANT_NAME_LENGTH);
+      let suffixIndex = 1;
+      while (existsByName.get(name)) {
+        const suffix =
+          suffixIndex === 1 ? '（内置）' : `（内置 ${suffixIndex}）`;
+        const head = seed.name
+          .slice(0, Math.max(1, MAX_ASSISTANT_NAME_LENGTH - suffix.length))
+          .trimEnd();
+        name = `${head}${suffix}`;
+        suffixIndex += 1;
+      }
       stmt.run(
         seed.id,
-        seed.name,
+        name,
         seed.description,
         seed.icon,
         seed.systemPrompt,
@@ -388,6 +407,17 @@ export class AssistantStore {
         seed.roleCategory,
         now,
         now,
+      );
+    }
+    const verifyBuiltin = this.db.prepare(
+      'SELECT id FROM assistants WHERE id = ? AND is_builtin = 1',
+    );
+    const missing = BUILTIN_ROLE_SEEDS.filter(
+      (seed) => !verifyBuiltin.get(seed.id),
+    );
+    if (missing.length > 0) {
+      throw new Error(
+        `内置角色初始化失败：${missing.map((seed) => seed.id).join(', ')}`,
       );
     }
   }
