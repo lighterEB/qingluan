@@ -1,8 +1,16 @@
 # 开发进度
 
-更新日期：2026-12-17。当前阶段：**阶段 0–5（PR #30–#35）、macOS Intel 兼容与 60 分钟超时（PR #27）及应用内更新第一阶段（PR #28）均已合入 `main`（`05d1804`）。当前专项：`feat/v4-ui-parity` 按 v4 交互原型统一客户端视觉结构、外置表单标签与右侧常驻详情抽屉。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面实窗交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-17。当前阶段：**阶段 0–5（PR #30–#35）、macOS Intel 兼容与 60 分钟超时（PR #27）、应用内更新第一阶段（PR #28）及客户端 v4 交互统一（PR #36）均已合入 `main`（`0eca036`）。当前专项：`docs/code-audit-baseline` 归档工程质量审计基线、64 项问题台账与整改计划；业务整改尚未开始。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面实窗交互、安装升级、分发签名及第三方许可仍有未验证项。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 工程质量审计基线（阶段 0，2026-12-17，分支 `docs/code-audit-baseline`）
+
+- 以 `main` / `0eca036` 为基线完成八轮静态审计，新增 [代码审计报告](code-audit.md)、[问题台账](code-review-issues.md) 与 [整改计划](remediation-plan.md)；共记录 64 项问题（P1 17 / P2 41 / P3 6），分别标注已确认、待复现、待产品决策或规范问题，并保留涉及文件、影响、最小修复方向、回归验收及修复记录。本阶段未修改业务代码。
+- 基线核对：本地与远端 `main` 一致为 `0eca036`；`node scripts/version.mjs --check` 通过（`0.1.0-alpha.1`，原生 `0.1.0`）；CI 范围策略测试 4/4 通过；`scripts/*.sh` 与 `scripts/*.mjs` 语法检查通过。
+- 远端验收记录：常规 CI [49954664715](https://github.com/lighterEB/qingluan/actions/runs/49954664715) 五项作业成功；Release candidate [49966148192](https://github.com/lighterEB/qingluan/actions/runs/49966148192) 五项作业成功，并生成 `qingluan-windows-x64`、`qingluan-macos-arm64`、`qingluan-macos-x64`、`qingluan-linux-x64` 四个未过期候选归档；GitHub Releases 当前为空，尚无正式 Release。候选归档属于 Actions Artifacts，不作为应用内更新源。
+- 主要发布阻塞方向：用户配置与文件数据保护（CR-057、CR-039、CR-040、CR-027、CR-041、CR-046 等）、角色权限与信任/审批一致性（CR-015、CR-016、CR-028、CR-030 等）、多 Agent 调度与生命周期可靠性（CR-001、CR-002、CR-019、CR-036 等）、真实第三方模型与三平台安装升级/签名/许可实机验收，以及文档状态同步（CR-009～CR-011）。详细关闭条件与分阶段顺序见审计报告和整改计划。
+- 明确未验证：本阶段未重新执行完整本地 Runtime/Client 测试、三平台实机构建、真实模型网关、签名安装或视觉交互验收；已完成的是静态审计、文档归档、版本/范围/脚本语法基线和 GitHub 既有结果核对；不得用已合并或 CI 成功替代发布验收。
 
 ## 客户端 v4 交互原型视觉还原与表单修复（2026-12-17，分支 `feat/v4-ui-parity`）
 
