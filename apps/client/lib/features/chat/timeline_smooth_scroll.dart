@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -12,7 +11,7 @@ const _nearbyMaxDurationMs = 220;
 
 /// 桌面离散滚轮线性平滑滚动控制器：
 /// 在 `ScrollPositionWithSingleContext.pointerScroll` 层接管离散鼠标滚轮，
-/// 为单次与连续滚轮做短时 `Curves.linear` 匀速插值；精密触控板小步幅、
+/// 为单次与连续滚轮做短时线性插值；精密触控板小步幅、
 /// Ctrl/Meta 组合键与系统减少动效全部直通原生逻辑，拖动、反向滚轮与程序跳转立即打断。
 class LinearWheelScrollController extends ScrollController {
   LinearWheelScrollController({super.keepScrollOffset, this.onWheelDelta});
@@ -51,19 +50,9 @@ class _LinearWheelScrollPosition extends ScrollPositionWithSingleContext {
   });
 
   final ValueChanged<double>? onWheelDelta;
-  double? _wheelTarget;
-  bool _startingWheel = false;
 
   void cancelWheel() {
-    if (_wheelTarget == null) return;
-    _wheelTarget = null;
-    if (hasPixels) jumpTo(pixels);
-  }
-
-  @override
-  void beginActivity(ScrollActivity? newActivity) {
-    if (!_startingWheel) _wheelTarget = null;
-    super.beginActivity(newActivity);
+    if (activity is _WheelActivity) goIdle();
   }
 
   @override
@@ -77,42 +66,64 @@ class _LinearWheelScrollPosition extends ScrollPositionWithSingleContext {
         delta.abs() < _discreteWheelThreshold ||
         keyboard.isControlPressed ||
         keyboard.isMetaPressed) {
-      _wheelTarget = null;
       super.pointerScroll(delta);
       return;
     }
     if (maxScrollExtent <= minScrollExtent) return;
     final current = pixels;
-    final existing = _wheelTarget;
-    final reversing =
-        existing != null && (existing - current).sign != delta.sign;
-    final base = (existing == null || reversing) ? current : existing;
+    final active = activity;
+    final wheel = active is _WheelActivity ? active.motion : null;
+    final existing = wheel?.target ?? current;
+    final base = (existing - current).sign == delta.sign ? existing : current;
     final nextTarget = (base + delta).clamp(minScrollExtent, maxScrollExtent);
-    if ((nextTarget - current).abs() < 0.5) return;
-    final remaining = (nextTarget - current).abs();
-    final ms = math.min(
-      _wheelMaxDurationMs,
-      math.max(_wheelMinDurationMs, (remaining * 0.45).round()),
-    );
-    _startingWheel = true;
-    _wheelTarget = nextTarget;
-    try {
-      unawaited(
-        animateTo(
-          nextTarget,
-          duration: Duration(milliseconds: ms),
-          curve: Curves.linear,
-        ).whenComplete(() {
-          if (_wheelTarget == nextTarget &&
-              (pixels - nextTarget).abs() <= 0.5) {
-            _wheelTarget = null;
-          }
-        }),
-      );
-    } finally {
-      _startingWheel = false;
+    if ((nextTarget - current).abs() < 0.5) {
+      cancelWheel();
+      return;
     }
+    if (wheel != null) {
+      if (nextTarget != existing) wheel.retarget(current, nextTarget);
+      return;
+    }
+    final motion = _WheelMotion()..retarget(current, nextTarget);
+    beginActivity(_WheelActivity(this, motion));
   }
+}
+
+class _WheelActivity extends DrivenScrollActivity {
+  _WheelActivity(ScrollPositionWithSingleContext position, this.motion)
+    : super.simulation(position, motion, vsync: position.context.vsync);
+
+  final _WheelMotion motion;
+}
+
+// 连续输入从上一帧的位置和时间开始新线段，避免每次重启 ticker 都停在第零帧。
+class _WheelMotion extends Simulation {
+  late double target;
+  late double _from;
+  late double _start;
+  late double _duration;
+  double _lastFrame = 0;
+
+  void retarget(double current, double next) {
+    _from = current;
+    target = next;
+    _start = _lastFrame;
+    final ms = ((next - current).abs() * 0.45).round();
+    _duration = ms.clamp(_wheelMinDurationMs, _wheelMaxDurationMs) / 1000;
+  }
+
+  @override
+  double x(double time) {
+    _lastFrame = time;
+    if (isDone(time)) return target;
+    return _from + (target - _from) * ((time - _start) / _duration);
+  }
+
+  @override
+  double dx(double time) => isDone(time) ? 0 : (target - _from) / _duration;
+
+  @override
+  bool isDone(double time) => time >= _start + _duration;
 }
 
 /// 附近目标使用短时线性平移动画；距离极小或启用减少动效时直接跳转。

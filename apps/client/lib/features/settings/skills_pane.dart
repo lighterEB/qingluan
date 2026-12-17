@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../app/v4_surface.dart';
@@ -77,11 +78,42 @@ class _SkillsPaneState extends ConsumerState<SkillsPane> {
     }
   }
 
-  Future<void> _deleteSkill(String name) async {
+  Future<void> _confirmDeleteSkill(
+    BuildContext context,
+    ResourceItem skill,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => QingluanAlertDialog(
+        title: Text(l10n.skillDeleteTitle(skill.name)),
+        content: Text(l10n.skillDeleteDesc),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
-    await api.delete('/api/skills/custom/${Uri.encodeComponent(name)}');
-    await ref.read(resourcesProvider.notifier).refresh();
+    try {
+      await api.delete('/api/skills/custom/${Uri.encodeComponent(skill.name)}');
+      if (!mounted) return;
+      _loadedPath = null;
+      await ref.read(resourcesProvider.notifier).refresh();
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
   }
 
   @override
@@ -105,7 +137,7 @@ class _SkillsPaneState extends ConsumerState<SkillsPane> {
               body: _loadedPath == selected.path ? _loadedBody : '',
               loading: _loadingBody,
               onEdit: () => _openEditor(context, selected),
-              onDelete: () => _deleteSkill(selected.name),
+              onDelete: () => _confirmDeleteSkill(context, selected),
             ),
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
