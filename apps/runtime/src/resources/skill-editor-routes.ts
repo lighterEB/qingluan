@@ -2,7 +2,8 @@ import {
   mkdir,
   open,
   readFile,
-  rm,
+  rmdir,
+  unlink,
   writeFile,
   type FileHandle,
 } from 'node:fs/promises';
@@ -131,6 +132,34 @@ async function updateUserSkillFile(
   return filePath;
 }
 
+async function deleteUserSkillFile(root: string, name: string): Promise<void> {
+  const clean = name.trim();
+  if (!SKILL_NAME_RE.test(clean)) {
+    throw new ServiceError(400, 'invalid_skill_name', '无效的技能名称');
+  }
+  const skillDir = join(root, clean);
+  const filePath = join(skillDir, 'SKILL.md');
+  try {
+    await unlink(filePath);
+  } catch (error) {
+    if (hasErrorCode(error, 'ENOENT')) {
+      throw new ServiceError(404, 'skill_not_found', '未找到指定技能');
+    }
+    throw error;
+  }
+  try {
+    await rmdir(skillDir);
+  } catch (error) {
+    if (
+      !hasErrorCode(error, 'ENOTEMPTY') &&
+      !hasErrorCode(error, 'EEXIST') &&
+      !hasErrorCode(error, 'ENOENT')
+    ) {
+      throw error;
+    }
+  }
+}
+
 export function registerSkillEditorRoutes(
   app: FastifyInstance,
   deps: SkillEditorRouteDeps,
@@ -205,11 +234,7 @@ export function registerSkillEditorRoutes(
   app.delete<{ Params: { name: string } }>(
     '/api/skills/custom/:name',
     async (request, reply) => {
-      const name = request.params.name.trim();
-      if (!SKILL_NAME_RE.test(name)) {
-        throw new ServiceError(400, 'invalid_skill_name', '无效的技能名称');
-      }
-      await rm(join(userSkillsRoot(), name), { recursive: true, force: true });
+      await deleteUserSkillFile(userSkillsRoot(), request.params.name);
       await deps.onSkillsChanged();
       return reply.code(204).send();
     },

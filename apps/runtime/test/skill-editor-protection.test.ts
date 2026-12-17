@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { access, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
 import { createTestRuntime } from './helpers.js';
@@ -104,5 +104,62 @@ void test(
       'SKILL.md',
     );
     await assert.rejects(access(skillFile), { code: 'ENOENT' });
+  },
+);
+
+void test(
+  'deleting a custom skill removes only SKILL.md and preserves auxiliary files',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+    const created = await rt.api<{ path: string }>('/api/skills/custom', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'release-check',
+        description: '发布前检查清单',
+        content: '# 发布检查',
+      }),
+    });
+    assert.equal(created.status, 201);
+    const skillDir = dirname(created.body.path);
+    const scriptPath = join(skillDir, 'scripts', 'check.sh');
+    const referencePath = join(skillDir, 'references', 'guide.md');
+    await mkdir(dirname(scriptPath), { recursive: true });
+    await mkdir(dirname(referencePath), { recursive: true });
+    await writeFile(scriptPath, '#!/bin/sh\necho check\n', 'utf8');
+    await writeFile(referencePath, '# 参考资料\n', 'utf8');
+
+    const removed = await rt.api('/api/skills/custom/release-check', {
+      method: 'DELETE',
+    });
+    assert.equal(removed.status, 204);
+    await assert.rejects(access(created.body.path), { code: 'ENOENT' });
+    assert.equal(await readFile(scriptPath, 'utf8'), '#!/bin/sh\necho check\n');
+    assert.equal(await readFile(referencePath, 'utf8'), '# 参考资料\n');
+    await access(skillDir);
+  },
+);
+
+void test(
+  'deleting a custom skill removes its directory once it is empty',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+    const created = await rt.api<{ path: string }>('/api/skills/custom', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'solo-skill',
+        description: '独立技能',
+        content: '# 独立技能',
+      }),
+    });
+    assert.equal(created.status, 201);
+    const skillDir = dirname(created.body.path);
+
+    const removed = await rt.api('/api/skills/custom/solo-skill', {
+      method: 'DELETE',
+    });
+    assert.equal(removed.status, 204);
+    await assert.rejects(access(skillDir), { code: 'ENOENT' });
   },
 );
