@@ -17,6 +17,7 @@ import {
   updateSessionBodySchema,
 } from './request-schemas.js';
 import { parseApprovalPolicy } from '../settings/approval-policy.js';
+import { ServiceError } from '../settings/provider-service.js';
 
 function parseOptionalApprovalPolicy(
   value: unknown,
@@ -80,35 +81,17 @@ function registerSessionCrudRoutes(
     '/api/sessions/:id',
     { schema: { body: updateSessionBodySchema } },
     async (request) => {
-      const { title, archived } = request.body;
+      const { title, archived, assistantId } = request.body;
       const approvalPolicy =
         request.body.approvalPolicy === undefined
           ? undefined
           : parseApprovalPolicy(request.body.approvalPolicy);
-      let session = undefined;
-      if (title !== undefined) {
-        session = coordinator.renameSession(request.params.id, title);
-      }
-      if (archived !== undefined) {
-        session = coordinator.setArchived(request.params.id, archived);
-      }
-      if (approvalPolicy !== undefined) {
-        session = await coordinator.updateSessionApprovalPolicy(
-          request.params.id,
-          approvalPolicy,
-        );
-      }
-      if (request.body.assistantId !== undefined) {
-        session = coordinator.updateSessionAssistant(
-          request.params.id,
-          request.body.assistantId,
-        );
-      }
-      if (!session) {
-        session = (
-          await coordinator.queries.getSessionDetail(request.params.id)
-        ).session;
-      }
+      const session = coordinator.patchSession(request.params.id, {
+        ...(title !== undefined ? { title } : {}),
+        ...(archived !== undefined ? { archived } : {}),
+        ...(approvalPolicy !== undefined ? { approvalPolicy } : {}),
+        ...(assistantId !== undefined ? { assistantId } : {}),
+      });
       return { session };
     },
   );
@@ -267,6 +250,8 @@ function registerSessionContextRoutes(
   );
 }
 
+const ALLOWED_QUEUE_BODY_KEYS = new Set(['mode', 'text']);
+
 function registerSessionQueueRoutes(
   app: FastifyInstance,
   coordinator: QingluanSessionCoordinator,
@@ -276,7 +261,27 @@ function registerSessionQueueRoutes(
     Body: { mode: 'steer' | 'followUp'; text: string };
   }>(
     '/api/sessions/:id/queue',
-    { schema: { body: queueMessageBodySchema } },
+    {
+      preValidation: async (request) => {
+        if (
+          request.body &&
+          typeof request.body === 'object' &&
+          !Array.isArray(request.body)
+        ) {
+          const unknownKeys = Object.keys(
+            request.body as Record<string, unknown>,
+          ).filter((key) => !ALLOWED_QUEUE_BODY_KEYS.has(key));
+          if (unknownKeys.length > 0) {
+            throw new ServiceError(
+              400,
+              'unsupported_queue_fields',
+              `排队消息仅支持纯文本与模式，不支持附带字段：${unknownKeys.join(', ')}`,
+            );
+          }
+        }
+      },
+      schema: { body: queueMessageBodySchema },
+    },
     async (request, reply) => {
       const disposition = await coordinator.queueMessage(
         request.params.id,

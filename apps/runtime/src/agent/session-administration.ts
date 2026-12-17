@@ -97,6 +97,113 @@ export async function updateManagedApprovalPolicy(
   }
 }
 
+export interface SessionPatchInput {
+  readonly title?: string;
+  readonly archived?: boolean;
+  readonly approvalPolicy?: ApprovalPolicy;
+  readonly assistantId?: string | null;
+}
+
+function assertPrimaryAssistantEligible(
+  deps: SessionAdministrationDeps,
+  assistantId: string,
+): void {
+  const assistantRecord = deps.assistantStore.getById(assistantId);
+  if (assistantRecord && !assistantRecord.canBePrimary) {
+    throw new ServiceError(
+      400,
+      'assistant_not_primary',
+      '该角色仅支持作为子代理协作，不可设为主助手',
+    );
+  }
+}
+
+export function patchManagedSession(
+  deps: SessionAdministrationDeps,
+  sessionId: string,
+  patch: SessionPatchInput,
+): SessionSummaryDto {
+  const record = deps.getRecordOrThrow(sessionId);
+  const hasAny =
+    patch.title !== undefined ||
+    patch.archived !== undefined ||
+    patch.approvalPolicy !== undefined ||
+    patch.assistantId !== undefined;
+  if (!hasAny) {
+    return toSessionSummarySync(
+      record,
+      deps.managed.get(sessionId),
+      deps.approvalGate,
+    );
+  }
+  const trimmedTitle =
+    patch.title !== undefined ? patch.title.trim() : undefined;
+  if (trimmedTitle !== undefined && !trimmedTitle) {
+    throw new ServiceError(400, 'invalid_title', '会话名称不能为空');
+  }
+  const nextPolicy =
+    patch.approvalPolicy !== undefined
+      ? parseApprovalPolicy(patch.approvalPolicy)
+      : undefined;
+  const effectiveArchived = patch.archived ?? record.archived;
+  let resolvedAssistantId: string | undefined;
+  if (patch.assistantId !== undefined) {
+    if (effectiveArchived) {
+      throw new ServiceError(
+        409,
+        'session_archived',
+        '已归档会话仅支持只读查看',
+      );
+    }
+    const assistant = resolveAssistantDefaults(
+      patch.assistantId,
+      deps.assistantStore,
+    );
+    assertPrimaryAssistantEligible(deps, assistant.assistantId);
+    resolvedAssistantId = assistant.assistantId;
+  }
+
+  deps.assertNotBusy(sessionId);
+  const release = deps.reserve(sessionId);
+  try {
+    const now = new Date().toISOString();
+    let contextChanged = false;
+    deps.sessionStore.transaction(() => {
+      if (trimmedTitle !== undefined) {
+        deps.sessionStore.updateTitle(record.id, trimmedTitle, now);
+      }
+      if (patch.archived !== undefined) {
+        deps.sessionStore.updateArchived(record.id, patch.archived, now);
+      }
+      if (nextPolicy !== undefined) {
+        deps.sessionStore.updateApprovalPolicy(record.id, nextPolicy, now);
+        contextChanged = true;
+      }
+      if (
+        resolvedAssistantId !== undefined &&
+        record.assistantId !== resolvedAssistantId
+      ) {
+        deps.sessionStore.updateAssistant(record.id, resolvedAssistantId, now);
+        contextChanged = true;
+      }
+    });
+    if (trimmedTitle !== undefined) {
+      deps.managed.get(sessionId)?.runtime.session.setSessionName(trimmedTitle);
+    }
+    deps.wsHub.broadcast({ type: 'session.updated', sessionId });
+    if (contextChanged) {
+      deps.wsHub.broadcast({ type: 'context.updated', sessionId });
+    }
+    return toSessionSummarySync(
+      deps.getRecordOrThrow(sessionId),
+      deps.managed.get(sessionId),
+      deps.approvalGate,
+    );
+  } finally {
+    release();
+  }
+}
+
 export function updateManagedAssistant(
   deps: SessionAdministrationDeps,
   sessionId: string,
@@ -108,6 +215,7 @@ export function updateManagedAssistant(
     throw new ServiceError(409, 'session_archived', '已归档会话仅支持只读查看');
   }
   const assistant = resolveAssistantDefaults(assistantId, deps.assistantStore);
+  assertPrimaryAssistantEligible(deps, assistant.assistantId);
   if (record.assistantId !== assistant.assistantId) {
     deps.sessionStore.updateAssistant(
       sessionId,

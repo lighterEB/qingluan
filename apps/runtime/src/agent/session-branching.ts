@@ -20,18 +20,29 @@ export interface SessionBranchingDeps {
   readonly sessionStore: SessionStore;
   readonly runtimeRegistry: SessionRuntimeRegistry;
   readonly wsHub: WsHub;
+  reserve(sessionId: string): () => void;
   getRecordOrThrow(sessionId: string): SessionRecord;
   assertNotBusy(sessionId: string): void;
+}
+
+const NON_FORKABLE_STOP_REASONS = new Set(['aborted', 'error', 'toolUse']);
+
+function isCompletedAssistantEntry(
+  entry: ReturnType<SessionManager['getEntry']>,
+): boolean {
+  if (!entry || entry.type !== 'message') return false;
+  const msg = entry.message as unknown as Record<string, unknown>;
+  if (msg.role !== 'assistant') return false;
+  const stopReason = typeof msg.stopReason === 'string' ? msg.stopReason : '';
+  return !NON_FORKABLE_STOP_REASONS.has(stopReason);
 }
 
 function findForkableAssistantEntryId(
   branch: ReturnType<SessionManager['getBranch']>,
 ): string | undefined {
-  const match = [...branch].reverse().find((entry) => {
-    if (entry.type !== 'message') return false;
-    const msg = entry.message as unknown as Record<string, unknown>;
-    return msg.role === 'assistant' && msg.stopReason !== 'aborted';
-  });
+  const match = [...branch]
+    .reverse()
+    .find((entry) => isCompletedAssistantEntry(entry));
   return match?.id;
 }
 
@@ -52,11 +63,19 @@ async function createForkedSessionRecord(options: {
     throw new ServiceError(
       400,
       'nothing_to_fork',
-      '当前会话尚无可分叉的助手回复',
+      '当前会话尚无可分叉的已完成助手回复',
     );
   }
-  if (!reader.getEntry(targetId)) {
+  const targetEntry = reader.getEntry(targetId);
+  if (!targetEntry) {
     throw new ServiceError(404, 'entry_not_found', '指定的历史节点不存在');
+  }
+  if (!isCompletedAssistantEntry(targetEntry)) {
+    throw new ServiceError(
+      400,
+      'invalid_fork_entry',
+      '仅支持从已完成的助手回复创建分叉会话',
+    );
   }
   const branchedPath = reader.createBranchedSession(targetId);
   if (!branchedPath) {
@@ -102,15 +121,20 @@ export async function forkManagedSession(
 ): Promise<string> {
   const source = deps.getRecordOrThrow(sessionId);
   deps.assertNotBusy(sessionId);
-  return await createForkedSessionRecord({
-    source,
-    sessionsDir: deps.sessionsDir,
-    sessionStore: deps.sessionStore,
-    wsHub: deps.wsHub,
-    entryId: entryId
-      ? deps.runtimeRegistry.persistedEntryIdForMessage(sessionId, entryId)
-      : undefined,
-  });
+  const release = deps.reserve(sessionId);
+  try {
+    return await createForkedSessionRecord({
+      source,
+      sessionsDir: deps.sessionsDir,
+      sessionStore: deps.sessionStore,
+      wsHub: deps.wsHub,
+      entryId: entryId
+        ? deps.runtimeRegistry.persistedEntryIdForMessage(sessionId, entryId)
+        : undefined,
+    });
+  } finally {
+    release();
+  }
 }
 
 export async function continueManagedInWorkspace(
@@ -119,28 +143,34 @@ export async function continueManagedInWorkspace(
   targetWorkspaceId: string,
   archiveSource: boolean,
 ): Promise<string> {
-  const source = deps.getRecordOrThrow(sessionId);
+  deps.getRecordOrThrow(sessionId);
   deps.assertNotBusy(sessionId);
-  const { cwd, workspaceId } = await resolveWorkspaceCwd(
-    deps.freeChatDir,
-    deps.workspaceStore,
-    targetWorkspaceId,
-  );
-  if (!workspaceId) {
-    throw new ServiceError(400, 'invalid_workspace', '请选择目标工作区');
+  const release = deps.reserve(sessionId);
+  try {
+    const { cwd, workspaceId } = await resolveWorkspaceCwd(
+      deps.freeChatDir,
+      deps.workspaceStore,
+      targetWorkspaceId,
+    );
+    if (!workspaceId) {
+      throw new ServiceError(400, 'invalid_workspace', '请选择目标工作区');
+    }
+    if (!deps.workspaceStore.getById(workspaceId)) {
+      throw new ServiceError(404, 'workspace_not_found', '指定工作区不存在');
+    }
+    const latestSource = deps.getRecordOrThrow(sessionId);
+    return await createContinuedWorkspaceSession({
+      source: latestSource,
+      targetWorkspaceId: workspaceId,
+      targetCwd: cwd,
+      sessionsDir: deps.sessionsDir,
+      archiveSource,
+      sessionStore: deps.sessionStore,
+      wsHub: deps.wsHub,
+    });
+  } finally {
+    release();
   }
-  if (!deps.workspaceStore.getById(workspaceId)) {
-    throw new ServiceError(404, 'workspace_not_found', '指定工作区不存在');
-  }
-  return await createContinuedWorkspaceSession({
-    source,
-    targetWorkspaceId: workspaceId,
-    targetCwd: cwd,
-    sessionsDir: deps.sessionsDir,
-    archiveSource,
-    sessionStore: deps.sessionStore,
-    wsHub: deps.wsHub,
-  });
 }
 
 async function createContinuedWorkspaceSession(options: {
