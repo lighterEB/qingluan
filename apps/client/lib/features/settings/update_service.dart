@@ -172,6 +172,9 @@ class UpdateService {
     var outputClosed = false;
     try {
       await for (final chunk in response.stream.timeout(_downloadTimeout)) {
+        if (received + chunk.length > release.package.size) {
+          throw const UpdateException('下载文件大小与发布信息不一致。');
+        }
         output.add(chunk);
         digestInput.add(chunk);
         received += chunk.length;
