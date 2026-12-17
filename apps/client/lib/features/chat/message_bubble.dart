@@ -18,6 +18,7 @@ class MessageBubble extends ConsumerWidget {
     required this.message,
     this.sessionId = '',
     this.canQuote = false,
+    this.streaming = false,
     this.executionExpanded = false,
     this.showMeta = true,
     this.searchMatched = false,
@@ -27,6 +28,7 @@ class MessageBubble extends ConsumerWidget {
   final TimelineMessageItem message;
   final String sessionId;
   final bool canQuote;
+  final bool streaming;
   final bool executionExpanded;
   final bool showMeta;
   final bool searchMatched;
@@ -55,7 +57,9 @@ class MessageBubble extends ConsumerWidget {
       return _CompactionNotice(message: message);
     }
     return AssistantMessageBlock(
+      key: ValueKey((sessionId, message.id)),
       message: message,
+      streaming: streaming && !searchMatched,
       onQuote: onQuote,
       executionExpanded: executionExpanded,
       showMeta: showMeta,
