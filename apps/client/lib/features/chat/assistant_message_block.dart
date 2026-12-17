@@ -10,8 +10,8 @@ import '../inspector/inspector_provider.dart';
 import '../settings/settings_models.dart';
 import 'chat_models.dart';
 import 'message_bubble.dart';
-import 'message_markdown.dart';
 import 'message_timestamp.dart';
+import 'streaming_markdown.dart';
 import 'timeline_notices.dart';
 import 'tool_call_card.dart';
 
@@ -21,6 +21,7 @@ class AssistantMessageBlock extends ConsumerStatefulWidget {
     required this.message,
     required this.executionExpanded,
     required this.showMeta,
+    required this.streaming,
     this.onQuote,
   });
 
@@ -28,6 +29,7 @@ class AssistantMessageBlock extends ConsumerStatefulWidget {
   final VoidCallback? onQuote;
   final bool executionExpanded;
   final bool showMeta;
+  final bool streaming;
 
   @override
   ConsumerState<AssistantMessageBlock> createState() =>
@@ -182,8 +184,13 @@ class _AssistantMessageBlockState extends ConsumerState<AssistantMessageBlock> {
             if (hasThinking)
               _buildThinking(l10n, surfaces, msg.thinking!, reduced),
             if (msg.text.isNotEmpty)
-              MessageMarkdown(
+              StreamingMarkdown(
                 text: msg.text,
+                animate:
+                    widget.streaming &&
+                    msg.stopReason == null &&
+                    !msg.hasError &&
+                    !reduced,
                 onOpenHtml: (source) => ref
                     .read(inspectorProvider.notifier)
                     .openArtifact(
