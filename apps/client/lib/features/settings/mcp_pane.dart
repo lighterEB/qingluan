@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../session/session_provider.dart';
 import 'mcp_dialogs.dart';
 import 'mcp_drawer.dart';
 import 'mcp_provider.dart';
@@ -29,9 +30,16 @@ class _McpPaneState extends ConsumerState<McpPane> {
     final surfaces = context.surfaces;
     final state = ref.watch(mcpProvider);
     final notifier = ref.read(mcpProvider.notifier);
+    final hasWorkspace = ref.watch(
+      sessionsProvider.select((s) => s.activeWorkspaceId != null),
+    );
+    final effectiveFilter = !hasWorkspace && _scopeFilter == 'workspace'
+        ? 'all'
+        : _scopeFilter;
+    final defaultScope = effectiveFilter == 'workspace' ? 'workspace' : 'user';
 
     final filtered = state.servers
-        .where((s) => _scopeFilter == 'all' || s.scope == _scopeFilter)
+        .where((s) => effectiveFilter == 'all' || s.scope == effectiveFilter)
         .toList(growable: false);
     final selected =
         filtered.where((s) => s.name == _selectedName).firstOrNull ??
@@ -79,7 +87,7 @@ class _McpPaneState extends ConsumerState<McpPane> {
               OutlinedButton.icon(
                 onPressed: () => showDialog<void>(
                   context: context,
-                  builder: (_) => const McpImportDialog(),
+                  builder: (_) => McpImportDialog(defaultScope: defaultScope),
                 ),
                 icon: const Icon(LucideIcons.fileJson, size: 15),
                 label: Text(l10n.mcpImportJson),
@@ -87,7 +95,7 @@ class _McpPaneState extends ConsumerState<McpPane> {
               FilledButton.icon(
                 onPressed: () => showDialog<void>(
                   context: context,
-                  builder: (_) => const McpServerDialog(),
+                  builder: (_) => McpServerDialog(defaultScope: defaultScope),
                 ),
                 icon: const Icon(LucideIcons.plus, size: 15),
                 label: Text(l10n.mcpAddServer),
@@ -102,19 +110,20 @@ class _McpPaneState extends ConsumerState<McpPane> {
             children: [
               ChoiceChip(
                 label: Text('全部 (${state.servers.length})'),
-                selected: _scopeFilter == 'all',
+                selected: effectiveFilter == 'all',
                 onSelected: (_) => setState(() => _scopeFilter = 'all'),
               ),
               ChoiceChip(
                 label: Text(l10n.promptsScopeUser),
-                selected: _scopeFilter == 'user',
+                selected: effectiveFilter == 'user',
                 onSelected: (_) => setState(() => _scopeFilter = 'user'),
               ),
-              ChoiceChip(
-                label: Text(l10n.promptsScopeWorkspace),
-                selected: _scopeFilter == 'workspace',
-                onSelected: (_) => setState(() => _scopeFilter = 'workspace'),
-              ),
+              if (hasWorkspace)
+                ChoiceChip(
+                  label: Text(l10n.promptsScopeWorkspace),
+                  selected: effectiveFilter == 'workspace',
+                  onSelected: (_) => setState(() => _scopeFilter = 'workspace'),
+                ),
             ],
           ),
           const SizedBox(height: 14),
