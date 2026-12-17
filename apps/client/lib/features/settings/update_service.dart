@@ -32,6 +32,8 @@ class UpdateService {
   };
   static const _requestTimeout = Duration(seconds: 20);
   static const _downloadTimeout = Duration(seconds: 30);
+  static const _releasesPerPage = 30;
+  static const _maxReleasePages = 10;
 
   final http.Client _client;
   final Directory _cacheDirectory;
@@ -40,36 +42,14 @@ class UpdateService {
   final String _repository;
 
   Future<UpdateCheckResult> checkForUpdate() async {
-    final uri = Uri.https('api.github.com', '/repos/$_repository/releases', {
-      'per_page': '30',
-    });
-    final response = await _client
-        .get(uri, headers: _headers)
-        .timeout(_requestTimeout);
-    if (response.statusCode != 200) {
-      throw UpdateException(_githubError(response.statusCode));
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! List<dynamic>) {
-      throw const UpdateException('更新服务返回了无效数据。');
-    }
-
     final candidates = <ReleaseCandidate>[];
-    for (final item in decoded) {
-      if (item is! Map<String, dynamic> || item['draft'] == true) continue;
-      final tagName = item['tag_name'];
-      final publishedAt = DateTime.tryParse(
-        item['published_at'] as String? ?? '',
-      );
-      if (tagName is! String || publishedAt == null) continue;
-      final version = SemanticVersion.tryParse(tagName);
-      if (version == null) continue;
-      final isPrerelease = item['prerelease'] == true || version.isPrerelease;
-      if (!_currentVersion!.isPrerelease && isPrerelease) continue;
-      candidates.add(
-        ReleaseCandidate(item: item, version: version, tagName: tagName),
-      );
+    for (var page = 1; page <= _maxReleasePages; page++) {
+      final releases = await _fetchReleases(page);
+      for (final item in releases) {
+        final candidate = _parseCandidate(item);
+        if (candidate != null) candidates.add(candidate);
+      }
+      if (releases.length < _releasesPerPage) break;
     }
 
     if (candidates.isEmpty) return const UpdateCheckResult(hasReleases: false);
@@ -115,6 +95,38 @@ class UpdateService {
         checksum: checksumAsset,
       ),
     );
+  }
+
+  Future<List<dynamic>> _fetchReleases(int page) async {
+    final uri = Uri.https('api.github.com', '/repos/$_repository/releases', {
+      'per_page': '$_releasesPerPage',
+      'page': '$page',
+    });
+    final response = await _client
+        .get(uri, headers: _headers)
+        .timeout(_requestTimeout);
+    if (response.statusCode != 200) {
+      throw UpdateException(_githubError(response.statusCode));
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List<dynamic>) {
+      throw const UpdateException('更新服务返回了无效数据。');
+    }
+    return decoded;
+  }
+
+  ReleaseCandidate? _parseCandidate(dynamic item) {
+    if (item is! Map<String, dynamic> || item['draft'] == true) return null;
+    final tagName = item['tag_name'];
+    final publishedAt = DateTime.tryParse(
+      item['published_at'] as String? ?? '',
+    );
+    if (tagName is! String || publishedAt == null) return null;
+    final version = SemanticVersion.tryParse(tagName);
+    if (version == null) return null;
+    final isPrerelease = item['prerelease'] == true || version.isPrerelease;
+    if (!_currentVersion!.isPrerelease && isPrerelease) return null;
+    return ReleaseCandidate(item: item, version: version, tagName: tagName);
   }
 
   Future<DownloadedUpdate> download(
