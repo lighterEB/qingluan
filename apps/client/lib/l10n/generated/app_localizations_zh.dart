@@ -1549,6 +1549,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get skillEmpty => '暂无可用技能';
 
   @override
+  String skillDeleteTitle(String name) {
+    return '删除技能「$name」？';
+  }
+
+  @override
+  String get skillDeleteDesc => '仅移除受管理的 SKILL.md；技能目录中的脚本、引用等其他文件会保留。';
+
+  @override
   String get commandPrompt => '模板';
 
   @override

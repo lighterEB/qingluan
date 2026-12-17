@@ -3031,6 +3031,18 @@ abstract class AppLocalizations {
   /// **'暂无可用技能'**
   String get skillEmpty;
 
+  /// No description provided for @skillDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除技能「{name}」？'**
+  String skillDeleteTitle(String name);
+
+  /// No description provided for @skillDeleteDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅移除受管理的 SKILL.md；技能目录中的脚本、引用等其他文件会保留。'**
+  String get skillDeleteDesc;
+
   /// No description provided for @commandPrompt.
   ///
   /// In zh, this message translates to:
