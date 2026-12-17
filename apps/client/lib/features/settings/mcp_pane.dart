@@ -54,7 +54,7 @@ class _McpPaneState extends ConsumerState<McpPane> {
               onChangeExposure: (exposure) => notifier.saveServer(
                 name: selected.name,
                 scope: selected.scope,
-                config: selected.toMutableConfig(exposureOverride: exposure),
+                config: selected.toConfigPatch(exposure: exposure),
               ),
               onChangeToolExposure: (toolName, exposure) {
                 final next = Map<String, String>.from(selected.toolExposure);
@@ -66,7 +66,7 @@ class _McpPaneState extends ConsumerState<McpPane> {
                 notifier.saveServer(
                   name: selected.name,
                   scope: selected.scope,
-                  config: selected.toMutableConfig(toolExposureOverride: next),
+                  config: selected.toConfigPatch(toolExposure: next),
                 );
               },
             ),
@@ -155,9 +155,7 @@ class _McpPaneState extends ConsumerState<McpPane> {
                           onToggleEnabled: (next) => notifier.saveServer(
                             name: server.name,
                             scope: server.scope,
-                            config: server.toMutableConfig(
-                              enabledOverride: next,
-                            ),
+                            config: server.toConfigPatch(enabled: next),
                           ),
                         ),
                       ),
