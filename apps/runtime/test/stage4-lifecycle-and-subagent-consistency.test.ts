@@ -255,3 +255,84 @@ void test(
     assert.equal(afterShutdown.body.error, 'runtime_shutting_down');
   },
 );
+
+void test(
+  'CR-028 subagent reads live workspace trust state when trust changes after session open',
+  { timeout: 30_000 },
+  async (t) => {
+    const mock = await startFakeModelServer(t, (res) =>
+      streamFakeText(res, ['trusted-check-ok']),
+    );
+    const rt = await createTestRuntime(t);
+    await registerProvider(rt, mock.baseUrl);
+    const ws = await connectTestWs(rt.wsUrl, rt.token);
+    t.after(() => ws.close());
+
+    const wsDir = await mkdtemp(join(tmpdir(), 'qingluan-cr028-'));
+    const wsRes = await rt.api<{ workspace: { id: string } }>(
+      '/api/workspaces',
+      {
+        method: 'POST',
+        body: JSON.stringify({ path: wsDir, name: 'CR028WS' }),
+      },
+    );
+    assert.equal(wsRes.status, 201);
+    const workspaceId = wsRes.body.workspace.id;
+
+    const created = await rt.api<{ session: { id: string } }>(
+      '/api/sessions/submit',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          text: 'open before trust',
+          workspaceId,
+          modelProvider: 'fake-provider',
+          modelId: 'fake-text',
+        }),
+      },
+    );
+    assert.equal(created.status, 201);
+    const sessionId = created.body.session.id;
+    await waitCompleted(ws, sessionId);
+
+    const observedTrust: boolean[] = [];
+    const orch = rt.server.coordinator.orchestrator;
+    const origRun = orch.runSubagent.bind(orch);
+    orch.runSubagent = async (input) => {
+      observedTrust.push(
+        input.getIsProjectTrusted
+          ? input.getIsProjectTrusted()
+          : input.isProjectTrusted,
+      );
+      return origRun(input);
+    };
+
+    await rt.api(`/api/sessions/${sessionId}/subagents`, {
+      method: 'POST',
+      body: JSON.stringify({ roleId: 'builtin-reviewer', task: 'check 1' }),
+    });
+    assert.deepEqual(observedTrust, [false]);
+
+    const grant = await rt.api(`/api/workspaces/${workspaceId}/trust`, {
+      method: 'PUT',
+      body: JSON.stringify({ decision: 'trust' }),
+    });
+    assert.equal(grant.status, 200);
+    await rt.api(`/api/sessions/${sessionId}/subagents`, {
+      method: 'POST',
+      body: JSON.stringify({ roleId: 'builtin-reviewer', task: 'check 2' }),
+    });
+    assert.deepEqual(observedTrust, [false, true]);
+
+    const revoke = await rt.api(`/api/workspaces/${workspaceId}/trust`, {
+      method: 'PUT',
+      body: JSON.stringify({ decision: 'deny' }),
+    });
+    assert.equal(revoke.status, 200);
+    await rt.api(`/api/sessions/${sessionId}/subagents`, {
+      method: 'POST',
+      body: JSON.stringify({ roleId: 'builtin-reviewer', task: 'check 3' }),
+    });
+    assert.deepEqual(observedTrust, [false, true, false]);
+  },
+);
