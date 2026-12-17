@@ -16,14 +16,16 @@ import type { SessionStatusSummary } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ApprovalGate } from './approval-gate.js';
-import { isPatternForbidden, suggestWhitelistRule } from './auto-approval.js';
+import { addPendingApprovalToWhitelist } from './auto-approval.js';
 import {
   archiveManagedSession,
   deleteManagedSession,
+  patchManagedSession,
   renameManagedSession,
   updateManagedApprovalPolicy,
   updateManagedAssistant,
   type SessionAdministrationDeps,
+  type SessionPatchInput,
 } from './session-administration.js';
 import {
   continueManagedInWorkspace,
@@ -62,6 +64,10 @@ import { SessionQueueService, type QueueMode } from './session-queue.js';
 import { SessionQueryService } from './session-queries.js';
 import { loadSessionSkillsById } from './session-resources.js';
 import { SessionRuntimeRegistry } from './session-runtime-registry.js';
+import {
+  diagnoseSessionStorage,
+  type SessionStorageDiagnostics,
+} from './session-storage-diagnostics.js';
 import { SubagentOrchestrator } from './subagent-orchestrator.js';
 import type {
   CompactionResultDto,
@@ -71,6 +77,7 @@ import type {
 } from './session-types.js';
 
 export class QingluanSessionCoordinator {
+  private readonly sessionsDir: string;
   private readonly managed = new Map<string, ManagedSession>();
   private readonly promptReservations = new SessionPromptReservations();
   private readonly pendingSubmissions = new Set<SessionSubmitInput>();
@@ -98,6 +105,7 @@ export class QingluanSessionCoordinator {
     private readonly wsHub: WsHub,
     private readonly autoApprovalStore?: AutoApprovalRuleStore,
   ) {
+    this.sessionsDir = config.sessionsDir;
     const getRecordOrThrow = (id: string) => this.getRecordOrThrow(id);
     const setStatus = (
       m: ManagedSession,
@@ -166,6 +174,7 @@ export class QingluanSessionCoordinator {
       sessionsDir: config.sessionsDir,
       freeChatDir: config.freeChatDir,
       runtimeRegistry: this.runtimeRegistry,
+      reserve: (id) => this.promptReservations.reserve(id),
       assertNotBusy,
     };
     this.contextDeps = {
@@ -199,6 +208,10 @@ export class QingluanSessionCoordinator {
 
   getActiveTaskCount(): number {
     return countActiveSessions(this.execDeps);
+  }
+
+  getSessionStorageDiagnostics(): Promise<SessionStorageDiagnostics> {
+    return diagnoseSessionStorage(this.sessionStore, this.sessionsDir);
   }
 
   isWorkspaceBusy(workspaceId: string): boolean {
@@ -271,43 +284,14 @@ export class QingluanSessionCoordinator {
       decision,
       reason,
       addToWhitelist
-        ? (pending) => {
-            if (pending.isRedline) {
-              throw new ServiceError(
-                400,
-                'redline_not_whitelistable',
-                '高危红线操作禁止加入白名单',
-              );
-            }
-            const suggested = suggestWhitelistRule(
-              pending.toolName,
-              pending.input,
-            );
-            if (!suggested) {
-              throw new ServiceError(
-                400,
-                'not_whitelistable',
-                '该操作无法提取为安全的白名单规则',
-              );
-            }
-            const forbidden = isPatternForbidden(
-              suggested.pattern,
-              suggested.kind,
-            );
-            if (forbidden) {
-              throw new ServiceError(
-                400,
-                'redline_not_whitelistable',
-                forbidden,
-              );
-            }
-            this.autoApprovalStore?.upsertEnabled(
-              suggested.pattern,
-              suggested.kind,
-            );
-          }
+        ? (pending) =>
+            addPendingApprovalToWhitelist(this.autoApprovalStore, pending)
         : undefined,
     );
+  }
+
+  patchSession(sessionId: string, patch: SessionPatchInput): SessionSummaryDto {
+    return patchManagedSession(this.adminDeps, sessionId, patch);
   }
 
   renameSession(sessionId: string, title: string): SessionSummaryDto {
@@ -367,7 +351,7 @@ export class QingluanSessionCoordinator {
     sessionId: string,
     entryId?: string,
   ): Promise<SessionDetailDto> {
-    const newId = forkManagedSession(this.branchDeps, sessionId, entryId);
+    const newId = await forkManagedSession(this.branchDeps, sessionId, entryId);
     return this.queries.getSessionDetail(newId);
   }
 
