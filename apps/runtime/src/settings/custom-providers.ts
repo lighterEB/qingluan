@@ -165,6 +165,7 @@ export async function deleteCustomProvider(
   }
   delete customMap[providerId];
   deps.settingsStore.setCustomProviders(customMap);
+  deps.settingsStore.clearDisabledProviderState(providerId);
   await deps.modelRuntime.logout(providerId);
   await deps.modelRuntime.settleCredentialWrites();
   await syncModelsJsonAndRefresh(deps);
@@ -260,5 +261,6 @@ export async function deleteCustomModel(
     models: custom.models.filter((m) => m.id !== modelId),
   };
   deps.settingsStore.setCustomProviders(customMap);
+  deps.settingsStore.clearDisabledModelState(providerId, modelId);
   await syncModelsJsonAndRefresh(deps);
 }
