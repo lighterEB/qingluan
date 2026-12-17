@@ -68,10 +68,23 @@ export function extractAssistantText(msg: unknown): string {
     .join('');
 }
 
+function usageTokenCount(usage: Usage): number {
+  return (
+    (usage.input || 0) +
+    (usage.output || 0) +
+    (usage.cacheRead || 0) +
+    (usage.cacheWrite || 0) +
+    (usage.totalTokens || 0)
+  );
+}
+
+function hasUsage(usage: Usage | undefined): usage is Usage {
+  return Boolean(usage && usageTokenCount(usage) > 0);
+}
+
 export function summarizeSessionUsage(messages: readonly unknown[]): {
   summary?: TimelineMessageUsage;
-  costUsd: number;
-  rawUsage?: Usage;
+  costUsd?: number;
 } {
   let input = 0;
   let output = 0;
@@ -79,27 +92,66 @@ export function summarizeSessionUsage(messages: readonly unknown[]): {
   let cacheWrite = 0;
   let totalTokens = 0;
   let costUsd = 0;
-  let lastRaw: Usage | undefined;
+  let costKnown = true;
+  let hasAnyUsage = false;
   for (const msg of messages) {
     if (!msg || typeof msg !== 'object') continue;
     const rec = msg as { role?: string; usage?: Usage };
-    if (rec.role !== 'assistant' || !rec.usage) continue;
-    lastRaw = rec.usage;
+    if (rec.role !== 'assistant' || !hasUsage(rec.usage)) continue;
+    hasAnyUsage = true;
     input += rec.usage.input || 0;
     output += rec.usage.output || 0;
     cacheRead += rec.usage.cacheRead || 0;
     cacheWrite += rec.usage.cacheWrite || 0;
     totalTokens += rec.usage.totalTokens || 0;
-    costUsd += rec.usage.cost?.total || 0;
+    const totalCost = rec.usage.cost?.total || 0;
+    costUsd += totalCost;
+    if (totalCost === 0 && rec.usage.cost?.totalFromProvider !== true) {
+      costKnown = false;
+    }
   }
-  if (totalTokens === 0 && input === 0 && output === 0) {
-    return { costUsd: 0 };
-  }
+  if (!hasAnyUsage) return {};
   return {
     summary: { input, output, cacheRead, cacheWrite, totalTokens },
-    costUsd,
-    rawUsage: lastRaw,
+    ...(costKnown ? { costUsd } : {}),
   };
+}
+
+function finalAssistantMessage(
+  messages: readonly unknown[],
+): Record<string, unknown> | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const msg = messages[index];
+    if (
+      msg &&
+      typeof msg === 'object' &&
+      (msg as { role?: unknown }).role === 'assistant'
+    ) {
+      return msg as Record<string, unknown>;
+    }
+  }
+  return undefined;
+}
+
+function assertCompletedAssistant(
+  messages: readonly unknown[],
+  signal: AbortSignal,
+): void {
+  if (signal.aborted) throw new Error(CANCELLED_MESSAGE);
+  const finalMessage = finalAssistantMessage(messages);
+  const finalStopReason =
+    typeof finalMessage?.stopReason === 'string'
+      ? finalMessage.stopReason
+      : undefined;
+  if (finalStopReason === 'aborted') throw new Error(CANCELLED_MESSAGE);
+  if (finalStopReason === 'error') {
+    const errorMessage =
+      typeof finalMessage?.errorMessage === 'string' &&
+      finalMessage.errorMessage.length > 0
+        ? finalMessage.errorMessage
+        : '子代理模型执行失败';
+    throw new Error(errorMessage);
+  }
 }
 
 async function openChildSession(
@@ -206,7 +258,7 @@ export async function executeChildSubagentSession(
 ): Promise<{
   output: string;
   usage?: TimelineMessageUsage;
-  costUsd: number;
+  costUsd?: number;
 }> {
   throwIfCancelled(params.signal);
   let session:
@@ -215,6 +267,7 @@ export async function executeChildSubagentSession(
   let unsub: (() => void) | undefined;
   let onAbort: (() => void) | undefined;
   let latestText = '';
+  const assistantMessages: unknown[] = [];
   try {
     const opened = await openChildSession(deps, params);
     session = opened.session;
@@ -236,6 +289,16 @@ export async function executeChildSubagentSession(
         event.type === 'message_end' &&
         event.message.role === 'assistant'
       ) {
+        assistantMessages.push(event.message);
+        const usage = (event.message as { usage?: Usage }).usage;
+        if (hasUsage(usage) && model && params.onUsage) {
+          params.onUsage({
+            provider: model.provider,
+            model: model.id,
+            usage,
+            note: `subagent:${params.role.name}`,
+          });
+        }
         const text = extractAssistantText(event.message);
         if (text) {
           latestText = text;
@@ -264,18 +327,10 @@ export async function executeChildSubagentSession(
         throw new Error(CANCELLED_MESSAGE, { cause: error });
       throw error;
     }
-    throwIfCancelled(params.signal);
-    const { summary, costUsd, rawUsage } = summarizeSessionUsage(
-      session.messages as unknown[],
+    assertCompletedAssistant(session.messages as unknown[], params.signal);
+    const { summary, costUsd } = summarizeSessionUsage(
+      assistantMessages.length > 0 ? assistantMessages : session.messages,
     );
-    if (rawUsage && model && params.onUsage) {
-      params.onUsage({
-        provider: model.provider,
-        model: model.id,
-        usage: rawUsage,
-        note: `subagent:${params.role.name}`,
-      });
-    }
     return { output: latestText.trim(), usage: summary, costUsd };
   } finally {
     if (onAbort) params.signal.removeEventListener('abort', onAbort);
