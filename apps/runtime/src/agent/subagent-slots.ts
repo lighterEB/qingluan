@@ -9,6 +9,8 @@ export interface SubagentSlotLease {
 }
 
 interface SlotWaiter {
+  readonly roleId: string;
+  readonly roleCap: number;
   readonly signal: AbortSignal;
   readonly resolve: () => void;
   readonly reject: (error: Error) => void;
@@ -19,6 +21,15 @@ function cancelledError(): Error {
   return new Error(CANCELLED_MESSAGE);
 }
 
+function roleKey(sessionId: string, roleId: string): string {
+  return `${sessionId}\0${roleId}`;
+}
+
+function clampRoleCap(maxConcurrency: number): number {
+  const n = Number.isFinite(maxConcurrency) ? Math.floor(maxConcurrency) : 1;
+  return Math.max(1, Math.min(MAX_SUBAGENT_CONCURRENCY, n));
+}
+
 class SlotLease implements SubagentSlotLease {
   private held = true;
   private paused = 0;
@@ -27,6 +38,8 @@ class SlotLease implements SubagentSlotLease {
   constructor(
     private readonly slots: SubagentSlots,
     private readonly sessionId: string,
+    private readonly roleId: string,
+    private readonly roleCap: number,
     private readonly signal: AbortSignal,
   ) {}
 
@@ -35,7 +48,7 @@ class SlotLease implements SubagentSlotLease {
     this.paused += 1;
     if (this.paused === 1 && this.held) {
       this.held = false;
-      this.slots.releaseOne(this.sessionId);
+      this.slots.releaseOne(this.sessionId, this.roleId);
     }
   }
 
@@ -45,12 +58,17 @@ class SlotLease implements SubagentSlotLease {
     if (this.paused > 0 || this.held) return;
     if (this.signal.aborted) return;
     try {
-      await this.slots.acquireRaw(this.sessionId, this.signal);
+      await this.slots.acquireRaw(
+        this.sessionId,
+        this.roleId,
+        this.roleCap,
+        this.signal,
+      );
     } catch {
       return;
     }
     if (this.released || this.signal.aborted) {
-      this.slots.releaseOne(this.sessionId);
+      this.slots.releaseOne(this.sessionId, this.roleId);
       return;
     }
     this.held = true;
@@ -61,33 +79,40 @@ class SlotLease implements SubagentSlotLease {
     this.released = true;
     if (this.held) {
       this.held = false;
-      this.slots.releaseOne(this.sessionId);
+      this.slots.releaseOne(this.sessionId, this.roleId);
     }
   }
 }
 
 export class SubagentSlots {
   private readonly runningBySession = new Map<string, number>();
+  private readonly runningByRole = new Map<string, number>();
   private readonly waitersBySession = new Map<string, SlotWaiter[]>();
 
   async acquire(
     sessionId: string,
+    roleId: string,
+    roleMaxConcurrency: number,
     signal: AbortSignal,
   ): Promise<SubagentSlotLease> {
-    await this.acquireRaw(sessionId, signal);
-    return new SlotLease(this, sessionId, signal);
+    const cap = clampRoleCap(roleMaxConcurrency);
+    await this.acquireRaw(sessionId, roleId, cap, signal);
+    return new SlotLease(this, sessionId, roleId, cap, signal);
   }
 
-  async acquireRaw(sessionId: string, signal: AbortSignal): Promise<void> {
+  async acquireRaw(
+    sessionId: string,
+    roleId: string,
+    roleCap: number,
+    signal: AbortSignal,
+  ): Promise<void> {
     if (signal.aborted) throw cancelledError();
-    const current = this.runningBySession.get(sessionId) ?? 0;
-    if (current < MAX_SUBAGENT_CONCURRENCY) {
-      this.runningBySession.set(sessionId, current + 1);
-      return;
-    }
+    if (this.tryReserve(sessionId, roleId, roleCap)) return;
     await new Promise<void>((resolve, reject) => {
       const waiters = this.waitersBySession.get(sessionId) ?? [];
       const waiter: SlotWaiter = {
+        roleId,
+        roleCap,
         signal,
         resolve,
         reject,
@@ -103,23 +128,17 @@ export class SubagentSlots {
     });
   }
 
-  releaseOne(sessionId: string): void {
-    const waiters = this.waitersBySession.get(sessionId);
-    while (waiters && waiters.length > 0) {
-      const waiter = waiters.shift();
-      if (!waiter) break;
-      waiter.signal.removeEventListener('abort', waiter.onAbort);
-      if (waiter.signal.aborted) {
-        waiter.reject(cancelledError());
-        continue;
-      }
-      waiter.resolve();
-      this.prune(sessionId);
-      return;
-    }
-    const current = this.runningBySession.get(sessionId) ?? 0;
-    if (current <= 1) this.runningBySession.delete(sessionId);
-    else this.runningBySession.set(sessionId, current - 1);
+  releaseOne(sessionId: string, roleId: string): void {
+    const sCount = this.runningBySession.get(sessionId) ?? 0;
+    if (sCount <= 1) this.runningBySession.delete(sessionId);
+    else this.runningBySession.set(sessionId, sCount - 1);
+
+    const rKey = roleKey(sessionId, roleId);
+    const rCount = this.runningByRole.get(rKey) ?? 0;
+    if (rCount <= 1) this.runningByRole.delete(rKey);
+    else this.runningByRole.set(rKey, rCount - 1);
+
+    this.wakeEligibleWaiters(sessionId);
     this.prune(sessionId);
   }
 
@@ -133,6 +152,10 @@ export class SubagentSlots {
     }
     this.waitersBySession.delete(sessionId);
     this.runningBySession.delete(sessionId);
+    const prefix = `${sessionId}\0`;
+    for (const key of this.runningByRole.keys()) {
+      if (key.startsWith(prefix)) this.runningByRole.delete(key);
+    }
   }
 
   cleanupAll(): void {
@@ -141,6 +164,45 @@ export class SubagentSlots {
       ...this.runningBySession.keys(),
     ])) {
       this.cleanup(sessionId);
+    }
+    this.runningByRole.clear();
+  }
+
+  private tryReserve(
+    sessionId: string,
+    roleId: string,
+    roleCap: number,
+  ): boolean {
+    const sessionCount = this.runningBySession.get(sessionId) ?? 0;
+    if (sessionCount >= MAX_SUBAGENT_CONCURRENCY) return false;
+    const rKey = roleKey(sessionId, roleId);
+    const roleCount = this.runningByRole.get(rKey) ?? 0;
+    if (roleCount >= roleCap) return false;
+    this.runningBySession.set(sessionId, sessionCount + 1);
+    this.runningByRole.set(rKey, roleCount + 1);
+    return true;
+  }
+
+  private wakeEligibleWaiters(sessionId: string): void {
+    const waiters = this.waitersBySession.get(sessionId);
+    if (!waiters || waiters.length === 0) return;
+    let index = 0;
+    while (index < waiters.length) {
+      const waiter = waiters[index];
+      if (!waiter) break;
+      if (waiter.signal.aborted) {
+        waiters.splice(index, 1);
+        waiter.signal.removeEventListener('abort', waiter.onAbort);
+        waiter.reject(cancelledError());
+        continue;
+      }
+      if (this.tryReserve(sessionId, waiter.roleId, waiter.roleCap)) {
+        waiters.splice(index, 1);
+        waiter.signal.removeEventListener('abort', waiter.onAbort);
+        waiter.resolve();
+        continue;
+      }
+      index += 1;
     }
   }
 
@@ -155,7 +217,8 @@ export class SubagentSlots {
 
   private prune(sessionId: string): void {
     const waiters = this.waitersBySession.get(sessionId);
-    if (waiters && waiters.length === 0)
+    if (waiters && waiters.length === 0) {
       this.waitersBySession.delete(sessionId);
+    }
   }
 }

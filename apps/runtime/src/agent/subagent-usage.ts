@@ -16,6 +16,33 @@ export function hasUsage(usage: Usage | undefined): usage is Usage {
   return Boolean(usage && usageTokenCount(usage) > 0);
 }
 
+export function createCostGuard(maxCostUsd: number | null): {
+  record(usage: Usage | undefined): Error | undefined;
+  readonly exceededError: Error | undefined;
+} {
+  let cumulative = 0;
+  let exceeded: Error | undefined;
+  return {
+    record(usage: Usage | undefined): Error | undefined {
+      if (maxCostUsd === null || exceeded) return exceeded;
+      const total = usage?.cost?.total;
+      if (typeof total !== 'number' || !Number.isFinite(total) || total <= 0) {
+        return undefined;
+      }
+      cumulative += total;
+      if (cumulative > maxCostUsd) {
+        exceeded = new Error(
+          `子代理费用超出角色上限（$${cumulative.toFixed(4)} > $${maxCostUsd.toFixed(4)}）`,
+        );
+      }
+      return exceeded;
+    },
+    get exceededError(): Error | undefined {
+      return exceeded;
+    },
+  };
+}
+
 export function summarizeSessionUsage(messages: readonly unknown[]): {
   summary?: TimelineMessageUsage;
   costUsd?: number;

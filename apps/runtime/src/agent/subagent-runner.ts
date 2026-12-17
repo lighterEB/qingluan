@@ -15,7 +15,11 @@ import type { ProviderService } from '../settings/provider-service.js';
 import type { TimelineMessageUsage } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
-import { hasUsage, summarizeSessionUsage } from './subagent-usage.js';
+import {
+  createCostGuard,
+  hasUsage,
+  summarizeSessionUsage,
+} from './subagent-usage.js';
 
 export interface ChildSessionRunDeps {
   readonly agentDir: string;
@@ -219,6 +223,7 @@ export async function executeChildSubagentSession(
   let unsub: (() => void) | undefined;
   let onAbort: (() => void) | undefined;
   let latestText = '';
+  const costGuard = createCostGuard(params.role.maxCostUsd);
   const assistantMessages: unknown[] = [];
   try {
     const opened = await openChildSession(deps, params);
@@ -251,6 +256,7 @@ export async function executeChildSubagentSession(
             note: `subagent:${params.role.name}`,
           });
         }
+        if (costGuard.record(usage)) void session?.abort();
         const text = extractAssistantText(event.message);
         if (text) {
           latestText = text;
@@ -275,10 +281,12 @@ export async function executeChildSubagentSession(
     try {
       await session.prompt(promptText);
     } catch (error) {
+      if (costGuard.exceededError) throw costGuard.exceededError;
       if (params.signal.aborted)
         throw new Error(CANCELLED_MESSAGE, { cause: error });
       throw error;
     }
+    if (costGuard.exceededError) throw costGuard.exceededError;
     assertCompletedAssistant(session.messages as unknown[], params.signal);
     const { summary, costUsd } = summarizeSessionUsage(
       assistantMessages.length > 0 ? assistantMessages : session.messages,

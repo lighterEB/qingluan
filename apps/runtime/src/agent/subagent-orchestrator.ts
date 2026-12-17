@@ -242,6 +242,8 @@ export class SubagentOrchestrator {
     try {
       lease = await this.slots.acquire(
         input.parentSessionId,
+        role.id,
+        role.maxConcurrency,
         control.abortController.signal,
       );
       if (control.abortController.signal.aborted) {

@@ -223,18 +223,47 @@ void test(
       getPolicy: () => 'full_access' as const,
       listAutoApprovalRules: () => [],
     };
-    for (const abortDelay of [0, 1, 5, 15]) {
-      const controller = new AbortController();
-      const promise = executeChildSubagentSession(deps, {
+    // 1) 调用前已取消：不进入模型请求
+    const preAborted = new AbortController();
+    preAborted.abort();
+    await assert.rejects(
+      executeChildSubagentSession(deps, {
         ...baseParams,
-        runId: `cancel-init-${abortDelay}`,
+        runId: 'cancel-init-pre',
         task: 'CANCEL_INIT_MARKER',
-        signal: controller.signal,
-      });
-      if (abortDelay === 0) setImmediate(() => controller.abort());
-      else setTimeout(() => controller.abort(), abortDelay);
-      await assert.rejects(promise, /取消/);
-    }
+        signal: preAborted.signal,
+      }),
+      /取消/,
+    );
+
+    // 2) 初始化扩展加载期间触发取消（确定性，不依赖主机速度）：释放会话且不发模型请求
+    const initHookController = new AbortController();
+    await assert.rejects(
+      executeChildSubagentSession(deps, {
+        ...baseParams,
+        runId: 'cancel-init-hook',
+        task: 'CANCEL_INIT_MARKER',
+        signal: initHookController.signal,
+        extraExtensions: [
+          () => {
+            initHookController.abort();
+          },
+        ],
+      }),
+      /取消/,
+    );
+
+    // 3) 首个事件循环切片立即取消
+    const immediateController = new AbortController();
+    const immediatePromise = executeChildSubagentSession(deps, {
+      ...baseParams,
+      runId: 'cancel-init-immediate',
+      task: 'CANCEL_INIT_MARKER',
+      signal: immediateController.signal,
+    });
+    setImmediate(() => immediateController.abort());
+    await assert.rejects(immediatePromise, /取消/);
+
     assert.equal(
       model.requests.filter((body) => body.includes('CANCEL_INIT_MARKER'))
         .length,
