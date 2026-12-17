@@ -22,10 +22,12 @@ import {
   archiveManagedSession,
   deleteAssistantRecord,
   deleteManagedSession,
+  patchManagedSession,
   renameManagedSession,
   updateManagedApprovalPolicy,
   updateManagedAssistant,
   type SessionAdministrationDeps,
+  type SessionPatchInput,
 } from './session-administration.js';
 import {
   continueManagedInWorkspace,
@@ -64,6 +66,10 @@ import { SessionQueueService, type QueueMode } from './session-queue.js';
 import { SessionQueryService } from './session-queries.js';
 import { loadSessionSkillsById } from './session-resources.js';
 import { SessionRuntimeRegistry } from './session-runtime-registry.js';
+import {
+  diagnoseSessionStorage,
+  type SessionStorageDiagnostics,
+} from './session-storage-diagnostics.js';
 import { SubagentOrchestrator } from './subagent-orchestrator.js';
 import type {
   CompactionResultDto,
@@ -73,6 +79,7 @@ import type {
 } from './session-types.js';
 
 export class QingluanSessionCoordinator {
+  private readonly sessionsDir: string;
   private readonly managed = new Map<string, ManagedSession>();
   private readonly promptReservations = new SessionPromptReservations();
   private readonly pendingSubmissions = new Set<SessionSubmitInput>();
@@ -101,6 +108,7 @@ export class QingluanSessionCoordinator {
     pipelineStore: PipelineStore,
     private readonly autoApprovalStore?: AutoApprovalRuleStore,
   ) {
+    this.sessionsDir = config.sessionsDir;
     const setStatus = createManagedStatusSetter(wsHub);
     const shared = {
       config,
@@ -166,6 +174,7 @@ export class QingluanSessionCoordinator {
       sessionsDir: config.sessionsDir,
       freeChatDir: config.freeChatDir,
       runtimeRegistry: this.runtimeRegistry,
+      reserve: (id) => this.promptReservations.reserve(id),
       assertNotBusy,
     };
     this.contextDeps = {
@@ -225,6 +234,10 @@ export class QingluanSessionCoordinator {
 
   getActiveTaskCount(): number {
     return countActiveSessions(this.execDeps) + this.pendingSubmissions.size;
+  }
+
+  getSessionStorageDiagnostics(): Promise<SessionStorageDiagnostics> {
+    return diagnoseSessionStorage(this.sessionStore, this.sessionsDir);
   }
 
   isWorkspaceBusy(workspaceId: string): boolean {
@@ -306,6 +319,10 @@ export class QingluanSessionCoordinator {
     );
   }
 
+  patchSession(sessionId: string, patch: SessionPatchInput): SessionSummaryDto {
+    return patchManagedSession(this.adminDeps, sessionId, patch);
+  }
+
   renameSession(sessionId: string, title: string): SessionSummaryDto {
     return renameManagedSession(this.adminDeps, sessionId, title);
   }
@@ -354,7 +371,7 @@ export class QingluanSessionCoordinator {
     sessionId: string,
     entryId?: string,
   ): Promise<SessionDetailDto> {
-    const newId = forkManagedSession(this.branchDeps, sessionId, entryId);
+    const newId = await forkManagedSession(this.branchDeps, sessionId, entryId);
     return this.queries.getSessionDetail(newId);
   }
 
