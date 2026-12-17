@@ -45,6 +45,30 @@ export async function syncModelsJsonAndRefresh(
   await deps.modelRuntime.refresh({ allowNetwork: false });
 }
 
+async function rollbackCustomProviders(
+  deps: Pick<
+    CustomProviderDeps,
+    'modelsPath' | 'settingsStore' | 'modelRuntime'
+  >,
+  previousMap: Record<string, CustomProviderInput>,
+  cleanupAuthProviderId?: string,
+): Promise<void> {
+  deps.settingsStore.setCustomProviders(previousMap);
+  if (cleanupAuthProviderId) {
+    try {
+      await deps.modelRuntime.logout(cleanupAuthProviderId);
+      await deps.modelRuntime.settleCredentialWrites();
+    } catch {
+      // Best-effort credential rollback.
+    }
+  }
+  try {
+    await syncModelsJsonAndRefresh(deps);
+  } catch {
+    // Best-effort derived models.json rollback.
+  }
+}
+
 export interface AddCustomProviderInput {
   readonly id: string;
   readonly name: string;
@@ -90,15 +114,19 @@ export async function addCustomProvider(
     directoryProtocol: input.directoryProtocol ?? directoryProtocolFor(input),
     models,
   };
-  const customMap = deps.settingsStore.getCustomProviders();
-  customMap[id] = custom;
-  deps.settingsStore.setCustomProviders(customMap);
-  await syncModelsJsonAndRefresh(deps);
-
-  if (input.apiKey?.trim()) {
-    await deps.setApiKey(id, input.apiKey.trim());
+  const previousMap = deps.settingsStore.getCustomProviders();
+  const nextMap = { ...previousMap, [id]: custom };
+  deps.settingsStore.setCustomProviders(nextMap);
+  try {
+    await syncModelsJsonAndRefresh(deps);
+    if (input.apiKey?.trim()) {
+      await deps.setApiKey(id, input.apiKey.trim());
+    }
+    return deps.getProviderSummaryOrThrow(id);
+  } catch (error) {
+    await rollbackCustomProviders(deps, previousMap, id);
+    throw error;
   }
-  return deps.getProviderSummaryOrThrow(id);
 }
 
 export async function updateCustomProviderConfig(
@@ -106,8 +134,8 @@ export async function updateCustomProviderConfig(
   providerId: string,
   patch: UpdateProviderPatch,
 ): Promise<void> {
-  const customMap = deps.settingsStore.getCustomProviders();
-  const custom = customMap[providerId];
+  const previousMap = deps.settingsStore.getCustomProviders();
+  const custom = previousMap[providerId];
   if (
     !custom ||
     (patch.name === undefined &&
@@ -137,10 +165,17 @@ export async function updateCustomProviderConfig(
       ? { directoryModels: undefined, directoryRefreshedAt: undefined }
       : {}),
   };
-  customMap[providerId] = updated;
-  deps.settingsStore.setCustomProviders(customMap);
-  await syncModelsJsonAndRefresh(deps);
-  deps.checkResults.delete(providerId);
+  deps.settingsStore.setCustomProviders({
+    ...previousMap,
+    [providerId]: updated,
+  });
+  try {
+    await syncModelsJsonAndRefresh(deps);
+    deps.checkResults.delete(providerId);
+  } catch (error) {
+    await rollbackCustomProviders(deps, previousMap);
+    throw error;
+  }
 }
 
 export async function deleteCustomProvider(
@@ -217,21 +252,30 @@ export async function addCustomModel(
     contextWindow: modelInput.contextWindow,
     maxTokens: modelInput.maxTokens,
   };
-  customMap[providerId] = {
-    ...custom,
-    models: edit
-      ? custom.models.map((m) => (m.id === id ? nextModel : m))
-      : [...custom.models, nextModel],
+  const previousMap = deps.settingsStore.getCustomProviders();
+  const nextMap = {
+    ...previousMap,
+    [providerId]: {
+      ...custom,
+      models: edit
+        ? custom.models.map((m) => (m.id === id ? nextModel : m))
+        : [...custom.models, nextModel],
+    },
   };
-  deps.settingsStore.setCustomProviders(customMap);
-  await syncModelsJsonAndRefresh(deps);
-  const created = deps
-    .listModels()
-    .find((m) => m.providerId === providerId && m.modelId === id);
-  if (!created) {
-    throw new ServiceError(500, 'model_register_failed', '模型注册失败');
+  deps.settingsStore.setCustomProviders(nextMap);
+  try {
+    await syncModelsJsonAndRefresh(deps);
+    const created = deps
+      .listModels()
+      .find((m) => m.providerId === providerId && m.modelId === id);
+    if (!created) {
+      throw new ServiceError(500, 'model_register_failed', '模型注册失败');
+    }
+    return created;
+  } catch (error) {
+    await rollbackCustomProviders(deps, previousMap);
+    throw error;
   }
-  return created;
 }
 
 export async function deleteCustomModel(

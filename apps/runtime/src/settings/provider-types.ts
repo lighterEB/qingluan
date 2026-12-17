@@ -1,4 +1,6 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 import {
   getSupportedThinkingLevels,
@@ -355,10 +357,19 @@ export async function ensureModelsJson(
   customProviders: Record<string, CustomProviderInput>,
 ): Promise<void> {
   try {
-    await readFile(modelsPath, 'utf8');
+    const raw = await readFile(modelsPath, 'utf8');
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'providers' in parsed
+    ) {
+      return;
+    }
   } catch {
-    await writeModelsJson(modelsPath, customProviders);
+    // Missing or unreadable models.json — rewrite from authoritative SQLite snapshot.
   }
+  await writeModelsJson(modelsPath, customProviders);
 }
 
 export async function writeModelsJson(
@@ -383,5 +394,14 @@ export async function writeModelsJson(
       })),
     };
   }
-  await writeFile(modelsPath, JSON.stringify({ providers }, null, 2), 'utf8');
+  const dir = dirname(modelsPath);
+  await mkdir(dir, { recursive: true });
+  const tmpPath = join(dir, `.models-${process.pid}-${randomUUID()}.tmp`);
+  try {
+    await writeFile(tmpPath, JSON.stringify({ providers }, null, 2), 'utf8');
+    await rename(tmpPath, modelsPath);
+  } catch (error) {
+    await unlink(tmpPath).catch(() => {});
+    throw error;
+  }
 }
