@@ -25,6 +25,9 @@ class MessageMarkdown extends StatelessWidget {
     return MarkdownBody(
       data: text,
       selectable: true,
+      // 插件默认菜单依赖 flutter/material.dart 的本地化，与应用的 material_ui 不通用。
+      contextMenuBuilder: (context, state) =>
+          AdaptiveTextSelectionToolbar.editableText(editableTextState: state),
       fitContent: false,
       softLineBreak: true,
       extensionSet: md.ExtensionSet.gitHubFlavored,

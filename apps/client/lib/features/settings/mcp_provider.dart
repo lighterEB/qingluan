@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
+import '../session/session_provider.dart';
 
 class McpServerItem {
   const McpServerItem({
@@ -34,24 +35,16 @@ class McpServerItem {
   final String configPath;
   final Map<String, String> toolExposure;
 
-  Map<String, dynamic> toMutableConfig({
-    bool? enabledOverride,
-    String? exposureOverride,
-    Map<String, String>? toolExposureOverride,
+  /// 编辑提交只包含变更字段；省略字段由 Runtime 保留原值。
+  Map<String, dynamic> toConfigPatch({
+    bool? enabled,
+    String? exposure,
+    Map<String, String>? toolExposure,
   }) {
     return {
-      'enabled': enabledOverride ?? enabled,
-      'exposure': exposureOverride ?? exposure,
-      'description': description,
-      if (transport == 'stdio') ...{
-        'command': command ?? '',
-        'args': args,
-      } else ...{
-        'url': url ?? '',
-        'protocol': protocol,
-      },
-      'timeout': timeout,
-      'toolExposure': toolExposureOverride ?? toolExposure,
+      'enabled': ?enabled,
+      'exposure': ?exposure,
+      'toolExposure': ?toolExposure,
     };
   }
 
@@ -160,9 +153,17 @@ class McpState {
 final mcpProvider = NotifierProvider<McpNotifier, McpState>(McpNotifier.new);
 
 class McpNotifier extends Notifier<McpState> {
+  int _refreshGeneration = 0;
+
+  String? get _workspaceId => ref.read(sessionsProvider).activeWorkspaceId;
+
   @override
   McpState build() {
     final api = ref.watch(runtimeApiProvider);
+    ref.watch(
+      sessionsProvider.select((sessions) => sessions.activeWorkspaceId),
+    );
+    _refreshGeneration += 1;
     if (api != null) {
       Future.microtask(refresh);
     }
@@ -172,7 +173,18 @@ class McpNotifier extends Notifier<McpState> {
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
-    final data = await api.getJson('/api/mcp/servers');
+    final workspaceId = _workspaceId;
+    final generation = ++_refreshGeneration;
+    final path = workspaceId == null
+        ? '/api/mcp/servers'
+        : '/api/mcp/servers?workspaceId=${Uri.encodeQueryComponent(workspaceId)}';
+    final data = await api.getJson(path);
+    if (!ref.mounted ||
+        _refreshGeneration != generation ||
+        ref.read(runtimeApiProvider) != api ||
+        _workspaceId != workspaceId) {
+      return;
+    }
     final servers = (data['servers'] as List<dynamic>? ?? const [])
         .map((e) => McpServerItem.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
@@ -182,6 +194,15 @@ class McpNotifier extends Notifier<McpState> {
     state = state.copyWith(servers: servers, settings: settings);
   }
 
+  void _invalidateProbe(Iterable<String> names) {
+    final next = Map<String, McpProbeResult>.from(state.probeByServer);
+    var changed = false;
+    for (final name in names) {
+      if (next.remove(name) != null) changed = true;
+    }
+    if (changed) state = state.copyWith(probeByServer: next);
+  }
+
   Future<void> saveServer({
     required String name,
     required Map<String, dynamic> config,
@@ -189,44 +210,71 @@ class McpNotifier extends Notifier<McpState> {
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final workspaceId = _workspaceId;
     await api.putJson('/api/mcp/servers/${Uri.encodeComponent(name)}', {
       'scope': scope,
+      if (scope == 'workspace' && workspaceId != null)
+        'workspaceId': workspaceId,
       'config': config,
     });
+    _invalidateProbe([name]);
     await refresh();
   }
 
   Future<void> deleteServer(String name, {String scope = 'user'}) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    await api.delete(
-      '/api/mcp/servers/${Uri.encodeComponent(name)}?scope=$scope',
+    final workspaceId = _workspaceId;
+    final query = <String, String>{
+      'scope': scope,
+      if (scope == 'workspace' && workspaceId != null)
+        'workspaceId': workspaceId,
+    };
+    final uri = Uri(
+      path: '/api/mcp/servers/${Uri.encodeComponent(name)}',
+      queryParameters: query,
     );
+    await api.delete(uri.toString());
+    _invalidateProbe([name]);
     await refresh();
   }
 
-  Future<List<String>> importJson(String rawJson) async {
+  Future<List<String>> importJson(
+    String rawJson, {
+    String scope = 'user',
+  }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final workspaceId = _workspaceId;
     final resp = await api.postJson('/api/mcp/import', {
-      'scope': 'user',
+      'scope': scope,
+      if (scope == 'workspace' && workspaceId != null)
+        'workspaceId': workspaceId,
       'rawJson': rawJson,
     });
-    await refresh();
-    return (resp['imported'] as List<dynamic>? ?? const [])
+    final imported = (resp['imported'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
         .toList(growable: false);
+    _invalidateProbe(imported);
+    await refresh();
+    return imported;
   }
 
   Future<void> probeServer(String name) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
+    final workspaceId = _workspaceId;
     state = state.copyWith(probingServers: {...state.probingServers, name});
     try {
       final resp = await api.postJson(
         '/api/mcp/servers/${Uri.encodeComponent(name)}/probe',
-        const {},
+        {'workspaceId': ?workspaceId},
       );
+      if (!ref.mounted ||
+          ref.read(runtimeApiProvider) != api ||
+          _workspaceId != workspaceId) {
+        return;
+      }
       final result = McpProbeResult.fromJson(
         resp['result'] as Map<String, dynamic>? ?? const {},
       );
@@ -234,8 +282,10 @@ class McpNotifier extends Notifier<McpState> {
         probeByServer: {...state.probeByServer, name: result},
       );
     } finally {
-      final next = Set<String>.from(state.probingServers)..remove(name);
-      state = state.copyWith(probingServers: next);
+      if (ref.mounted) {
+        final next = Set<String>.from(state.probingServers)..remove(name);
+        state = state.copyWith(probingServers: next);
+      }
     }
   }
 
