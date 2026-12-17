@@ -151,6 +151,14 @@ export async function dispatchNewSession(
     input.assistantId,
     deps.assistantStore,
   );
+  const assistantRecord = deps.assistantStore.getById(assistant.assistantId);
+  if (assistantRecord && !assistantRecord.canBePrimary) {
+    throw new ServiceError(
+      400,
+      'assistant_not_primary',
+      '该角色仅支持作为子代理协作，不可设为主助手',
+    );
+  }
   const { cwd, workspaceId } = await resolveWorkspaceCwd(
     deps.config.freeChatDir,
     deps.workspaceStore,
@@ -200,45 +208,39 @@ export async function dispatchNewSession(
     throw new ServiceError(400, 'assistant_not_found', '指定的助手不可用');
   }
   const now = new Date().toISOString();
-  deps.sessionStore.create({
-    id: sessionId,
-    title: summarizeTitle(message.titleText),
-    workspaceId,
-    cwd,
-    sessionFile,
-    archived: false,
-    modelProvider: model.provider,
-    modelId: model.id,
-    thinkingLevel: clampedThinking,
-    ...overrides,
-    approvalPolicy,
-    assistantId: assistant.assistantId,
-    parentSessionId: null,
-    createdAt: now,
-    updatedAt: now,
-  });
+  try {
+    deps.sessionStore.create({
+      id: sessionId,
+      title: summarizeTitle(message.titleText),
+      workspaceId,
+      cwd,
+      sessionFile,
+      archived: false,
+      modelProvider: model.provider,
+      modelId: model.id,
+      thinkingLevel: clampedThinking,
+      ...overrides,
+      approvalPolicy,
+      assistantId: assistant.assistantId,
+      parentSessionId: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+  } catch (error) {
+    await deps.disposeManagedSession(sessionId);
+    throw error;
+  }
 
   managed.turnBaseline = turnBaseline;
   deps.startPrompt(managed, message);
   return sessionId;
 }
 
-function applyApprovalPolicyOverride(
-  deps: SessionDispatchDeps,
-  sessionId: string,
-  record: SessionRecord,
+function parseFollowUpApprovalOverride(
   policyValue: ApprovalPolicy | null | undefined,
-): SessionRecord {
-  if (policyValue === undefined) return record;
-  const approvalPolicy =
-    policyValue === null ? null : parseApprovalPolicy(policyValue);
-  if (approvalPolicy === record.approvalPolicy) return record;
-  deps.sessionStore.updateApprovalPolicy(
-    sessionId,
-    approvalPolicy,
-    new Date().toISOString(),
-  );
-  return deps.getRecordOrThrow(sessionId);
+): ApprovalPolicy | null | undefined {
+  if (policyValue === undefined) return undefined;
+  return policyValue === null ? null : parseApprovalPolicy(policyValue);
 }
 
 export async function dispatchFollowUpMessage(
@@ -246,19 +248,16 @@ export async function dispatchFollowUpMessage(
   sessionId: string,
   input: SessionMessageInput,
 ): Promise<void> {
-  let record = deps.getRecordOrThrow(sessionId);
+  const record = deps.getRecordOrThrow(sessionId);
   if (record.archived) {
     throw new ServiceError(409, 'session_archived', '已归档会话仅支持只读查看');
   }
+  const nextApprovalPolicy = parseFollowUpApprovalOverride(
+    input.approvalPolicy,
+  );
   const releasePreparation = deps.reservePrompt(sessionId);
   let managed: ManagedSession | undefined;
   try {
-    record = applyApprovalPolicyOverride(
-      deps,
-      sessionId,
-      record,
-      input.approvalPolicy,
-    );
     managed = await deps.ensureManagedSession(record);
     if (deps.isBusy(managed) || managed.isPreparingPrompt) {
       throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
@@ -302,14 +301,27 @@ export async function dispatchFollowUpMessage(
     if (deps.isBusy(managed)) {
       throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
     }
-    deps.sessionStore.updateModelSelection(
-      sessionId,
-      model.provider,
-      model.id,
-      managed.runtime.session.thinkingLevel,
-      overrides,
-      new Date().toISOString(),
-    );
+    const now = new Date().toISOString();
+    deps.sessionStore.transaction(() => {
+      if (
+        nextApprovalPolicy !== undefined &&
+        nextApprovalPolicy !== record.approvalPolicy
+      ) {
+        deps.sessionStore.updateApprovalPolicy(
+          sessionId,
+          nextApprovalPolicy,
+          now,
+        );
+      }
+      deps.sessionStore.updateModelSelection(
+        sessionId,
+        model.provider,
+        model.id,
+        managed!.runtime.session.thinkingLevel,
+        overrides,
+        now,
+      );
+    });
     deps.startPrompt(managed, message);
   } finally {
     if (managed) managed.isPreparingPrompt = false;

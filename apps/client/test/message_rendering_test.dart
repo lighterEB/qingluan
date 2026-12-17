@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -211,6 +212,68 @@ $code
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    '消息正文右键菜单可关闭、全选和复制',
+    (tester) async {
+      String? clipboard;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await tester.pumpWidget(
+        _app(const MessageMarkdown(text: '**Hello** world')),
+      );
+      await tester.pumpAndSettle();
+      final position =
+          tester.getTopLeft(find.byType(EditableText)) + const Offset(12, 8);
+      Future<void> rightClick() async {
+        await tester.tapAt(
+          position,
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await rightClick();
+      final mac =
+          Theme.of(tester.element(find.byType(MessageMarkdown))).platform ==
+          TargetPlatform.macOS;
+      final action = find.text(mac ? '复制' : '全选');
+      expect(action, findsOneWidget);
+      await tester.tapAt(const Offset(500, 300), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(action, findsNothing);
+      if (mac) {
+        // Flutter 在 macOS 上通过 ⌘A 全选，右键菜单不提供全选项。
+        await tester.tapAt(position, kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      } else {
+        await rightClick();
+        await tester.tap(action, kind: PointerDeviceKind.mouse);
+      }
+      await tester.pumpAndSettle();
+      await rightClick();
+      await tester.tap(find.text('复制'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(clipboard, 'Hello world');
+      expect(find.text('复制'), findsNothing);
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
 
   testWidgets('图片缩略图打开可缩放预览并能关闭', (tester) async {
     final bytes = base64Decode(
