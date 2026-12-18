@@ -27,7 +27,7 @@ v1.0.0 前保持核心技术栈稳定。具体依赖版本及 SDK 补丁在首�
 | Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
 | HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
-| Agent | `@earendil-works/pi-coding-agent` 1.8.0 官方 SDK |
+| Agent | `@earendil-works/pi-coding-agent` 1.10.0 官方 SDK（同版本显式声明直接导入的 `@earendil-works/pi-agent-core`、`@earendil-works/pi-ai` 及 `@earendil-works/pi-mcp` / `pi-codemode`） |
 | 数据库 | SQLite、`node:sqlite`（`DatabaseSync`）、参数化原生 SQL |
 | 日志 | Fastify / Pino |
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
@@ -74,7 +74,7 @@ flowchart TB
 - 安装与升级：桌面端统一安装包分发客户端、对应平台的 Node.js 运行环境、配套 npm、编译后的 Runtime 及其必要依赖。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。- 应用内更新：Client 直接访问公开 GitHub Releases API，不经过 Runtime；按当前版本的预发布属性选择预览或正式渠道，使用 SemVer 比较版本并匹配当前操作系统/CPU 架构。新版本在后台下载，使用同名 SHA-256 侧车文件验证后保存在应用缓存；当前阶段不退出应用、不替换安装目录、不自动安装。
 
 - 远程协作模式（后续方向）：如后续开发，其他设备上的青鸾通过用户显式授权的 HTTPS / WSS 连接同一套 Runtime API；移动端优先考虑远程协作，不要求在移动设备本地运行 Pi。首版不提供远程监听、配对、远程管理界面或移动端客户端。
-- 首版仅实现本地业务协议，不为后续远程访问增加抽象或接口。不引入外部 Pi CLI 包装、TUI 输出解析、多 Agent 适配框架或额外进程桥接框架。
+- 首版仅实现本地业务协议，不为后续远程访问增加抽象或接口。多 Agent 协作已通过 Pi 原生同进程内存 `AgentSession` 与并行 `delegate` 工具（`SubagentOrchestrator`）在既有 Runtime 进程内直接实现，受最大嵌套深度 2、单会话并发上限 4、角色并发/费用约束及统一父级审批门控；仍禁止引入外部 Pi CLI 包装、TUI 输出解析、第三方多 Agent 编排/适配框架（如 LangChain/LangGraph）或额外进程桥接框架。
 
 Client 与 Runtime 共享根目录 VERSION 派生的产品版本，原生数字版本由 Flutter 构建参数提供。Pi SDK、私有 npm 包及协议各自独立演进；具体版本与发布规则见[版本管理规范](release-management.md)。
 
