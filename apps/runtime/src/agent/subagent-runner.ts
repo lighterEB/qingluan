@@ -15,6 +15,11 @@ import type { ProviderService } from '../settings/provider-service.js';
 import type { TimelineMessageUsage } from '../transport/events.js';
 import type { WsHub } from '../transport/ws-hub.js';
 import type { ApprovalGate } from './approval-gate.js';
+import {
+  createCostGuard,
+  hasUsage,
+  summarizeSessionUsage,
+} from './subagent-usage.js';
 
 export interface ChildSessionRunDeps {
   readonly agentDir: string;
@@ -29,6 +34,11 @@ export interface ChildSessionRunParams {
   readonly cwd: string;
   readonly isWorkspaceSession: boolean;
   readonly isProjectTrusted: boolean;
+  readonly getIsProjectTrusted?: () => boolean;
+  readonly parentModel?: {
+    readonly providerId: string;
+    readonly modelId: string;
+  };
   readonly role: AssistantRecord;
   readonly task: string;
   readonly context?: string;
@@ -36,12 +46,19 @@ export interface ChildSessionRunParams {
   readonly extraExtensions: readonly ExtensionFactory[];
   readonly getPolicy: () => ApprovalPolicy;
   readonly listAutoApprovalRules: () => readonly AutoApprovalRuleRecord[];
+  readonly onModelResolved?: (model: { provider: string; id: string }) => void;
   readonly onUsage?: (entry: {
     provider: string;
     model: string;
     usage: Usage;
     note: string;
   }) => void;
+}
+
+const CANCELLED_MESSAGE = '子代理任务已取消';
+
+function throwIfCancelled(signal: AbortSignal): void {
+  if (signal.aborted) throw new Error(CANCELLED_MESSAGE);
 }
 
 export function extractAssistantText(msg: unknown): string {
@@ -61,52 +78,59 @@ export function extractAssistantText(msg: unknown): string {
     .join('');
 }
 
-export function summarizeSessionUsage(messages: readonly unknown[]): {
-  summary?: TimelineMessageUsage;
-  costUsd: number;
-  rawUsage?: Usage;
-} {
-  let input = 0;
-  let output = 0;
-  let cacheRead = 0;
-  let cacheWrite = 0;
-  let totalTokens = 0;
-  let costUsd = 0;
-  let lastRaw: Usage | undefined;
-  for (const msg of messages) {
-    if (!msg || typeof msg !== 'object') continue;
-    const rec = msg as { role?: string; usage?: Usage };
-    if (rec.role !== 'assistant' || !rec.usage) continue;
-    lastRaw = rec.usage;
-    input += rec.usage.input || 0;
-    output += rec.usage.output || 0;
-    cacheRead += rec.usage.cacheRead || 0;
-    cacheWrite += rec.usage.cacheWrite || 0;
-    totalTokens += rec.usage.totalTokens || 0;
-    costUsd += rec.usage.cost?.total || 0;
+function finalAssistantMessage(
+  messages: readonly unknown[],
+): Record<string, unknown> | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const msg = messages[index];
+    if (
+      msg &&
+      typeof msg === 'object' &&
+      (msg as { role?: unknown }).role === 'assistant'
+    ) {
+      return msg as Record<string, unknown>;
+    }
   }
-  if (totalTokens === 0 && input === 0 && output === 0) {
-    return { costUsd: 0 };
+  return undefined;
+}
+
+function assertCompletedAssistant(
+  messages: readonly unknown[],
+  signal: AbortSignal,
+): void {
+  if (signal.aborted) throw new Error(CANCELLED_MESSAGE);
+  const finalMessage = finalAssistantMessage(messages);
+  const finalStopReason =
+    typeof finalMessage?.stopReason === 'string'
+      ? finalMessage.stopReason
+      : undefined;
+  if (finalStopReason === 'aborted') throw new Error(CANCELLED_MESSAGE);
+  if (finalStopReason === 'error') {
+    const errorMessage =
+      typeof finalMessage?.errorMessage === 'string' &&
+      finalMessage.errorMessage.length > 0
+        ? finalMessage.errorMessage
+        : '子代理模型执行失败';
+    throw new Error(errorMessage);
   }
-  return {
-    summary: { input, output, cacheRead, cacheWrite, totalTokens },
-    costUsd,
-    rawUsage: lastRaw,
-  };
 }
 
 async function openChildSession(
   deps: ChildSessionRunDeps,
   params: ChildSessionRunParams,
 ) {
+  throwIfCancelled(params.signal);
   const settingsManager = SettingsManager.create(params.cwd, deps.agentDir);
   settingsManager.applyOverrides({
     compaction: { enabled: true },
     cacheWarming: 'off',
   });
-  settingsManager.setProjectTrusted(
-    params.isWorkspaceSession && params.isProjectTrusted,
-  );
+  const trusted =
+    params.isWorkspaceSession &&
+    (params.getIsProjectTrusted
+      ? params.getIsProjectTrusted()
+      : params.isProjectTrusted);
+  settingsManager.setProjectTrusted(trusted);
   const approvalExtension = deps.approvalGate.createExtension({
     sessionId: params.parentSessionId,
     getPolicy: params.getPolicy,
@@ -157,21 +181,14 @@ async function openChildSession(
         : {}),
     },
   });
-  const explicitModel =
-    params.role.modelProvider && params.role.modelId
-      ? deps.providerService.modelRuntime.getModel(
-          params.role.modelProvider,
-          params.role.modelId,
-        )
-      : undefined;
-  const fallbackModel =
-    explicitModel ??
-    (await deps.providerService.modelRuntime.getAvailable())[0];
+  throwIfCancelled(params.signal);
+  const resolvedModel = resolveSubagentModel(deps, params);
+  throwIfCancelled(params.signal);
   const sessionManager = SessionManager.inMemory(params.cwd);
   const { session } = await createAgentSessionFromServices({
     services,
     sessionManager,
-    ...(fallbackModel ? { model: fallbackModel } : {}),
+    ...(resolvedModel ? { model: resolvedModel } : {}),
     ...(params.role.thinkingLevel
       ? { thinkingLevel: params.role.thinkingLevel as ThinkingLevel }
       : {}),
@@ -179,8 +196,41 @@ async function openChildSession(
       ? { tools: [...params.role.allowedTools] }
       : {}),
   });
-  await session.bindExtensions({ mode: 'json' });
-  return { session, model: fallbackModel };
+  try {
+    throwIfCancelled(params.signal);
+    await session.bindExtensions({ mode: 'json' });
+    throwIfCancelled(params.signal);
+    return { session, model: resolvedModel };
+  } catch (error) {
+    await session.dispose();
+    throw error;
+  }
+}
+
+function resolveSubagentModel(
+  deps: ChildSessionRunDeps,
+  params: ChildSessionRunParams,
+) {
+  if (params.role.modelProvider && params.role.modelId) {
+    return deps.providerService.resolveEffectiveModel({
+      providerId: params.role.modelProvider,
+      modelId: params.role.modelId,
+    });
+  }
+  if (params.parentModel) {
+    const parentAvailable = deps.providerService
+      .listModels()
+      .some(
+        (m) =>
+          m.available &&
+          m.providerId === params.parentModel!.providerId &&
+          m.modelId === params.parentModel!.modelId,
+      );
+    if (parentAvailable) {
+      return deps.providerService.resolveEffectiveModel(params.parentModel);
+    }
+  }
+  return deps.providerService.resolveEffectiveModel();
 }
 
 export async function executeChildSubagentSession(
@@ -189,60 +239,87 @@ export async function executeChildSubagentSession(
 ): Promise<{
   output: string;
   usage?: TimelineMessageUsage;
-  costUsd: number;
+  costUsd?: number;
 }> {
-  const { session, model } = await openChildSession(deps, params);
+  throwIfCancelled(params.signal);
+  let session:
+    Awaited<ReturnType<typeof openChildSession>>['session'] | undefined;
+  let model: Awaited<ReturnType<typeof openChildSession>>['model'] | undefined;
+  let unsub: (() => void) | undefined;
+  let onAbort: (() => void) | undefined;
   let latestText = '';
-  const unsub = session.subscribe((event) => {
-    if (event.type === 'tool_execution_start') {
-      deps.wsHub.broadcast({
-        type: 'subagent.progress',
-        sessionId: params.parentSessionId,
-        runId: params.runId,
-        status: 'running',
-        activeTool: event.toolName,
-      });
-    } else if (
-      event.type === 'message_end' &&
-      event.message.role === 'assistant'
-    ) {
-      const text = extractAssistantText(event.message);
-      if (text) {
-        latestText = text;
+  const costGuard = createCostGuard(params.role.maxCostUsd);
+  const assistantMessages: unknown[] = [];
+  try {
+    const opened = await openChildSession(deps, params);
+    session = opened.session;
+    model = opened.model;
+    throwIfCancelled(params.signal);
+    if (model) {
+      params.onModelResolved?.({ provider: model.provider, id: model.id });
+    }
+    unsub = session.subscribe((event) => {
+      if (event.type === 'tool_execution_start') {
         deps.wsHub.broadcast({
           type: 'subagent.progress',
           sessionId: params.parentSessionId,
           runId: params.runId,
           status: 'running',
-          previewText: text.slice(0, 200),
+          activeTool: event.toolName,
         });
+      } else if (
+        event.type === 'message_end' &&
+        event.message.role === 'assistant'
+      ) {
+        assistantMessages.push(event.message);
+        const usage = (event.message as { usage?: Usage }).usage;
+        if (hasUsage(usage) && model && params.onUsage) {
+          params.onUsage({
+            provider: model.provider,
+            model: model.id,
+            usage,
+            note: `subagent:${params.role.name}`,
+          });
+        }
+        if (costGuard.record(usage)) void session?.abort();
+        const text = extractAssistantText(event.message);
+        if (text) {
+          latestText = text;
+          deps.wsHub.broadcast({
+            type: 'subagent.progress',
+            sessionId: params.parentSessionId,
+            runId: params.runId,
+            status: 'running',
+            previewText: text.slice(0, 200),
+          });
+        }
       }
-    }
-  });
-  const onAbort = () => {
-    void session.abort();
-  };
-  params.signal.addEventListener('abort', onAbort, { once: true });
-  try {
+    });
+    onAbort = () => {
+      void session?.abort();
+    };
+    params.signal.addEventListener('abort', onAbort, { once: true });
+    throwIfCancelled(params.signal);
     const promptText = params.context?.trim()
       ? `${params.task}\n\n---\n移交上下文：\n${params.context.trim()}`
       : params.task;
-    await session.prompt(promptText);
-    const { summary, costUsd, rawUsage } = summarizeSessionUsage(
-      session.messages as unknown[],
-    );
-    if (rawUsage && model && params.onUsage) {
-      params.onUsage({
-        provider: model.provider,
-        model: model.id,
-        usage: rawUsage,
-        note: `subagent:${params.role.name}`,
-      });
+    try {
+      await session.prompt(promptText);
+    } catch (error) {
+      if (costGuard.exceededError) throw costGuard.exceededError;
+      if (params.signal.aborted)
+        throw new Error(CANCELLED_MESSAGE, { cause: error });
+      throw error;
     }
+    if (costGuard.exceededError) throw costGuard.exceededError;
+    assertCompletedAssistant(session.messages as unknown[], params.signal);
+    const { summary, costUsd } = summarizeSessionUsage(
+      assistantMessages.length > 0 ? assistantMessages : session.messages,
+    );
     return { output: latestText.trim(), usage: summary, costUsd };
   } finally {
-    params.signal.removeEventListener('abort', onAbort);
-    unsub();
-    await session.dispose();
+    if (onAbort) params.signal.removeEventListener('abort', onAbort);
+    unsub?.();
+    if (session) await session.dispose();
   }
 }

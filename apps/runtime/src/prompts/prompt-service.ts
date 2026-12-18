@@ -257,21 +257,35 @@ export class PromptService {
     const { promptsDir } = this.globalPaths();
     await mkdir(promptsDir, { recursive: true });
     const filePath = join(promptsDir, `${cleanName}.md`);
+    const payload = serializeTemplateFile({
+      description: options.description,
+      argumentHint: options.argumentHint,
+      content: options.content,
+    });
     if (options.mustExist) {
       const existing = await readOptionalFile(filePath);
       if (!existing) {
         throw new ServiceError(404, 'template_not_found', '未找到指定模板');
       }
+      await writeFile(filePath, payload, 'utf8');
+    } else {
+      try {
+        await writeFile(filePath, payload, { encoding: 'utf8', flag: 'wx' });
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          'code' in error &&
+          error.code === 'EEXIST'
+        ) {
+          throw new ServiceError(
+            409,
+            'template_exists',
+            `提示词模板 /${cleanName} 已存在`,
+          );
+        }
+        throw error;
+      }
     }
-    await writeFile(
-      filePath,
-      serializeTemplateFile({
-        description: options.description,
-        argumentHint: options.argumentHint,
-        content: options.content,
-      }),
-      'utf8',
-    );
     const templates = await this.listTemplates();
     const saved = templates.find((t) => t.name === cleanName);
     if (!saved) {
