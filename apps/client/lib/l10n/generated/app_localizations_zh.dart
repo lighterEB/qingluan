@@ -1486,7 +1486,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mcpTransport => '传输方式';
 
   @override
-  String get mcpTransportStdio => 'Stdio（本地命令）';
+  String get mcpTransportStdio => 'stdio 本地进程';
 
   @override
   String get mcpTransportHttp => 'Streamable HTTP';
@@ -2083,4 +2083,69 @@ class AppLocalizationsZh extends AppLocalizations {
   String messageMetaReasoning(int reasoning) {
     return '含推理 $reasoning';
   }
+
+  @override
+  String get settingsDisconnectedNotice => '本地运行时未连接，依赖运行时的设置修改已暂停。';
+
+  @override
+  String get assistantCanBePrimaryDesc => '可在新建对话和助手菜单中选择';
+
+  @override
+  String get assistantCanBeDelegatedDesc => '允许其他助手委派任务';
+
+  @override
+  String get assistantDefaultToolsAll => '工作区全部可用工具';
+
+  @override
+  String assistantSelectedSkillsCount(int count) {
+    return '$count 项指定技能';
+  }
+
+  @override
+  String get assistantToolBoundaryLabel => '工具边界';
+
+  @override
+  String get assistantSkillsAndConcurrencyLabel => '技能与并发';
+
+  @override
+  String assistantMaxConcurrencyLabel(int count) {
+    return '最大并发 $count';
+  }
+
+  @override
+  String get assistantRolePromptLabel => '角色系统指令';
+
+  @override
+  String get assistantRolePromptEmpty => '未设置额外系统指令，沿用全局提示词';
+
+  @override
+  String get assistantEditConfig => '编辑配置';
+
+  @override
+  String get mcpConnectionTestLabel => '连接测试';
+
+  @override
+  String get mcpProbeNotTested => '尚未测试';
+
+  @override
+  String get mcpProbeDisabled => '已停用';
+
+  @override
+  String mcpProbeSuccess(int ms) {
+    return '上次测试成功 · ${ms}ms';
+  }
+
+  @override
+  String mcpProbeFailed(String error) {
+    return '测试失败：$error';
+  }
+
+  @override
+  String get mcpTransportLabel => '传输方式';
+
+  @override
+  String get mcpExposureLabel => '服务级暴露策略';
+
+  @override
+  String get mcpExposureHint => '默认按需调用，减少首轮上下文占用。';
 }

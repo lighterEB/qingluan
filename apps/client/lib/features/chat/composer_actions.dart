@@ -185,6 +185,13 @@ class _ComposerOptions extends ConsumerWidget {
               key: ValueKey((session?.id, draft.workspaceId)),
               selected: approvalPolicy,
               enabled: canChangePolicy,
+              roleRestrictionNote: assistant == null
+                  ? null
+                  : assistant.isReadOnlyTools
+                  ? '当前角色「${assistant.name}」仅配置只读工具，开启完全访问也不会授予写入或命令工具。'
+                  : assistant.hasRestrictedTools
+                  ? '当前角色「${assistant.name}」已配置工具白名单（${assistant.allowedTools!.length} 项），开启完全访问仅跳过白名单内工具的确认。'
+                  : null,
               onSelected: selectPolicy,
             ),
             Flexible(

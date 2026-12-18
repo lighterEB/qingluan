@@ -10,6 +10,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../chat/chat_provider.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
+import '../settings/assistant_models.dart';
+import '../settings/assistants_provider.dart';
+import '../settings/settings_provider.dart';
 import 'inspector_models.dart';
 import 'inspector_provider.dart';
 
@@ -102,6 +105,8 @@ class ContextTab extends ConsumerWidget {
           style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
         ),
         const SizedBox(height: 16),
+        _SessionToolPolicyOverview(session: session),
+        const SizedBox(height: 10),
         Text(
           l10n.availableToolsTitle,
           style: TextStyle(
@@ -137,6 +142,63 @@ class ContextTab extends ConsumerWidget {
           preview: state.selectedContextFilePreview,
         ),
       ],
+    );
+  }
+}
+
+class _SessionToolPolicyOverview extends ConsumerWidget {
+  const _SessionToolPolicyOverview({required this.session});
+
+  final SessionSummary session;
+
+  String _policyLabel(AppLocalizations l10n, String policy) => switch (policy) {
+    'always' => l10n.approvalPolicyAlwaysShort,
+    'high_risk' => l10n.approvalPolicyHighRiskShort,
+    'lead_auto' => l10n.approvalPolicyLeadAutoShort,
+    'full_access' => l10n.approvalPolicyFullAccessShort,
+    _ => policy,
+  };
+
+  String _roleScopeText(AssistantItem? assistant) {
+    if (assistant == null || assistant.allowedTools == null) return '全部默认工具';
+    if (assistant.allowedTools!.isEmpty) return '已禁用全部工具';
+    final prefix = assistant.isReadOnlyTools ? '仅只读工具：' : '限定工具：';
+    return '$prefix${assistant.allowedTools!.join(', ')}';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    final assistant = ref
+        .watch(assistantsProvider)
+        .assistantFor(session.assistantId);
+    final globalPolicy = ref.watch(
+      settingsBundleProvider.select((b) => b.settings.approvalPolicy),
+    );
+    final effectivePolicy = session.approvalPolicy ?? globalPolicy;
+    return Container(
+      key: const Key('context_role_policy_overview'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: surfaces.subtle,
+        borderRadius: BorderRadius.circular(QingluanRadius.md),
+        border: Border.all(color: surfaces.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '角色范围：${assistant?.name ?? l10n.assistantDefaultLabel}（${_roleScopeText(assistant)}）',
+            style: TextStyle(fontSize: 11.5, color: surfaces.inkSecondary),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '审批策略：${_policyLabel(l10n, effectivePolicy)}',
+            style: TextStyle(fontSize: 11.5, color: surfaces.inkMuted),
+          ),
+        ],
+      ),
     );
   }
 }

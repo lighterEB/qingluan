@@ -2908,7 +2908,7 @@ abstract class AppLocalizations {
   /// No description provided for @mcpTransportStdio.
   ///
   /// In zh, this message translates to:
-  /// **'Stdio（本地命令）'**
+  /// **'stdio 本地进程'**
   String get mcpTransportStdio;
 
   /// No description provided for @mcpTransportHttp.
@@ -4014,6 +4014,120 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'含推理 {reasoning}'**
   String messageMetaReasoning(int reasoning);
+
+  /// No description provided for @settingsDisconnectedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地运行时未连接，依赖运行时的设置修改已暂停。'**
+  String get settingsDisconnectedNotice;
+
+  /// No description provided for @assistantCanBePrimaryDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'可在新建对话和助手菜单中选择'**
+  String get assistantCanBePrimaryDesc;
+
+  /// No description provided for @assistantCanBeDelegatedDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许其他助手委派任务'**
+  String get assistantCanBeDelegatedDesc;
+
+  /// No description provided for @assistantDefaultToolsAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区全部可用工具'**
+  String get assistantDefaultToolsAll;
+
+  /// No description provided for @assistantSelectedSkillsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项指定技能'**
+  String assistantSelectedSkillsCount(int count);
+
+  /// No description provided for @assistantToolBoundaryLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具边界'**
+  String get assistantToolBoundaryLabel;
+
+  /// No description provided for @assistantSkillsAndConcurrencyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'技能与并发'**
+  String get assistantSkillsAndConcurrencyLabel;
+
+  /// No description provided for @assistantMaxConcurrencyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'最大并发 {count}'**
+  String assistantMaxConcurrencyLabel(int count);
+
+  /// No description provided for @assistantRolePromptLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'角色系统指令'**
+  String get assistantRolePromptLabel;
+
+  /// No description provided for @assistantRolePromptEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未设置额外系统指令，沿用全局提示词'**
+  String get assistantRolePromptEmpty;
+
+  /// No description provided for @assistantEditConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑配置'**
+  String get assistantEditConfig;
+
+  /// No description provided for @mcpConnectionTestLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接测试'**
+  String get mcpConnectionTestLabel;
+
+  /// No description provided for @mcpProbeNotTested.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未测试'**
+  String get mcpProbeNotTested;
+
+  /// No description provided for @mcpProbeDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get mcpProbeDisabled;
+
+  /// No description provided for @mcpProbeSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次测试成功 · {ms}ms'**
+  String mcpProbeSuccess(int ms);
+
+  /// No description provided for @mcpProbeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试失败：{error}'**
+  String mcpProbeFailed(String error);
+
+  /// No description provided for @mcpTransportLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'传输方式'**
+  String get mcpTransportLabel;
+
+  /// No description provided for @mcpExposureLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务级暴露策略'**
+  String get mcpExposureLabel;
+
+  /// No description provided for @mcpExposureHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认按需调用，减少首轮上下文占用。'**
+  String get mcpExposureHint;
 }
 
 class _AppLocalizationsDelegate

@@ -8,16 +8,12 @@ import {
   type SettingsStore,
 } from '../database/settings-store.js';
 
-export function applyProxyEnvironment(httpProxy: string): void {
-  const trimmed = httpProxy.trim();
-  if (trimmed) {
-    process.env.HTTP_PROXY = trimmed;
-    process.env.HTTPS_PROXY = trimmed;
-  } else {
-    delete process.env.HTTP_PROXY;
-    delete process.env.HTTPS_PROXY;
-  }
-}
+import {
+  applyProxyEnvironment,
+  validateHttpProxyUrl,
+} from './proxy-environment.js';
+
+export { applyProxyEnvironment };
 
 export function loadAdvancedSettings(
   settingsStore: SettingsStore,
@@ -65,6 +61,7 @@ export function registerAdvancedSettingsRoutes(
     async (request) => {
       const current = loadAdvancedSettings(deps.settingsStore);
       const next = normalizeAdvancedSettings({ ...current, ...request.body });
+      validateHttpProxyUrl(next.httpProxy);
       deps.settingsStore.setJson(SETTINGS_KEYS.advancedSettings, next);
       applyProxyEnvironment(next.httpProxy);
       await deps.onAdvancedChanged();
