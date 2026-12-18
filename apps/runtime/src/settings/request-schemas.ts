@@ -21,6 +21,7 @@ const customModelSchema = {
     name: { type: 'string' },
     reasoning: { type: 'boolean' },
     discovered: { type: 'boolean' },
+    capabilitiesFromDirectory: { type: 'boolean' },
     supportsImages: { type: 'boolean' },
     thinkingLevels: {
       type: 'array',

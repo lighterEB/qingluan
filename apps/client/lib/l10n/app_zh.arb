@@ -915,5 +915,93 @@
   "mcpTransportLabel": "传输方式",
   "mcpTransportStdio": "stdio 本地进程",
   "mcpExposureLabel": "服务级暴露策略",
-  "mcpExposureHint": "默认按需调用，减少首轮上下文占用。"
+  "mcpExposureHint": "默认按需调用，减少首轮上下文占用。",
+  "providersTitle": "模型服务",
+  "providerGroupConnected": "已连接",
+  "providerGroupVendor": "模型厂商",
+  "providerGroupGateway": "聚合与网关",
+  "providerGroupPlan": "订阅与计划",
+  "providerGroupPreset": "兼容端点",
+  "providerGroupCustom": "自定义",
+  "providerEmptyHint": "尚未连接模型服务商，选择一个服务商并填入密钥后即可开始对话。",
+  "providerStatusConnected": "已连接",
+  "providerStatusDisabled": "已停用",
+  "providerStatusNotConfigured": "未配置",
+  "providerStatusCheckFailed": "连接失败",
+  "providerAddTitle": "添加服务商",
+  "providerWizardStepConnect": "连接",
+  "providerWizardStepModels": "选择模型",
+  "providerWizardStepDone": "完成",
+  "providerWizardConnectDesc": "填入密钥并测试连接，然后选择要启用的模型。",
+  "providerWizardModelsDesc": "目录仅返回模型 ID 与名称，能力信息需确认后保存，可在详情页逐个编辑。",
+  "providerWizardDoneTitle": "连接完成",
+  "providerWizardDoneDesc": "{count} 个模型已启用，可在详情页继续调整。",
+  "@providerWizardDoneDesc": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "providerWizardChooseAnother": "更换服务商",
+  "providerWizardNextModels": "下一步：选择模型",
+  "providerWizardBack": "上一步",
+  "providerWizardFinish": "连接并启用 {count} 个模型",
+  "@providerWizardFinish": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "providerGetApiKey": "获取密钥",
+  "providerTestConnection": "测试连接",
+  "providerTesting": "正在检测…",
+  "providerTestSuccess": "连接正常 · {ms}ms",
+  "@providerTestSuccess": {
+    "placeholders": { "ms": { "type": "int" } }
+  },
+  "providerTestFailed": "连接失败",
+  "providerApiKeyHintLocal": "密钥保存在本机运行时，不会回显。",
+  "providerAuthMethod": "认证方式",
+  "providerAuthApiKey": "API Key",
+  "providerAuthBrowser": "浏览器登录",
+  "providerCapabilityUnconfirmed": "能力待确认",
+  "providerBuiltinModelsStat": "内置 {count} 个模型",
+  "@providerBuiltinModelsStat": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "providerModelsStat": "{available} 个可用 · {discovered} 个已发现",
+  "@providerModelsStat": {
+    "placeholders": {
+      "available": { "type": "int" },
+      "discovered": { "type": "int" }
+    }
+  },
+  "providerTabModels": "模型",
+  "providerTabConnection": "连接",
+  "providerOverviewModels": "模型",
+  "providerOverviewCheck": "最近检测",
+  "providerOverviewAuth": "认证",
+  "providerNotChecked": "尚未检测",
+  "providerModelsCountLabel": "{count} 个模型",
+  "@providerModelsCountLabel": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "providerContextUnknown": "上下文未知",
+  "providerOutputUnknown": "输出上限未知",
+  "providerSupportsThinking": "思考",
+  "providerNoThinking": "无思考",
+  "providerSupportsImages": "图片输入",
+  "providerCatalogReference": "设为默认",
+  "providerConnectionAddress": "服务地址",
+  "providerConnectionAddressReadonly": "内置服务商地址由 Pi 目录维护。",
+  "providerConnectionCheckDesc": "使用非推理请求检查连通性与凭据，不代表全部模型可调用。",
+  "providerSelectAll": "全选",
+  "providerClearSelection": "清空",
+  "providerSelectedCount": "已选 {count} 个",
+  "@providerSelectedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "capabilitySourceDirectory": "目录解析",
+  "providerBaseUrlHint": "https://api.example.com/v1",
+  "providerDirectoryProtocolOpenAI": "OpenAI",
+  "providerDirectoryProtocolAnthropic": "Anthropic",
+  "providerBrowseCatalog": "模型服务",
+  "providerDetailMore": "更多操作",
+  "providerEnabled": "启用",
+  "providerDisabled": "停用",
+  "providerNoOwnBrandIcon": "暂无品牌图形"
 }

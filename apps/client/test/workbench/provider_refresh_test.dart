@@ -116,6 +116,7 @@ void main() {
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await _tap(tester, find.text('设置'));
     await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+    await _tap(tester, find.text('Gateway'));
     await _tap(tester, find.text('刷新目录'));
     expect(find.text('导入新增模型'), findsOneWidget);
     expect(fake.imported, isNull);

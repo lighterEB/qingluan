@@ -1,19 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_provider.dart';
 import 'model_defaults_card.dart';
-import 'model_service_header.dart';
-import 'models_pane.dart';
+import 'provider_catalog_page.dart';
+import 'provider_confirm_dialogs.dart';
+import 'provider_detail_page.dart';
 import 'provider_detail_panel.dart';
 import 'provider_dialogs.dart';
-import 'provider_navigation.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
-/// 模型服务商配置面板：左列表右详情，支持内置开关、兼容服务商增删改、API Key 与连接检查。
+/// 模型服务商配置面板：目录页按分组展示服务商，进入详情后管理模型与连接配置。
 class ProvidersPane extends ConsumerStatefulWidget {
   const ProvidersPane({super.key, this.onUnsavedChanges});
 
@@ -26,13 +28,13 @@ class ProvidersPane extends ConsumerStatefulWidget {
 class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
   String? _selectedId;
   String? _loadedProviderId;
+  int _tab = 0;
   final _nameController = TextEditingController();
   final _baseUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
   String _selectedApi = providerApiOptions.first;
   String _directoryProtocol = 'openai';
   bool _dirty = false;
-  bool _showConnection = false;
   bool _busy = false;
   String? _feedback;
   bool _feedbackIsError = false;
@@ -55,59 +57,57 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
     super.dispose();
   }
 
-  void _syncSelection(List<ProviderItem> providers) {
-    if (providers.isEmpty) {
-      _selectedId = null;
-      _loadedProviderId = null;
-      _apiKeyController.clear();
-      _dirty = false;
-      _notifyUnsavedChanges();
-      return;
-    }
-    final targetId =
-        (_selectedId != null && providers.any((p) => p.id == _selectedId))
-        ? _selectedId!
-        : providers.first.id;
-    final selected = providers.firstWhere((p) => p.id == targetId);
-    if (_loadedProviderId != selected.id) {
-      _showConnection = !selected.configured;
-      _selectedId = selected.id;
-      _loadedProviderId = selected.id;
-      _nameController.text = selected.name;
-      _baseUrlController.text = selected.baseUrl ?? '';
-      _directoryProtocol = selected.effectiveDirectoryProtocol;
-      _selectedApi = providerApiOptions.contains(selected.api)
-          ? selected.api!
-          : providerApiOptions.first;
-      _apiKeyController.clear();
-      _dirty = false;
-      _notifyUnsavedChanges();
-    }
+  void _loadProviderForm(ProviderItem provider) {
+    if (_loadedProviderId == provider.id) return;
+    _selectedId = provider.id;
+    _loadedProviderId = provider.id;
+    _nameController.text = provider.name;
+    _baseUrlController.text = provider.baseUrl ?? '';
+    _directoryProtocol = provider.effectiveDirectoryProtocol;
+    _selectedApi = providerApiOptions.contains(provider.api)
+        ? provider.api!
+        : providerApiOptions.first;
+    _apiKeyController.clear();
+    _dirty = false;
+    _notifyUnsavedChanges();
   }
 
-  Future<void> _selectProvider(ProviderItem next) async {
-    if (_busy || _selectedId == next.id) return;
+  Future<void> _openProvider(ProviderItem provider) async {
+    if (_busy) return;
+    if (_hasUnsavedChanges && provider.id != _selectedId) {
+      final discard = await showDiscardProviderChangesDialog(context);
+      if (!discard || !mounted) return;
+    }
+    setState(() {
+      _selectedId = provider.id;
+      _loadedProviderId = null;
+      _tab = provider.configured ? 0 : 1;
+      _feedback = null;
+    });
+  }
+
+  Future<void> _backToCatalog() async {
+    if (_busy) return;
     if (_hasUnsavedChanges) {
       final discard = await showDiscardProviderChangesDialog(context);
       if (!discard || !mounted) return;
     }
     setState(() {
-      _selectedId = next.id;
+      _selectedId = null;
       _loadedProviderId = null;
       _feedback = null;
+      _dirty = false;
+      _apiKeyController.clear();
+      _notifyUnsavedChanges();
     });
   }
 
-  Future<void> _selectTab(bool connection) async {
-    if (_busy || connection == _showConnection) return;
+  Future<void> _selectTab(int tab) async {
+    if (_busy || tab == _tab) return;
     if (_hasUnsavedChanges) {
       final discard = await showDiscardProviderChangesDialog(context);
       if (!discard || !mounted) return;
-      final provider = ref
-          .read(settingsBundleProvider)
-          .providers
-          .where((p) => p.id == _selectedId)
-          .firstOrNull;
+      final provider = _currentProvider();
       if (provider != null) {
         _nameController.text = provider.name;
         _baseUrlController.text = provider.baseUrl ?? '';
@@ -121,9 +121,19 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       _notifyUnsavedChanges();
     }
     setState(() {
-      _showConnection = connection;
+      _tab = tab;
       _feedback = null;
     });
+  }
+
+  ProviderItem? _currentProvider() {
+    final id = _selectedId;
+    if (id == null) return null;
+    return ref
+        .read(settingsBundleProvider)
+        .providers
+        .where((provider) => provider.id == id)
+        .firstOrNull;
   }
 
   Future<void> _handleAddProvider() async {
@@ -136,6 +146,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       setState(() {
         _selectedId = addedId;
         _loadedProviderId = null;
+        _tab = 0;
         _feedback = null;
       });
     }
@@ -210,20 +221,19 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
         _selectedId = null;
         _loadedProviderId = null;
         _dirty = false;
+        _tab = 0;
+        _apiKeyController.clear();
+        _notifyUnsavedChanges();
       },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final source = ref.watch(settingsBundleProvider.select((b) => b.providers));
-    final providers = [
-      ...source.where((provider) => provider.configured),
-      ...source.where((provider) => !provider.configured),
-    ];
-    _syncSelection(providers);
+    final bundle = ref.watch(settingsBundleProvider);
+    final providers = bundle.providers;
     final selected = providers.where((p) => p.id == _selectedId).firstOrNull;
+    if (selected != null) _loadProviderForm(selected);
     final connected = ref.watch(
       runtimeControllerProvider.select((state) => state.isConnected),
     );
@@ -237,60 +247,63 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
             ),
           ),
         );
+    final canMutateProvider = connected && !_busy && !providerInUse;
     return Column(
       children: [
         Expanded(
-          child: Row(
-            children: [
-              ProviderNavigation(
-                providers: providers,
-                selectedId: _selectedId,
-                onSelect: _busy ? null : _selectProvider,
-                onAdd: connected && !_busy ? _handleAddProvider : null,
-              ),
-              Expanded(
-                child: selected == null
-                    ? Center(child: Text(l10n.noProviders))
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ModelServiceHeader(
-                            provider: selected,
-                            showConnection: _showConnection,
-                            onToggleEnabled:
-                                connected && !_busy && !providerInUse
-                                ? (enabled) => _runBusy(
-                                    () => ref
-                                        .read(settingsBundleProvider.notifier)
-                                        .updateProvider(
-                                          selected.id,
-                                          enabled: enabled,
-                                        ),
-                                  )
-                                : null,
-                            onSelectTab: _busy ? null : _selectTab,
-                          ),
-                          Expanded(
-                            child: _showConnection
-                                ? _buildConnection(
-                                    selected,
-                                    connected,
-                                    providerInUse,
-                                  )
-                                : ProviderModelsPane(
-                                    key: ValueKey(selected.id),
-                                    provider: selected,
-                                    connected: connected && !_busy,
-                                    providerInUse: providerInUse,
-                                  ),
-                          ),
-                        ],
-                      ),
-              ),
-            ],
-          ),
+          child: selected == null
+              ? ProviderCatalogPage(
+                  providers: providers,
+                  onOpen: _busy ? (_) {} : _openProvider,
+                  onAdd: connected && !_busy ? _handleAddProvider : null,
+                  onToggleEnabled: canMutateProvider
+                      ? (provider, enabled) => _runBusy(
+                          () => ref
+                              .read(settingsBundleProvider.notifier)
+                              .updateProvider(
+                                provider.id,
+                                enabled: enabled,
+                              ),
+                        )
+                      : null,
+                  locked: _busy,
+                )
+              : ProviderDetailPage(
+                  provider: selected,
+                  providerModels: bundle.models
+                      .where((model) => model.providerId == selected.id)
+                      .toList(growable: false),
+                  tab: _tab,
+                  onTabChanged: _busy ? (_) {} : _selectTab,
+                  onBack: _backToCatalog,
+                  onToggleEnabled: canMutateProvider
+                      ? (enabled) => _runBusy(
+                          () => ref
+                              .read(settingsBundleProvider.notifier)
+                              .updateProvider(selected.id, enabled: enabled),
+                        )
+                      : null,
+                  onDeleteProvider: connected && !_busy && !providerInUse
+                      ? () => _deleteCustomProvider(selected)
+                      : null,
+                  connected: connected && !_busy,
+                  busy: _busy,
+                  providerInUse: providerInUse,
+                  connectionPanel: _buildConnection(
+                    selected,
+                    connected,
+                    providerInUse,
+                  ),
+                ),
         ),
-        ModelDefaultsCard(enabled: connected && !_busy && !_hasUnsavedChanges),
+        if (selected == null)
+          ModelDefaultsCard(enabled: connected && !_busy && !_hasUnsavedChanges)
+        else if (_feedback != null)
+          _FeedbackBar(
+            message: _feedback!,
+            isError: _feedbackIsError,
+            onDismiss: () => setState(() => _feedback = null),
+          ),
       ],
     );
   }
@@ -364,6 +377,54 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       ),
       onCheckConnection: () => _checkConnection(selected),
       onDeleteProvider: () => _deleteCustomProvider(selected),
+    );
+  }
+}
+
+class _FeedbackBar extends StatelessWidget {
+  const _FeedbackBar({
+    required this.message,
+    required this.isError,
+    required this.onDismiss,
+  });
+
+  final String message;
+  final bool isError;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: isError ? scheme.errorContainer : surfaces.successContainer,
+        border: Border(top: BorderSide(color: surfaces.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: isError ? scheme.onErrorContainer : surfaces.success,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: AppLocalizations.of(context)!.close,
+            icon: Icon(
+              LucideIcons.x,
+              size: 16,
+              color: isError ? scheme.onErrorContainer : surfaces.success,
+            ),
+            onPressed: onDismiss,
+          ),
+        ],
+      ),
     );
   }
 }

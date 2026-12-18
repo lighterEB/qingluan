@@ -6,11 +6,14 @@
 
 ## 模型服务商配置体验提案（2026-12-18，分支 `feat/provider-config-ux`）
 
-- 产出[模型服务商配置体验重构提案](handoff/provider-config-ux.md)与配套原型 `docs/prototypes/qingluan-provider-config-draft.html`，覆盖服务商目录页、详情页、连接向导与品牌图标体系；本阶段未修改业务代码与协议。
+- 产出[模型服务商配置体验重构提案](handoff/provider-config-ux.md)与配套原型 `docs/prototypes/qingluan-provider-config-draft.html`，覆盖服务商目录页、详情页、连接向导与品牌图标体系；本阶段已进入 P0–P2 实现。
+- 已实现品牌 SVG vendor、服务商目录页分组卡片、服务商详情页、连接与模型页签，以及目录导入时的能力字段预填与来源标记。
 - 提案 4.6 节补充能力、上下文与原生搜索的来源分层：Pi 目录、服务商目录扩展字段、Pi 目录唯一匹配、实测探测与手动填写；原生搜索因 Pi 1.8.0 无服务端工具形态，暂不作为模型能力项。
-- 图标来源为 `@lobehub/icons-static-svg` 1.107.0（MIT），原型使用内联 SVG；实现时需 vendor 到 `apps/client/assets/brands/` 并附来源与许可说明。
+- 目录解析当前读取已核实的 OpenRouter 与 Gemini 字段；未解析到的字段仍需确认或手动填写，不猜测模型能力。Ollama `api/show` 需要逐模型请求，尚未接入批量目录刷新。
+- 图标来源为 `@lobehub/icons-static-svg` 1.107.0（MIT），已 vendor 到 `apps/client/assets/brands/` 并附来源与许可说明。
 - 原型已用 Firefox 无头模式核对目录页、详情页（模型 / 连接）、连接向导、深色主题与 920×620 窄窗口布局；示例数据不连接真实服务。
-- 未验证：Flutter 实现后的实窗视觉与交互、Pi 各服务商环境变量名与 OAuth 能力的逐个核对、真实服务商端到端。提案第 9 节决策点确认后方可进入实现。
+- Flutter `flutter analyze --no-pub`、Runtime TypeScript 类型检查与 ESLint 已通过；原有依赖旧版「左侧服务商列表」的 Widget 测试需要迁移到新的目录页交互，尚未作为本阶段通过项。
+- 未验证：Flutter 实现后的实窗视觉与交互、Pi 各服务商环境变量名与 OAuth 能力的逐个核对、真实服务商端到端。
 
 ## 工程质量审计基线（阶段 0，2026-12-17，分支 `docs/code-audit-baseline`）
 

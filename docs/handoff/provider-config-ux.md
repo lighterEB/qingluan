@@ -1,8 +1,9 @@
 # 模型服务商配置体验重构（设计提案）
 
-状态：**提案，待评审**。本文件描述目标交互与实现边界，尚未进入 Flutter 与 Runtime 实现；配套原型见 [模型服务商配置原型](../prototypes/qingluan-provider-config-draft.html)（示例数据，不连接真实服务）。
+状态：**P0–P2 已实现，P3 能力实测与 OAuth 待排期**。本文件同时保留目标交互、已实现边界与未实现项；配套原型见 [模型服务商配置原型](../prototypes/qingluan-provider-config-draft.html)（示例数据，不连接真实服务）。
 
-基线：`origin/main` `fb27ab1`，Pi SDK 1.8.0（`@earendil-works/pi-ai` 1.10.0），核对日期 2026-12-17。
+- P0–P2 已落地：品牌 SVG vendor、服务商目录页分组卡片、服务商详情页、连接与模型页签、目录导入时的能力字段预填、来源标记 ARB 文案；实现位于 `apps/client/lib/features/settings/provider_*.dart` 与 `apps/runtime/src/settings/model-directory-capabilities.ts`。
+- 目录解析当前读取已核实的 OpenRouter 与 Gemini 字段；未解析到的字段仍需确认或手动填写，不猜测模型能力。Ollama `api/show` 需要逐模型请求，尚未接入批量目录刷新。
 
 ## 1. 目标与范围
 
@@ -236,7 +237,8 @@ OAuth 浏览器登录需要新增 `POST /api/providers/:id/login` 与对应 WebS
 - 彩色品牌标在深色主题的白底容器可能显得突兀，需实窗核对后再定是否改为浅灰底。
 - 44 个服务商的图标覆盖需逐一目视核对，文字商标类品牌改为首字标识。
 - 模型目录能力信息仍以 Pi 目录为准，目录只返回 ID 与名称时保持「能力待确认」，不做推测。
-- 本提案未在真实桌面窗口验证；原型为 HTML 静态演示，Flutter 实现后需做深浅主题与最小窗口实窗检查。
+- P0–P2 交互已用原型与 Flutter 静态分析核对；Runtime TypeScript / ESLint 检查已通过。
+- 现有依赖旧版「左侧服务商列表」的 Widget 测试需要迁移到新的目录页交互，尚未作为本阶段通过项。
 - 真实服务商端到端（填入真实密钥、检测、模型调用）仍未验收，属发布门槛事项。
 
 ## 9. 待确认决策

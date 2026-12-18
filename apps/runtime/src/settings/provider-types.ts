@@ -73,7 +73,9 @@ export interface ModelSummary {
   readonly maxTokens: number;
   readonly discovered: boolean;
   readonly directoryMissing: boolean;
-  readonly capabilitySource: 'pi' | 'manual' | 'unconfirmed';
+  readonly capabilitySource: 'pi' | 'directory' | 'manual' | 'unconfirmed';
+  /** 目录解析出能力的字段，界面据此说明哪些值来自目录。 */
+  readonly capabilitiesFromDirectory?: boolean;
   readonly catalogReference?: CatalogReference;
   readonly thinkingLevelMap?: Partial<Record<ThinkingLevelSetting, string>>;
   readonly compat?: ModelCompatibility;
@@ -284,8 +286,11 @@ export function mapModelSummary(params: {
       ? 'pi'
       : params.record?.capabilitiesConfirmed || !params.record?.discovered
         ? 'manual'
-        : 'unconfirmed',
+        : params.record?.capabilitiesFromDirectory
+          ? 'directory'
+          : 'unconfirmed',
     catalogReference: params.catalogReference,
+    capabilitiesFromDirectory: params.record?.capabilitiesFromDirectory,
     thinkingLevelMap: params.record?.thinkingLevelMap,
     compat: modelCompatibility(model.api, params.record?.compat),
     reasoning: model.reasoning,

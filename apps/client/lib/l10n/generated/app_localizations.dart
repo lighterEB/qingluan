@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_zh.dart';
@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4128,6 +4125,390 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'默认按需调用，减少首轮上下文占用。'**
   String get mcpExposureHint;
+
+  /// No description provided for @providersTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型服务'**
+  String get providersTitle;
+
+  /// No description provided for @providerGroupConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连接'**
+  String get providerGroupConnected;
+
+  /// No description provided for @providerGroupVendor.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型厂商'**
+  String get providerGroupVendor;
+
+  /// No description provided for @providerGroupGateway.
+  ///
+  /// In zh, this message translates to:
+  /// **'聚合与网关'**
+  String get providerGroupGateway;
+
+  /// No description provided for @providerGroupPlan.
+  ///
+  /// In zh, this message translates to:
+  /// **'订阅与计划'**
+  String get providerGroupPlan;
+
+  /// No description provided for @providerGroupPreset.
+  ///
+  /// In zh, this message translates to:
+  /// **'兼容端点'**
+  String get providerGroupPreset;
+
+  /// No description provided for @providerGroupCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get providerGroupCustom;
+
+  /// No description provided for @providerEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未连接模型服务商，选择一个服务商并填入密钥后即可开始对话。'**
+  String get providerEmptyHint;
+
+  /// No description provided for @providerStatusConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连接'**
+  String get providerStatusConnected;
+
+  /// No description provided for @providerStatusDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get providerStatusDisabled;
+
+  /// No description provided for @providerStatusNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置'**
+  String get providerStatusNotConfigured;
+
+  /// No description provided for @providerStatusCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接失败'**
+  String get providerStatusCheckFailed;
+
+  /// No description provided for @providerAddTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加服务商'**
+  String get providerAddTitle;
+
+  /// No description provided for @providerWizardStepConnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接'**
+  String get providerWizardStepConnect;
+
+  /// No description provided for @providerWizardStepModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择模型'**
+  String get providerWizardStepModels;
+
+  /// No description provided for @providerWizardStepDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get providerWizardStepDone;
+
+  /// No description provided for @providerWizardConnectDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'填入密钥并测试连接，然后选择要启用的模型。'**
+  String get providerWizardConnectDesc;
+
+  /// No description provided for @providerWizardModelsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录仅返回模型 ID 与名称，能力信息需确认后保存，可在详情页逐个编辑。'**
+  String get providerWizardModelsDesc;
+
+  /// No description provided for @providerWizardDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接完成'**
+  String get providerWizardDoneTitle;
+
+  /// No description provided for @providerWizardDoneDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个模型已启用，可在详情页继续调整。'**
+  String providerWizardDoneDesc(int count);
+
+  /// No description provided for @providerWizardChooseAnother.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换服务商'**
+  String get providerWizardChooseAnother;
+
+  /// No description provided for @providerWizardNextModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步：选择模型'**
+  String get providerWizardNextModels;
+
+  /// No description provided for @providerWizardBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一步'**
+  String get providerWizardBack;
+
+  /// No description provided for @providerWizardFinish.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接并启用 {count} 个模型'**
+  String providerWizardFinish(int count);
+
+  /// No description provided for @providerGetApiKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取密钥'**
+  String get providerGetApiKey;
+
+  /// No description provided for @providerTestConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get providerTestConnection;
+
+  /// No description provided for @providerTesting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检测…'**
+  String get providerTesting;
+
+  /// No description provided for @providerTestSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接正常 · {ms}ms'**
+  String providerTestSuccess(int ms);
+
+  /// No description provided for @providerTestFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接失败'**
+  String get providerTestFailed;
+
+  /// No description provided for @providerApiKeyHintLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'密钥保存在本机运行时，不会回显。'**
+  String get providerApiKeyHintLocal;
+
+  /// No description provided for @providerAuthMethod.
+  ///
+  /// In zh, this message translates to:
+  /// **'认证方式'**
+  String get providerAuthMethod;
+
+  /// No description provided for @providerAuthApiKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'API Key'**
+  String get providerAuthApiKey;
+
+  /// No description provided for @providerAuthBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览器登录'**
+  String get providerAuthBrowser;
+
+  /// No description provided for @providerCapabilityUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'能力待确认'**
+  String get providerCapabilityUnconfirmed;
+
+  /// No description provided for @providerBuiltinModelsStat.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置 {count} 个模型'**
+  String providerBuiltinModelsStat(int count);
+
+  /// No description provided for @providerModelsStat.
+  ///
+  /// In zh, this message translates to:
+  /// **'{available} 个可用 · {discovered} 个已发现'**
+  String providerModelsStat(int available, int discovered);
+
+  /// No description provided for @providerTabModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型'**
+  String get providerTabModels;
+
+  /// No description provided for @providerTabConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接'**
+  String get providerTabConnection;
+
+  /// No description provided for @providerOverviewModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型'**
+  String get providerOverviewModels;
+
+  /// No description provided for @providerOverviewCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近检测'**
+  String get providerOverviewCheck;
+
+  /// No description provided for @providerOverviewAuth.
+  ///
+  /// In zh, this message translates to:
+  /// **'认证'**
+  String get providerOverviewAuth;
+
+  /// No description provided for @providerNotChecked.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未检测'**
+  String get providerNotChecked;
+
+  /// No description provided for @providerModelsCountLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个模型'**
+  String providerModelsCountLabel(int count);
+
+  /// No description provided for @providerContextUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文未知'**
+  String get providerContextUnknown;
+
+  /// No description provided for @providerOutputUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出上限未知'**
+  String get providerOutputUnknown;
+
+  /// No description provided for @providerSupportsThinking.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考'**
+  String get providerSupportsThinking;
+
+  /// No description provided for @providerNoThinking.
+  ///
+  /// In zh, this message translates to:
+  /// **'无思考'**
+  String get providerNoThinking;
+
+  /// No description provided for @providerSupportsImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片输入'**
+  String get providerSupportsImages;
+
+  /// No description provided for @providerCatalogReference.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为默认'**
+  String get providerCatalogReference;
+
+  /// No description provided for @providerConnectionAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务地址'**
+  String get providerConnectionAddress;
+
+  /// No description provided for @providerConnectionAddressReadonly.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置服务商地址由 Pi 目录维护。'**
+  String get providerConnectionAddressReadonly;
+
+  /// No description provided for @providerConnectionCheckDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用非推理请求检查连通性与凭据，不代表全部模型可调用。'**
+  String get providerConnectionCheckDesc;
+
+  /// No description provided for @providerSelectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get providerSelectAll;
+
+  /// No description provided for @providerClearSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空'**
+  String get providerClearSelection;
+
+  /// No description provided for @providerSelectedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 个'**
+  String providerSelectedCount(int count);
+
+  /// No description provided for @capabilitySourceDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录解析'**
+  String get capabilitySourceDirectory;
+
+  /// No description provided for @providerBaseUrlHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'https://api.example.com/v1'**
+  String get providerBaseUrlHint;
+
+  /// No description provided for @providerDirectoryProtocolOpenAI.
+  ///
+  /// In zh, this message translates to:
+  /// **'OpenAI'**
+  String get providerDirectoryProtocolOpenAI;
+
+  /// No description provided for @providerDirectoryProtocolAnthropic.
+  ///
+  /// In zh, this message translates to:
+  /// **'Anthropic'**
+  String get providerDirectoryProtocolAnthropic;
+
+  /// No description provided for @providerBrowseCatalog.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型服务'**
+  String get providerBrowseCatalog;
+
+  /// No description provided for @providerDetailMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get providerDetailMore;
+
+  /// No description provided for @providerEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用'**
+  String get providerEnabled;
+
+  /// No description provided for @providerDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用'**
+  String get providerDisabled;
+
+  /// No description provided for @providerNoOwnBrandIcon.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无品牌图形'**
+  String get providerNoOwnBrandIcon;
 }
 
 class _AppLocalizationsDelegate

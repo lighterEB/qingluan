@@ -52,15 +52,36 @@ String thinkingLevelLabel(AppLocalizations l10n, String level) {
 }
 
 class DiscoveredModel {
-  const DiscoveredModel({required this.id, required this.name});
+  const DiscoveredModel({
+    required this.id,
+    required this.name,
+    this.contextWindow,
+    this.maxTokens,
+    this.reasoning,
+    this.supportsImages,
+  });
 
   final String id;
   final String name;
+  final int? contextWindow;
+  final int? maxTokens;
+  final bool? reasoning;
+  final bool? supportsImages;
+
+  bool get hasCapabilities =>
+      contextWindow != null ||
+      maxTokens != null ||
+      reasoning != null ||
+      supportsImages != null;
 
   factory DiscoveredModel.fromJson(Map<String, dynamic> json) {
     return DiscoveredModel(
       id: json['id'] as String,
       name: json['name'] as String,
+      contextWindow: json['contextWindow'] as int?,
+      maxTokens: json['maxTokens'] as int?,
+      reasoning: json['reasoning'] as bool?,
+      supportsImages: json['supportsImages'] as bool?,
     );
   }
 }
@@ -221,6 +242,7 @@ class CatalogReference {
 String capabilitySourceLabel(AppLocalizations l10n, ModelItem model) =>
     switch (model.capabilitySource) {
       'pi' => l10n.capabilitySourcePi,
+      'directory' => l10n.capabilitySourceDirectory,
       'unconfirmed' => l10n.capabilitySourceUnconfirmed,
       _ => l10n.capabilitySourceManual,
     };

@@ -133,13 +133,14 @@ export async function importDirectoryModels(
     return {
       id: discovered.id,
       name: discovered.name,
-      reasoning: false,
-      supportsImages: false,
-      thinkingLevels: ['off'],
+      reasoning: input.reasoning,
+      supportsImages: Boolean(input.supportsImages),
+      thinkingLevels: input.thinkingLevels ?? ['off'],
       contextWindow: input.contextWindow,
       maxTokens: input.maxTokens,
       discovered: true,
       directoryMissing: false,
+      capabilitiesFromDirectory: Boolean(discovered.capabilities),
     };
   });
   providers[providerId] = {

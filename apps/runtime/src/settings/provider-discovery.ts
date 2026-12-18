@@ -1,9 +1,10 @@
 import { ServiceError, validateProviderBaseUrl } from './provider-types.js';
 
-import type {
-  DirectoryModel,
-  ModelDirectoryProtocol,
-} from '../database/settings-store.js';
+import type { ModelDirectoryProtocol } from '../database/settings-store.js';
+import {
+  parseDirectoryCapabilities,
+  type DirectoryEntry,
+} from './model-directory-capabilities.js';
 
 export interface DiscoverModelsInput {
   readonly baseUrl: string;
@@ -61,38 +62,52 @@ async function readDirectory(response: Response): Promise<unknown> {
   }
 }
 
-function readModels(directory: unknown): DirectoryModel[] {
-  if (
-    typeof directory !== 'object' ||
-    directory === null ||
-    !('data' in directory) ||
-    !Array.isArray(directory.data)
-  ) {
-    throw invalidDirectory();
-  }
-  return (directory.data as unknown[]).map((entry) => {
-    if (
-      typeof entry !== 'object' ||
-      entry === null ||
-      !('id' in entry) ||
-      typeof entry.id !== 'string' ||
-      entry.id.trim().length === 0
-    ) {
+function readModels(directory: unknown): DirectoryEntry[] {
+  const rawEntries =
+    typeof directory === 'object' &&
+    directory !== null &&
+    'data' in directory &&
+    Array.isArray(directory.data)
+      ? directory.data
+      : typeof directory === 'object' &&
+          directory !== null &&
+          'models' in directory &&
+          Array.isArray(directory.models)
+        ? directory.models
+        : null;
+  if (rawEntries === null) throw invalidDirectory();
+  const capabilities = parseDirectoryCapabilities(directory);
+  return (rawEntries as unknown[]).map((entry) => {
+    if (typeof entry !== 'object' || entry === null) {
       throw invalidDirectory();
     }
+    const raw = entry as Record<string, unknown>;
+    const id =
+      typeof raw.id === 'string' && raw.id.trim().length > 0
+        ? raw.id
+        : typeof raw.name === 'string' && raw.name.includes('/')
+          ? raw.name.slice(raw.name.lastIndexOf('/') + 1)
+          : undefined;
+    if (!id) throw invalidDirectory();
     const name =
-      'display_name' in entry && typeof entry.display_name === 'string'
-        ? entry.display_name
-        : 'name' in entry && typeof entry.name === 'string'
-          ? entry.name
-          : entry.id;
-    return { id: entry.id, name: name.trim() || entry.id };
+      typeof raw.display_name === 'string'
+        ? raw.display_name
+        : typeof raw.displayName === 'string'
+          ? raw.displayName
+          : typeof raw.name === 'string'
+            ? raw.name
+            : id;
+    return {
+      id,
+      name: name.trim() || id,
+      capabilities: capabilities.get(id),
+    };
   });
 }
 
 export async function discoverProviderModels(
   input: DiscoverModelsInput,
-): Promise<DirectoryModel[]> {
+): Promise<DirectoryEntry[]> {
   const url = new URL(`${validateProviderBaseUrl(input.baseUrl)}/models`);
   const anthropic = input.directoryProtocol === 'anthropic';
   const headers: Record<string, string> = {};
@@ -105,7 +120,7 @@ export async function discoverProviderModels(
     headers.authorization = `Bearer ${key}`;
   }
 
-  const models = new Map<string, DirectoryModel>();
+  const models = new Map<string, DirectoryEntry>();
   const signal = AbortSignal.timeout(DISCOVERY_TIMEOUT_MS);
   try {
     for (;;) {

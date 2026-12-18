@@ -2148,4 +2148,210 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mcpExposureHint => '默认按需调用，减少首轮上下文占用。';
+
+  @override
+  String get providersTitle => '模型服务';
+
+  @override
+  String get providerGroupConnected => '已连接';
+
+  @override
+  String get providerGroupVendor => '模型厂商';
+
+  @override
+  String get providerGroupGateway => '聚合与网关';
+
+  @override
+  String get providerGroupPlan => '订阅与计划';
+
+  @override
+  String get providerGroupPreset => '兼容端点';
+
+  @override
+  String get providerGroupCustom => '自定义';
+
+  @override
+  String get providerEmptyHint => '尚未连接模型服务商，选择一个服务商并填入密钥后即可开始对话。';
+
+  @override
+  String get providerStatusConnected => '已连接';
+
+  @override
+  String get providerStatusDisabled => '已停用';
+
+  @override
+  String get providerStatusNotConfigured => '未配置';
+
+  @override
+  String get providerStatusCheckFailed => '连接失败';
+
+  @override
+  String get providerAddTitle => '添加服务商';
+
+  @override
+  String get providerWizardStepConnect => '连接';
+
+  @override
+  String get providerWizardStepModels => '选择模型';
+
+  @override
+  String get providerWizardStepDone => '完成';
+
+  @override
+  String get providerWizardConnectDesc => '填入密钥并测试连接，然后选择要启用的模型。';
+
+  @override
+  String get providerWizardModelsDesc => '目录仅返回模型 ID 与名称，能力信息需确认后保存，可在详情页逐个编辑。';
+
+  @override
+  String get providerWizardDoneTitle => '连接完成';
+
+  @override
+  String providerWizardDoneDesc(int count) {
+    return '$count 个模型已启用，可在详情页继续调整。';
+  }
+
+  @override
+  String get providerWizardChooseAnother => '更换服务商';
+
+  @override
+  String get providerWizardNextModels => '下一步：选择模型';
+
+  @override
+  String get providerWizardBack => '上一步';
+
+  @override
+  String providerWizardFinish(int count) {
+    return '连接并启用 $count 个模型';
+  }
+
+  @override
+  String get providerGetApiKey => '获取密钥';
+
+  @override
+  String get providerTestConnection => '测试连接';
+
+  @override
+  String get providerTesting => '正在检测…';
+
+  @override
+  String providerTestSuccess(int ms) {
+    return '连接正常 · ${ms}ms';
+  }
+
+  @override
+  String get providerTestFailed => '连接失败';
+
+  @override
+  String get providerApiKeyHintLocal => '密钥保存在本机运行时，不会回显。';
+
+  @override
+  String get providerAuthMethod => '认证方式';
+
+  @override
+  String get providerAuthApiKey => 'API Key';
+
+  @override
+  String get providerAuthBrowser => '浏览器登录';
+
+  @override
+  String get providerCapabilityUnconfirmed => '能力待确认';
+
+  @override
+  String providerBuiltinModelsStat(int count) {
+    return '内置 $count 个模型';
+  }
+
+  @override
+  String providerModelsStat(int available, int discovered) {
+    return '$available 个可用 · $discovered 个已发现';
+  }
+
+  @override
+  String get providerTabModels => '模型';
+
+  @override
+  String get providerTabConnection => '连接';
+
+  @override
+  String get providerOverviewModels => '模型';
+
+  @override
+  String get providerOverviewCheck => '最近检测';
+
+  @override
+  String get providerOverviewAuth => '认证';
+
+  @override
+  String get providerNotChecked => '尚未检测';
+
+  @override
+  String providerModelsCountLabel(int count) {
+    return '$count 个模型';
+  }
+
+  @override
+  String get providerContextUnknown => '上下文未知';
+
+  @override
+  String get providerOutputUnknown => '输出上限未知';
+
+  @override
+  String get providerSupportsThinking => '思考';
+
+  @override
+  String get providerNoThinking => '无思考';
+
+  @override
+  String get providerSupportsImages => '图片输入';
+
+  @override
+  String get providerCatalogReference => '设为默认';
+
+  @override
+  String get providerConnectionAddress => '服务地址';
+
+  @override
+  String get providerConnectionAddressReadonly => '内置服务商地址由 Pi 目录维护。';
+
+  @override
+  String get providerConnectionCheckDesc => '使用非推理请求检查连通性与凭据，不代表全部模型可调用。';
+
+  @override
+  String get providerSelectAll => '全选';
+
+  @override
+  String get providerClearSelection => '清空';
+
+  @override
+  String providerSelectedCount(int count) {
+    return '已选 $count 个';
+  }
+
+  @override
+  String get capabilitySourceDirectory => '目录解析';
+
+  @override
+  String get providerBaseUrlHint => 'https://api.example.com/v1';
+
+  @override
+  String get providerDirectoryProtocolOpenAI => 'OpenAI';
+
+  @override
+  String get providerDirectoryProtocolAnthropic => 'Anthropic';
+
+  @override
+  String get providerBrowseCatalog => '模型服务';
+
+  @override
+  String get providerDetailMore => '更多操作';
+
+  @override
+  String get providerEnabled => '启用';
+
+  @override
+  String get providerDisabled => '停用';
+
+  @override
+  String get providerNoOwnBrandIcon => '暂无品牌图形';
 }
