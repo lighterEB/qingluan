@@ -1,3 +1,5 @@
+> 已归档：本草案已被 [设计规范系统](../../design-system.md) 第 2.3 节与 `apps/client/lib/app/tokens.dart`、`theme.dart` 的正式实现取代，有效约束已合并；请勿按本文旧字号或字体常量修改代码。
+
 # 排版令牌补全说明（交付草案）
 
 ## 背景

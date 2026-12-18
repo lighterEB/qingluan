@@ -1,6 +1,6 @@
 # SP-08 Skills、Extensions、Packages 与重载
 
-2026-11-27，Pi 1.6.1 / Node.js 26.13.1 / Linux x64。关联 P06-01/02/03/06/07/10/11/12/14/15、Q01-09。代码：[08-resources.test.ts](../../apps/runtime/spikes/08-resources.test.ts)。仅使用临时本地包和可信测试资源，无网络安装。
+2026-11-27，Pi 1.6.1 / Node.js 26.13.1 / Linux x64。关联 P06-01/02/03/06/07/10/11/12/14/15、Q01-09。代码：[08-resources.test.ts](../../../../apps/runtime/spikes/08-resources.test.ts)。仅使用临时本地包和可信测试资源，无网络安装。
 
 ## 实测
 

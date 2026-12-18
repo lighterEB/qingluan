@@ -1,6 +1,6 @@
 # SP-07 上下文、用量与压缩
 
-2026-11-27，Pi 1.6.1 / Node.js 26.13.1 / Linux x64。关联 P03-01~06/09。代码：[07-context.test.ts](../../apps/runtime/spikes/07-context.test.ts)。真实 SDK 使用本机 SSE 及合成 usage 数值；不代表实际模型用量或摘要质量。
+2026-11-27，Pi 1.6.1 / Node.js 26.13.1 / Linux x64。关联 P03-01~06/09。代码：[07-context.test.ts](../../../../apps/runtime/spikes/07-context.test.ts)。真实 SDK 使用本机 SSE 及合成 usage 数值；不代表实际模型用量或摘要质量。
 
 ## 实测结果
 
