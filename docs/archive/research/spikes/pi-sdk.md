@@ -1,6 +1,6 @@
 # Pi SDK 核心技术预研
 
-功能范围与语义依据 [功能映射与设计基线](../feature-matrix.md)。所有预研代码独立于正式业务工程，不以模拟模型测试代替真实服务商验收。
+功能范围与语义依据 [功能映射与设计基线](../../../feature-matrix.md)。所有预研代码独立于正式业务工程，不以模拟模型测试代替真实服务商验收。
 
 ## 任务索引
 
@@ -21,7 +21,7 @@
 
 关联 P01-01/02/03、P02-01/05、P04-01/04、P08-14。2026-11-26，Linux x64 环境。预研锁定 Node.js 26.13.1、npm 11.20.0、@earendil-works/pi-coding-agent 1.6.1、TypeScript 7.0.2、@types/node 26.6.11、Prettier 3.10.1。锁文件固定依赖，正式生产 SDK 版本仍须完成后续兼容预研再确认。
 
-代码：[01-basic-session.test.ts](../../apps/runtime/spikes/01-basic-session.test.ts)。
+代码：[01-basic-session.test.ts](../../../../apps/runtime/spikes/01-basic-session.test.ts)。
 
 ### 复现
 
@@ -83,7 +83,7 @@ agent_start -> turn_start
 
 ## SP-02 执行生命周期、停止与重试
 
-关联 P01-01/02/03、P08-02/14、Q01-13。2026-11-26，沿用 SP-01 的 Node.js 26.13.1、Pi SDK 1.6.1 和 Linux x64 环境，未调整依赖版本。代码：[02-execution-lifecycle.test.ts](../../apps/runtime/spikes/02-execution-lifecycle.test.ts)，与 SP-01 共享 [local-model.ts](../../apps/runtime/spikes/local-model.ts) 的本机模型服务与隔离会话创建；仅抽取实际重复的测试设施，不引入正式业务架构。
+关联 P01-01/02/03、P08-02/14、Q01-13。2026-11-26，沿用 SP-01 的 Node.js 26.13.1、Pi SDK 1.6.1 和 Linux x64 环境，未调整依赖版本。代码：[02-execution-lifecycle.test.ts](../../../../apps/runtime/spikes/02-execution-lifecycle.test.ts)，与 SP-01 共享 [local-model.ts](../../../../apps/runtime/spikes/local-model.ts) 的本机模型服务与隔离会话创建；仅抽取实际重复的测试设施，不引入正式业务架构。
 
 ### 复现与实验条件
 
@@ -124,7 +124,7 @@ mise exec -- npm run test:spikes
 
 ## SP-03 会话持久化、并发与运行时切换
 
-关联 P02-01/02/03/04/05、Q01-03/13、P08-14。2026-11-26，沿用 Pi SDK 1.6.1、Node.js 26.13.1、Linux x64 及本机 SSE 模拟模型。代码：[03-session-management.test.ts](../../apps/runtime/spikes/03-session-management.test.ts)。共享测试设施 local-model.ts 改用 SDK 自带 createAgentSessionServices、createAgentSessionFromServices、createAgentSessionRuntime，允许在同一测试中创建多个运行时、共享同一个 ModelRuntime，并通过 SDK 原生 dispose 释放；不引入业务会话容器、调度器或数据库。
+关联 P02-01/02/03/04/05、Q01-03/13、P08-14。2026-11-26，沿用 Pi SDK 1.6.1、Node.js 26.13.1、Linux x64 及本机 SSE 模拟模型。代码：[03-session-management.test.ts](../../../../apps/runtime/spikes/03-session-management.test.ts)。共享测试设施 local-model.ts 改用 SDK 自带 createAgentSessionServices、createAgentSessionFromServices、createAgentSessionRuntime，允许在同一测试中创建多个运行时、共享同一个 ModelRuntime，并通过 SDK 原生 dispose 释放；不引入业务会话容器、调度器或数据库。
 
 ### 复现
 
@@ -162,7 +162,7 @@ mise exec -- npm run test:spikes
 
 ## SP-04 会话分支与工作目录
 
-关联 P02-05/06/07/08/09/17、Q01-05。2026-11-26，Pi SDK 1.6.1、Node.js 26.13.1、Linux x64。使用 SP-03 本机模拟模型、临时工作区及真实 Pi JSONL。新增 [04-session-branches.test.ts](../../apps/runtime/spikes/04-session-branches.test.ts) 和 [04-session-cwd.test.ts](../../apps/runtime/spikes/04-session-cwd.test.ts)，分别验证历史分支和目录绑定。
+关联 P02-05/06/07/08/09/17、Q01-05。2026-11-26，Pi SDK 1.6.1、Node.js 26.13.1、Linux x64。使用 SP-03 本机模拟模型、临时工作区及真实 Pi JSONL。新增 [04-session-branches.test.ts](../../../../apps/runtime/spikes/04-session-branches.test.ts) 和 [04-session-cwd.test.ts](../../../../apps/runtime/spikes/04-session-cwd.test.ts)，分别验证历史分支和目录绑定。
 
 ### 复现
 
