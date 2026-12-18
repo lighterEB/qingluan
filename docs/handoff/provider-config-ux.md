@@ -103,7 +103,50 @@
 - 模型页签：搜索、筛选（全部 / 已启用 / 不可用）、能力徽标（思考、图片输入）、上下文长度、来源（Pi 目录 / 目录导入 / 手动 / 能力待确认）、启用开关、设为默认、验证、编辑、删除。表头固定，避免长列表滚动后失去列义。
 - 连接页签：认证卡片（当前状态、更换与移除密钥、获取密钥链接、环境变量说明）、地址与协议（内置服务商只读，自定义可改）、连接检查（结果与耗时）、删除自定义服务商。
 
-### 4.6 状态语义
+### 4.6 能力、上下文与原生搜索的来源
+
+模型上下文上限、输出上限、思考能力、图片输入这些字段，按可信度分层取用，越靠前越可信：
+
+| 层级 | 来源 | 可获得的字段 | 适用 |
+| --- | --- | --- | --- |
+| L1 | Pi 内置目录 | 上下文上限、输出上限、思考能力、思考档位、输入模态、参考成本 | 44 个内置服务商，零填写 |
+| L2 | 服务商目录接口的扩展字段 | 见下表 | 兼容端点与自建服务商 |
+| L3 | Pi 目录唯一匹配参考（现有 `catalogReference` 机制） | 同 L1 | 自定义服务商指向同一上游模型 |
+| L4 | 实测探测 | 文本、工具调用、图片输入、思考档位 | 目录不返回能力信息时 |
+| L5 | 手动填写 | 全部 | 兜底 |
+
+已核实的目录字段（2026-12-17 核对官方文档）：
+
+| 服务商 | 接口 | 可用字段 |
+| --- | --- | --- |
+| Gemini | `GET /v1beta/models` | `inputTokenLimit`、`outputTokenLimit`、`supportedGenerationMethods` |
+| OpenRouter | `GET /api/v1/models` | `context_length`、`capabilities`、`pricing`、`endpoints[].max_completion_tokens`、`architecture.input_modalities` |
+| Ollama | `POST /api/show` | `model_info` 中的 `*.context_length` |
+
+vLLM、SGLang、LM Studio、LiteLLM 等自建与代理端点的等价字段未逐个核实，实现时先核对再启用对应解析器，不按推测写死字段名。
+
+实测探测（L4）的最小请求：
+
+- 文本：复用现有 `POST /api/models/:providerId/:modelId/check`（短文本、输出上限 32 Token、12 秒取消）
+- 工具调用：发送只含一个函数的最小请求，看是否返回工具调用
+- 图片输入：发送一张极小图片，看请求是否被接受
+- 思考档位：按 Pi 实际档位尝试，观察是否回传推理内容；不支持的档位由 Pi 回退，因此以回传结果判断
+
+探测结果写入模型的「能力来源」，失败项记为「不支持」，不猜测也不留空。
+
+原生搜索单独处理：Anthropic web_search、OpenAI Responses web_search、Gemini google_search 都是服务商侧工具，而 Pi 1.8.0 的 `Tool` 类型只有 name、description、parameters，没有服务端工具形态，pi-ai 也未提供注入 provider 工具设置的入口（核对 `@earendil-works/pi-ai` 1.10.0 的 `types.d.ts` 与 `api/*`）。因此原生搜索不作为模型能力自动探测项：界面按实际接入情况标注，未接入时显示「未接入」，不给出可用的开关。若后续通过 Pi 扩展实现，则归入「服务商能力」放在连接页签，用一次带检索工具的最小请求判断是否返回检索引用。
+
+避免每次填写的做法：
+
+1. 能力与上限随模型记录持久化在 Runtime，以服务商 ID + 模型 ID 为键，一次填写长期有效；目录刷新只补缺失字段，不覆盖已确认值。
+2. 目录导入改为「确认表格」：把解析到的上下文、上限与能力一次性列出并批量写入，用户只勾选，不再逐个填写。
+3. 字段分层归属：地址、协议、凭据与兼容字段属服务商级；上下文与能力属模型级；思考档位映射按协议给默认模板，由 Pi 预置。
+4. 刷新目录时为新增模型自动建档，字段来源标为「目录解析」，不确定项留空待确认，不阻塞模型使用。
+5. 配置导出与导入（v1.1）：导出不含密钥的能力与启停配置，便于迁移。
+
+界面呈现：模型行显示「上下文 200K · 输出上限 64K · 思考 · 图片输入」，并标注来源（Pi 目录 / 目录解析 / 实测 / 手动）；未知的字段显示「未知」。模型行的「探测」操作按项实测并回填，区分通过、不支持与失败。
+
+### 4.7 状态语义
 
 | 状态 | 文案 | 呈现 |
 | --- | --- | --- |
@@ -115,7 +158,7 @@
 
 检测成功不等于全部模型可调用，界面保持这一区分：检测文案写「连接正常」，模型可调用性由模型行的验证结果说明。
 
-### 4.7 界面文案
+### 4.8 界面文案
 
 新增 ARB 条目（简体中文）：
 
@@ -140,6 +183,14 @@
 | `providerSetDefault` | 设为默认 |
 | `providerModelsStat` | {available} 个可用 · {discovered} 个已发现 |
 | `providerBuiltinModelsStat` | 内置 {count} 个模型 |
+| `providerCapabilitySourcePi` | Pi 目录 |
+| `providerCapabilitySourceDirectory` | 目录解析 |
+| `providerCapabilitySourceProbed` | 实测 |
+| `providerCapabilitySourceManual` | 手动填写 |
+| `providerCapabilityUnknown` | 未知 |
+| `providerCapabilityNotSupported` | 不支持 |
+| `providerNativeSearchNotAvailable` | 未接入 |
+| `providerProbeAction` | 探测能力 |
 
 「服务商」为统一术语（见[中文语言与产品文案规范](../copywriting.md)），不混用「提供商」「供应商」。
 
@@ -172,6 +223,8 @@ OAuth 浏览器登录需要新增 `POST /api/providers/:id/login` 与对应 WebS
 | P0 图标与目录页 | vendor 品牌 SVG、品牌目录映射（ID → 图标 / 分类 / 环境变量 / 控制台链接）、目录页网格与分组、状态徽标 | `apps/client/assets/brands/`、新增 `features/settings/provider_brand_catalog.dart`、重写 `providers_pane.dart`、`provider_navigation.dart` | 图标渲染正确、深浅主题可读、900×600 最小窗口可用、`flutter analyze` 与测试通过 |
 | P1 详情页重组 | 详情页头部与三格概览、模型表格、连接页签、设为默认 | `provider_detail_panel.dart`、`models_pane.dart`、`model_service_header.dart` | 信息层级核对、模型启停与默认行为不回退 |
 | P2 连接向导 | 三步向导、内置服务商一键填密钥、目录勾选模型、获取密钥链接 | `provider_dialogs.dart`（新向导文件）、`settings_models.dart`、ARB | 断连与忙碌状态下禁用、失败可重试、未保存确认 |
+| P2 目录解析 | 目录接口扩展字段解析（Gemini、OpenRouter、Ollama），导入时批量预填上下文与上限 | Runtime `settings/provider-directory.ts`、`provider-discovery.ts` | 解析结果与官方字段一致；未核实的端点不启用 |
+| P3 能力实测 | 文本、工具调用、图片输入、思考档位的最小探测并回填 | Runtime 新增探测模块、Client 模型行「探测」 | 不支持项标记为不支持，不猜测 |
 | P3 OAuth（v1.1） | 浏览器登录与设备码登录 | Runtime 新接口 + 协议 | 单独排期 |
 
 每阶段同步 `docs/design.md`（设置与助手章节的服务商导航描述）、`docs/design-system.md`（图标体系增加品牌图标类）、`docs/feature-matrix.md`（P04-01～P04-04 备注）、`docs/protocol.md`（字段扩展）、`docs/progress.md` 与 ARB 文案。
@@ -193,3 +246,4 @@ OAuth 浏览器登录需要新增 `POST /api/providers/:id/login` 与对应 WebS
 3. OAuth 浏览器登录保留在 v1.1，还是提前到 v1.0（Pi 已支持，涉及新增 Runtime 接口与协议）。
 4. 「兼容端点」预设（Ollama、LM Studio、豆包、DeepInfra 等客户端预设）是否纳入 v1.0；纳入则只提供地址与协议模板，不携带模型目录。
 5. 未配置服务商是否显示「内置 N 个模型」，还是只显示「未配置」。
+6. 是否在 v1.0 实现能力实测探测（文本、工具调用、图片输入、思考档位），还是只做目录解析加手动填写。

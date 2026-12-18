@@ -7,6 +7,7 @@
 ## 模型服务商配置体验提案（2026-12-18，分支 `feat/provider-config-ux`）
 
 - 产出[模型服务商配置体验重构提案](handoff/provider-config-ux.md)与配套原型 `docs/prototypes/qingluan-provider-config-draft.html`，覆盖服务商目录页、详情页、连接向导与品牌图标体系；本阶段未修改业务代码与协议。
+- 提案 4.6 节补充能力、上下文与原生搜索的来源分层：Pi 目录、服务商目录扩展字段、Pi 目录唯一匹配、实测探测与手动填写；原生搜索因 Pi 1.8.0 无服务端工具形态，暂不作为模型能力项。
 - 图标来源为 `@lobehub/icons-static-svg` 1.107.0（MIT），原型使用内联 SVG；实现时需 vendor 到 `apps/client/assets/brands/` 并附来源与许可说明。
 - 原型已用 Firefox 无头模式核对目录页、详情页（模型 / 连接）、连接向导、深色主题与 920×620 窄窗口布局；示例数据不连接真实服务。
 - 未验证：Flutter 实现后的实窗视觉与交互、Pi 各服务商环境变量名与 OAuth 能力的逐个核对、真实服务商端到端。提案第 9 节决策点确认后方可进入实现。
