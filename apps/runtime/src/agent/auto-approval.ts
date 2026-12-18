@@ -3,7 +3,9 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import type {
   AutoApprovalRuleKind,
   AutoApprovalRuleRecord,
+  AutoApprovalRuleStore,
 } from '../database/auto-approval-store.js';
+import { ServiceError } from '../settings/provider-service.js';
 
 export interface RedlinePatternInfo {
   readonly id: string;
@@ -224,4 +226,34 @@ export function evaluateLeadAutoApproval(options: {
   }
 
   return { decision: 'ask', isRedline: false };
+}
+
+export function addPendingApprovalToWhitelist(
+  store: AutoApprovalRuleStore | undefined,
+  pending: {
+    readonly isRedline?: boolean;
+    readonly toolName: string;
+    readonly input: Record<string, unknown>;
+  },
+): void {
+  if (pending.isRedline) {
+    throw new ServiceError(
+      400,
+      'redline_not_whitelistable',
+      '高危红线操作禁止加入白名单',
+    );
+  }
+  const suggested = suggestWhitelistRule(pending.toolName, pending.input);
+  if (!suggested) {
+    throw new ServiceError(
+      400,
+      'not_whitelistable',
+      '该操作无法提取为安全的白名单规则',
+    );
+  }
+  const forbidden = isPatternForbidden(suggested.pattern, suggested.kind);
+  if (forbidden) {
+    throw new ServiceError(400, 'redline_not_whitelistable', forbidden);
+  }
+  store?.upsertEnabled(suggested.pattern, suggested.kind);
 }

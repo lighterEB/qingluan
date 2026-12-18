@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -13,6 +13,31 @@ import {
 import { registerProvider, submitSession } from './policy-helpers.js';
 
 const timeout = { timeout: 25_000 };
+
+type TestRuntime = Awaited<ReturnType<typeof createTestRuntime>>;
+
+async function readMcpServers(
+  rt: TestRuntime,
+): Promise<Record<string, Record<string, unknown>>> {
+  const doc = JSON.parse(
+    await readFile(join(rt.dataDir, 'agent', 'mcp.json'), 'utf8'),
+  ) as { mcpServers: Record<string, Record<string, unknown>> };
+  return doc.mcpServers;
+}
+
+function putMcpServer(
+  rt: TestRuntime,
+  name: string,
+  config: Record<string, unknown>,
+) {
+  return rt.api<{ server: Record<string, unknown> }>(
+    `/api/mcp/servers/${name}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ scope: 'user', config }),
+    },
+  );
+}
 
 async function writeFakeMcpServerScript(dir: string): Promise<string> {
   const script = join(dir, 'fixture-mcp.mjs');
@@ -137,6 +162,152 @@ void test(
       method: 'DELETE',
     });
     assert.equal(del.status, 204);
+  },
+);
+
+void test(
+  'MCP upsert merges field updates while preserving omitted config and secrets',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+    const createdStdio = await putMcpServer(rt, 'private-stdio', {
+      type: 'stdio',
+      command: 'node',
+      args: ['server.js'],
+      env: { API_TOKEN: 'secret-env-value' },
+      cwd: '/tmp/mcp-work',
+      timeout: 45,
+      exposure: 'deferred',
+      toolExposure: { internal_tool: 'hidden' },
+      description: '原始描述',
+    });
+    assert.equal(createdStdio.status, 200);
+    assert.deepEqual(createdStdio.body.server.envKeys, ['API_TOKEN']);
+    assert.ok(!JSON.stringify(createdStdio.body).includes('secret-env-value'));
+
+    const toggled = await putMcpServer(rt, 'private-stdio', {
+      enabled: false,
+      exposure: 'deferred',
+      description: '原始描述',
+      command: 'node',
+      args: ['server.js'],
+      timeout: 45,
+      toolExposure: { internal_tool: 'hidden' },
+    });
+    assert.equal(toggled.status, 200);
+
+    let servers = await readMcpServers(rt);
+    assert.deepEqual(servers['private-stdio'], {
+      type: 'stdio',
+      command: 'node',
+      args: ['server.js'],
+      env: { API_TOKEN: 'secret-env-value' },
+      cwd: '/tmp/mcp-work',
+      timeout: 45,
+      exposure: 'deferred',
+      toolExposure: { internal_tool: 'hidden' },
+      description: '原始描述',
+      enabled: false,
+    });
+
+    const createdHttp = await putMcpServer(rt, 'private-http', {
+      type: 'streamable-http',
+      url: 'https://example.com/mcp',
+      headers: { Authorization: 'Bearer secret-header-value' },
+      oauth: {
+        clientId: 'client-id',
+        clientSecret: 'secret-oauth-value',
+        scope: 'read',
+      },
+      auth: { provider: 'custom-provider' },
+      exposure: 'codemode',
+      description: '旧描述',
+    });
+    assert.equal(createdHttp.status, 200);
+    assert.deepEqual(createdHttp.body.server.headerKeys, ['Authorization']);
+    assert.ok(
+      !JSON.stringify(createdHttp.body).includes('secret-header-value'),
+    );
+    assert.ok(!JSON.stringify(createdHttp.body).includes('secret-oauth-value'));
+
+    const editedHttp = await putMcpServer(rt, 'private-http', {
+      exposure: 'direct',
+      description: '新描述',
+    });
+    assert.equal(editedHttp.status, 200);
+    servers = await readMcpServers(rt);
+    assert.deepEqual(servers['private-http'], {
+      type: 'streamable-http',
+      url: 'https://example.com/mcp',
+      headers: { Authorization: 'Bearer secret-header-value' },
+      oauth: {
+        clientId: 'client-id',
+        clientSecret: 'secret-oauth-value',
+        scope: 'read',
+      },
+      auth: { provider: 'custom-provider' },
+      exposure: 'direct',
+      description: '新描述',
+    });
+  },
+);
+
+void test(
+  'MCP upsert clears explicit empty fields and keeps untouched config',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+    await putMcpServer(rt, 'private-http', {
+      type: 'streamable-http',
+      url: 'https://example.com/mcp',
+      headers: { Authorization: 'Bearer secret-header-value' },
+      oauth: { clientId: 'client-id', clientSecret: 'secret-oauth-value' },
+      auth: { provider: 'custom-provider' },
+      exposure: 'direct',
+      description: '旧描述',
+    });
+    await putMcpServer(rt, 'private-stdio', {
+      type: 'stdio',
+      command: 'node',
+      args: ['server.js'],
+      env: { API_TOKEN: 'secret-env-value' },
+      cwd: '/tmp/mcp-work',
+      timeout: 45,
+      exposure: 'deferred',
+      toolExposure: { internal_tool: 'hidden' },
+      description: '原始描述',
+      enabled: false,
+    });
+
+    const clearedHttp = await putMcpServer(rt, 'private-http', {
+      headers: null,
+      oauth: {},
+      description: '',
+    });
+    assert.equal(clearedHttp.status, 200);
+    const clearedStdio = await putMcpServer(rt, 'private-stdio', {
+      env: null,
+      cwd: '',
+      args: [],
+      toolExposure: {},
+    });
+    assert.equal(clearedStdio.status, 200);
+
+    const servers = await readMcpServers(rt);
+    assert.deepEqual(servers['private-http'], {
+      type: 'streamable-http',
+      url: 'https://example.com/mcp',
+      auth: { provider: 'custom-provider' },
+      exposure: 'direct',
+    });
+    assert.deepEqual(servers['private-stdio'], {
+      type: 'stdio',
+      command: 'node',
+      timeout: 45,
+      exposure: 'deferred',
+      description: '原始描述',
+      enabled: false,
+    });
   },
 );
 

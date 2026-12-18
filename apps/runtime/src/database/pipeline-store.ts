@@ -171,6 +171,12 @@ export class PipelineStore {
     return row ? mapRow(row) : undefined;
   }
 
+  isRoleReferenced(roleId: string): boolean {
+    return this.list().some((pipeline) =>
+      pipeline.steps.some((step) => step.roleId === roleId),
+    );
+  }
+
   getOrThrow(id: string): PipelineRecord {
     const found = this.getById(id);
     if (!found) {
@@ -265,15 +271,30 @@ export class PipelineStore {
 
   private ensureBuiltins(): void {
     const now = new Date().toISOString();
+    const existsById = this.db.prepare(
+      'SELECT id FROM agent_pipelines WHERE id = ?',
+    );
+    const existsByName = this.db.prepare(
+      'SELECT id FROM agent_pipelines WHERE name = ?',
+    );
     const stmt = this.db.prepare(
-      `INSERT OR IGNORE INTO agent_pipelines (
+      `INSERT INTO agent_pipelines (
         id, name, description, steps_json, is_builtin, created_at, updated_at
       ) VALUES (?, ?, ?, ?, 1, ?, ?)`,
     );
     for (const p of BUILTIN_PIPELINES) {
+      if (existsById.get(p.id)) continue;
+      let name = p.name;
+      let suffixIndex = 1;
+      while (existsByName.get(name)) {
+        const suffix =
+          suffixIndex === 1 ? '（内置）' : `（内置 ${suffixIndex}）`;
+        name = `${p.name}${suffix}`;
+        suffixIndex += 1;
+      }
       stmt.run(
         p.id,
-        p.name,
+        name,
         p.description ?? '',
         JSON.stringify(p.steps),
         now,
