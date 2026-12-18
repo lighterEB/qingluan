@@ -1,4 +1,6 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 import {
   getSupportedThinkingLevels,
@@ -31,6 +33,7 @@ const ALL_THINKING_LEVELS: readonly ThinkingLevelSetting[] = [
   'xhigh',
   'max',
 ];
+const MAX_THINKING_MAP_VALUE_LENGTH = 128;
 
 export interface ProviderCheckResult {
   readonly ok: boolean;
@@ -84,6 +87,64 @@ export class ServiceError extends Error {
   ) {
     super(message);
   }
+}
+
+export function validateModelLimits(
+  contextWindow: number,
+  maxTokens: number,
+): void {
+  if (
+    !Number.isSafeInteger(contextWindow) ||
+    !Number.isSafeInteger(maxTokens) ||
+    contextWindow <= 0 ||
+    maxTokens <= 0 ||
+    maxTokens > contextWindow
+  ) {
+    throw new ServiceError(
+      400,
+      'invalid_model_limits',
+      '请输入有效的上下文与最大输出上限，且最大输出不能超过上下文',
+    );
+  }
+}
+
+export function validateThinkingLevel(level: string): ThinkingLevelSetting {
+  if (!ALL_THINKING_LEVELS.includes(level as ThinkingLevelSetting)) {
+    throw new ServiceError(400, 'invalid_thinking_level', '无效的思考档位');
+  }
+  return level as ThinkingLevelSetting;
+}
+
+export function validateModelThinkingConfig(
+  input: Pick<CustomModelInput, 'thinkingLevels' | 'thinkingLevelMap'>,
+): void {
+  for (const level of input.thinkingLevels ?? []) {
+    validateThinkingLevel(level);
+  }
+  for (const [level, mapped] of Object.entries(input.thinkingLevelMap ?? {})) {
+    validateThinkingLevel(level);
+    if (
+      typeof mapped !== 'string' ||
+      mapped.length === 0 ||
+      mapped.length > MAX_THINKING_MAP_VALUE_LENGTH
+    ) {
+      throw new ServiceError(
+        400,
+        'invalid_thinking_level',
+        '无效的思考档位映射',
+      );
+    }
+  }
+}
+
+export function validateModelConfig(
+  input: Pick<
+    CustomModelInput,
+    'contextWindow' | 'maxTokens' | 'thinkingLevels' | 'thinkingLevelMap'
+  >,
+): void {
+  validateModelLimits(input.contextWindow, input.maxTokens);
+  validateModelThinkingConfig(input);
 }
 
 export function validateProviderBaseUrl(rawUrl: string): string {
@@ -296,10 +357,19 @@ export async function ensureModelsJson(
   customProviders: Record<string, CustomProviderInput>,
 ): Promise<void> {
   try {
-    await readFile(modelsPath, 'utf8');
+    const raw = await readFile(modelsPath, 'utf8');
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'providers' in parsed
+    ) {
+      return;
+    }
   } catch {
-    await writeModelsJson(modelsPath, customProviders);
+    // Missing or unreadable models.json — rewrite from authoritative SQLite snapshot.
   }
+  await writeModelsJson(modelsPath, customProviders);
 }
 
 export async function writeModelsJson(
@@ -324,5 +394,14 @@ export async function writeModelsJson(
       })),
     };
   }
-  await writeFile(modelsPath, JSON.stringify({ providers }, null, 2), 'utf8');
+  const dir = dirname(modelsPath);
+  await mkdir(dir, { recursive: true });
+  const tmpPath = join(dir, `.models-${process.pid}-${randomUUID()}.tmp`);
+  try {
+    await writeFile(tmpPath, JSON.stringify({ providers }, null, 2), 'utf8');
+    await rename(tmpPath, modelsPath);
+  } catch (error) {
+    await unlink(tmpPath).catch(() => {});
+    throw error;
+  }
 }

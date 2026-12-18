@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -90,6 +90,91 @@ void test(
       workspaces: Array<{ id: string; sourceType: string }>;
     }>('/api/workspaces');
     assert.equal(listed.body.workspaces.length, 2);
+  },
+);
+
+void test(
+  'CR-024 checks duplicate workspace path before running git clone or worktree',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+    const originRepo = join(rt.root, 'origin-precheck');
+    await createLocalGitRepo(originRepo);
+
+    const existingEmptyDir = join(rt.root, 'registered-empty-ws');
+    await mkdir(existingEmptyDir, { recursive: true });
+    const reg = await rt.api<{ workspace: { id: string } }>('/api/workspaces', {
+      method: 'POST',
+      body: JSON.stringify({ name: '已注册空目录', path: existingEmptyDir }),
+    });
+    assert.equal(reg.status, 201);
+
+    const dupClone = await rt.api<{ error: string; message: string }>(
+      '/api/workspaces/git/clone',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          repoUrl: originRepo,
+          targetDir: existingEmptyDir,
+        }),
+      },
+    );
+    assert.equal(dupClone.status, 409);
+    assert.equal(dupClone.body.error, 'workspace_exists');
+    assert.deepEqual(await readdir(existingEmptyDir), []);
+
+    const dupWt = await rt.api<{ error: string; message: string }>(
+      '/api/workspaces/git/worktree',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          repoPath: originRepo,
+          targetDir: existingEmptyDir,
+          branch: 'feat/must-not-create',
+          createBranch: true,
+        }),
+      },
+    );
+    assert.equal(dupWt.status, 409);
+    assert.equal(dupWt.body.error, 'workspace_exists');
+    assert.deepEqual(await readdir(existingEmptyDir), []);
+    const branches = execFileSync(
+      'git',
+      ['branch', '--list', 'feat/must-not-create'],
+      {
+        cwd: originRepo,
+        encoding: 'utf8',
+      },
+    ).trim();
+    assert.equal(branches, '');
+  },
+);
+
+void test(
+  'CR-025 rejects repoUrl with embedded credentials before git clone or persistence',
+  timeout,
+  async (t) => {
+    const rt = await createTestRuntime(t);
+    const target = join(rt.root, 'cred-clone-target');
+    for (const badUrl of [
+      'https://alice:s3cr3t-token@example.com/org/repo.git',
+      'https://ghp_secretTokenValue@github.com/org/repo.git',
+      'http://user@example.com/org/repo.git',
+      'user:password123@git.example.com:org/repo.git',
+    ]) {
+      const res = await rt.api<{ error: string; message: string }>(
+        '/api/workspaces/git/clone',
+        {
+          method: 'POST',
+          body: JSON.stringify({ repoUrl: badUrl, targetDir: target }),
+        },
+      );
+      assert.equal(res.status, 400, `Expected 400 for ${badUrl}`);
+      assert.equal(res.body.error, 'git_credentials_in_url');
+      assert.doesNotMatch(res.body.message, /s3cr3t|ghp_|password123/);
+    }
+    const listed = await rt.api<{ workspaces: unknown[] }>('/api/workspaces');
+    assert.equal(listed.body.workspaces.length, 0);
   },
 );
 

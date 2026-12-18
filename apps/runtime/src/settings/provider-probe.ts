@@ -1,3 +1,4 @@
+import { sanitizeCredentialsInText } from './proxy-environment.js';
 import {
   ServiceError,
   type ModelSummary,
@@ -49,7 +50,8 @@ export async function probeProviderEndpoint(
       checkedAt: new Date().toISOString(),
     };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
+    const rawMsg = error instanceof Error ? error.message : String(error);
+    const msg = sanitizeCredentialsInText(rawMsg);
     return {
       ok: false,
       statusCode: null,

@@ -70,52 +70,8 @@ class _ResourcesPaneState extends ConsumerState<ResourcesPane> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.settingsResources,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton.icon(
-              onPressed: enabled ? () => _reload(context, ref) : null,
-              icon: const Icon(LucideIcons.refreshCcw, size: 16),
-              label: Text(l10n.resourceReload),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: enabled ? () => _openInstall(context) : null,
-              icon: const Icon(LucideIcons.packagePlus, size: 16),
-              label: Text(l10n.resourceInstall),
-            ),
-          ],
-        ),
-        Column(
-          key: const ValueKey('resource-status'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (state.mutating) const LinearProgressIndicator(),
-            if (state.pendingReload) ...[
-              const SizedBox(height: 8),
-              Text(
-                l10n.resourcePendingReload,
-                style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
-              ),
-            ],
-            if (state.reloadMessage != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                state.reloadMessage!.startsWith('busy:')
-                    ? l10n.resourceReloadBusy(
-                        int.tryParse(state.reloadMessage!.split(':').last) ?? 0,
-                      )
-                    : l10n.resourceReloadDone,
-                style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
-              ),
-            ],
-          ],
-        ),
+        _buildHeader(context, l10n, enabled),
+        _buildStatusBanner(l10n, surfaces, state),
         const SizedBox(height: 16),
         _ResourceFilters(
           scope: _scope,
@@ -129,97 +85,159 @@ class _ResourcesPaneState extends ConsumerState<ResourcesPane> {
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
-        else ...[
-          ResourceSection(
-            key: const ValueKey('packages'),
-            title: l10n.resourcePackages,
-            empty: l10n.resourceEmpty,
-            children: [
-              for (final item in state.catalog.packages.where(
-                (package) =>
-                    _matchesScope(package.scope) &&
-                    (_matchesText([
-                          package.source,
-                          package.installedPath ?? '',
-                          package.version ?? '',
-                          ...package.referencingAssistants,
-                        ]) ||
-                        _packageResources(
-                          state.catalog,
-                          package,
-                        ).any(_matchesResource)),
-              ))
-                PackageTile(
-                  key: ValueKey((item.scope, item.source)),
-                  item: item,
-                  resources: _packageResources(state.catalog, item),
-                  expandForSearch: _query.isNotEmpty,
-                  onRemove: enabled
-                      ? () => _confirmRemove(context, ref, item)
-                      : null,
-                  onToggle: enabled
-                      ? (resource, value) =>
-                            _toggle(context, ref, resource, value)
-                      : null,
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ResourceSection(
-            key: const ValueKey('skills'),
-            title: l10n.resourceSkills,
-            empty: l10n.resourceEmpty,
-            children: [
-              for (final item in state.catalog.skills.where(
-                (item) =>
-                    !_isPackaged(state.catalog, item) && _matchesResource(item),
-              ))
-                ResourceTile(
-                  item: item,
-                  onToggle:
-                      enabled &&
-                          item.origin != 'builtin' &&
-                          item.source != 'builtin'
-                      ? (value) => _toggle(context, ref, item, value)
-                      : null,
-                  onRemove: enabled && item.removable
-                      ? () => _confirmRemoveFile(context, ref, item)
-                      : null,
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ResourceSection(
-            key: const ValueKey('extensions'),
-            title: l10n.resourceExtensions,
-            empty: l10n.resourceEmpty,
-            children: [
-              for (final item in state.catalog.extensions.where(
-                (item) =>
-                    !_isPackaged(state.catalog, item) && _matchesResource(item),
-              ))
-                ResourceTile(
-                  item: item,
-                  onToggle:
-                      enabled &&
-                          item.origin != 'builtin' &&
-                          item.source != 'builtin'
-                      ? (value) => _toggle(context, ref, item, value)
-                      : null,
-                  onRemove: enabled && item.removable
-                      ? () => _confirmRemoveFile(context, ref, item)
-                      : null,
-                ),
-            ],
-          ),
-          if (state.catalog.diagnostics.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            ResourceDiagnosticsCard(items: state.catalog.diagnostics),
-          ],
-        ],
+        else
+          ..._buildCatalogSections(context, l10n, state, enabled),
       ],
     );
   }
+
+  Widget _buildHeader(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool enabled,
+  ) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          l10n.settingsResources,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+      ),
+      TextButton.icon(
+        onPressed: enabled ? () => _reload(context, ref) : null,
+        icon: const Icon(LucideIcons.refreshCcw, size: 16),
+        label: Text(l10n.resourceReload),
+      ),
+      const SizedBox(width: 8),
+      FilledButton.icon(
+        onPressed: enabled ? () => _openInstall(context) : null,
+        icon: const Icon(LucideIcons.packagePlus, size: 16),
+        label: Text(l10n.resourceInstall),
+      ),
+    ],
+  );
+
+  Widget _buildStatusBanner(
+    AppLocalizations l10n,
+    QingluanSurfaceColors surfaces,
+    ResourcesState state,
+  ) => Column(
+    key: const ValueKey('resource-status'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (state.mutating) const LinearProgressIndicator(),
+      if (state.pendingReload) ...[
+        const SizedBox(height: 8),
+        Text(
+          l10n.resourcePendingReload,
+          style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
+        ),
+      ],
+      if (state.reloadMessage != null) ...[
+        const SizedBox(height: 8),
+        Text(
+          state.reloadMessage!.startsWith('busy:')
+              ? l10n.resourceReloadBusy(
+                  int.tryParse(state.reloadMessage!.split(':').last) ?? 0,
+                )
+              : l10n.resourceReloadDone,
+          style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
+        ),
+      ],
+    ],
+  );
+
+  List<Widget> _buildCatalogSections(
+    BuildContext context,
+    AppLocalizations l10n,
+    ResourcesState state,
+    bool enabled,
+  ) => [
+    ResourceSection(
+      key: const ValueKey('packages'),
+      title: l10n.resourcePackages,
+      empty: l10n.resourceEmpty,
+      children: [
+        for (final item in state.catalog.packages.where(
+          (package) =>
+              _matchesScope(package.scope) &&
+              (_matchesText([
+                    package.source,
+                    package.installedPath ?? '',
+                    package.version ?? '',
+                    ...package.referencingAssistants,
+                  ]) ||
+                  _packageResources(
+                    state.catalog,
+                    package,
+                  ).any(_matchesResource)),
+        ))
+          PackageTile(
+            key: ValueKey((item.scope, item.source)),
+            item: item,
+            resources: _packageResources(state.catalog, item),
+            expandForSearch: _query.isNotEmpty,
+            onRemove: enabled ? () => _confirmRemove(context, ref, item) : null,
+            onToggle: enabled
+                ? (resource, value) => _toggle(context, ref, resource, value)
+                : null,
+          ),
+      ],
+    ),
+    const SizedBox(height: 16),
+    _buildStandaloneSection(
+      context,
+      key: const ValueKey('skills'),
+      title: l10n.resourceSkills,
+      empty: l10n.resourceEmpty,
+      items: state.catalog.skills,
+      catalog: state.catalog,
+      enabled: enabled,
+    ),
+    const SizedBox(height: 16),
+    _buildStandaloneSection(
+      context,
+      key: const ValueKey('extensions'),
+      title: l10n.resourceExtensions,
+      empty: l10n.resourceEmpty,
+      items: state.catalog.extensions,
+      catalog: state.catalog,
+      enabled: enabled,
+    ),
+    if (state.catalog.diagnostics.isNotEmpty) ...[
+      const SizedBox(height: 16),
+      ResourceDiagnosticsCard(items: state.catalog.diagnostics),
+    ],
+  ];
+
+  Widget _buildStandaloneSection(
+    BuildContext context, {
+    required Key key,
+    required String title,
+    required String empty,
+    required List<ResourceItem> items,
+    required ResourceCatalog catalog,
+    required bool enabled,
+  }) => ResourceSection(
+    key: key,
+    title: title,
+    empty: empty,
+    children: [
+      for (final item in items.where(
+        (item) => !_isPackaged(catalog, item) && _matchesResource(item),
+      ))
+        ResourceTile(
+          item: item,
+          onToggle:
+              enabled && item.origin != 'builtin' && item.source != 'builtin'
+              ? (value) => _toggle(context, ref, item, value)
+              : null,
+          onRemove: enabled && item.removable
+              ? () => _confirmRemoveFile(context, ref, item)
+              : null,
+        ),
+    ],
+  );
 
   bool _isPackaged(ResourceCatalog catalog, ResourceItem resource) =>
       resource.origin == 'package' &&

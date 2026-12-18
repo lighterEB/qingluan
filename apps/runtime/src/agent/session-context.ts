@@ -1,13 +1,14 @@
 import { homedir } from 'node:os';
 import { basename, resolve, sep } from 'node:path';
 
-import { SessionManager } from '@earendil-works/pi-coding-agent';
+import type { SessionManager } from '@earendil-works/pi-coding-agent';
 import type { Usage } from '@earendil-works/pi-ai';
 
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import { openConsistentSessionManager } from './session-history.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import type {
   CompactionResultDto,
@@ -153,10 +154,10 @@ function historyStats(reader: SessionManager): SessionContextDto['stats'] {
   };
 }
 
-export function buildReadonlySessionContext(
+export async function buildReadonlySessionContext(
   record: SessionRecord,
-): SessionContextDto {
-  const reader = SessionManager.open(record.sessionFile);
+): Promise<SessionContextDto> {
+  const reader = await openConsistentSessionManager(record);
   return {
     sessionId: record.id,
     contextUsage: null,

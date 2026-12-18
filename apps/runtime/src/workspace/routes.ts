@@ -79,6 +79,22 @@ function registerWorkspaceTrustRoute(
   );
 }
 
+function resolveUniqueWorkspaceTarget(
+  rawTarget: string,
+  emptyMessage: string,
+  workspaceStore: WorkspaceStore,
+): string {
+  const trimmed = rawTarget.trim();
+  if (!trimmed) {
+    throw new ServiceError(400, 'invalid_path', emptyMessage);
+  }
+  const normalizedTarget = resolve(trimmed);
+  if (workspaceStore.getByPath(normalizedTarget)) {
+    throw new ServiceError(409, 'workspace_exists', '该目录已添加为工作区');
+  }
+  return normalizedTarget;
+}
+
 function registerGitWorkspaceRoutes(
   app: FastifyInstance,
   deps: WorkspaceRouteDeps,
@@ -95,9 +111,14 @@ function registerGitWorkspaceRoutes(
     '/api/workspaces/git/clone',
     { schema: { body: cloneGitWorkspaceBodySchema } },
     async (request, reply) => {
+      const normalizedTarget = resolveUniqueWorkspaceTarget(
+        request.body.targetDir,
+        '目标目录不能为空',
+        deps.workspaceStore,
+      );
       const cloned = await cloneGitWorkspace({
         repoUrl: request.body.repoUrl,
-        targetDir: request.body.targetDir,
+        targetDir: normalizedTarget,
         branch: request.body.branch ?? undefined,
         depth: request.body.depth,
       });
@@ -133,9 +154,14 @@ function registerGitWorkspaceRoutes(
     '/api/workspaces/git/worktree',
     { schema: { body: createGitWorktreeBodySchema } },
     async (request, reply) => {
+      const normalizedTarget = resolveUniqueWorkspaceTarget(
+        request.body.targetDir,
+        '主仓库目录和目标目录均不能为空',
+        deps.workspaceStore,
+      );
       const createdWt = await createGitWorktreeWorkspace({
         repoPath: request.body.repoPath,
-        targetDir: request.body.targetDir,
+        targetDir: normalizedTarget,
         branch: request.body.branch,
         createBranch: request.body.createBranch,
       });

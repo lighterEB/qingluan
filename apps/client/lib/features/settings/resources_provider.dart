@@ -46,12 +46,15 @@ final resourcesProvider = NotifierProvider<ResourcesNotifier, ResourcesState>(
 );
 
 class ResourcesNotifier extends Notifier<ResourcesState> {
+  int _refreshGeneration = 0;
+
   @override
   ResourcesState build() {
     final api = ref.watch(runtimeApiProvider);
     ref.watch(
       sessionsProvider.select((sessions) => sessions.activeWorkspaceId),
     );
+    _refreshGeneration += 1;
     if (api != null) Future.microtask(refresh);
     return const ResourcesState();
   }
@@ -62,12 +65,14 @@ class ResourcesNotifier extends Notifier<ResourcesState> {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
     final workspaceId = _workspaceId;
+    final generation = ++_refreshGeneration;
     final data = await api.getJson(
       workspaceId == null
           ? '/api/resources'
-          : '/api/resources?workspaceId=$workspaceId',
+          : '/api/resources?workspaceId=${Uri.encodeQueryComponent(workspaceId)}',
     );
     if (!ref.mounted ||
+        _refreshGeneration != generation ||
         ref.read(runtimeApiProvider) != api ||
         _workspaceId != workspaceId) {
       return;

@@ -202,8 +202,12 @@ class _LaunchAssistantCard extends StatelessWidget {
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
     final desc = assistant.description.trim();
-    final roleBadge = assistant.canBeDelegated
-        ? (assistant.canBePrimary ? '主 / 子共用' : '子代理')
+    final roleBadge = assistant.isReadOnlyTools
+        ? '仅只读工具'
+        : assistant.hasRestrictedTools
+        ? '限定工具'
+        : assistant.canBeDelegated
+        ? '可委派协作'
         : (assistant.isBuiltin ? '默认' : '独立执行');
     return DecoratedBox(
       decoration: BoxDecoration(

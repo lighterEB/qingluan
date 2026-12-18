@@ -37,10 +37,14 @@ class MessageBubble extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visibleText = message.displayText ?? message.text;
+    final canQuoteAssistant =
+        showMeta &&
+        message.stopReason != null &&
+        message.stopReason != 'toolUse';
     final onQuote =
         canQuote &&
             visibleText.trim().isNotEmpty &&
-            (message.role == 'user' || message.stopReason != null)
+            (message.role == 'user' || canQuoteAssistant)
         ? () => ref
               .read(composerQuoteRequestProvider.notifier)
               .request(sessionId, visibleText)
