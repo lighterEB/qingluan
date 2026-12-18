@@ -19,6 +19,8 @@ export interface SessionExecutionDeps {
   readonly settingsStore: SettingsStore;
   readonly wsHub: WsHub;
   readonly getRecordOrThrow: (sessionId: string) => SessionRecord;
+  readonly hasActiveSubagents: (sessionId: string) => boolean;
+  readonly listActiveSubagentSessions: () => readonly string[];
 }
 
 export function isSessionRunBusy(status: SessionRunStatus): boolean {
@@ -45,10 +47,24 @@ export function updateManagedStatus(
   });
 }
 
+type BusyDeps = Pick<
+  SessionExecutionDeps,
+  'managed' | 'promptReservations' | 'hasActiveSubagents'
+>;
+
+export function createManagedStatusSetter(wsHub: WsHub) {
+  return (
+    managed: ManagedSession,
+    status: SessionRunStatus,
+    errorMessage?: string,
+  ): void => updateManagedStatus(wsHub, managed, status, errorMessage);
+}
+
 export function isManagedSessionBusy(
-  deps: Pick<SessionExecutionDeps, 'managed' | 'promptReservations'>,
+  deps: BusyDeps,
   sessionId: string,
 ): boolean {
+  if (deps.hasActiveSubagents(sessionId)) return true;
   if (deps.promptReservations.has(sessionId)) return true;
   const managed = deps.managed.get(sessionId);
   return Boolean(
@@ -60,11 +76,16 @@ export function isManagedSessionBusy(
 }
 
 export function countActiveSessions(
-  deps: Pick<SessionExecutionDeps, 'managed' | 'promptReservations'>,
+  deps: BusyDeps & Pick<SessionExecutionDeps, 'listActiveSubagentSessions'>,
 ): number {
+  const sessionIds = new Set([
+    ...deps.managed.keys(),
+    ...deps.promptReservations.list(),
+    ...deps.listActiveSubagentSessions(),
+  ]);
   let count = 0;
-  for (const item of deps.managed.values()) {
-    if (isManagedSessionBusy(deps, item.sessionId)) count += 1;
+  for (const sessionId of sessionIds) {
+    if (isManagedSessionBusy(deps, sessionId)) count += 1;
   }
   return count;
 }
@@ -80,7 +101,7 @@ export function listActiveStatusSummaries(
 }
 
 export function isWorkspaceSessionBusy(
-  deps: Pick<SessionExecutionDeps, 'managed' | 'promptReservations'>,
+  deps: BusyDeps,
   sessionStore: Pick<
     import('../database/session-store.js').SessionStore,
     'listByWorkspace'
@@ -93,7 +114,7 @@ export function isWorkspaceSessionBusy(
 }
 
 export function isProviderSessionBusy(
-  deps: Pick<SessionExecutionDeps, 'managed' | 'promptReservations'>,
+  deps: BusyDeps,
   providerId: string,
 ): boolean {
   for (const item of deps.managed.values()) {
@@ -108,7 +129,7 @@ export function isProviderSessionBusy(
 }
 
 export function assertManagedSessionNotBusy(
-  deps: Pick<SessionExecutionDeps, 'managed' | 'promptReservations'>,
+  deps: BusyDeps,
   sessionId: string,
 ): void {
   if (isManagedSessionBusy(deps, sessionId)) {
@@ -117,11 +138,14 @@ export function assertManagedSessionNotBusy(
 }
 
 export function reserveManagedSessionPrompt(
-  deps: Pick<SessionExecutionDeps, 'managed' | 'promptReservations'>,
+  deps: BusyDeps,
   sessionId: string,
 ): () => void {
   const managed = deps.managed.get(sessionId);
-  if (managed && (managed.queueing || isSessionRunBusy(managed.status))) {
+  if (
+    deps.hasActiveSubagents(sessionId) ||
+    (managed && (managed.queueing || isSessionRunBusy(managed.status)))
+  ) {
     throw new ServiceError(409, 'session_busy', '当前会话正在执行任务');
   }
   if (managed?.runtime.session.pendingMessageCount) {

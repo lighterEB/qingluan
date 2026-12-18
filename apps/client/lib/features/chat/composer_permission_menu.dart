@@ -10,23 +10,28 @@ class ComposerPermissionTrigger extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onSelected,
+    this.roleRestrictionNote,
   });
 
   final String selected;
   final bool enabled;
   final ValueChanged<String> onSelected;
+  final String? roleRestrictionNote;
 
   Future<void> _select(BuildContext context, String policy) async {
     if (policy == selected) return;
     if (policy == 'full_access') {
       final l10n = AppLocalizations.of(context)!;
       final scheme = Theme.of(context).colorScheme;
+      final warningText = roleRestrictionNote == null
+          ? l10n.approvalPolicyFullAccessWarning
+          : '${l10n.approvalPolicyFullAccessWarning}\n\n$roleRestrictionNote';
       final accepted = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => QingluanAlertDialog(
           icon: Icon(LucideIcons.triangleAlert, color: scheme.error),
           title: Text(l10n.approvalPolicyFullAccessTitle),
-          content: Text(l10n.approvalPolicyFullAccessWarning),
+          content: Text(warningText),
           actions: [
             TextButton(
               autofocus: true,
@@ -112,6 +117,23 @@ class ComposerPermissionTrigger extends StatelessWidget {
           ),
         ),
         menuChildren: [
+          if (roleRestrictionNote case final note?) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 285),
+                child: Text(
+                  note,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.4,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+          ],
           for (final option in options)
             MenuItemButton(
               onPressed: enabled ? () => _select(context, option.id) : null,

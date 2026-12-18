@@ -26,9 +26,24 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
   int _tab = 0;
   bool _replaceMode = false;
   bool _hydrated = false;
+  bool _hydrating = false;
   bool _saving = false;
+  String _initialAppend = '';
+  String _initialPersonal = '';
+  String _initialOverride = '';
+  final Set<TextEditingController> _edited = {};
   String? _previewWorkspaceId;
   String? _previewAssistantId;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final controller in [_appendCtrl, _personalCtrl, _overrideCtrl]) {
+      controller.addListener(() {
+        if (!_hydrating) _edited.add(controller);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -38,21 +53,24 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
     super.dispose();
   }
 
-  void _syncIfNeeded(GlobalPromptsData global) {
-    if (_hydrated) return;
-    if (global.appendSystemPath.isEmpty &&
-        global.personalRulesPath.isEmpty &&
-        global.appendSystem.isEmpty &&
-        global.personalRules.isEmpty) {
-      return;
-    }
+  void _syncIfNeeded(PromptsState state) {
+    if (_hydrated || !state.isLoaded) return;
     _hydrated = true;
-    _appendCtrl.text = global.appendSystem;
-    _personalCtrl.text = global.personalRules;
-    _overrideCtrl.text = global.systemOverride;
-    _replaceMode =
-        global.systemOverride.trim().isNotEmpty &&
-        global.appendSystem.trim().isEmpty;
+    final global = state.global;
+    _initialAppend = global.appendSystem;
+    _initialPersonal = global.personalRules;
+    _initialOverride = global.systemOverride;
+    _hydrating = true;
+    if (!_edited.contains(_appendCtrl)) _appendCtrl.text = _initialAppend;
+    if (!_edited.contains(_personalCtrl)) {
+      _personalCtrl.text = _initialPersonal;
+    }
+    if (!_edited.contains(_overrideCtrl)) {
+      _overrideCtrl.text = _initialOverride;
+      _replaceMode =
+          _initialOverride.trim().isNotEmpty && _initialAppend.trim().isEmpty;
+    }
+    _hydrating = false;
   }
 
   void _insertQuickRule(String line) {
@@ -62,16 +80,28 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
   }
 
   Future<void> _saveGlobal() async {
+    final append = _appendCtrl.text != _initialAppend ? _appendCtrl.text : null;
+    final personal = _personalCtrl.text != _initialPersonal
+        ? _personalCtrl.text
+        : null;
+    final override = _overrideCtrl.text != _initialOverride
+        ? _overrideCtrl.text
+        : null;
     setState(() => _saving = true);
     try {
       await ref
           .read(promptsProvider.notifier)
           .saveGlobal(
-            appendSystem: _appendCtrl.text,
-            personalRules: _personalCtrl.text,
-            systemOverride: _overrideCtrl.text,
+            appendSystem: append,
+            personalRules: personal,
+            systemOverride: override,
           );
       if (mounted) {
+        setState(() {
+          _initialAppend = _appendCtrl.text;
+          _initialPersonal = _personalCtrl.text;
+          _initialOverride = _overrideCtrl.text;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppLocalizations.of(context)!.promptsSavedNotice),
@@ -92,7 +122,7 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(promptsProvider);
-    _syncIfNeeded(state.global);
+    _syncIfNeeded(state);
 
     return V4TwoColumnStage(
       drawer: PromptPreviewDrawer(
@@ -126,11 +156,31 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
                 )
               else
                 FilledButton(
-                  onPressed: _saving ? null : _saveGlobal,
+                  onPressed: state.isLoaded && !_saving ? _saveGlobal : null,
                   child: Text(l10n.promptsSaveRules),
                 ),
             ],
           ),
+          if (state.loadStatus == PromptsLoadStatus.failed) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.resourceLoadError,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => ref.read(promptsProvider.notifier).refresh(),
+                  child: Text(l10n.startupRetry),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           _PromptLayerChain(activeIndex: _tab == 0 ? 0 : -1),
           const SizedBox(height: 12),

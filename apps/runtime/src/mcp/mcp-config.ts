@@ -10,7 +10,12 @@ export type McpProtocol = 'auto' | '2026-07-28';
 export interface McpOAuthConfig {
   readonly clientId?: string;
   readonly clientSecret?: string;
+  readonly callbackPort?: number;
+  readonly callbackUrl?: string;
   readonly scope?: string;
+  readonly clientName?: string;
+  readonly clientRegistration?: 'auto' | 'cimd' | 'dcr';
+  readonly authServerMetadataUrl?: string;
 }
 
 export interface McpServerConfigEntry {
@@ -112,10 +117,72 @@ function normalizeToolExposure(
   return out;
 }
 
-export function normalizeMcpServerEntry(
+function normalizeOAuth(value: unknown): McpOAuthConfig | undefined {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ServiceError(400, 'invalid_mcp_config', 'oauth 必须是对象');
+  }
+  const raw = value as Record<string, unknown>;
+  const oauth: McpOAuthConfig = {
+    ...(typeof raw.clientId === 'string' && raw.clientId.trim()
+      ? { clientId: raw.clientId.trim() }
+      : {}),
+    ...(typeof raw.clientSecret === 'string' && raw.clientSecret
+      ? { clientSecret: raw.clientSecret }
+      : {}),
+    ...(typeof raw.callbackPort === 'number' &&
+    Number.isInteger(raw.callbackPort) &&
+    raw.callbackPort > 0
+      ? { callbackPort: raw.callbackPort }
+      : {}),
+    ...(typeof raw.callbackUrl === 'string' && raw.callbackUrl.trim()
+      ? { callbackUrl: raw.callbackUrl.trim() }
+      : {}),
+    ...(typeof raw.scope === 'string' && raw.scope.trim()
+      ? { scope: raw.scope.trim() }
+      : {}),
+    ...(typeof raw.clientName === 'string' && raw.clientName.trim()
+      ? { clientName: raw.clientName.trim() }
+      : {}),
+    ...(raw.clientRegistration === 'auto' ||
+    raw.clientRegistration === 'cimd' ||
+    raw.clientRegistration === 'dcr'
+      ? { clientRegistration: raw.clientRegistration }
+      : {}),
+    ...(typeof raw.authServerMetadataUrl === 'string' &&
+    raw.authServerMetadataUrl.trim()
+      ? { authServerMetadataUrl: raw.authServerMetadataUrl.trim() }
+      : {}),
+  };
+  return Object.keys(oauth).length > 0 ? oauth : undefined;
+}
+
+function normalizeAuth(value: unknown): { provider: string } | undefined {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ServiceError(400, 'invalid_mcp_config', 'auth 必须是对象');
+  }
+  const provider = (value as Record<string, unknown>).provider;
+  if (typeof provider !== 'string' || !provider.trim()) {
+    throw new ServiceError(
+      400,
+      'invalid_mcp_config',
+      'auth.provider 必须是非空字符串',
+    );
+  }
+  return { provider: provider.trim() };
+}
+
+type McpServerType = 'stdio' | 'http' | 'streamable-http';
+
+function normalizeServerEndpoint(
   raw: Record<string, unknown>,
-  options: { allowProjectOverride?: boolean } = {},
-): McpServerConfigEntry {
+  allowProjectOverride: boolean,
+): {
+  type?: McpServerType;
+  command?: string;
+  url?: string;
+} {
   const rawType = typeof raw.type === 'string' ? raw.type.trim() : undefined;
   if (rawType === 'sse') {
     throw new ServiceError(
@@ -151,7 +218,7 @@ export function normalizeMcpServerEntry(
       '同一 MCP 服务不能同时配置 command 与 url',
     );
   }
-  if (!command && !url && !options.allowProjectOverride) {
+  if (!command && !url && !allowProjectOverride) {
     throw new ServiceError(
       400,
       'invalid_mcp_config',
@@ -165,12 +232,29 @@ export function normalizeMcpServerEntry(
       'HTTP 服务地址必须以 http:// 或 https:// 开头',
     );
   }
+  return {
+    ...(rawType ? { type: rawType } : {}),
+    ...(command ? { command } : {}),
+    ...(url ? { url } : {}),
+  };
+}
+
+export function normalizeMcpServerEntry(
+  raw: Record<string, unknown>,
+  options: { allowProjectOverride?: boolean } = {},
+): McpServerConfigEntry {
+  const { type, command, url } = normalizeServerEndpoint(
+    raw,
+    options.allowProjectOverride === true,
+  );
 
   const args = Array.isArray(raw.args)
     ? raw.args.map((a) => String(a))
     : undefined;
   const env = normalizeStringMap(raw.env, 'env');
   const headers = normalizeStringMap(raw.headers, 'headers');
+  const oauth = normalizeOAuth(raw.oauth);
+  const auth = normalizeAuth(raw.auth);
   const toolExposure = normalizeToolExposure(raw.toolExposure);
   const exposure =
     raw.exposure !== undefined
@@ -186,7 +270,7 @@ export function normalizeMcpServerEntry(
       : undefined;
 
   const entry: McpServerConfigEntry = {
-    ...(rawType ? { type: rawType } : {}),
+    ...(type ? { type } : {}),
     ...(command ? { command } : {}),
     ...(args && args.length > 0 ? { args } : {}),
     ...(env && Object.keys(env).length > 0 ? { env } : {}),
@@ -195,6 +279,8 @@ export function normalizeMcpServerEntry(
       : {}),
     ...(url ? { url } : {}),
     ...(headers && Object.keys(headers).length > 0 ? { headers } : {}),
+    ...(oauth ? { oauth } : {}),
+    ...(auth ? { auth } : {}),
     ...(typeof raw.description === 'string' && raw.description.trim()
       ? { description: raw.description.trim() }
       : {}),
@@ -207,6 +293,35 @@ export function normalizeMcpServerEntry(
       : {}),
   };
   return entry;
+}
+
+function isEmptyConfigValue(value: unknown): boolean {
+  if (value === null) return true;
+  if (typeof value === 'string') return value.trim() === '';
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === 'object') return Object.keys(value).length === 0;
+  return false;
+}
+
+/**
+ * 字段级合并更新：省略的字段保留原值，null 或空字符串/空数组/空对象显式清空。
+ * 敏感字段（env、headers、oauth 等）由既有配置保留，不要求客户端回传。
+ */
+export function mergeMcpServerEntry(
+  existing: McpServerConfigEntry,
+  patch: Record<string, unknown>,
+  options: { allowProjectOverride?: boolean } = {},
+): McpServerConfigEntry {
+  const merged: Record<string, unknown> = { ...existing };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (isEmptyConfigValue(value)) {
+      delete merged[key];
+    } else {
+      merged[key] = value;
+    }
+  }
+  return normalizeMcpServerEntry(merged, options);
 }
 
 export function parseMcpImportPayload(
