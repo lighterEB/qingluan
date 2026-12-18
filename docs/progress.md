@@ -1,8 +1,15 @@
 # 开发进度
 
-更新日期：2026-12-17。当前阶段：**阶段 0–5（PR #30–#35）、macOS Intel 兼容与 60 分钟超时（PR #27）、应用内更新第一阶段（PR #28）、客户端 v4 交互统一（PR #36）及对话交互修复（PR #38）均已合入 `main`（`fc5dac8`）。当前专项：`docs/code-audit-baseline` 归档工程质量审计基线、64 项问题台账与整改计划，并按阶段 1–8 推进审计整改。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面实窗交互、安装升级、分发签名及第三方许可仍有未验证项。
+更新日期：2026-12-18。当前阶段：**阶段 0–5（PR #30–#35）、macOS Intel 兼容与 60 分钟超时（PR #27）、应用内更新第一阶段（PR #28）、客户端 v4 交互统一（PR #36）及对话交互修复（PR #38）均已合入 `main`（`fc5dac8`）。当前专项：`docs/code-audit-baseline` 归档工程质量审计基线、64 项问题台账与整改计划，并按阶段 1–8 推进审计整改；模型服务商配置体验重构处于提案阶段，尚未实现。** 当前版本 `0.1.0-alpha.1`，尚无公开 GitHub Release；真实第三方网关、物理桌面实窗交互、安装升级、分发签名及第三方许可仍有未验证项。
 
 首版 v1.0.0 范围为 macOS、Windows、Linux 桌面本地模式；移动端与远程访问延期。设计、架构及工程约束以 [AGENTS.md](../AGENTS.md) 和各专项规范为准；历史原型演进与逐轮验收见[交互研究](agent-desktop-ux-research.md)。
+
+## 模型服务商配置体验提案（2026-12-18，分支 `feat/provider-config-ux`）
+
+- 产出[模型服务商配置体验重构提案](handoff/provider-config-ux.md)与配套原型 `docs/prototypes/qingluan-provider-config-draft.html`，覆盖服务商目录页、详情页、连接向导与品牌图标体系；本阶段未修改业务代码与协议。
+- 图标来源为 `@lobehub/icons-static-svg` 1.107.0（MIT），原型使用内联 SVG；实现时需 vendor 到 `apps/client/assets/brands/` 并附来源与许可说明。
+- 原型已用 Firefox 无头模式核对目录页、详情页（模型 / 连接）、连接向导、深色主题与 920×620 窄窗口布局；示例数据不连接真实服务。
+- 未验证：Flutter 实现后的实窗视觉与交互、Pi 各服务商环境变量名与 OAuth 能力的逐个核对、真实服务商端到端。提案第 9 节决策点确认后方可进入实现。
 
 ## 工程质量审计基线（阶段 0，2026-12-17，分支 `docs/code-audit-baseline`）
 

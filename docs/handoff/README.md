@@ -14,6 +14,7 @@
 | P0 | `icon-mapping.md` | 42 种图标替换映射与依赖选型 | 草案 |
 | P1 | `component-specs.md` | 输入区、状态语义、发射台精确规格 | 草案 |
 | P2 | `design-qa-checklist.md` | 设计验收清单 | 草案 |
+| P2 | `provider-config-ux.md` | 模型服务商配置体验重构提案（目录页、详情页、连接向导、品牌图标） | 提案，待评审 |
 
 ## 落地顺序与进度
 
@@ -38,3 +39,11 @@
 - 最新构建、实窗口与交互验证记录见[开发进度](../progress.md)。
 - 后续采用剩余资产时，回到 `design-system.md` 第 8.1 节标记差距已消除并注明版本日期；
   验收依据来自 `design-qa-checklist.md`。
+
+## 模型服务商配置提案
+
+- `provider-config-ux.md` 为提案文档，配套原型
+  `../prototypes/qingluan-provider-config-draft.html`（示例数据，不连接真实服务）。
+- 原型的品牌图标内联在 `../prototypes/provider-icons.js`，来源
+  `@lobehub/icons-static-svg` 1.107.0（MIT）。
+- 提案尚未进入 Flutter 与 Runtime 实现，实现前需先确认提案第 9 节的决策点。
