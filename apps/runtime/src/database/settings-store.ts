@@ -165,6 +165,10 @@ export function modelKey(providerId: string, modelId: string): string {
   return `${providerId}::${modelId}`;
 }
 
+function modelKeyBelongsToProvider(key: string, providerId: string): boolean {
+  return key.startsWith(`${providerId}::`);
+}
+
 export class SettingsStore {
   constructor(private readonly db: DatabaseSync) {}
 
@@ -214,6 +218,35 @@ export class SettingsStore {
         DEFAULT_SETTINGS.disabledModels,
       ),
     };
+  }
+
+  clearDisabledProviderState(providerId: string): void {
+    const snapshot = this.getSnapshot();
+    const disabledProviders = snapshot.disabledProviders.filter(
+      (id) => id !== providerId,
+    );
+    const disabledModels = snapshot.disabledModels.filter(
+      (key) => !modelKeyBelongsToProvider(key, providerId),
+    );
+    if (disabledProviders.length !== snapshot.disabledProviders.length) {
+      this.setJson(SETTINGS_KEYS.disabledProviders, disabledProviders);
+    }
+    if (disabledModels.length !== snapshot.disabledModels.length) {
+      this.setJson(SETTINGS_KEYS.disabledModels, disabledModels);
+    }
+  }
+
+  clearDisabledModelState(providerId: string, modelId: string): void {
+    const disabledModels = this.getJson<string[]>(
+      SETTINGS_KEYS.disabledModels,
+      [],
+    );
+    const key = modelKey(providerId, modelId);
+    if (!disabledModels.includes(key)) return;
+    this.setJson(
+      SETTINGS_KEYS.disabledModels,
+      disabledModels.filter((item) => item !== key),
+    );
   }
 
   getCustomProviders(): Record<string, CustomProviderInput> {

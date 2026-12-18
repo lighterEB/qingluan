@@ -49,6 +49,20 @@ export {
   type ProviderSummary,
 } from './provider-types.js';
 
+function sameProviderCheckConfig(
+  before: ProviderSummary,
+  after: ProviderSummary,
+): boolean {
+  return (
+    before.name === after.name &&
+    before.api === after.api &&
+    before.baseUrl === after.baseUrl &&
+    before.directoryProtocol === after.directoryProtocol &&
+    before.configured === after.configured &&
+    before.authSource === after.authSource
+  );
+}
+
 export class ProviderService {
   readonly modelRuntime: ModelRuntime;
   private readonly modelsPath: string;
@@ -201,9 +215,15 @@ export class ProviderService {
 
   async checkConnection(providerId: string): Promise<ProviderCheckResult> {
     const summary = this.getProviderSummaryOrThrow(providerId);
-    const auth = await this.modelRuntime.getAuth(providerId);
-    const result = await probeProviderEndpoint(summary, auth?.auth.apiKey);
-    this.checkResults.set(providerId, result);
+    const apiKey = (await this.modelRuntime.getAuth(providerId))?.auth.apiKey;
+    const result = await probeProviderEndpoint(summary, apiKey);
+    const currentAuth = await this.modelRuntime.getAuth(providerId);
+    const current = this.listProviders().find((p) => p.id === providerId);
+    const unchanged =
+      current !== undefined &&
+      sameProviderCheckConfig(summary, current) &&
+      currentAuth?.auth.apiKey === apiKey;
+    if (unchanged) this.checkResults.set(providerId, result);
     return result;
   }
 

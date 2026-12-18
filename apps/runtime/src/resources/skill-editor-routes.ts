@@ -1,4 +1,12 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  open,
+  readFile,
+  rmdir,
+  unlink,
+  writeFile,
+  type FileHandle,
+} from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 
@@ -47,12 +55,7 @@ function parseSkillBody(raw: string): string {
   return stripped.trimStart();
 }
 
-async function writeUserSkillFile(
-  root: string,
-  name: string,
-  description: string,
-  content: string,
-): Promise<string> {
+function normalizeSkillName(name: string): string {
   const clean = name.trim();
   if (!SKILL_NAME_RE.test(clean)) {
     throw new ServiceError(
@@ -61,15 +64,100 @@ async function writeUserSkillFile(
       '技能名仅支持小写字母、数字和连字符（1–64 字符）',
     );
   }
+  return clean;
+}
+
+function hasErrorCode(error: unknown, code: string): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === code
+  );
+}
+
+async function createUserSkillFile(
+  root: string,
+  name: string,
+  description: string,
+  content: string,
+): Promise<string> {
+  const clean = normalizeSkillName(name);
   const skillDir = join(root, clean);
   await mkdir(skillDir, { recursive: true });
   const filePath = join(skillDir, 'SKILL.md');
-  await writeFile(
-    filePath,
-    serializeSkillMarkdown({ name: clean, description, content }),
-    'utf8',
-  );
+  try {
+    await writeFile(
+      filePath,
+      serializeSkillMarkdown({ name: clean, description, content }),
+      { encoding: 'utf8', flag: 'wx' },
+    );
+  } catch (error) {
+    if (hasErrorCode(error, 'EEXIST')) {
+      throw new ServiceError(409, 'skill_exists', '同名技能已存在');
+    }
+    throw error;
+  }
   return filePath;
+}
+
+async function updateUserSkillFile(
+  root: string,
+  name: string,
+  description: string,
+  content: string,
+): Promise<string> {
+  const clean = normalizeSkillName(name);
+  const filePath = join(root, clean, 'SKILL.md');
+  const markdown = serializeSkillMarkdown({
+    name: clean,
+    description,
+    content,
+  });
+  let handle: FileHandle;
+  try {
+    handle = await open(filePath, 'r+');
+  } catch (error) {
+    if (hasErrorCode(error, 'ENOENT')) {
+      throw new ServiceError(404, 'skill_not_found', '未找到指定技能');
+    }
+    throw error;
+  }
+  try {
+    await handle.truncate(0);
+    await handle.writeFile(markdown, { encoding: 'utf8' });
+  } finally {
+    await handle.close();
+  }
+  return filePath;
+}
+
+async function deleteUserSkillFile(root: string, name: string): Promise<void> {
+  const clean = name.trim();
+  if (!SKILL_NAME_RE.test(clean)) {
+    throw new ServiceError(400, 'invalid_skill_name', '无效的技能名称');
+  }
+  const skillDir = join(root, clean);
+  const filePath = join(skillDir, 'SKILL.md');
+  try {
+    await unlink(filePath);
+  } catch (error) {
+    if (hasErrorCode(error, 'ENOENT')) {
+      throw new ServiceError(404, 'skill_not_found', '未找到指定技能');
+    }
+    throw error;
+  }
+  try {
+    await rmdir(skillDir);
+  } catch (error) {
+    if (
+      !hasErrorCode(error, 'ENOTEMPTY') &&
+      !hasErrorCode(error, 'EEXIST') &&
+      !hasErrorCode(error, 'ENOENT')
+    ) {
+      throw error;
+    }
+  }
 }
 
 export function registerSkillEditorRoutes(
@@ -112,7 +200,7 @@ export function registerSkillEditorRoutes(
     '/api/skills/custom',
     { schema: { body: saveSkillBodySchema } },
     async (request, reply) => {
-      const filePath = await writeUserSkillFile(
+      const filePath = await createUserSkillFile(
         userSkillsRoot(),
         request.body.name,
         request.body.description,
@@ -132,7 +220,7 @@ export function registerSkillEditorRoutes(
     '/api/skills/custom/:name',
     { schema: { body: updateSkillBodySchema } },
     async (request) => {
-      const filePath = await writeUserSkillFile(
+      const filePath = await updateUserSkillFile(
         userSkillsRoot(),
         request.params.name,
         request.body.description,
@@ -146,11 +234,7 @@ export function registerSkillEditorRoutes(
   app.delete<{ Params: { name: string } }>(
     '/api/skills/custom/:name',
     async (request, reply) => {
-      const name = request.params.name.trim();
-      if (!SKILL_NAME_RE.test(name)) {
-        throw new ServiceError(400, 'invalid_skill_name', '无效的技能名称');
-      }
-      await rm(join(userSkillsRoot(), name), { recursive: true, force: true });
+      await deleteUserSkillFile(userSkillsRoot(), request.params.name);
       await deps.onSkillsChanged();
       return reply.code(204).send();
     },

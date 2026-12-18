@@ -15,7 +15,7 @@ import 'streaming_markdown.dart';
 import 'timeline_notices.dart';
 import 'tool_call_card.dart';
 
-class AssistantMessageBlock extends ConsumerStatefulWidget {
+class AssistantMessageBlock extends ConsumerWidget {
   const AssistantMessageBlock({
     super.key,
     required this.message,
@@ -30,15 +30,6 @@ class AssistantMessageBlock extends ConsumerStatefulWidget {
   final bool executionExpanded;
   final bool showMeta;
   final bool streaming;
-
-  @override
-  ConsumerState<AssistantMessageBlock> createState() =>
-      _AssistantMessageBlockState();
-}
-
-class _AssistantMessageBlockState extends ConsumerState<AssistantMessageBlock> {
-  bool _hovered = false;
-  bool _focused = false;
 
   String? _buildMetaTooltip(
     AppLocalizations l10n,
@@ -73,7 +64,7 @@ class _AssistantMessageBlockState extends ConsumerState<AssistantMessageBlock> {
     duration: reduced ? Duration.zero : QingluanMotion.standard,
     curve: QingluanMotion.easing,
     alignment: Alignment.topLeft,
-    child: widget.executionExpanded
+    child: executionExpanded
         ? Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -113,20 +104,14 @@ class _AssistantMessageBlockState extends ConsumerState<AssistantMessageBlock> {
     QingluanSurfaceColors surfaces,
     TimelineMessageItem msg,
   ) {
-    final stamp = widget.showMeta
-        ? formatMessageTimestamp(msg.timestamp)
-        : null;
-    final metaText = widget.showMeta
-        ? [
-            ?msg.assistantName,
-            ?msg.modelId,
-            if (msg.durationMs != null) formatDurationMs(msg.durationMs!),
-            if (stamp != null) stamp.label,
-          ].join(' · ')
-        : '';
-    final metaTooltip = widget.showMeta
-        ? _buildMetaTooltip(l10n, msg, stamp)
-        : null;
+    final stamp = formatMessageTimestamp(msg.timestamp);
+    final metaText = [
+      ?msg.assistantName,
+      ?msg.modelId,
+      if (msg.durationMs != null) formatDurationMs(msg.durationMs!),
+      if (stamp != null) stamp.label,
+    ].join(' · ');
+    final metaTooltip = _buildMetaTooltip(l10n, msg, stamp);
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
@@ -134,8 +119,8 @@ class _AssistantMessageBlockState extends ConsumerState<AssistantMessageBlock> {
         child: Row(
           children: [
             buildMessageCopyButton(l10n, surfaces, msg.text),
-            if (widget.onQuote case final onQuote?)
-              buildMessageQuoteButton(l10n, surfaces, onQuote),
+            if (onQuote case final quoteAction?)
+              buildMessageQuoteButton(l10n, surfaces, quoteAction),
             if (metaText.isNotEmpty) ...[
               const SizedBox(width: 6),
               Flexible(
@@ -158,63 +143,49 @@ class _AssistantMessageBlockState extends ConsumerState<AssistantMessageBlock> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final allowThinking = ref.watch(
       appearanceProvider.select((a) => a.showThinking),
     );
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final msg = widget.message;
+    final msg = message;
     final hasThinking =
         allowThinking &&
         msg.thinking != null &&
         msg.thinking!.trim().isNotEmpty;
-    final active = _hovered || _focused;
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Focus(
-        canRequestFocus: false,
-        onFocusChange: (value) => setState(() => _focused = value),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (hasThinking)
-              _buildThinking(l10n, surfaces, msg.thinking!, reduced),
-            if (msg.text.isNotEmpty)
-              StreamingMarkdown(
-                text: msg.text,
-                animate:
-                    widget.streaming &&
-                    msg.stopReason == null &&
-                    !msg.hasError &&
-                    !reduced,
-                onOpenHtml: (source) => ref
-                    .read(inspectorProvider.notifier)
-                    .openArtifact(
-                      HtmlArtifact(
-                        title: l10n.artifactHtmlTitle,
-                        source: source,
-                      ),
-                    ),
-              ),
-            for (final attachment in msg.attachments)
-              TimelineAttachmentDisplay(attachment: attachment),
-            for (final call in msg.toolCalls)
-              if (widget.executionExpanded || !call.isSuccessful)
-                ToolCallAccordion(key: ValueKey(call.id), call: call),
-            if (msg.isAborted || msg.hasError) ...[
-              const SizedBox(height: 6),
-              MessageOutcomeBanner(message: msg),
-            ],
-            if (msg.text.isNotEmpty &&
-                ((widget.showMeta && msg.stopReason != null) || active))
-              _buildFooter(l10n, surfaces, msg),
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasThinking) _buildThinking(l10n, surfaces, msg.thinking!, reduced),
+        if (msg.text.isNotEmpty)
+          StreamingMarkdown(
+            text: msg.text,
+            animate:
+                streaming &&
+                msg.stopReason == null &&
+                !msg.hasError &&
+                !reduced,
+            onOpenHtml: (source) => ref
+                .read(inspectorProvider.notifier)
+                .openArtifact(
+                  HtmlArtifact(title: l10n.artifactHtmlTitle, source: source),
+                ),
+          ),
+        for (final attachment in msg.attachments)
+          TimelineAttachmentDisplay(attachment: attachment),
+        for (final call in msg.toolCalls)
+          if (executionExpanded || !call.isSuccessful)
+            ToolCallAccordion(key: ValueKey(call.id), call: call),
+        if (msg.isAborted || msg.hasError) ...[
+          const SizedBox(height: 6),
+          MessageOutcomeBanner(message: msg),
+        ],
+        if (showMeta && msg.text.isNotEmpty && msg.stopReason != null)
+          _buildFooter(l10n, surfaces, msg),
+      ],
     );
   }
 }

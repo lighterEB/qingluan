@@ -1,5 +1,6 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import {
   McpClient,
   StdioTransport,
@@ -17,6 +18,7 @@ import { ServiceError } from '../settings/provider-service.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import {
   assertValidServerName,
+  mergeMcpServerEntry,
   normalizeMcpServerEntry,
   parseMcpImportPayload,
   type McpExposure,
@@ -77,7 +79,8 @@ async function readMcpFile(path: string): Promise<McpFileDocument> {
 }
 
 async function writeMcpFile(path: string, doc: McpFileDocument): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
+  const dir = dirname(path);
+  await mkdir(dir, { recursive: true });
   const payload: McpFileDocument = {
     $schema: doc.$schema ?? MCP_SCHEMA_URL,
     ...(doc.autoEnableCodemode !== undefined
@@ -85,7 +88,14 @@ async function writeMcpFile(path: string, doc: McpFileDocument): Promise<void> {
       : {}),
     mcpServers: doc.mcpServers ?? {},
   };
-  await writeFile(path, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  const tmpPath = join(dir, `.mcp-${process.pid}-${randomUUID()}.tmp`);
+  try {
+    await writeFile(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+    await rename(tmpPath, path);
+  } catch (error) {
+    await unlink(tmpPath).catch(() => {});
+    throw error;
+  }
 }
 
 function toDto(
@@ -115,12 +125,37 @@ function toDto(
 }
 
 export class McpService {
+  private readonly fileLocks = new Map<string, Promise<void>>();
+
   constructor(
     private readonly config: RuntimeConfig,
     private readonly workspaceStore: WorkspaceStore,
     private readonly trustService: WorkspaceTrustService,
     private readonly settingsStore: SettingsStore,
   ) {}
+
+  private async withFileLock<T>(
+    filePath: string,
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    const key = resolve(filePath);
+    const previous = this.fileLocks.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolveLock) => {
+      release = resolveLock;
+    });
+    const tail = previous.then(() => current);
+    this.fileLocks.set(key, tail);
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+      if (this.fileLocks.get(key) === tail) {
+        this.fileLocks.delete(key);
+      }
+    }
+  }
 
   private userMcpPath(): string {
     return join(this.config.agentDir, 'mcp.json');
@@ -194,17 +229,24 @@ export class McpService {
     config: Record<string, unknown>;
   }): Promise<McpServerItemDto> {
     const cleanName = assertValidServerName(options.name);
-    const entry = normalizeMcpServerEntry(options.config, {
-      allowProjectOverride: options.scope === 'workspace',
-    });
     const targetPath = await this.targetFilePath(
       options.scope,
       options.workspaceId,
     );
-    const doc = await readMcpFile(targetPath);
-    const nextServers = { ...(doc.mcpServers ?? {}), [cleanName]: entry };
-    await writeMcpFile(targetPath, { ...doc, mcpServers: nextServers });
-    return toDto(cleanName, entry, options.scope, targetPath);
+    return this.withFileLock(targetPath, async () => {
+      const doc = await readMcpFile(targetPath);
+      const existing = doc.mcpServers?.[cleanName];
+      const entry = existing
+        ? mergeMcpServerEntry(existing, options.config, {
+            allowProjectOverride: options.scope === 'workspace',
+          })
+        : normalizeMcpServerEntry(options.config, {
+            allowProjectOverride: options.scope === 'workspace',
+          });
+      const nextServers = { ...(doc.mcpServers ?? {}), [cleanName]: entry };
+      await writeMcpFile(targetPath, { ...doc, mcpServers: nextServers });
+      return toDto(cleanName, entry, options.scope, targetPath);
+    });
   }
 
   async deleteServer(options: {
@@ -217,17 +259,19 @@ export class McpService {
       options.scope,
       options.workspaceId,
     );
-    const doc = await readMcpFile(targetPath);
-    const current = { ...(doc.mcpServers ?? {}) };
-    if (!(cleanName in current)) {
-      throw new ServiceError(
-        404,
-        'mcp_server_not_found',
-        '未找到指定 MCP 服务',
-      );
-    }
-    delete current[cleanName];
-    await writeMcpFile(targetPath, { ...doc, mcpServers: current });
+    await this.withFileLock(targetPath, async () => {
+      const doc = await readMcpFile(targetPath);
+      const current = { ...(doc.mcpServers ?? {}) };
+      if (!(cleanName in current)) {
+        throw new ServiceError(
+          404,
+          'mcp_server_not_found',
+          '未找到指定 MCP 服务',
+        );
+      }
+      delete current[cleanName];
+      await writeMcpFile(targetPath, { ...doc, mcpServers: current });
+    });
   }
 
   async importJson(options: {
@@ -240,10 +284,12 @@ export class McpService {
       options.scope,
       options.workspaceId,
     );
-    const doc = await readMcpFile(targetPath);
-    const nextServers = { ...(doc.mcpServers ?? {}), ...parsed };
-    await writeMcpFile(targetPath, { ...doc, mcpServers: nextServers });
-    return { imported: Object.keys(parsed) };
+    return this.withFileLock(targetPath, async () => {
+      const doc = await readMcpFile(targetPath);
+      const nextServers = { ...(doc.mcpServers ?? {}), ...parsed };
+      await writeMcpFile(targetPath, { ...doc, mcpServers: nextServers });
+      return { imported: Object.keys(parsed) };
+    });
   }
 
   async updateSettings(patch: {
@@ -253,10 +299,12 @@ export class McpService {
   }): Promise<McpSettingsDto> {
     if (patch.autoEnableCodemode !== undefined) {
       const userPath = this.userMcpPath();
-      const doc = await readMcpFile(userPath);
-      await writeMcpFile(userPath, {
-        ...doc,
-        autoEnableCodemode: patch.autoEnableCodemode,
+      await this.withFileLock(userPath, async () => {
+        const doc = await readMcpFile(userPath);
+        await writeMcpFile(userPath, {
+          ...doc,
+          autoEnableCodemode: patch.autoEnableCodemode,
+        });
       });
     }
     const current = this.settingsStore.getJson<{

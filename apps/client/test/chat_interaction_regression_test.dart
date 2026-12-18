@@ -1,9 +1,12 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
+import 'package:qingluan/features/chat/assistant_turn.dart';
 import 'package:qingluan/features/chat/attachment_models.dart';
 import 'package:qingluan/features/chat/chat_models.dart';
 import 'package:qingluan/features/chat/composer_actions.dart';
@@ -46,6 +49,86 @@ void main() {
       'assistant text',
     );
   });
+
+  testWidgets(
+    'CR-065 keeps copy and quote footer exclusively on final assistant reply across hover',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          appearanceStorageProvider.overrideWithValue(
+            MemoryAppearanceStorage(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final intermediate = const TimelineMessageItem(
+        id: 'assistant-mid',
+        role: 'assistant',
+        text: '已提交 PR #38，正在检查后续状态。',
+        timestamp: '2026-01-01T00:00:00Z',
+        stopReason: 'toolUse',
+      );
+      final finalReply = const TimelineMessageItem(
+        id: 'assistant-final',
+        role: 'assistant',
+        text: '全部检查已通过并合并完成。',
+        timestamp: '2026-01-01T00:00:10Z',
+        stopReason: 'stop',
+        assistantName: '默认助手',
+        modelId: 'fake-model',
+      );
+
+      await tester.pumpWidget(
+        _wrapApp(
+          container,
+          AssistantTurn(
+            messages: [intermediate, finalReply],
+            buildMessage: (msg, expanded, {showMeta = true}) => MessageBubble(
+              message: msg,
+              sessionId: 'session-1',
+              canQuote: true,
+              executionExpanded: expanded,
+              showMeta: showMeta,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('引用到草稿'), findsOneWidget);
+      expect(find.byTooltip('复制'), findsOneWidget);
+      expect(find.byKey(const Key('assistant_meta_line')), findsOneWidget);
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await gesture.addPointer(location: Offset.zero);
+      await tester.pump();
+
+      await gesture.moveTo(tester.getCenter(find.textContaining('已提交 PR #38')));
+      await tester.pump();
+      expect(find.byTooltip('引用到草稿'), findsOneWidget);
+      expect(find.byTooltip('复制'), findsOneWidget);
+
+      await gesture.moveTo(tester.getCenter(find.textContaining('全部检查已通过')));
+      await tester.pump();
+      expect(find.byTooltip('引用到草稿'), findsOneWidget);
+      expect(find.byTooltip('复制'), findsOneWidget);
+
+      await gesture.moveTo(const Offset(5, 5));
+      await tester.pump();
+      expect(find.byTooltip('引用到草稿'), findsOneWidget);
+      expect(find.byTooltip('复制'), findsOneWidget);
+
+      // 流式输出中（stopReason == null）悬停也不显示复制/引用 footer
+      await tester.pumpWidget(_wrapApp(container, _assistantMessage(null)));
+      await gesture.moveTo(
+        tester.getCenter(find.textContaining('assistant text')),
+      );
+      await tester.pump();
+      expect(find.byTooltip('引用到草稿'), findsNothing);
+      expect(find.byTooltip('复制'), findsNothing);
+    },
+  );
 
   test('fixed unavailable app model stays selected without auto fallback', () {
     final alternative = _model('available-model', available: true);

@@ -1,10 +1,9 @@
-import { SessionManager } from '@earendil-works/pi-coding-agent';
-
 import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { SessionQueueSnapshot } from '../transport/events.js';
 import type { ApprovalGate } from './approval-gate.js';
 import { mapBranchEntriesToTimeline } from './history-mapper.js';
+import { openConsistentSessionManager } from './session-history.js';
 import {
   buildManagedSessionContext,
   buildReadonlySessionContext,
@@ -89,11 +88,11 @@ async function querySessionDetail(
   const record = deps.getRecordOrThrow(sessionId);
   const summary = await buildSessionSummary(deps, record);
   const managed = deps.managed.get(sessionId);
+  const pendingApprovals = deps.approvalGate.listForSession(sessionId);
+  const pendingToolCallIds = new Set(
+    pendingApprovals.map((item) => item.toolCallId),
+  );
   if (managed) {
-    const pendingApprovals = deps.approvalGate.listForSession(sessionId);
-    const pendingToolCallIds = new Set(
-      pendingApprovals.map((item) => item.toolCallId),
-    );
     return {
       session: summary,
       messages: mapBranchEntriesToTimeline(
@@ -105,13 +104,15 @@ async function querySessionDetail(
       queue: deps.queueSnapshot(sessionId),
     };
   }
-  const reader = SessionManager.open(record.sessionFile);
+  const reader = await openConsistentSessionManager(record);
   return {
     session: summary,
-    messages: mapBranchEntriesToTimeline(reader.getBranch(), (entryId) =>
-      deps.messageIdForEntry(sessionId, entryId),
+    messages: mapBranchEntriesToTimeline(
+      reader.getBranch(),
+      (entryId) => deps.messageIdForEntry(sessionId, entryId),
+      pendingToolCallIds,
     ),
-    pendingApprovals: [],
+    pendingApprovals,
     queue: deps.queueSnapshot(sessionId),
   };
 }
