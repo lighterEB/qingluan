@@ -27,7 +27,7 @@
 | Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
 | HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
-| Agent | `@earendil-works/pi-coding-agent` 1.10.0 官方 SDK（同版本显式声明直接导入的 `@earendil-works/pi-agent-core`、`@earendil-works/pi-ai` 及 `@earendil-works/pi-mcp` / `pi-codemode`） |
+| Agent | `@earendil-works/pi-coding-agent` 1.10.0 官方 SDK（同版本显式声明直接导入的 `@earendil-works/pi-agent-core`、`@earendil-works/pi-ai` 及 `@earendil-works/pi-mcp`） |
 | 数据库 | SQLite、`node:sqlite`（`DatabaseSync`）、参数化原生 SQL |
 | 日志 | Fastify / Pino |
 | Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
@@ -85,7 +85,7 @@ Client 与 Runtime 共享根目录 VERSION 派生的产品版本，原生数字�
 | --- | --- |
 | Client（Flutter / Dart） | 原生 UI、交互、客户端状态、消息渲染、工作区和 Git 检视、审批交互；桌面端负责启动、连接、观察及管理内置 Runtime 进程 |
 | Runtime（Node.js / TypeScript） | API、连接管理、项目与会话索引、Pi 会话生命周期、事件转发、业务持久化、设置及凭据管理 |
-| Pi SDK（Runtime 进程内部依赖） | 模型调用、Agent Loop、上下文管理、压缩、工具执行、原生会话、分支、Skills、Extensions 与原生资源管理；审批等按实际需求扩展，MCP 优先验证 SDK 的内置扩展及接入能力 |
+| Pi SDK（Runtime 进程内部依赖） | 模型调用、Agent Loop、上下文管理、压缩、工具执行、原生会话、分支、Skills、Extensions 与原生资源管理；审批等按实际需求扩展，MCP、Codemode 与 Tool Search 由 Runtime 按配置显式加载 |
 
 桌面客户端负责自动启动 Runtime、确认其就绪、建立本地连接及管理进程退出；使用 Dart 和平台已有的进程能力，按实际需要实现启动参数与连接凭据交接。Runtime 异常时反馈真实状态，提供必要的恢复操作，不以假数据冒充正常运行。关闭窗口、客户端断连、主动停止 Agent 任务和应用退出不是同一事件；不得因 UI 销毁或网络中断而误停 Agent。Runtime 通过 Client 持有的专用子进程管道感知 Client 被强制结束，并自行清理退出。正常退出和重启前核对活跃任务，必要时由用户确认停止；应用退出后不保留后台任务，不引入守护进程。具体交互见[产品设计](design.md)，连接与关闭流程见[通信协议](protocol.md)。
 
@@ -95,13 +95,15 @@ Pi 原生历史是 Agent 会话的事实来源；SQLite 保存项目、应用设
 
 [SP-03](spikes/pi-sdk.md#sp-03-会话持久化并发与运行时切换)已在本机模拟模型上验证原生 JSONL 的延迟创建、同进程释放重建后恢复与独立会话并发隔离。一个 SDK AgentSessionRuntime 只拥有一个当前会话，原生替换先停止并释放旧会话；产品 UI 的切换不能直接触发原生替换。独立活动会话由同一青鸾 Runtime 进程管理，按实际需要复用 SDK 对象并订阅事件，不为每个会话建立独立进程、重复 Agent Loop 或额外调度系统。应用异常重启、跨 cwd 迁移和工具并发仍待验证。
 
-[SP-04](spikes/pi-sdk.md#sp-04-会话分支与工作目录)已验证跨 cwd 的原生 forkFrom 复制完整持久化历史且默认建立新身份、目标目录和父会话关系；原生 at Fork/Clone 只复制选定路径。临时 cwdOverride 不修改历史 header；纯树导航叶子不持久。产品迁移推荐以目标新会话延续，不手工改写 JSONL、不移动文件、不自动删除源会话；青鸾索引与草稿联动已有 Runtime 及 Client 回归；目录缺失与旧孤立工作区会话禁止恢复执行，仅允许基于原历史创建新的目标工作区会话；有关联历史的工作区禁止移除。产品语义已随 v5.9 封版确定（见[产品设计规范](design.md)）。
+[SP-04](spikes/pi-sdk.md#sp-04-会话分支与工作目录)已验证跨 cwd 的原生 forkFrom 复制完整持久化历史且默认建立新身份、目标目录和父会话关系；原生 at Fork/Clone 只复制选定路径。临时 cwdOverride 不修改历史 header；纯树导航叶子不持久。产品迁移推荐以目标新会话延续，不手工改写 JSONL、不移动文件、不自动删除源会话；青鸾索引与草稿联动已有 Runtime 及 Client 回归；目录缺失与旧孤立工作区会话禁止恢复执行，仅允许基于原历史创建新的目标工作区会话；有关联历史的工作区禁止移除。当前交互见[产品设计规范](design.md)。
 
 
 
 助手为青鸾的可复用业务配置，由 Runtime 管理，与 Pi 会话及 Agent 执行过程分离；不为每个助手启动独立进程或建立独立内核。有效模型、思考深度、提示词和技能由 Runtime 在接受消息时解析，按实际 Pi SDK 能力应用于本轮执行；SQLite 保存当前助手绑定、最近执行模型/思考深度和独立的会话显式覆盖（迁移 v5）。Runtime Registry 在空闲会话配置不一致时释放旧 Pi 会话并从原 JSONL 恢复同一 ID；执行中保留已加载的配置，不引入额外进程或调度器。Pi 自定义条目 `qingluan:turn-assistant` 保存轮次助手 ID 与名称，不复制完整 Pi 历史。
 
-扩展管理优先复用 Pi 原生资源发现、包来源、范围配置、筛选和加载机制；Runtime 负责授权、实际操作、结果回执及助手资源引用协调，不重复维护包管理器。外部扩展可能以 Runtime 进程权限执行代码，不能将配置范围等同于操作系统沙箱。4B-3 使用锁定的 Pi SDK 1.8.0 实现 npm/Git/本地目录包安装、包内筛选、范围隔离及卸载；工作区配置变更需要显式信任，相关包变更在任务空闲时串行执行，清理空闲运行时以便下一次使用按需重建。助手技能存储区分 null（全部可用技能）与显式列表（含空列表）；迁移 v6 保留旧空列表的全部技能语义。卸载按来源和作用域清理精确引用，不删除本地导入源。4B 收口复用 SettingsManager 的用户/项目技能与扩展路径配置管理独立文件引用；实际目录检查和配置启用独立，Client 接收资源重载事件刷新相关目录和助手候选。自由对话允许用户级扩展，禁用的内置扩展及项目可信边界不变。macOS/Windows/Linux 包内携带 npm，Git 使用系统 Git。Pi 当前公开主线文档已包含内置 MCP 扩展，SDK 会话需显式装载相应内置扩展；实际依赖版本、加载生命周期、项目可信机制、包更新和 MCP 服务端配置须验证后确定。
+扩展管理优先复用 Pi 原生资源发现、包来源、范围配置、筛选和加载机制；Runtime 负责授权、实际操作、结果回执及助手资源引用协调，不重复维护包管理器。外部扩展可能以 Runtime 进程权限执行代码，不能将配置范围等同于操作系统沙箱。通过 Pi SDK 实现 npm/Git/本地目录包安装、包内筛选、范围隔离及卸载；工作区配置变更需要显式信任，相关包变更在任务空闲时串行执行，清理空闲运行时以便下一次使用按需重建。助手技能存储区分 null（全部可用技能）与显式列表（含空列表）；迁移 v6 保留旧空列表的全部技能语义。卸载按来源和作用域清理精确引用，不删除本地导入源。复用 SettingsManager 的用户/项目技能与扩展路径配置管理独立文件引用；实际目录检查和配置启用独立，Client 接收资源重载事件刷新相关目录和助手候选。自由对话允许用户级扩展，禁用的内置扩展及项目可信边界不变。macOS/Windows/Linux 包内携带 npm，Git 使用系统 Git。
+
+Runtime 管理用户及可信项目的 MCP 配置，区分单次连通性测试和会话内工具加载。提示词模板按来源与信任范围发现，执行时按参数展开；不将模板视为权限授权。具体配置、重载和错误边界见[通信协议](protocol.md)。
 
 模型服务商与模型管理优先复用 Pi 原生认证、模型目录、兼容服务商配置及模型能力信息。Runtime 管理凭据、连接检查、独立的模型目录查询和刷新、Pi 模型注册与短文本推理验证；以服务商和模型 ID 确定实际模型，在接受消息时解析有效配置。Client 提供统一模型服务工作台，不在客户端持久化真实密钥。目录协议与推理协议分离，刷新不覆盖已确认能力或启停状态；未知能力须明确配置，可选择唯一匹配的 Pi 目录参考。自定义模型编辑以服务商/模型 ID 为不可变键，由 Runtime 校验忙碌状态并更新参数。会话、助手与应用配置按优先级选择思考深度，不支持的档位按 Pi 实际能力回退。系统凭据安全存储、OAuth 刷新及外部服务兼容性仍需后续验收，不重复维护 Pi 完整模型目录。
 
