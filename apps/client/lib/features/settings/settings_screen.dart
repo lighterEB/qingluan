@@ -304,7 +304,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildPane(String id) {
     if (id == 'appearance') return const AppearancePane();
-    if (id == 'prompts') return const PromptsPane();
+    if (id == 'prompts') {
+      return PromptsPane(
+        onUnsavedChanges: (pending) => _unsavedProviderChanges = pending,
+      );
+    }
     if (id == 'mcp') return const McpPane();
     if (id == 'skills') return const SkillsPane();
     if (id == 'assistants') return const AssistantsPane();

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../app/v4_surface.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'prompt_preview_drawer.dart';
 import 'prompt_template_dialog.dart';
@@ -13,7 +14,9 @@ import 'prompts_provider.dart';
 
 /// 提示词与规则设置面板（v4：顶部四层继承链 + 下划线标签 + 右侧常驻实时合成预览抽屉）。
 class PromptsPane extends ConsumerStatefulWidget {
-  const PromptsPane({super.key});
+  const PromptsPane({super.key, this.onUnsavedChanges});
+
+  final ValueChanged<bool>? onUnsavedChanges;
 
   @override
   ConsumerState<PromptsPane> createState() => _PromptsPaneState();
@@ -28,6 +31,7 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
   bool _hydrated = false;
   bool _hydrating = false;
   bool _saving = false;
+  bool _lastUnsaved = false;
   String _initialAppend = '';
   String _initialPersonal = '';
   String _initialOverride = '';
@@ -35,12 +39,29 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
   String? _previewWorkspaceId;
   String? _previewAssistantId;
 
+  bool get _hasUnsavedChanges =>
+      _hydrated &&
+      (_appendCtrl.text != _initialAppend ||
+          _personalCtrl.text != _initialPersonal ||
+          _overrideCtrl.text != _initialOverride);
+
+  void _notifyUnsavedChanged() {
+    final dirty = _hasUnsavedChanges;
+    if (dirty == _lastUnsaved) return;
+    _lastUnsaved = dirty;
+    widget.onUnsavedChanges?.call(dirty);
+  }
+
   @override
   void initState() {
     super.initState();
     for (final controller in [_appendCtrl, _personalCtrl, _overrideCtrl]) {
       controller.addListener(() {
-        if (!_hydrating) _edited.add(controller);
+        if (!_hydrating) {
+          _edited.add(controller);
+          _notifyUnsavedChanged();
+          if (mounted) setState(() {});
+        }
       });
     }
   }
@@ -102,6 +123,7 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
           _initialPersonal = _personalCtrl.text;
           _initialOverride = _overrideCtrl.text;
         });
+        _notifyUnsavedChanged();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppLocalizations.of(context)!.promptsSavedNotice),
@@ -122,6 +144,7 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(promptsProvider);
+    final connected = ref.watch(runtimeApiProvider) != null;
     _syncIfNeeded(state);
 
     return V4TwoColumnStage(
@@ -147,16 +170,20 @@ class _PromptsPaneState extends ConsumerState<PromptsPane> {
             actions: [
               if (_tab == 1)
                 FilledButton.icon(
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const PromptTemplateDialog(),
-                  ),
+                  onPressed: connected
+                      ? () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const PromptTemplateDialog(),
+                        )
+                      : null,
                   icon: const Icon(LucideIcons.plus, size: 15),
                   label: Text(l10n.promptsTemplateNew),
                 )
               else
                 FilledButton(
-                  onPressed: state.isLoaded && !_saving ? _saveGlobal : null,
+                  onPressed: connected && state.isLoaded && !_saving
+                      ? _saveGlobal
+                      : null,
                   child: Text(l10n.promptsSaveRules),
                 ),
             ],
@@ -333,20 +360,53 @@ class _GlobalRulesEditor extends StatelessWidget {
       ('+ 最小改动', '- 优先最小有效改动，不夹带无关重构'),
     ];
 
+    final hasAppend = appendCtrl.text.trim().isNotEmpty;
+    final hasOverride = overrideCtrl.text.trim().isNotEmpty;
+    final otherFileActive = replaceMode ? hasAppend : hasOverride;
+    final otherFileName = replaceMode ? 'APPEND_SYSTEM.md' : 'SYSTEM.md';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Align(
           alignment: Alignment.centerLeft,
           child: SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('追加指令 (APPEND_SYSTEM)')),
-              ButtonSegment(value: true, label: Text('替换指令 (SYSTEM)')),
+            segments: [
+              ButtonSegment(
+                value: false,
+                label: Text(
+                  hasAppend
+                      ? '追加指令 (APPEND_SYSTEM · 已配置)'
+                      : '追加指令 (APPEND_SYSTEM)',
+                ),
+              ),
+              ButtonSegment(
+                value: true,
+                label: Text(
+                  hasOverride ? '替换指令 (SYSTEM · 已配置)' : '替换指令 (SYSTEM)',
+                ),
+              ),
             ],
             selected: {replaceMode},
             onSelectionChanged: (v) => onModeChanged(v.first),
           ),
         ),
+        if (otherFileActive) ...[
+          const SizedBox(height: 10),
+          Container(
+            key: const Key('prompts_coexisting_notice'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: surfaces.subtle,
+              borderRadius: BorderRadius.circular(QingluanRadius.md),
+              border: Border.all(color: surfaces.border),
+            ),
+            child: Text(
+              '另一份全局文件（$otherFileName）当前也有内容，保存后两者会同时生效；如需停用请切到对应标签清空后保存。',
+              style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if (replaceMode) ...[
           Container(
