@@ -49,9 +49,12 @@ final advancedSettingsProvider =
     );
 
 class AdvancedSettingsNotifier extends Notifier<AdvancedRuntimeSettingsData> {
+  int _generation = 0;
+
   @override
   AdvancedRuntimeSettingsData build() {
     final api = ref.watch(runtimeApiProvider);
+    _generation += 1;
     if (api != null) Future.microtask(refresh);
     return const AdvancedRuntimeSettingsData();
   }
@@ -59,8 +62,13 @@ class AdvancedSettingsNotifier extends Notifier<AdvancedRuntimeSettingsData> {
   Future<void> refresh() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final generation = ++_generation;
     final resp = await api.getJson('/api/settings/advanced');
-    if (!ref.mounted) return;
+    if (!ref.mounted ||
+        _generation != generation ||
+        ref.read(runtimeApiProvider) != api) {
+      return;
+    }
     state = AdvancedRuntimeSettingsData.fromJson(
       resp['advanced'] as Map<String, dynamic>? ?? const {},
     );
@@ -69,8 +77,13 @@ class AdvancedSettingsNotifier extends Notifier<AdvancedRuntimeSettingsData> {
   Future<void> patch(Map<String, dynamic> body) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final generation = ++_generation;
     final resp = await api.patchJson('/api/settings/advanced', body);
-    if (!ref.mounted) return;
+    if (!ref.mounted ||
+        _generation != generation ||
+        ref.read(runtimeApiProvider) != api) {
+      return;
+    }
     state = AdvancedRuntimeSettingsData.fromJson(
       resp['advanced'] as Map<String, dynamic>? ?? const {},
     );

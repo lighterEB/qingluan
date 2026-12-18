@@ -20,6 +20,24 @@ String runtimeConnectionLabel(
   };
 }
 
+typedef ModelSelection = ({String providerId, String modelId});
+
+String encodeModelSelection(String providerId, String modelId) {
+  return '$providerId::$modelId';
+}
+
+ModelSelection? parseModelSelection(String? encoded) {
+  if (encoded == null) return null;
+  final separatorIndex = encoded.indexOf('::');
+  if (separatorIndex <= 0 || separatorIndex + 2 >= encoded.length) {
+    return null;
+  }
+  return (
+    providerId: encoded.substring(0, separatorIndex),
+    modelId: encoded.substring(separatorIndex + 2),
+  );
+}
+
 String thinkingLevelLabel(AppLocalizations l10n, String level) {
   return switch (level) {
     'off' => l10n.thinkingOff,
@@ -248,7 +266,7 @@ class ModelItem {
   final int contextWindow;
   final int maxTokens;
 
-  String get key => '$providerId::$modelId';
+  String get key => encodeModelSelection(providerId, modelId);
 
   factory ModelItem.fromJson(Map<String, dynamic> json) {
     final levels = (json['thinkingLevels'] as List<dynamic>? ?? const ['off'])

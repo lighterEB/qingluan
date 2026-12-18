@@ -148,8 +148,11 @@ class ComposerAssistantTrigger extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final assistants = ref.watch(assistantsProvider).assistants;
-    final current = ref.watch(assistantsProvider).assistantFor(assistantId);
+    final catalog = ref.watch(assistantsProvider);
+    final assistants = catalog.assistants
+        .where((a) => a.canBePrimary)
+        .toList(growable: false);
+    final current = catalog.assistantFor(assistantId);
     final label = current?.name ?? l10n.assistantDefaultLabel;
     return MenuAnchor(
       builder: (context, controller, child) {

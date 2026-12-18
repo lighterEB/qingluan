@@ -178,6 +178,110 @@ void main() {
       expect(await File('${cache.path}/$name').exists(), isFalse);
       expect(digest, isNot(wrongDigest));
     });
+
+    test('downloads without Content-Length when size matches', () async {
+      final parts = [
+        [1, 2],
+        [3, 4],
+      ];
+      final digest = sha256
+          .convert(parts.expand((part) => part).toList())
+          .toString();
+      final name = 'Qingluan-0.2.0-alpha.2-linux-x64.tar.gz';
+      final assets = [_asset(name, 4, null), _asset('$name.sha256', 72, null)];
+      final client = _FakeClient((request) async {
+        if (request.url.path.endsWith('/releases')) {
+          return _stream(
+            jsonEncode([_release('0.2.0-alpha.2', assets: assets)]),
+          );
+        }
+        if (request.url.path.endsWith('.sha256')) {
+          return _stream('$digest  $name\n');
+        }
+        if (request.url.path.endsWith(name)) {
+          return http.StreamedResponse(Stream.fromIterable(parts), 200);
+        }
+        return _stream('', statusCode: 404);
+      });
+      final service = _service(client, cache);
+      addTearDown(service.close);
+      final release = (await service.checkForUpdate()).update!;
+
+      final downloaded = await service.download(release);
+
+      expect(downloaded.size, 4);
+      expect(downloaded.sha256, digest);
+      expect(await File(downloaded.path).length(), 4);
+      expect(await File('${cache.path}/$name.part').exists(), isFalse);
+    });
+
+    test('aborts oversized streams without Content-Length early', () async {
+      final name = 'Qingluan-0.2.0-alpha.2-linux-x64.tar.gz';
+      final digest = List.filled(64, '0').join();
+      final assets = [_asset(name, 4, null), _asset('$name.sha256', 72, null)];
+      var requestedSecondChunk = false;
+      Stream<List<int>> body() async* {
+        yield [1, 2, 3, 4, 5];
+        requestedSecondChunk = true;
+        yield [6];
+      }
+
+      final client = _FakeClient((request) async {
+        if (request.url.path.endsWith('/releases')) {
+          return _stream(
+            jsonEncode([_release('0.2.0-alpha.2', assets: assets)]),
+          );
+        }
+        if (request.url.path.endsWith('.sha256')) {
+          return _stream('$digest  $name\n');
+        }
+        if (request.url.path.endsWith(name)) {
+          return http.StreamedResponse(body(), 200);
+        }
+        return _stream('', statusCode: 404);
+      });
+      final service = _service(client, cache);
+      addTearDown(service.close);
+      final release = (await service.checkForUpdate()).update!;
+
+      await expectLater(
+        service.download(release),
+        throwsA(isA<UpdateException>()),
+      );
+      expect(requestedSecondChunk, isFalse);
+      expect(await File('${cache.path}/$name.part').exists(), isFalse);
+      expect(await File('${cache.path}/$name').exists(), isFalse);
+    });
+
+    test('rejects truncated streams without Content-Length', () async {
+      final name = 'Qingluan-0.2.0-alpha.2-linux-x64.tar.gz';
+      final digest = List.filled(64, '0').join();
+      final assets = [_asset(name, 4, null), _asset('$name.sha256', 72, null)];
+      final client = _FakeClient((request) async {
+        if (request.url.path.endsWith('/releases')) {
+          return _stream(
+            jsonEncode([_release('0.2.0-alpha.2', assets: assets)]),
+          );
+        }
+        if (request.url.path.endsWith('.sha256')) {
+          return _stream('$digest  $name\n');
+        }
+        if (request.url.path.endsWith(name)) {
+          return http.StreamedResponse(Stream<List<int>>.value([1, 2]), 200);
+        }
+        return _stream('', statusCode: 404);
+      });
+      final service = _service(client, cache);
+      addTearDown(service.close);
+      final release = (await service.checkForUpdate()).update!;
+
+      await expectLater(
+        service.download(release),
+        throwsA(isA<UpdateException>()),
+      );
+      expect(await File('${cache.path}/$name.part').exists(), isFalse);
+      expect(await File('${cache.path}/$name').exists(), isFalse);
+    });
   });
 }
 

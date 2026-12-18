@@ -13,9 +13,12 @@ final settingsBundleProvider =
     );
 
 class SettingsBundleNotifier extends Notifier<SettingsBundle> {
+  int _refreshGeneration = 0;
+
   @override
   SettingsBundle build() {
     final api = ref.watch(runtimeApiProvider);
+    _refreshGeneration += 1;
     if (api != null) {
       Future.microtask(refreshAll);
     }
@@ -25,12 +28,18 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
   Future<void> refreshAll() async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) return;
+    final generation = ++_refreshGeneration;
     final results = await Future.wait([
       api.getJson('/api/providers'),
       api.getJson('/api/models'),
       api.getJson('/api/settings'),
       api.getJson('/api/diagnostics'),
     ]);
+    if (!ref.mounted ||
+        _refreshGeneration != generation ||
+        ref.read(runtimeApiProvider) != api) {
+      return;
+    }
 
     final providers = (results[0]['providers'] as List<dynamic>? ?? const [])
         .map((e) => ProviderItem.fromJson(e as Map<String, dynamic>))

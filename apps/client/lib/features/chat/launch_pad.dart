@@ -21,7 +21,11 @@ class LaunchPad extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final assistants = ref.watch(assistantsProvider).assistants;
+    final assistants = ref
+        .watch(assistantsProvider)
+        .assistants
+        .where((a) => a.canBePrimary)
+        .toList(growable: false);
     final draftAssistantId = ref.watch(
       sessionsProvider.select((state) => state.draft.assistantId),
     );

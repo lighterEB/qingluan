@@ -58,49 +58,14 @@ class ChangesTab extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-          child: Row(
-            children: [
-              Icon(
-                LucideIcons.gitBranch,
-                size: 13.5,
-                color: surfaces.inkSecondary,
+        _ChangesBranchHeader(
+          branch: git.branch ?? 'HEAD',
+          onRefresh: () => ref
+              .read(inspectorProvider.notifier)
+              .loadGitStatus(
+                workspaceId,
+                sessionId: sessionsState.selectedSessionId,
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  git.branch ?? 'HEAD',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: QingluanFonts.mono,
-                    fontFamilyFallback: QingluanFonts.monoFallback,
-                    color: surfaces.ink,
-                  ),
-                ),
-              ),
-              IconButton(
-                iconSize: 15,
-                tooltip: l10n.refreshGitStatus,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(28),
-                  maximumSize: const Size.square(28),
-                  padding: EdgeInsets.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: const Icon(LucideIcons.refreshCw),
-                onPressed: () => ref
-                    .read(inspectorProvider.notifier)
-                    .loadGitStatus(
-                      workspaceId,
-                      sessionId: sessionsState.selectedSessionId,
-                    ),
-              ),
-            ],
-          ),
         ),
         const Divider(height: 1),
         if (!hasChanges)
@@ -114,55 +79,11 @@ class ChangesTab extends ConsumerWidget {
           )
         else
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(10),
-              children: [
-                if (turnEntries.isNotEmpty) ...[
-                  _GroupLabel(
-                    label: l10n.turnChangesGroup,
-                    count: turnEntries.length,
-                  ),
-                  for (final entry in turnEntries)
-                    _ChangeFileTile(
-                      entry: entry,
-                      selected:
-                          selectedDiff?.path == entry.path &&
-                          selectedDiff?.staged == entry.staged,
-                      onTap: () => ref
-                          .read(inspectorProvider.notifier)
-                          .loadDiff(
-                            workspaceId,
-                            entry.path,
-                            staged: entry.staged,
-                          ),
-                    ),
-                  const SizedBox(height: 10),
-                ],
-                if (workspaceEntries.isNotEmpty) ...[
-                  _GroupLabel(
-                    label: l10n.workspaceChangesGroup,
-                    count: workspaceEntries.length,
-                  ),
-                  for (final entry in workspaceEntries)
-                    _ChangeFileTile(
-                      entry: entry,
-                      selected:
-                          selectedDiff?.path == entry.path &&
-                          selectedDiff?.staged == entry.staged,
-                      onTap: () => ref
-                          .read(inspectorProvider.notifier)
-                          .loadDiff(
-                            workspaceId,
-                            entry.path,
-                            staged: entry.staged,
-                          ),
-                    ),
-                ],
-                if (selectedDiff != null) ...[
-                  const SizedBox(height: 12),
-                  GitDiffViewer(diff: selectedDiff),
-                ],
-              ],
+            child: _ChangesEntriesList(
+              workspaceId: workspaceId,
+              turnEntries: turnEntries,
+              workspaceEntries: workspaceEntries,
+              selectedDiff: selectedDiff,
             ),
           ),
       ],
@@ -182,6 +103,112 @@ class ChangesTab extends ConsumerWidget {
       }
     }
     return [...staged, ...unstaged];
+  }
+}
+
+class _ChangesBranchHeader extends StatelessWidget {
+  const _ChangesBranchHeader({required this.branch, required this.onRefresh});
+
+  final String branch;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+      child: Row(
+        children: [
+          Icon(LucideIcons.gitBranch, size: 13.5, color: surfaces.inkSecondary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              branch,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFamily: QingluanFonts.mono,
+                fontFamilyFallback: QingluanFonts.monoFallback,
+                color: surfaces.ink,
+              ),
+            ),
+          ),
+          IconButton(
+            iconSize: 15,
+            tooltip: l10n.refreshGitStatus,
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(28),
+              maximumSize: const Size.square(28),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(LucideIcons.refreshCw),
+            onPressed: onRefresh,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChangesEntriesList extends ConsumerWidget {
+  const _ChangesEntriesList({
+    required this.workspaceId,
+    required this.turnEntries,
+    required this.workspaceEntries,
+    required this.selectedDiff,
+  });
+
+  final String workspaceId;
+  final List<GitChangeEntry> turnEntries;
+  final List<GitChangeEntry> workspaceEntries;
+  final GitDiffData? selectedDiff;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListView(
+      padding: const EdgeInsets.all(10),
+      children: [
+        if (turnEntries.isNotEmpty) ...[
+          _GroupLabel(label: l10n.turnChangesGroup, count: turnEntries.length),
+          for (final entry in turnEntries)
+            _ChangeFileTile(
+              entry: entry,
+              selected:
+                  selectedDiff?.path == entry.path &&
+                  selectedDiff?.staged == entry.staged,
+              onTap: () => ref
+                  .read(inspectorProvider.notifier)
+                  .loadDiff(workspaceId, entry.path, staged: entry.staged),
+            ),
+          const SizedBox(height: 10),
+        ],
+        if (workspaceEntries.isNotEmpty) ...[
+          _GroupLabel(
+            label: l10n.workspaceChangesGroup,
+            count: workspaceEntries.length,
+          ),
+          for (final entry in workspaceEntries)
+            _ChangeFileTile(
+              entry: entry,
+              selected:
+                  selectedDiff?.path == entry.path &&
+                  selectedDiff?.staged == entry.staged,
+              onTap: () => ref
+                  .read(inspectorProvider.notifier)
+                  .loadDiff(workspaceId, entry.path, staged: entry.staged),
+            ),
+        ],
+        if (selectedDiff != null) ...[
+          const SizedBox(height: 12),
+          GitDiffViewer(diff: selectedDiff!),
+        ],
+      ],
+    );
   }
 }
 

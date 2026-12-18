@@ -163,6 +163,7 @@ export async function buildRuntimeServer(
     providerService,
     trustService,
     wsHub,
+    pipelineStore,
     autoApprovalStore,
   );
   const mcpService = new McpService(
@@ -189,7 +190,6 @@ export async function buildRuntimeServer(
     trustService,
     assistantStore,
   );
-
   const app = Fastify({
     bodyLimit: MAX_HTTP_BODY_BYTES,
     ajv: { customOptions: { coerceTypes: false } },

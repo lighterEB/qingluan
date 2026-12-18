@@ -53,17 +53,26 @@ class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    final data = await api.postJson('/api/workspaces/git/clone', {
-      'repoUrl': repoUrl.trim(),
-      'targetDir': targetDir.trim(),
-      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
-      if (branch != null && branch.trim().isNotEmpty) 'branch': branch.trim(),
-    });
-    final created = WorkspaceItem.fromJson(
-      data['workspace'] as Map<String, dynamic>,
-    );
-    state = [...state, created];
-    return created;
+    try {
+      final data = await api.postJson('/api/workspaces/git/clone', {
+        'repoUrl': repoUrl.trim(),
+        'targetDir': targetDir.trim(),
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        if (branch != null && branch.trim().isNotEmpty) 'branch': branch.trim(),
+      }, const Duration(seconds: 130));
+      final created = WorkspaceItem.fromJson(
+        data['workspace'] as Map<String, dynamic>,
+      );
+      state = [...state, created];
+      return created;
+    } on TimeoutException {
+      await refresh();
+      final matched = state
+          .where((w) => w.path == targetDir.trim())
+          .firstOrNull;
+      if (matched != null) return matched;
+      rethrow;
+    }
   }
 
   Future<WorkspaceItem> createGitWorktree({
@@ -75,18 +84,27 @@ class WorkspacesNotifier extends Notifier<List<WorkspaceItem>> {
   }) async {
     final api = ref.read(runtimeApiProvider);
     if (api == null) throw StateError(runtimeNotConnectedMessage);
-    final data = await api.postJson('/api/workspaces/git/worktree', {
-      'repoPath': repoPath.trim(),
-      'targetDir': targetDir.trim(),
-      'branch': branch.trim(),
-      'createBranch': createBranch,
-      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
-    });
-    final created = WorkspaceItem.fromJson(
-      data['workspace'] as Map<String, dynamic>,
-    );
-    state = [...state, created];
-    return created;
+    try {
+      final data = await api.postJson('/api/workspaces/git/worktree', {
+        'repoPath': repoPath.trim(),
+        'targetDir': targetDir.trim(),
+        'branch': branch.trim(),
+        'createBranch': createBranch,
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      }, const Duration(seconds: 130));
+      final created = WorkspaceItem.fromJson(
+        data['workspace'] as Map<String, dynamic>,
+      );
+      state = [...state, created];
+      return created;
+    } on TimeoutException {
+      await refresh();
+      final matched = state
+          .where((w) => w.path == targetDir.trim())
+          .firstOrNull;
+      if (matched != null) return matched;
+      rethrow;
+    }
   }
 
   Future<void> removeWorkspace(String id) async {

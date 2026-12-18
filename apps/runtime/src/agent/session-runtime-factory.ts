@@ -119,6 +119,33 @@ function buildSettingsOverrides(adv?: RuntimeAdvancedSettings) {
   };
 }
 
+function buildAssistantToolOptions(allowedTools: readonly string[] | null) {
+  if (allowedTools === null) return {};
+  return allowedTools.length === 0
+    ? { noTools: 'all' as const }
+    : { tools: [...allowedTools] };
+}
+
+function restoreDefaultActiveToolsIfUnrestricted(
+  session: {
+    getActiveToolNames(): string[];
+    setActiveToolsByName(names: string[]): void;
+  },
+  settingsManager: SettingsManager,
+  allowedTools: readonly string[] | null,
+): void {
+  if (allowedTools !== null) return;
+  const defaultNames = settingsManager.getDefaultTools() ?? [
+    'read',
+    'bash',
+    'edit',
+    'write',
+  ];
+  session.setActiveToolsByName([
+    ...new Set([...session.getActiveToolNames(), ...defaultNames]),
+  ]);
+}
+
 async function createManagedAgentRuntime(options: {
   cwd: string;
   agentDir: string;
@@ -130,6 +157,7 @@ async function createManagedAgentRuntime(options: {
   thinkingLevel: ThinkingLevelSetting | null;
   assistantSystemPrompt: string;
   assistantSkillIds: readonly string[] | null;
+  assistantAllowedTools: readonly string[] | null;
   providerService: ProviderService;
   approvalExtension: ExtensionFactory;
   extraExtensions?: readonly ExtensionFactory[];
@@ -195,8 +223,14 @@ async function createManagedAgentRuntime(options: {
       ...(options.thinkingLevel
         ? { thinkingLevel: options.thinkingLevel as ThinkingLevel }
         : {}),
+      ...buildAssistantToolOptions(options.assistantAllowedTools),
     });
     await result.session.bindExtensions({ mode: 'json' });
+    restoreDefaultActiveToolsIfUnrestricted(
+      result.session,
+      settingsManager,
+      options.assistantAllowedTools,
+    );
     return { ...result, services, diagnostics: services.diagnostics };
   };
 
@@ -292,16 +326,17 @@ function createSessionEventBridgeCallbacks(
   };
 }
 
-export async function openManagedSessionEntry(
+function createManagedApprovalExtension(
   options: OpenManagedSessionEntryOptions,
-): Promise<ManagedSession> {
-  const sessionId = options.sessionManager.getSessionId();
-  let ref: ManagedSession | null = null;
-  const approvalExtension = options.approvalGate.createExtension({
+  sessionId: string,
+  getRef: () => ManagedSession | null,
+): ExtensionFactory {
+  return options.approvalGate.createExtension({
     sessionId,
-    getPolicy: () => ref?.approvalPolicy ?? options.getPolicy(),
+    getPolicy: () => getRef()?.approvalPolicy ?? options.getPolicy(),
     listAutoApprovalRules: options.listAutoApprovalRules,
     onAutoApproved: (info) => {
+      const ref = getRef();
       if (ref) {
         ref.runtime.session.sessionManager.appendCustomEntry(
           AUTO_APPROVED_METADATA_TYPE,
@@ -323,6 +358,7 @@ export async function openManagedSessionEntry(
       });
     },
     onRequested: (payload) => {
+      const ref = getRef();
       if (ref && ref.status !== 'stopping') {
         options.onStatusChange(ref, 'waiting_approval');
       }
@@ -332,7 +368,12 @@ export async function openManagedSessionEntry(
       });
     },
     onResolved: (_sid, approvalId, decision, toolCallId) => {
-      if (ref && ref.status === 'waiting_approval') {
+      const ref = getRef();
+      if (
+        ref &&
+        ref.status === 'waiting_approval' &&
+        options.approvalGate.listForSession(sessionId).length === 0
+      ) {
         options.onStatusChange(ref, 'running');
       }
       if (ref && (decision === 'deny' || decision === 'cancelled')) {
@@ -350,6 +391,18 @@ export async function openManagedSessionEntry(
       });
     },
   });
+}
+
+export async function openManagedSessionEntry(
+  options: OpenManagedSessionEntryOptions,
+): Promise<ManagedSession> {
+  const sessionId = options.sessionManager.getSessionId();
+  let ref: ManagedSession | null = null;
+  const approvalExtension = createManagedApprovalExtension(
+    options,
+    sessionId,
+    () => ref,
+  );
 
   const runtime = await createManagedAgentRuntime({
     cwd: options.cwd,
@@ -362,6 +415,7 @@ export async function openManagedSessionEntry(
     thinkingLevel: options.thinkingLevel,
     assistantSystemPrompt: options.assistant.systemPrompt,
     assistantSkillIds: options.assistant.skillIds,
+    assistantAllowedTools: options.assistant.allowedTools,
     providerService: options.providerService,
     approvalExtension,
     extraExtensions: options.extraExtensions,
