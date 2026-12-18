@@ -14,9 +14,21 @@ export interface AssistantDefaults {
   readonly name: string;
   readonly systemPrompt: string;
   readonly skillIds: readonly string[] | null;
+  readonly allowedTools: readonly string[] | null;
+  readonly canBePrimary: boolean;
   readonly modelProvider: string | null;
   readonly modelId: string | null;
   readonly thinkingLevel: ThinkingLevelSetting | null;
+}
+
+export function assertPrimaryAssistant(assistant: AssistantDefaults): void {
+  if (!assistant.canBePrimary) {
+    throw new ServiceError(
+      400,
+      'assistant_not_primary',
+      '该角色未开启主对话资格，请先开启或通过主助手委派使用',
+    );
+  }
 }
 
 export function resolveAssistantDefaults(
@@ -33,6 +45,8 @@ export function resolveAssistantDefaults(
     name: assistant.name,
     systemPrompt: assistant.systemPrompt,
     skillIds: assistant.skillIds,
+    allowedTools: assistant.allowedTools,
+    canBePrimary: assistant.canBePrimary,
     modelProvider: assistant.modelProvider,
     modelId: assistant.modelId,
     thinkingLevel: assistant.thinkingLevel,

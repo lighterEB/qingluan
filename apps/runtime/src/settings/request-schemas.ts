@@ -1,14 +1,5 @@
 import { nullableStringSchema } from '../request-schemas.js';
 
-const thinkingLevels = [
-  'off',
-  'minimal',
-  'low',
-  'medium',
-  'high',
-  'xhigh',
-  'max',
-] as const;
 const compatibilitySchema = {
   type: 'object',
   additionalProperties: false,
@@ -33,21 +24,15 @@ const customModelSchema = {
     supportsImages: { type: 'boolean' },
     thinkingLevels: {
       type: 'array',
-      items: { enum: thinkingLevels },
+      items: { type: 'string' },
     },
     thinkingLevelMap: {
       type: 'object',
-      additionalProperties: false,
-      properties: Object.fromEntries(
-        thinkingLevels.map((level) => [
-          level,
-          { type: 'string', minLength: 1, maxLength: 128 },
-        ]),
-      ),
+      additionalProperties: { type: 'string' },
     },
     compat: compatibilitySchema,
-    contextWindow: { type: 'integer', minimum: 1 },
-    maxTokens: { type: 'integer', minimum: 1 },
+    contextWindow: { type: 'integer' },
+    maxTokens: { type: 'integer' },
   },
 } as const;
 

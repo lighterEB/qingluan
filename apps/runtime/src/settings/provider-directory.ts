@@ -9,7 +9,11 @@ import {
   type CustomProviderDeps,
 } from './custom-providers.js';
 import { discoverProviderModels } from './provider-discovery.js';
-import { directoryProtocolFor, ServiceError } from './provider-types.js';
+import {
+  directoryProtocolFor,
+  ServiceError,
+  validateModelConfig,
+} from './provider-types.js';
 
 function getCustomProvider(
   store: SettingsStore,
@@ -124,19 +128,7 @@ export async function importDirectoryModels(
   const imported = inputs.map((input): CustomModelInput => {
     const discovered = catalog.get(input.id);
     if (!discovered || registered.has(input.id)) throw directoryChanged();
-    if (
-      !Number.isSafeInteger(input.contextWindow) ||
-      !Number.isSafeInteger(input.maxTokens) ||
-      input.contextWindow <= 0 ||
-      input.maxTokens <= 0 ||
-      input.maxTokens > input.contextWindow
-    ) {
-      throw new ServiceError(
-        400,
-        'invalid_model_limits',
-        '请输入有效的上下文与最大输出上限',
-      );
-    }
+    validateModelConfig(input);
     registered.add(input.id);
     return {
       id: discovered.id,

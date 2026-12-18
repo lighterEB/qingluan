@@ -67,6 +67,18 @@ function mapSessionRow(row: SessionRow): SessionRecord {
 export class SessionStore {
   constructor(private readonly db: DatabaseSync) {}
 
+  transaction<T>(operation: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      const result = operation();
+      this.db.exec('COMMIT;');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
+
   list(options?: { includeArchived?: boolean }): SessionRecord[] {
     const includeArchived = options?.includeArchived ?? true;
     const sql = includeArchived
