@@ -1,10 +1,10 @@
 # 开发进度
 
-更新于 2026-12-18。当前目标是 **0.1 基础与可靠性**，正在准备 [`0.1.0-alpha.2`](../VERSION) 作为首个公开预发布候选，尚未发布、日期未定，当前仍无公开安装包。代码已合并、自动化通过、实机验收和可发布是不同状态。
+更新于 2026-12-18。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，定版日期 `2026-12-18`，待实机验收通过并获正式授权后打 Tag 与创建 GitHub Pre-release）。代码已合并、自动化通过、实机验收和可发布是不同状态。
 
 ## 当前工作
 
-- 版本准备：在 `release/0.1.0-alpha.2` 更新 [`VERSION`](../VERSION) 及派生值，整理候选变更记录和本进度快照。未创建 Tag 或 Release；须先完成下方验收并另行取得发布授权。
+- 版本准备：PR [#76](https://github.com/lighterEB/qingluan/pull/76) 已将 [`VERSION`](../VERSION) 及派生值更新至 `0.1.0-alpha.2` 并合入 `main`；本轮落定 `CHANGELOG.md` 发布日期 `2026-12-18` 与公开预发布已知限制，随后从同一次已验证 `main` 提交重跑四架构 `Release candidate` 产物，待实机验证后另行审批打 Tag 与公开 Pre-release。
 - 桌面本地模式已有 Flutter 客户端和内置 Node.js / Pi SDK 1.10.0 Runtime。对话、工作区、模型、审批、助手协作、技能、提示词模板与 MCP 的实现范围见[能力矩阵](feature-matrix.md)。
 - 审计整改：以 `0eca036` 为起点至 `fb27ab1`，原始 CR-001～064 及追加 CR-065 共 65 项中，62 项代码、测试及文案整改已合入；CR-009～011 的协议、架构边界与验收分层已由 [#71](https://github.com/lighterEB/qingluan/pull/71) 同步。跟踪 Issue [#52](https://github.com/lighterEB/qingluan/issues/52) 保持开启，用于跟踪尚未完成的真实服务、实机交互、安装升级、签名和许可验收，不因代码合入而视为通过。
 - 文档治理：长期 0.x 规则与能力矩阵已随 [#72](https://github.com/lighterEB/qingluan/pull/72) 合入；[#74](https://github.com/lighterEB/qingluan/pull/74) 将早期技术预研、交互研究、两版原型、令牌草案和开源切换记录转入[历史归档](archive/README.md)，保留 v5.9 原型、实际图标、QA 清单及未验证的分发条件。现行规范与验收清单独立维护，审计台账保留至 #52 验收完成。
@@ -25,6 +25,6 @@
 1. **真实服务**：第三方模型目录、短文本验证、端到端推理、网络代理生效与失败恢复。凭据仍保存在本地 `agent/auth.json`，未接入操作系统凭据库。
 2. **桌面交互**：Windows x64、macOS Apple Silicon / Intel 和 Linux x64 实窗；核对窄窗、缩放、主题、输入法、拖放、右键、滚轮与触控板、无障碍、关窗和进程退出。Intel 构建关闭 Impeller 的检查不能代替旧硬件启动验证，仍缺物理 Intel Mac 实测。
 3. **安装和数据**：干净系统安装、覆盖升级、卸载保留数据与退出清理；复验 Windows 双安装范围和旧开发安装的版本回退风险。曾用 1.0.0/1.0.1 数字版本进行本机安装测试，不能因尚未公开发布而推断兼容。应用内更新目前只下载并校验，不替换程序或重启。详见[升级兼容要求](release-management.md#更新与兼容性)。
-4. **分发条件**：核实 macOS 签名与公证、Windows 代码签名及 SmartScreen、第三方依赖和素材的许可与分发权。按当前依赖清单重新核对 Runtime、Flutter SDK、Node/npm、品牌和字体的许可文件及版权声明；#52 的初步筛查显示 14 个 Runtime 非开发依赖包在包内未找到独立许可文件，需核对对应版本的上游许可文本与版权声明。该筛查只检查文件存在性，不代表合规通过。未完成验收或未获授权不得发布。
+4. **分发条件**：核实 macOS 签名与公证、Windows 代码签名及 SmartScreen。第三方依赖许可已在 [#52](https://github.com/lighterEB/qingluan/issues/52) 完成锁文件与上游源码核对（Runtime 179 项非开发依赖均为 MIT/Apache-2.0/BSD/ISC/BlueOak/0BSD，此前包内缺失根 `LICENSE` 的 14 项已逐一核对上游对应版本声明；Flutter 83 项非开发依赖含 1 项 Linux 间接依赖 `dbus@0.7.15` MPL-2.0，未修改源码并由 Flutter `NOTICES.Z` 收录；无捆绑第三方字体，三平台构建均随包携带项目与 Node.js 许可）。仍未完成正式签名公证与集中式 `THIRD_PARTY_NOTICES` 评估；正式公开发布须经明确授权。
 
 阶段结束时替换过期状态，补充可复核的证据与剩余风险。完整过程留在 Git、PR 和专项台账，不再逐次追加开发流水。
