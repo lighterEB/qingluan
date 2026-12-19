@@ -6,7 +6,7 @@ import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/app/tokens.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/runtime/runtime_models.dart';
-import 'package:qingluan/features/settings/provider_navigation.dart';
+import 'package:qingluan/features/settings/provider_catalog_page.dart';
 import 'package:qingluan/features/settings/settings_models.dart';
 import 'package:qingluan/features/settings/settings_provider.dart';
 import 'package:qingluan/features/settings/settings_screen.dart';
@@ -69,7 +69,11 @@ class _CatalogSettings extends SettingsBundleNotifier {
   }
 }
 
-Future<void> _showSettings(WidgetTester tester, String section) async {
+Future<void> _showSettings(
+  WidgetTester tester,
+  String section, {
+  bool connected = true,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(900, 600);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -92,6 +96,10 @@ Future<void> _showSettings(WidgetTester tester, String section) async {
       ),
     ),
   );
+  if (!connected) {
+    await tester.pumpAndSettle();
+    return;
+  }
   ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
       .read(runtimeControllerProvider.notifier)
       .setExternalEndpointForTest(
@@ -119,18 +127,19 @@ void main() {
   testWidgets('900×600 模型页按可搜索的服务商、模型 ID 和启用状态筛选', (tester) async {
     await _showSettings(tester, 'models');
     expect(find.byType(ChoiceChip), findsNothing);
-    expect(find.text('文本模型').hitTestable(), findsOneWidget);
     final providerSearch = find.widgetWithText(TextField, '搜索服务商');
     await tester.enterText(providerSearch, 'provider-0');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, '服务商 0'));
+    await tester.tap(find.text('服务商 0'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('模型列表'));
     await tester.pumpAndSettle();
     expect(find.text('内置目录模型').hitTestable(), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '模型服务'));
+    await tester.pumpAndSettle();
     await tester.enterText(providerSearch, 'alpha');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, '已配置服务商 Alpha'));
+    await tester.tap(find.text('已配置服务商 Alpha'));
     await tester.pumpAndSettle();
     expect(find.text('内置目录模型'), findsNothing);
     expect(find.text('文本模型').hitTestable(), findsOneWidget);
@@ -193,33 +202,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('服务商页优先展示已配置服务商，搜索保持详情与列表滚动条', (tester) async {
-    await _showSettings(tester, 'providers');
-    final navigation = find.byType(ProviderNavigation);
-    final tiles = find.descendant(
-      of: navigation,
-      matching: find.byType(ListTile),
-    );
-    expect(tester.widget<ListTile>(tiles.first).selected, isTrue);
-    expect(
-      find.descendant(of: tiles.first, matching: find.text('已配置服务商 Alpha')),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<Scrollbar>(
-            find.descendant(of: navigation, matching: find.byType(Scrollbar)),
-          )
-          .thumbVisibility,
-      isTrue,
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, '搜索服务商'),
-      'provider-29',
-    );
+  testWidgets('断连时服务商目录禁止启停，未检查的服务商只显示已配置', (tester) async {
+    await _showSettings(tester, 'providers', connected: false);
+    final catalog = find.byType(ProviderCatalogPage);
+    final toggle = find.descendant(of: catalog, matching: find.byType(Switch));
+    expect(tester.widget<Switch>(toggle).onChanged, isNull);
+    expect(find.textContaining('已配置 ·'), findsOneWidget);
+    await tester.tap(find.text('已配置服务商 Alpha'));
     await tester.pumpAndSettle();
-    expect(tiles, findsOneWidget);
-    expect(find.text('服务商 29'), findsOneWidget);
+    expect(find.text('已配置'), findsOneWidget);
+    expect(find.text('尚未检测'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch).first).onChanged, isNull);
+  });
+
+  testWidgets('服务商目录按名称搜索并展示已配置服务商', (tester) async {
+    await _showSettings(tester, 'providers');
+    expect(find.byType(ProviderCatalogPage), findsOneWidget);
     expect(find.text('已配置服务商 Alpha'), findsOneWidget);
+    final providerSearch = find.widgetWithText(TextField, '搜索服务商');
+    await tester.enterText(providerSearch, 'provider-29');
+    await tester.pumpAndSettle();
+    expect(find.text('服务商 29'), findsOneWidget);
+    expect(find.text('已配置服务商 Alpha'), findsNothing);
   });
 }

@@ -25,7 +25,16 @@ class _DirectoryRuntime extends FakeRuntimeState {
               jsonEncode({
                 'models': [
                   {'id': 'gateway/model-a', 'name': 'Model A'},
-                  {'id': 'gateway/model-b', 'name': 'Model B'},
+                  {
+                    'id': 'gateway/model-b',
+                    'name': 'Model B',
+                    'capabilities': {
+                      'contextWindow': 64000,
+                      'maxTokens': 8192,
+                      'reasoning': true,
+                      'supportsImages': true,
+                    },
+                  },
                 ],
               }),
               200,
@@ -69,6 +78,13 @@ void main() {
     await _tap(tester, find.widgetWithText(OutlinedButton, '获取模型'));
     expect(fake.requests.single['directoryProtocol'], 'openai');
     expect(fake.saved, isNull);
+    final withLimits = find.widgetWithText(CheckboxListTile, 'Model B');
+    await _tap(tester, withLimits);
+    expect(find.textContaining('64000'), findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      findsNothing,
+    );
     await _tap(tester, find.widgetWithText(CheckboxListTile, 'Model A'));
     final labels = tester
         .widgetList<TextField>(
@@ -85,6 +101,7 @@ void main() {
     await tester.enterText(contextField, '32000');
     await tester.ensureVisible(outputField);
     await tester.enterText(outputField, '4096');
+    await _tap(tester, withLimits);
     await _tap(tester, find.widgetWithText(FilledButton, '添加'));
     final saved = fake.saved!;
     expect(saved['id'], 'gateway');

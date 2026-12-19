@@ -177,6 +177,7 @@ void main() {
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await _tap(tester, find.text('设置'));
     await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+    await _tap(tester, find.text('Custom Provider'));
     await _tap(tester, find.byTooltip('验证模型'));
     expect(fake.modelChecks, 0);
     await _tap(tester, find.widgetWithText(FilledButton, '发送测试请求'));
@@ -196,6 +197,7 @@ void main() {
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await _tap(tester, find.text('设置'));
     await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+    await _tap(tester, find.text('Custom Provider'));
     final edit = find.byTooltip('编辑自定义模型');
     await _tap(tester, edit);
     final dialog = find.byType(AlertDialog);

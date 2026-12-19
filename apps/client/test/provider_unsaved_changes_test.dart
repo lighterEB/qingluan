@@ -10,6 +10,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('模型服务'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenAI'));
+    await tester.pumpAndSettle();
     final field = find.widgetWithText(TextField, 'API Key');
     await tester.tap(find.text('连接配置'));
     await tester.pumpAndSettle();
@@ -35,6 +37,8 @@ void main() {
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('模型服务'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenAI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('连接配置'));
     await tester.pumpAndSettle();

@@ -207,6 +207,8 @@ void main() {
     await _chord(tester, LogicalKeyboardKey.comma);
     await tester.tap(find.text('模型服务'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('OpenAI'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('连接配置'));
     await tester.pumpAndSettle();
     final field = find.widgetWithText(TextField, 'API Key');

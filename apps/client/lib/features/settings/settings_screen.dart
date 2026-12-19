@@ -17,7 +17,7 @@ import 'data_management_pane.dart';
 import 'mcp_pane.dart';
 import 'permissions_pane.dart';
 import 'prompts_pane.dart';
-import 'provider_dialogs.dart';
+import 'provider_confirm_dialogs.dart';
 import 'providers_pane.dart';
 import 'resources_pane.dart';
 import 'skills_pane.dart';

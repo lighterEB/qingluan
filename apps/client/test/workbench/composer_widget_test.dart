@@ -174,7 +174,9 @@ void _registerDraftInputTests() {
     await tester.pumpAndSettle();
     expect(find.text('返回对话'), findsOneWidget);
     expect(find.text('外观'), findsOneWidget);
-    expect(find.text('模型服务'), findsOneWidget);
+    expect(find.text('模型服务'), findsAtLeastNWidgets(1));
+    await tester.tap(find.text('OpenAI'));
+    await tester.pumpAndSettle();
     expect(find.text('连接配置'), findsOneWidget);
     expect(find.text('权限与安全'), findsOneWidget);
     expect(find.text('状态与诊断'), findsOneWidget);

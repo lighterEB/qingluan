@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>青鸾 · 模型服务商配置（设计草案）</title>
+<style>
+:root{
+  --chrome:#F6F6F7; --sheet:#FFFFFF; --subtle:#F4F5F7; --raised:#FFFFFF;
+  --hover:rgba(24,24,27,.05); --pressed:rgba(24,24,27,.09); --selected:#E6F2F4;
+  --ink:#18181B; --ink-secondary:#52525B; --ink-muted:#71717A; --ink-disabled:#A1A1AA;
+  --border:#E6E6EA; --border-subtle:#EFEFF2; --border-strong:#D1D5DB;
+  --primary:#0A7380; --primary-hover:#085E69; --on-primary:#FFFFFF;
+  --primary-container:#E6F2F4; --on-primary-container:#074D56;
+  --tertiary:#9A6B16; --tertiary-container:#FBF1DC; --on-tertiary-container:#4C3304;
+  --error:#C2384A; --error-container:#FDECEF; --on-error-container:#6A1723;
+  --success:#16804A; --success-container:#E5F4EC; --on-success-container:#0B3D26;
+  --shadow-popover:0 4px 16px rgba(15,25,28,.10),0 1px 3px rgba(15,25,28,.06);
+  --shadow-dialog:0 12px 32px rgba(15,25,28,.16),0 2px 6px rgba(15,25,28,.08);
+  --scrim:rgba(15,23,42,.28);
+  --radius-xs:4px; --radius-sm:6px; --radius-md:8px; --radius-lg:10px; --radius-xl:12px;
+  --font:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei UI","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono","SF Mono","Noto Sans Mono",ui-monospace,monospace;
+}
+html[data-theme="dark"]{
+  --chrome:#111113; --sheet:#18181B; --subtle:#1F1F23; --raised:#232329;
+  --hover:rgba(255,255,255,.06); --pressed:rgba(255,255,255,.10); --selected:#163237;
+  --ink:#F4F4F5; --ink-secondary:#A1A1AA; --ink-muted:#71717A; --ink-disabled:#52525B;
+  --border:#2A2A30; --border-subtle:#232328; --border-strong:#3F3F46;
+  --primary:#34B6C6; --primary-hover:#4EC4D3; --on-primary:#072226;
+  --primary-container:#163237; --on-primary-container:#AEEFF7;
+  --tertiary:#E5B968; --tertiary-container:#332712; --on-tertiary-container:#F5DCA8;
+  --error:#E56B7A; --error-container:#391B1F; --on-error-container:#FAD2D8;
+  --success:#4ADE80; --success-container:#143225; --on-success-container:#BCECD6;
+  --scrim:rgba(0,0,0,.58);
+  --shadow-popover:0 8px 24px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.28);
+  --shadow-dialog:0 16px 40px rgba(0,0,0,.56);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:13.5px;line-height:1.5;color:var(--ink);background:var(--chrome)}
+button{font:inherit;color:inherit}
+.preview-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0F172A;color:#E2E8F0;font-size:12px}
+.preview-bar .chip{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#E2E8F0;border-radius:999px;padding:3px 10px;cursor:pointer}
+.preview-bar .chip[aria-pressed="true"]{background:#34B6C6;border-color:#34B6C6;color:#06222A}
+.preview-bar .spacer{flex:1}
+.preview-bar .note{opacity:.75}
+.app{display:flex;height:calc(100vh - 36px);min-height:560px}
+.settings-nav{width:224px;flex:none;background:var(--chrome);border-right:1px solid var(--border);padding:12px 10px;overflow:auto}
+.nav-group{margin-bottom:14px}
+.nav-title{font-size:11px;color:var(--ink-muted);padding:4px 8px;letter-spacing:.04em}
+.nav-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius-sm);color:var(--ink-secondary);cursor:pointer}
+.nav-item.active{background:var(--selected);color:var(--on-primary-container);font-weight:500}
+.workbench{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--sheet)}
+.topbar{height:46px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--border)}
+.topbar .crumb{color:var(--ink-muted);font-size:12.5px}
+.topbar .title{font-size:15px;font-weight:600}
+.topbar .spacer{flex:1}
+.conn{font-size:12px;color:var(--success);display:flex;align-items:center;gap:6px}
+.content{flex:1;overflow:auto;padding:16px 24px 24px}
+.page-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.page-head h1{font-size:20px;font-weight:600;margin:0}
+.page-head .spacer{flex:1}
+.search{position:relative}
+.search input{width:240px;height:32px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--sheet);color:var(--ink);padding:0 10px 0 30px;font:inherit;font-size:12.5px}
+.search svg{position:absolute;left:9px;top:8px;width:15px;height:15px;color:var(--ink-muted)}
+.btn{height:32px;border-radius:var(--radius-sm);border:1px solid transparent;padding:0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;background:transparent}
+.btn svg{width:15px;height:15px}
+.btn.primary{background:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:var(--primary-hover)}
+.btn.tonal{background:var(--primary-container);color:var(--on-primary-container)}
+.btn.outline{border-color:var(--border-strong);color:var(--ink)}
+.btn.ghost{color:var(--ink-secondary)}
+.btn.ghost:hover{background:var(--hover)}
+.btn.danger{color:var(--error)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.section{margin-top:18px}
+.section-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.section-head h2{font-size:13.5px;font-weight:600;margin:0}
+.section-head .count{font-size:11.5px;color:var(--ink-muted)}
+.section-head .spacer{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--sheet);cursor:pointer}
+.card:hover{background:var(--hover)}
+.card.active{border-color:var(--primary);background:var(--selected)}
+.card .body{min-width:0;flex:1}
+.card .name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta{font-size:11.5px;color:var(--ink-muted);display:flex;align-items:center;gap:6px;margin-top:2px;white-space:nowrap;overflow:hidden}
+.tile{width:28px;height:28px;flex:none;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tile svg{width:18px;height:18px}
+.tile.color{background:#fff;border:1px solid var(--border-subtle)}
+.tile.mono{background:var(--subtle);color:var(--ink)}
+.tile.mono svg{color:var(--ink)}
+.tile.letter{background:var(--subtle);color:var(--ink-secondary);font-size:12px;font-weight:600}
+.tile.lg{width:40px;height:40px;border-radius:var(--radius-md)}
+.tile.lg svg{width:24px;height:24px}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
+.dot.ok{background:var(--success)} .dot.warn{background:var(--tertiary)} .dot.err{background:var(--error)} .dot.off{background:var(--ink-disabled)}
+.status-text{font-size:11.5px;color:var(--ink-secondary)}
+.switch{width:34px;height:20px;border-radius:999px;background:var(--border-strong);position:relative;flex:none;border:none;cursor:pointer}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .16s cubic-bezier(.2,0,0,1)}
+.switch[aria-checked="true"]{background:var(--primary)}
+.switch[aria-checked="true"]::after{transform:translateX(14px)}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:var(--radius-xs);font-size:11px;background:var(--subtle);color:var(--ink-secondary);border:1px solid var(--border-subtle)}
+.tag.on{background:var(--primary-container);color:var(--on-primary-container);border-color:transparent}
+.tag.warn{background:var(--tertiary-container);color:var(--on-tertiary-container);border-color:transparent}
+.tag.err{background:var(--error-container);color:var(--on-error-container);border-color:transparent}
+.tag.ok{background:var(--success-container);color:var(--on-success-container);border-color:transparent}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;color:var(--ink-muted);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+td{padding:9px 8px;border-bottom:1px solid var(--border-subtle);font-size:12.5px;vertical-align:middle}
+td .mname{font-weight:500}
+td .mid{font-size:11.5px;color:var(--ink-muted);font-family:var(--mono)}
+.stat-row{display:flex;gap:8px;margin:12px 0 14px}
+.stat{flex:1;border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;background:var(--subtle)}
+.stat .label{font-size:11.5px;color:var(--ink-muted)}
+.stat .value{font-size:13px;margin-top:2px;display:flex;align-items:center;gap:6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:14px 0 12px}
+.tab{padding:7px 10px;font-size:12.5px;color:var(--ink-secondary);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--ink);border-bottom-color:var(--primary);font-weight:500}
+.card-lg{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;background:var(--sheet)}
+.card-lg + .card-lg{margin-top:10px}
+.card-lg h3{margin:0 0 4px;font-size:13.5px;font-weight:600}
+.card-lg .desc{font-size:12px;color:var(--ink-secondary);margin:0 0 10px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:12px;color:var(--ink-secondary)}
+.field input,.field select{height:32px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--sheet);color:var(--ink);padding:0 10px;font:inherit;font-size:12.5px}
+.field .hint{font-size:11.5px;color:var(--ink-muted)}
+.link{color:var(--primary);text-decoration:none;cursor:pointer;font-size:12px}
+.modal-layer{position:fixed;inset:0;display:none}
+.modal-layer.show{display:block}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;max-height:82vh;overflow:auto;background:var(--sheet);border:1px solid var(--border-strong);border-radius:var(--radius-xl);box-shadow:var(--shadow-dialog);padding:18px}
+.dialog-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.dialog-head .body{flex:1}
+.dialog-head h3{margin:0;font-size:15px;font-weight:600}
+.dialog-head .desc{font-size:12px;color:var(--ink-secondary);margin-top:2px}
+.dialog-foot{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.dialog-foot .spacer{flex:1}
+.steps{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.step{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-muted)}
+.step .num{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--subtle);border:1px solid var(--border)}
+.step.active{color:var(--ink);font-weight:500}
+.step.active .num{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.step.done .num{background:var(--success-container);color:var(--on-success-container);border-color:transparent}
+.step-sep{width:22px;height:1px;background:var(--border)}
+.model-list{border:1px solid var(--border);border-radius:var(--radius-md);max-height:236px;overflow:auto}
+.model-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border-subtle)}
+.model-row:last-child{border-bottom:none}
+.model-row .mname{font-size:12.5px;font-weight:500}
+.model-row .mid{font-size:11px;color:var(--ink-muted);font-family:var(--mono)}
+.model-row .spacer{flex:1}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--primary)}
+.footer-note{margin-top:18px;padding-top:10px;border-top:1px solid var(--border-subtle);font-size:11.5px;color:var(--ink-muted)}
+</style>
+</head>
+<body>
+<div class="preview-bar">
+  <strong>设计草案</strong>
+  <span class="note">模型服务商配置重构 · 原型演示数据，不连接真实服务，不输入真实密钥</span>
+  <span class="spacer"></span>
+  <button class="chip" data-scene="catalog">目录页</button>
+  <button class="chip" data-scene="catalog-empty">首次使用</button>
+  <button class="chip" data-scene="detail">详情 · 模型</button>
+  <button class="chip" data-scene="detail-connection">详情 · 连接</button>
+  <button class="chip" data-scene="wizard">连接向导</button>
+  <button class="chip" data-scene="wizard-custom">兼容服务商</button>
+  <button class="chip" data-theme-toggle>深色</button>
+</div>
+<div class="app">
+  <aside class="settings-nav">
+    <div class="nav-group">
+      <div class="nav-title">应用</div>
+      <div class="nav-item">外观</div>
+      <div class="nav-item">快捷键</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Agent</div>
+      <div class="nav-item active">模型服务</div>
+      <div class="nav-item">权限与安全</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">自定义</div>
+      <div class="nav-item">助手</div>
+      <div class="nav-item">扩展</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">系统</div>
+      <div class="nav-item">数据管理</div>
+      <div class="nav-item">状态与诊断</div>
+      <div class="nav-item">版本与更新</div>
+    </div>
+  </aside>
+  <main class="workbench">
+    <div class="topbar">
+      <span class="crumb">设置</span>
+      <span class="title">模型服务</span>
+      <span class="spacer"></span>
+      <span class="conn"><span class="dot ok"></span>运行时已连接</span>
+    </div>
+    <div class="content" id="stage"></div>
+  </main>
+</div>
+<div class="modal-layer" id="modal"><div class="scrim" data-close></div><div id="modal-body"></div></div>
+<script src="provider-icons.js"></script>
+<script>
+const ICONS = window.QL_PROVIDER_ICONS || {};
+const ICON_MAP = window.QL_PROVIDER_ICON_MAP || {};
+
+const GROUPS = {
+  connected: '已连接',
+  vendor: '模型厂商',
+  gateway: '聚合与网关',
+  plan: '订阅与计划',
+  preset: '兼容端点',
+  custom: '自定义',
+};
+const GROUP_OF = {
+  'amazon-bedrock':'vendor','anthropic':'vendor','azure':'vendor','baseten':'vendor','cerebras':'vendor',
+  'deepseek':'vendor','fireworks':'vendor','github-copilot':'vendor','google':'vendor','google-vertex':'vendor',
+  'groq':'vendor','huggingface':'vendor','meta':'vendor','mistral':'vendor','nvidia':'vendor','typesafe':'vendor',
+  'ant-ling':'vendor','kimi-coding':'vendor','minimax':'vendor','minimax-cn':'vendor','moonshotai':'vendor',
+  'moonshotai-cn':'vendor','qwen-token-plan':'vendor','qwen-token-plan-cn':'vendor','qwen-token-plan-individual':'vendor',
+  'qwen-token-plan-individual-cn':'vendor','together':'vendor','xiaomi':'vendor','xiaomi-token-plan-ams':'vendor',
+  'xiaomi-token-plan-cn':'vendor','xiaomi-token-plan-sgp':'vendor','zai':'vendor','zai-coding-cn':'vendor',
+  'openai':'vendor','openai-codex':'plan','google-ai-ultra':'plan','opencode':'plan','opencode-go':'plan','radius':'plan',
+  'openrouter':'gateway','vercel-ai-gateway':'gateway','cloudflare-ai-gateway':'gateway','cloudflare-workers-ai':'gateway',
+  'xai':'vendor',
+};
+const CUSTOM_PRESETS = [
+  { id:'ollama', name:'Ollama', group:'preset', baseUrl:'http://localhost:11434/v1', models:0 },
+  { id:'lmstudio', name:'LM Studio', group:'preset', baseUrl:'http://localhost:1234/v1', models:0 },
+  { id:'doubao', name:'豆包', group:'preset', baseUrl:'https://ark.cn-beijing.volces.com/api/v3', models:0 },
+  { id:'deepinfra', name:'DeepInfra', group:'preset', baseUrl:'https://api.deepinfra.com/v1/openai', models:0 },
+];
+// 示例状态：仅用于原型演示
+const STATE = {
+  anthropic: { configured:true, enabled:true, models:16, check:'ok', latency:320, checked:'10 分钟前', auth:'API Key' },
+  deepseek: { configured:true, enabled:false, models:2, check:'ok', latency:210, checked:'昨天', auth:'API Key' },
+};
+const CUSTOM = [
+  { id:'internal-gateway', name:'内部网关', group:'custom', baseUrl:'https://llm.internal.example.com/v1', models:6,
+    configured:true, enabled:true, check:'ok', latency:88, checked:'刚刚', auth:'API Key', custom:true },
+];
+
+const state = { scene:'catalog', providerId:'anthropic', tab:'models', query:'', theme:'light',
+  wizard:{ step:1, preset:'anthropic', custom:false, key:'', reveal:false, checked:[], tested:false, testState:'idle' } };
+
+function svgIcon(iconFile, colored){
+  const entry = ICONS[iconFile];
+  if(!entry) return '';
+  return entry.svg;
+}
+function tile(provider, large){
+  const iconFile = ICON_MAP[provider.id];
+  const entry = iconFile ? ICONS[iconFile] : null;
+  const cls = 'tile ' + (entry ? (entry.colored ? 'color' : 'mono') : 'letter') + (large ? ' lg' : '');
+  let inner = '';
+  if(entry){
+    inner = svgIcon(iconFile, entry.colored);
+  } else {
+    const ch = (provider.name || provider.id).trim().slice(0,1);
+    inner = ch;
+  }
+  return '<div class="'+cls+'">'+inner+'</div>';
+}
+function statusMeta(p){
+  const st = p.custom ? p : (STATE[p.id] || {});
+  if(!st.configured) return { cls:'off', text:'未配置' };
+  if(!st.enabled) return { cls:'off', text:'已停用' };
+  if(st.check==='err') return { cls:'err', text:'连接失败' };
+  return { cls:'ok', text:'已连接' };
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function icon(name, size){
+  const paths = {
+    search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    back:'<path d="m15 18-6-6 6-6"/>',
+    chevron:'<path d="m9 18 6-6-6-6"/>',
+    key:'<circle cx="7.5" cy="15.5" r="3.5"/><path d="m10 13 8-8 2 2-2 2 2 2-2 2-3-3"/>',
+    refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>',
+    more:'<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>',
+    check:'<path d="m4 12 5 5L20 6"/>',
+    eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+    link:'<path d="M10 13a4 4 0 0 0 5.7 0l2.6-2.6A4 4 0 0 0 12.6 4.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L5.7 13.6A4 4 0 0 0 10.6 19.3L12.3 17.7"/>',
+    trash:'<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/>',
+    star:'<path d="m12 4 2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8Z"/>',
+    ext:'<path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  };
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="'+(size||15)+'" height="'+(size||15)+'">'+paths[name]+'</svg>';
+}
+
+const PROVIDERS = (function(){
+  const base = [
+    ['anthropic','Anthropic',16,true],['openai','OpenAI',42,true],['openai-codex','OpenAI Codex',11,true],
+    ['google','Google',24,false],['google-ai-ultra','Google AI Ultra plan',4,true],['google-vertex','Google Vertex AI',14,false],
+    ['deepseek','DeepSeek',2,false],['moonshotai','Moonshot AI',6,false],['moonshotai-cn','Moonshot AI CN',6,false],
+    ['kimi-coding','Kimi For Coding',6,true],['minimax','MiniMax',5,false],['minimax-cn','MiniMax CN',5,false],
+    ['zai','Z.AI',8,false],['zai-coding-cn','Z.AI Coding CN',3,false],['qwen-token-plan-cn','Qwen Token Plan Team CN',19,false],
+    ['xiaomi','Xiaomi',3,false],['xai','xAI',4,true],['mistral','Mistral',22,false],['meta','Meta',8,true],
+    ['nvidia','NVIDIA',13,false],['groq','Groq',4,false],['huggingface','Hugging Face',88,false],
+    ['fireworks','Fireworks',62,false],['baseten','Baseten',14,false],['cerebras','Cerebras',2,false],
+    ['together','Together AI',24,false],['azure','Azure',43,false],['amazon-bedrock','Amazon Bedrock',211,false],
+    ['github-copilot','GitHub Copilot',28,true],['openrouter','OpenRouter',412,true],
+    ['vercel-ai-gateway','Vercel AI Gateway',303,false],['cloudflare-ai-gateway','Cloudflare AI Gateway',56,false],
+    ['cloudflare-workers-ai','Cloudflare Workers AI',13,false],['opencode','OpenCode Zen',86,false],
+    ['opencode-go','OpenCode Go',31,false],['radius','Radius',36,true],['ant-ling','Ant Ling',5,false],
+    ['typesafe','TypeSafe',0,false],['qwen-token-plan','Qwen Token Plan Team',19,false],
+    ['qwen-token-plan-individual','Qwen Token Plan Individual',13,false],['qwen-token-plan-individual-cn','Qwen Token Plan Individual CN',13,false],
+    ['xiaomi-token-plan-ams','Xiaomi Token Plan AMS',3,false],['xiaomi-token-plan-cn','Xiaomi Token Plan CN',3,false],
+    ['xiaomi-token-plan-sgp','Xiaomi Token Plan SGP',3,false],
+  ];
+  return base.map(function(b){ return { id:b[0], name:b[1], models:b[2], oauth:b[3], group:GROUP_OF[b[0]]||'vendor' }; });
+})();
+const ALL = PROVIDERS.concat(CUSTOM_PRESETS).concat(CUSTOM);
+
+function providerById(id){ return ALL.find(p=>p.id===id); }
+function isConfigured(p){ const st = p.custom ? p : (STATE[p.id]||{}); return !!st.configured; }
+function isEnabled(p){ const st = p.custom ? p : (STATE[p.id]||{}); return !!st.enabled; }
+
+function catalogScene(){
+  const q = state.query.trim().toLowerCase();
+  const match = p => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
+  const connected = ALL.filter(p=>isConfigured(p)).filter(match);
+  const sections = [
+    { key:'connected', title:GROUPS.connected, items:connected },
+    { key:'vendor', title:GROUPS.vendor, items:ALL.filter(p=>!isConfigured(p)&&p.group==='vendor').filter(match) },
+    { key:'gateway', title:GROUPS.gateway, items:ALL.filter(p=>!isConfigured(p)&&p.group==='gateway').filter(match) },
+    { key:'plan', title:GROUPS.plan, items:ALL.filter(p=>!isConfigured(p)&&p.group==='plan').filter(match) },
+    { key:'preset', title:GROUPS.preset, items:ALL.filter(p=>!isConfigured(p)&&p.group==='preset').filter(match) },
+    { key:'custom', title:GROUPS.custom, items:ALL.filter(p=>!isConfigured(p)&&p.group==='custom').filter(match) },
+  ].filter(s=>s.items.length);
+  const cards = sections.map(s=>`
+    <div class="section">
+      <div class="section-head">
+        <h2>${esc(s.title)}</h2><span class="count">${s.items.length}</span>
+      </div>
+      <div class="grid">${s.items.map(card).join('')}</div>
+    </div>`).join('');
+  return `
+    <div class="page-head">
+      <h1>模型服务</h1>
+      <div class="spacer"></div>
+      <div class="search">${icon('search')}<input placeholder="搜索服务商" value="${esc(state.query)}" oninput="state.query=this.value;render()"></div>
+      <button class="btn primary" onclick="openWizard()">${icon('plus')}添加服务商</button>
+    </div>
+    ${connected.length===0?`<div class="card-lg" style="border-color:var(--primary);background:var(--primary-container);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:4px;color:var(--on-primary-container)">尚未连接模型服务商。选择一个服务商并填入密钥后即可开始对话。</div>`:''}
+    ${cards}
+    <div class="footer-note">服务商目录来自 Pi 内置模型目录；图标与分类仅用于界面展示。示例数据，不连接真实服务。</div>`;
+}
+function card(p){
+  const st = isConfigured(p) ? statusMeta(p) : { cls:'off', text:'未配置' };
+  const count = p.custom ? p.models : (STATE[p.id] ? STATE[p.id].models : p.models);
+  const enabled = isEnabled(p);
+  return `<div class="card" onclick="openDetail('${p.id}')">
+    ${tile(p)}
+    <div class="body">
+      <div class="name">${esc(p.name)}</div>
+      <div class="meta"><span class="dot ${st.cls}"></span><span class="status-text">${st.text}</span><span>·</span><span>${isConfigured(p)? count+' 个模型' : '内置 '+count+' 个模型'}</span></div>
+    </div>
+    ${isConfigured(p)?`<button class="switch" aria-checked="${enabled}" onclick="event.stopPropagation();toggleProvider('${p.id}')"></button>`:''}
+  </div>`;
+}
+function toggleProvider(id){
+  const st = STATE[id]; if(!st) return; st.enabled = !st.enabled; render();
+}
+function openDetail(id){ state.providerId=id; state.tab='models'; state.scene='detail'; render(); }
+function backToCatalog(){ state.scene='catalog'; render(); }
+
+function detailScene(){
+  const p = providerById(state.providerId);
+  const st = p.custom ? p : (STATE[p.id] || {});
+  const configured = isConfigured(p);
+  const status = configured ? statusMeta(p) : { cls:'off', text:'未配置' };
+  const models = modelRows(p);
+  const head = `
+    <div class="page-head" style="margin-bottom:8px">
+      <button class="btn ghost" onclick="backToCatalog()">${icon('back')}模型服务</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      ${tile(p,true)}
+      <div style="min-width:0">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h1 style="font-size:20px;font-weight:600;margin:0">${esc(p.name)}</h1>
+          <span class="tag ${status.cls==='ok'?'ok':(status.cls==='err'?'err':'warn')}"><span class="dot ${status.cls}"></span>&nbsp;${status.text}</span>
+        </div>
+        <div style="font-size:12px;color:var(--ink-muted);margin-top:2px">${esc(p.id)}${p.baseUrl?' · '+esc(p.baseUrl):''}</div>
+      </div>
+      <div class="spacer" style="flex:1"></div>
+      <button class="btn outline" onclick="toggleProvider('${p.id}')">${isEnabled(p)?'停用':'启用'}</button>
+      <button class="btn ghost">${icon('more')}</button>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="label">模型</div><div class="value">${st.models||0} 个可用 · ${(st.models||0)+4} 个已发现</div></div>
+      <div class="stat"><div class="label">最近检测</div><div class="value"><span class="dot ${st.check==='err'?'err':'ok'}"></span>${configured?(st.check==='err'?'连接失败':'连接正常 · '+st.latency+'ms'):'尚未检测'}</div></div>
+      <div class="stat"><div class="label">认证</div><div class="value">${configured?esc(st.auth||'API Key'):'未配置'}</div></div>
+    </div>
+    <div class="tabs">
+      <div class="tab ${state.tab==='models'?'active':''}" onclick="state.tab='models';render()">模型</div>
+      <div class="tab ${state.tab==='connection'?'active':''}" onclick="state.tab='connection';render()">连接</div>
+    </div>`;
+  return head + (state.tab==='models' ? modelsPane(p, st) : connectionPane(p, st));
+}
+function modelRows(p){
+  const st = p.custom ? p : (STATE[p.id] || {});
+  const names = {
+    anthropic:[['Claude Sonnet 4.5','claude-sonnet-4-5',true,true,200000,64000],['Claude Opus 4.1','claude-opus-4-1',true,true,200000,32000],['Claude Haiku 4.5','claude-haiku-4-5',false,true,200000,32000]],
+    deepseek:[['DeepSeek Chat','deepseek-chat',false,false,128000,8192],['DeepSeek Reasoner','deepseek-reasoner',false,true,128000,8192]],
+  };
+  const rows = names[p.id] || [['内置模型 A','model-a',false,false,128000,8192],['内置模型 B','model-b',false,true,200000,32000]];
+  return rows.map(function(r,i){
+    return `<tr>
+      <td><div class="mname">${esc(r[0])}</div><div class="mid">${esc(r[1])}</div></td>
+      <td>${r[3]?'<span class="tag on">思考</span>':'<span class="tag">无思考</span>'}${r[2]?' <span class="tag on">图片输入</span>':''}</td>
+      <td>${Math.round(r[4]/1000)}K 上下文</td>
+      <td><span class="tag">Pi 目录</span></td>
+      <td><button class="switch" aria-checked="${i<3}"></button></td>
+      <td style="text-align:right;white-space:nowrap">
+        <span class="link" onclick="void 0">${icon('check',14)} 验证</span>
+        <span class="link" style="margin-left:10px">${icon('more',14)}</span>
+      </td></tr>`;
+  }).join('');
+}
+function modelsPane(p, st){
+  return `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div class="search">${icon('search')}<input placeholder="搜索模型" style="width:200px"></div>
+      <span class="tag">已启用</span><span class="tag">全部</span><span class="tag">不可用</span>
+      <div class="spacer" style="flex:1"></div>
+      <button class="btn outline">${icon('refresh')}刷新目录</button>
+      <button class="btn tonal">${icon('plus')}添加模型</button>
+    </div>
+    <table>
+      <thead><tr><th>模型</th><th>能力</th><th>上下文</th><th>来源</th><th>启用</th><th style="text-align:right">操作</th></tr></thead>
+      <tbody>${modelRows(p)}</tbody>
+    </table>`;
+}
+function connectionPane(p, st){
+  const configured = isConfigured(p);
+  const custom = !!p.custom;
+  return `
+    <div class="card-lg">
+      <h3>认证</h3>
+      <p class="desc">${configured?('当前使用 '+(st.auth||'API Key')+'。密钥保存在本机运行时，不会回显。'):'尚未配置密钥。'}</p>
+      <div class="field">
+        <label>API 密钥</label>
+        <input type="password" placeholder="sk-..." value="">
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn primary">${icon('key')}保存密钥</button>
+        <button class="btn outline">${icon('ext')}获取密钥</button>
+        ${configured?'<button class="btn ghost danger">移除密钥</button>':''}
+        <span class="status-text">也可通过环境变量 <code>ANTHROPIC_API_KEY</code> 提供</span>
+      </div>
+    </div>
+    <div class="card-lg">
+      <h3>服务地址</h3>
+      <p class="desc">${custom?'自定义服务商可修改地址与协议。':'内置服务商的地址由 Pi 目录维护。'}</p>
+      <div class="field"><label>基础地址</label><input value="${esc(p.baseUrl||'https://api.anthropic.com')}" ${custom?'':'readonly'}></div>
+      <div class="field"><label>接口类型</label><input value="anthropic-messages" readonly></div>
+    </div>
+    <div class="card-lg">
+      <h3>连接检查</h3>
+      <p class="desc">使用非推理请求检查连通性与凭据，不代表模型一定可调用。</p>
+      <button class="btn outline">${icon('refresh')}测试连接</button>
+      ${configured?`<div style="margin-top:8px;font-size:12px;color:var(--ink-secondary)"><span class="dot ok"></span> 最近检测 ${st.checked} · ${st.latency}ms</div>`:''}
+    </div>`;
+}
+
+function openWizard(preset){
+  state.wizard = { step:1, preset:preset||'anthropic', custom:false, key:'', reveal:false, checked:[], tested:false, testState:'idle' };
+  showModal(wizardHtml());
+}
+function openWizardCustom(){
+  state.wizard = { step:1, preset:'custom', custom:true, key:'', reveal:false, checked:[], tested:false, testState:'idle' };
+  showModal(wizardHtml());
+}
+function showModal(html){
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+function wizardStep(n){ state.wizard.step = n; renderModal(); }
+function renderModal(){
+  if(state.scene.startsWith('wizard')) showModal(wizardHtml());
+}
+function wizardHtml(){
+  const w = state.wizard;
+  const p = w.custom ? { id:'custom', name:'兼容服务商', models:0 } : providerById(w.preset);
+  const steps = [['1','连接'],['2','选择模型'],['3','完成']];
+  const stepBar = '<div class="steps">'+steps.map(function(s,i){
+    const cls = w.step>Number(s[0]) ? 'done' : (w.step===Number(s[0]) ? 'active' : '');
+    return (i?'<span class="step-sep"></span>':'')+`<span class="step ${cls}"><span class="num">${w.step>Number(s[0])?'✓':s[0]}</span>${s[1]}</span>`;
+  }).join('')+'</div>';
+  let body = '';
+  if(w.step===1){
+    body = `
+      <div class="card-lg" style="display:flex;align-items:center;gap:10px;background:var(--subtle)">
+        ${w.custom?'' : tile(p,true)}
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13.5px;font-weight:600">${w.custom?'新建兼容服务商':esc(p.name)}</div>
+          <div style="font-size:11.5px;color:var(--ink-muted)">${w.custom?'填写名称、地址与目录协议':esc(p.baseUrl||'')+' · '+(p.oauth?'支持浏览器登录':'API Key 认证')}</div>
+        </div>
+        <span class="link">更换</span>
+      </div>
+      ${w.custom?`
+      <div class="field"><label>名称</label><input placeholder="内部网关" value=""></div>
+      <div class="field"><label>标识</label><input placeholder="internal-gateway" value=""></div>
+      <div class="field"><label>基础地址</label><input placeholder="https://llm.example.com/v1" value=""></div>
+      <div class="field"><label>目录协议</label><input placeholder="OpenAI" value="OpenAI"></div>`:`
+      <div class="field">
+        <label>认证方式</label>
+        <div style="display:flex;gap:8px">
+          <span class="tag on">API Key</span>
+          ${p.oauth?'<span class="tag">浏览器登录</span>':'<span class="tag" style="opacity:.5">浏览器登录</span>'}
+        </div>
+      </div>
+      <div class="field">
+        <label>API 密钥</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="${w.reveal?'text':'password'}" placeholder="sk-..." value="${esc(w.key)}" style="flex:1" oninput="state.wizard.key=this.value">
+          <button class="btn ghost" onclick="state.wizard.reveal=!state.wizard.reveal;renderModal()">${icon('eye',15)}</button>
+        </div>
+        <span class="hint">${w.custom?'':'密钥保存在本机运行时，不会回显。'}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="link">${icon('ext',14)} 获取密钥</span>
+        <button class="btn outline" onclick="state.wizard.testState='testing';renderModal();setTimeout(()=>{state.wizard.testState='ok';renderModal()},700)">测试连接</button>
+        ${w.testState==='testing'?'<span class="status-text">正在检测…</span>':''}
+        ${w.testState==='ok'?'<span class="status-text"><span class="dot ok"></span> 连接正常 · 218ms</span>':''}
+      </div>`}`;
+  } else if(w.step===2){
+    const list = (w.custom?[
+      ['gpt-4o-mini','gpt-4o-mini'],['gpt-4o','gpt-4o'],['o3-mini','o3-mini']
+    ]:[
+      ['Claude Sonnet 4.5','claude-sonnet-4-5'],['Claude Opus 4.1','claude-opus-4-1'],['Claude Haiku 4.5','claude-haiku-4-5'],['Claude Sonnet 4','claude-sonnet-4']
+    ]);
+    body = `
+      <p style="font-size:12px;color:var(--ink-secondary);margin:0 0 10px">目录仅返回模型 ID 与名称。能力信息需确认后保存，可在详情页逐个编辑。</p>
+      <div class="model-list">
+        ${list.map(function(m){
+          const on = w.checked.indexOf(m[1])>=0;
+          return `<label class="model-row"><input type="checkbox" ${on?'checked':''} onchange="toggleModel('${m[1]}',this.checked)">
+            <div><div class="mname">${esc(m[0])}</div><div class="mid">${esc(m[1])}</div></div>
+            <div class="spacer"></div><span class="tag warn">能力待确认</span></label>`;
+        }).join('')}
+      </div>
+      <div style="display:flex;gap:12px;margin-top:10px">
+        <span class="link" onclick="state.wizard.checked=${JSON.stringify(list.map(m=>m[1]))};renderModal()">全选</span>
+        <span class="link" onclick="state.wizard.checked=[];renderModal()">清空</span>
+        <span class="status-text" style="margin-left:auto">已选 ${w.checked.length} 个</span>
+      </div>`;
+  } else {
+    body = `
+      <div style="text-align:center;padding:18px 0">
+        <div style="display:flex;justify-content:center;margin-bottom:10px">${tile(p,true)}</div>
+        <div style="font-size:15px;font-weight:600">已连接 ${w.custom?'兼容服务商':esc(p.name)}</div>
+        <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:4px">${w.checked.length} 个模型已启用，可在详情页继续调整。</div>
+      </div>`;
+  }
+  const foot = w.step===1
+    ? `<button class="btn ghost" onclick="closeModal()">取消</button><div class="spacer"></div>
+       <button class="btn primary" onclick="wizardStep(2)">下一步：选择模型</button>`
+    : (w.step===2
+      ? `<button class="btn ghost" onclick="wizardStep(1)">上一步</button><div class="spacer"></div>
+         <button class="btn primary" ${w.checked.length?'':'disabled'} onclick="wizardStep(3)">连接并启用 ${w.checked.length} 个模型</button>`
+      : `<div class="spacer"></div><button class="btn primary" onclick="closeModal();state.scene='catalog';render()">完成</button>`);
+  return `<div class="dialog">
+    <div class="dialog-head">
+      <div class="body"><h3>${w.step===3?'连接完成':'添加服务商'}</h3>
+      <div class="desc">${w.step===1?'填入密钥并测试连接后选择模型':(w.step===2?'选择要启用的模型':'已保存配置')}</div></div>
+      <button class="btn ghost" onclick="closeModal()">${icon('chevron',16)}</button>
+    </div>
+    ${stepBar}
+    ${body}
+    <div class="dialog-foot">${foot}</div>
+  </div>`;
+}
+function toggleModel(id, on){
+  const list = state.wizard.checked;
+  const i = list.indexOf(id);
+  if(on && i<0) list.push(id); else if(!on && i>=0) list.splice(i,1);
+  state.wizard.checked = list;
+  renderModal();
+}
+
+function render(){
+  const stage = document.getElementById('stage');
+  if(state.scene==='catalog') stage.innerHTML = catalogScene();
+  else if(state.scene==='detail') stage.innerHTML = detailScene();
+  else if(state.scene==='catalog-empty'){
+    const saved = state.query; state.query='';
+    const backup = Object.assign({}, STATE);
+    Object.keys(STATE).forEach(k=>delete STATE[k]);
+    stage.innerHTML = catalogScene();
+    Object.assign(STATE, backup);
+    state.query = saved;
+  }
+  document.querySelectorAll('.preview-bar .chip[data-scene]').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.scene===state.scene));
+  });
+}
+document.querySelectorAll('.preview-bar .chip[data-scene]').forEach(function(b){
+  b.addEventListener('click', function(){
+    const s = b.dataset.scene;
+    state.scene = s === 'catalog-empty' ? 'catalog-empty' : s;
+    if(s==='detail'||s==='detail-connection'){ state.providerId='anthropic'; state.tab = s==='detail-connection'?'connection':'models'; }
+    if(s.startsWith('wizard')){ state.scene='wizard'; closeModal(); setTimeout(function(){ s==='wizard-custom'?openWizardCustom():openWizard('anthropic'); },0); }
+    render();
+  });
+});
+document.querySelector('.preview-bar .chip[data-theme-toggle]').addEventListener('click', function(){
+  state.theme = state.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme = state.theme;
+  this.textContent = state.theme==='light'?'深色':'浅色';
+});
+document.getElementById('modal').addEventListener('click', function(e){
+  if(e.target.hasAttribute('data-close')) closeModal();
+});
+function applyHash(){
+  if(/[?&]theme=dark/.test(location.search)){
+    state.theme='dark';
+    document.documentElement.dataset.theme='dark';
+    const btn=document.querySelector('.preview-bar .chip[data-theme-toggle]');
+    if(btn) btn.textContent='浅色';
+  }
+  const h = (location.hash || '').replace('#','');
+  if(!h) return;
+  if(h === 'catalog-empty'){ state.scene='catalog-empty'; return; }
+  if(h === 'detail' || h === 'detail-connection'){ state.scene='detail'; state.providerId='anthropic'; state.tab = h==='detail-connection'?'connection':'models'; return; }
+  if(h === 'wizard' || h === 'wizard-custom'){ state.scene='wizard'; setTimeout(function(){ h==='wizard-custom'?openWizardCustom():openWizard('anthropic'); },0); return; }
+  state.scene = h;
+}
+applyHash();
+render();
+</script>
+</body>
+</html>

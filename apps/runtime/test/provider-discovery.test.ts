@@ -60,6 +60,66 @@ async function startDirectoryServer(
   return `http://127.0.0.1:${address.port}/v1`;
 }
 
+void test('Gemini directory pages preserve per-model limits and omit invalid fields', async (t) => {
+  const server = createServer((request, response) => {
+    const page = new URL(
+      request.url ?? '/',
+      'http://localhost',
+    ).searchParams.get('pageToken');
+    response.end(
+      JSON.stringify(
+        page === 'next'
+          ? {
+              models: [
+                {
+                  name: 'models/b',
+                  inputTokenLimit: 1000,
+                  outputTokenLimit: 2000,
+                },
+              ],
+            }
+          : {
+              models: [
+                {
+                  name: 'models/a',
+                  displayName: 'Alpha',
+                  inputTokenLimit: 64000,
+                  outputTokenLimit: 4000,
+                },
+              ],
+              nextPageToken: 'next',
+            },
+      ),
+    );
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const rt = await createTestRuntime(t);
+  const result = await rt.api('/api/providers/discover', {
+    method: 'POST',
+    body: JSON.stringify({
+      baseUrl: `http://127.0.0.1:${address.port}/v1beta`,
+      directoryProtocol: 'openai',
+    }),
+  });
+  assert.deepEqual(result.body, {
+    models: [
+      {
+        id: 'a',
+        name: 'Alpha',
+        capabilities: { contextWindow: 64000, maxTokens: 4000 },
+      },
+      { id: 'b', name: 'b', capabilities: { contextWindow: 1000 } },
+    ],
+  });
+});
+
 void test('directory discovery is independent of generation protocol and does not save credentials', async (t) => {
   const key = 'synthetic-directory-key';
   const baseUrl = await startDirectoryServer(t, key);

@@ -19,9 +19,17 @@ export type ThinkingLevelSetting =
 
 export type ModelDirectoryProtocol = 'openai' | 'anthropic';
 
+export interface DirectoryCapabilities {
+  readonly contextWindow?: number;
+  readonly maxTokens?: number;
+  readonly reasoning?: boolean;
+  readonly supportsImages?: boolean;
+}
+
 export interface DirectoryModel {
   readonly id: string;
   readonly name: string;
+  readonly capabilities?: DirectoryCapabilities;
 }
 
 export interface ModelCompatibility {
@@ -46,6 +54,8 @@ export interface CustomModelInput {
   readonly maxTokens: number;
   readonly discovered?: boolean;
   readonly directoryMissing?: boolean;
+  /** 导入时由模型目录响应解析出能力字段，供界面标注来源。 */
+  readonly capabilitiesFromDirectory?: boolean;
 }
 
 export interface CustomProviderInput {
