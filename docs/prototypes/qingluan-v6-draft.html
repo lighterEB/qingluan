@@ -24,7 +24,7 @@
   --inspector: 410px;
 }
 
-[data-theme="light"] {
+:root[data-theme="light"] {
   color-scheme: light;
   --primary: #087783;
   --primary-hover: #06636d;
@@ -64,7 +64,7 @@
   --shadow-pop: 0 6px 20px rgba(15,25,28,.14);
 }
 
-[data-theme="dark"] {
+:root[data-theme="dark"] {
   color-scheme: dark;
   --primary: #4dc4d3;
   --primary-hover: #70d7e2;
@@ -270,6 +270,8 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
 .send-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .inspector { min-width: 0; display: flex; flex-direction: column; background: var(--sheet); border-left: 1px solid var(--border); }
+.inspector[hidden] { display: none; }
+.session-content:has(.inspector[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .inspector-head { min-height: 46px; display: flex; align-items: center; gap: 3px; padding: 0 8px; border-bottom: 1px solid var(--border); }
 .inspector-tabs { display: flex; gap: 2px; }
 .inspector-tab { min-height: 29px; padding: 0 9px; color: var(--muted); border-radius: var(--r-sm); font-size: 11px; }
@@ -382,7 +384,8 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
 .provider-detail { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md); }
 .provider-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
 .provider-detail-head strong { font-size: 15px; }
-.provider-detail-head span { color: var(--success); font-size: 10px; }
+.provider-check { color: var(--muted); font-size: 10px; }
+.provider-check.checked { color: var(--success); }
 .form-grid { display: grid; gap: 10px; }
 .form-field { display: grid; gap: 4px; }
 .form-field label { color: var(--ink-2); font-size: 10px; }
@@ -423,8 +426,19 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
 }
 @media (max-width: 980px) {
   :root { --sidebar: 210px; }
-  .session-content { grid-template-columns: minmax(0, 1fr); }
-  .inspector { display: none; }
+  .session-content { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .conversation-pane { display: contents; }
+  .conversation-scroll, .inspector { grid-area: 1 / 1; }
+  .composer-wrap { grid-area: 2 / 1; }
+  .inspector {
+    justify-self: end; z-index: 3; width: min(420px, 94%); min-height: 0;
+    margin: 8px; border: 1px solid var(--border); border-radius: var(--r-md);
+    box-shadow: var(--shadow-pop); overflow: hidden;
+  }
+  .provider-layout { grid-template-columns: minmax(0, 1fr); }
+  .provider-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .provider-item { padding: 6px; }
+  .settings-main { padding: 14px; }
   .quick-grid { grid-template-columns: 1fr; }
   .editor-layout { grid-template-columns: 170px minmax(0, 1fr); }
   .editor-side { display: none; }
@@ -494,9 +508,9 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
           <span class="chip">feat/runtime-lifecycle</span>
         </div>
         <div class="topbar-right">
-          <button class="topbar-action" data-mode="files">变更 <strong>+29 -10</strong></button>
+          <button class="topbar-action" data-mode="changes">变更 <strong>+29 -10</strong></button>
           <button class="topbar-action" data-mode="context">上下文 <strong>42K/200K</strong></button>
-          <button class="icon-btn" data-toast="检视器已打开" title="检视器" aria-label="检视器">◫</button>
+          <button class="icon-btn" id="toggleInspector" aria-controls="inspector" title="检视器" aria-label="检视器">◫</button>
         </div>
       </header>
       <div class="workspace-scope">
@@ -505,7 +519,7 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
         <span class="scope-sep"></span>
         <button class="scope-action"><span>助手</span><span class="value">工程开发</span><span class="source">会话覆盖</span></button>
         <span class="scope-sep"></span>
-        <button class="scope-action"><span>模型</span><span class="value">Claude Sonnet 4</span><span class="source">助手默认</span></button>
+        <button class="scope-action"><span>模型</span><span class="value">Claude Sonnet 4</span><span class="source">会话覆盖</span></button>
         <span class="scope-sep"></span>
         <button class="scope-action"><span>权限</span><span class="value">每次询问</span></button>
       </div>
@@ -543,7 +557,7 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
                 <div class="result-card">
                   <div class="result-head">✓ 本轮完成</div>
                   <div class="result-grid"><div class="result-metric"><strong>3</strong><span>已核对文件</span></div><div class="result-metric"><strong>+29 −10</strong><span>工作区变更</span></div><div class="result-metric"><strong>2 / 2</strong><span>检查通过</span></div></div>
-                  <div class="result-actions"><button data-mode="files">查看变更</button><button data-mode="context">查看上下文</button><button data-toast="已将输入焦点放回当前会话">继续对话</button></div>
+                  <div class="result-actions"><button data-mode="changes">查看变更</button><button data-mode="context">查看上下文</button><button data-toast="已将输入焦点放回当前会话">继续对话</button></div>
                 </div>
               </article>
             </div>
@@ -555,8 +569,8 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
             </div>
           </div>
         </section>
-        <aside class="inspector" aria-label="检视器">
-          <div class="inspector-head"><div class="inspector-tabs"><button class="inspector-tab active" data-tab="changes">变更</button><button class="inspector-tab" data-tab="files">文件</button><button class="inspector-tab" data-tab="context">上下文</button></div><button class="icon-btn" data-toast="检视器已关闭" aria-label="关闭检视器">×</button></div>
+        <aside class="inspector" id="inspector" aria-label="检视器">
+          <div class="inspector-head"><div class="inspector-tabs"><button class="inspector-tab active" data-tab="changes">变更</button><button class="inspector-tab" data-tab="files">文件</button><button class="inspector-tab" data-tab="context">上下文</button></div><button class="icon-btn" id="closeInspector" aria-label="关闭检视器">×</button></div>
           <div class="inspector-body" id="inspectorBody"></div>
         </aside>
       </div>
@@ -578,7 +592,7 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
       <div class="settings-layout"><nav class="settings-nav"><div class="settings-nav-search"><strong>设置</strong><label class="searchbox"><span>⌕</span><input placeholder="搜索设置" aria-label="搜索设置" /></label></div><div class="settings-group"><div class="settings-group-label">应用</div><button class="settings-nav-item" data-settings-page="appearance">◐ 外观</button><button class="settings-nav-item" data-settings-page="shortcuts">⌘ 快捷键</button></div><div class="settings-group"><div class="settings-group-label">能力与定制</div><button class="settings-nav-item active" data-settings-page="providers">▱ 模型服务商</button><button class="settings-nav-item" data-settings-page="assistants">✦ 助手</button><button class="settings-nav-item" data-settings-page="prompts">▤ 提示词与规则</button><button class="settings-nav-item" data-settings-page="permissions">♢ 权限与安全<span class="setting-alert"></span></button></div><div class="settings-group"><div class="settings-group-label">系统</div><button class="settings-nav-item" data-settings-page="data">▦ 数据管理</button><button class="settings-nav-item" data-settings-page="diagnostics">◌ 状态与诊断</button><button class="settings-nav-item" data-settings-page="updates">↓ 版本与更新</button></div></nav><section class="settings-main" id="settingsMain"></section></div>
     </section>
 
-    <section class="view editor-view" id="editorView" aria-label="文件编辑"><header class="editor-topbar"><div class="editor-path"><strong>apps/runtime/src/agent/session-execution.ts</strong><span>TypeScript · 218 行 · 工作区文件</span></div><div class="editor-actions"><span class="chip warning" id="editorStatus">未保存</span><button class="secondary-btn" data-mode="files">取消</button><button class="primary-btn" id="saveEditor">保存文件</button></div></header><div class="editor-layout"><nav class="editor-tree"><div class="section-head" style="padding-inline:7px">当前文件</div><div class="file-row selected"><span>▤</span><span class="file-name mono">session-execution.ts</span></div><div class="file-row"><span>▤</span><span class="file-name mono">session-manager.ts</span></div><div class="file-row"><span>▤</span><span class="file-name mono">subagent-orchestrator.ts</span></div></nav><section class="editor-area"><div class="editor-tabs"><button class="editor-tab active">源码</button><button class="editor-tab" data-mode="files">Diff</button></div><textarea class="editor-text" id="editorText" spellcheck="false">export function isManagedSessionBusy(
+    <section class="view editor-view" id="editorView" aria-label="文件编辑"><header class="editor-topbar"><div class="editor-path"><strong>apps/runtime/src/agent/session-execution.ts</strong><span>TypeScript · 218 行 · 工作区文件</span></div><div class="editor-actions"><span class="chip warning" id="editorStatus">未保存</span><button class="secondary-btn" data-mode="files">返回预览</button><button class="primary-btn" id="saveEditor">保存文件</button></div></header><div class="editor-layout"><nav class="editor-tree"><div class="section-head" style="padding-inline:7px">当前文件</div><div class="file-row selected"><span>▤</span><span class="file-name mono">session-execution.ts</span></div><div class="file-row"><span>▤</span><span class="file-name mono">session-manager.ts</span></div><div class="file-row"><span>▤</span><span class="file-name mono">subagent-orchestrator.ts</span></div></nav><section class="editor-area"><div class="editor-tabs"><button class="editor-tab active">源码</button><button class="editor-tab" data-mode="changes">Diff</button></div><textarea class="editor-text" id="editorText" spellcheck="false">export function isManagedSessionBusy(
   deps: BusyDeps,
   sessionId: string,
 ): boolean {
@@ -659,18 +673,75 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
     <div class="panel-title"><strong>上下文</strong><span>下一轮有效配置</span></div>
     <div class="inspector-card"><div style="display:flex;justify-content:space-between"><strong>Claude Sonnet 4</strong><span class="mono">42K / 200K</span></div><div class="metric-bar" style="margin-top:9px"><span style="width:21%"></span></div><div class="mini-summary" style="margin-bottom:0"><span>已使用 21%</span><span>剩余 158K</span></div></div>
     <div class="inspector-card"><h3>生效范围</h3><p>助手：工程开发 · 会话覆盖模型 · 权限：每次询问 · 工作区：已信任</p></div>
-    <div class="change-group"><div class="change-group-title"><span>已加载来源</span><span>6 项</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">SYSTEM.md</span><span class="source-meta">系统 · 4.2K</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">AGENTS.md</span><span class="source-meta">个人 · 1.8K</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">工作区规范</span><span class="source-meta">项目 · 8.6K</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">session-execution.ts</span><span class="source-meta">引用 · 6.4K</span></div></div>
+    <div class="change-group"><div class="change-group-title"><span>已加载来源</span><span>4 项</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">SYSTEM.md</span><span class="source-meta">系统 · 4.2K</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">AGENTS.md</span><span class="source-meta">个人 · 1.8K</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">工作区规范</span><span class="source-meta">项目 · 8.6K</span></div><div class="source-row"><span class="source-state"></span><span class="source-name">session-execution.ts</span><span class="source-meta">引用 · 6.4K</span></div></div>
     <div class="change-group"><div class="change-group-title"><span>当前工具范围</span><span>角色限制</span></div><div class="inspector-card" style="margin:0"><p><span class="chip">read</span> <span class="chip">grep</span> <span class="chip">find</span> <span class="chip">edit</span> <span class="chip">bash</span></p><p style="margin-top:8px">工具调用仍受本轮审批策略约束。</p></div></div>
     <button class="secondary-btn" style="width:100%" data-toast="已打开上下文压缩说明">${icon('compact')} 手动压缩上下文</button>`;
 
+  const inspector = document.getElementById('inspector');
+  const toggleInspector = document.getElementById('toggleInspector');
+  const narrow = matchMedia('(max-width: 980px)');
+  let inspectorOpener = toggleInspector;
+  let activeTab = 'changes';
+  let useDefaultLayout = true;
+  narrow.addEventListener('change', () => {
+    if (useDefaultLayout) setInspectorOpen(!narrow.matches);
+  });
+
+  const setInspectorOpen = (open) => {
+    inspector.hidden = !open;
+    toggleInspector.setAttribute('aria-expanded', String(open));
+  };
+
+  const closeInspector = () => {
+    useDefaultLayout = false;
+    setInspectorOpen(false);
+    const target = inspectorOpener.getClientRects().length ? inspectorOpener : toggleInspector;
+    target.focus();
+    document.querySelectorAll('.prototype-actions [data-mode]').forEach(button => {
+      button.classList.toggle('active', button.dataset.mode === 'session');
+    });
+  };
+
   const renderInspector = (tab) => {
+    activeTab = tab;
+    inspectorBody.scrollTop = 0;
     document.querySelectorAll('.inspector-tab').forEach(button => button.classList.toggle('active', button.dataset.tab === tab));
     inspectorBody.innerHTML = tab === 'changes' ? changesHtml() : tab === 'files' ? filesHtml() : contextHtml();
     bindDynamicActions();
   };
 
+  const providers = [
+    { name: 'Anthropic', url: 'https://api.anthropic.com', models: ['Claude Sonnet 4', 'Claude Opus 4.1', 'Claude Haiku 4.5'], check: '今天 10:24 · 412 ms' },
+    { name: 'OpenAI', url: 'https://api.openai.com/v1', models: ['GPT-4.1', 'GPT-4o'] },
+    { name: '添加兼容服务商', url: '', models: [] },
+  ];
+  const providerDetail = (provider, index) => `
+    <div class="provider-detail" data-check="${provider.check || ''}" ${index === 0 ? '' : 'hidden'}>
+      <div class="provider-detail-head">
+        <strong>${provider.name}</strong>
+        <span class="provider-check ${provider.check ? 'checked' : ''}">${provider.check ? '● 连接检查成功' : '尚未检查'}</span>
+      </div>
+      <div class="form-grid">
+        <label class="form-field">API 地址<input class="field-input" value="${provider.url}" placeholder="https://api.example.com/v1" /></label>
+        <label class="form-field">API Key<input class="field-input" readonly placeholder="${provider.url ? '已配置 · 不显示密钥' : '演示模式，请勿输入真实密钥'}" /></label>
+        <label class="form-field">默认模型<select class="field-select" ${provider.models.length ? '' : 'disabled'}>
+          ${provider.models.length ? provider.models.map(model => `<option>${model}</option>`).join('') : '<option>暂无模型</option>'}
+        </select></label>
+      </div>
+      <div class="inline-status"><span>上次连接检查：${provider.check || '无记录'}</span><button class="quiet-btn" data-toast="演示模式不会连接服务商">检查连接</button></div>
+      <div class="form-actions"><button class="secondary-btn" data-toast="已打开模型管理">管理模型</button><button class="primary-btn" data-toast="演示模式不会写入服务商配置">保存配置</button></div>
+    </div>`;
   const settingsPages = {
-    providers: () => `<div class="settings-page"><div class="page-heading"><div><h1>模型服务商</h1><p>保存连接配置、检查连接和管理模型。三种状态分别显示。</p></div><button class="primary-btn" id="saveProvider">保存配置</button></div><div class="scope-banner">${icon('lock')}<div><strong>作用范围：应用全局</strong><span>默认模型影响后续会话；已接受的任务继续使用本轮配置。</span></div></div><div class="provider-layout"><div class="provider-list"><button class="provider-item active"><strong>Anthropic</strong><span>已配置 · 3 个模型</span></button><button class="provider-item"><strong>OpenAI</strong><span>已配置 · 2 个模型</span></button><button class="provider-item"><strong>添加兼容服务商</strong><span>OpenAI / Anthropic</span></button></div><div class="provider-detail"><div class="provider-detail-head"><div><strong>Anthropic</strong><span style="display:block;color:var(--muted);font-size:10px;margin-top:3px">模型服务商 · 应用全局</span></div><span>● 连接检查成功</span></div><div class="form-grid"><div class="form-field"><label>API 地址</label><input class="field-input" value="https://api.anthropic.com" /></div><div class="form-field"><label>API Key</label><input class="field-input" value="sk-ant-••••••••••••••••" /></div><div class="form-field"><label>默认模型</label><select class="field-select"><option>Claude Sonnet 4</option><option>Claude Opus 4.1</option></select></div></div><div class="inline-status"><span>上次连接检查：今天 10:24 · 412 ms</span><button class="quiet-btn" data-toast="正在执行一次连接检查">重新检查</button></div><div class="form-actions"><button class="secondary-btn" data-toast="已打开模型管理">管理模型</button><button class="primary-btn" id="saveProviderInline">保存配置</button></div></div></div></div>`,
+    providers: () => `<div class="settings-page">
+      <div class="page-heading"><div><h1>模型服务商</h1><p>保存配置后，可单独检查连接和验证模型。</p></div></div>
+      <div class="scope-banner">${icon('lock')}<div><strong>作用范围：应用全局</strong><span>默认模型影响后续会话；已接受的任务继续使用本轮配置。</span></div></div>
+      <div class="provider-layout">
+        <div class="provider-list">${providers.map((provider, index) => `
+          <button class="provider-item ${index === 0 ? 'active' : ''}" aria-pressed="${index === 0}">
+            <strong>${provider.name}</strong><span>${provider.models.length ? `已配置 · ${provider.models.length} 个模型` : 'OpenAI / Anthropic'}</span>
+          </button>`).join('')}</div>
+        ${providers.map(providerDetail).join('')}
+      </div></div>`,
     appearance: () => `<div class="settings-page"><div class="page-heading"><div><h1>外观</h1><p>调整青鸾的显示方式。修改后立即生效。</p></div></div><div class="setting-group-box"><div class="setting-group-title">显示</div><div class="setting-row"><div class="setting-copy"><strong>主题</strong><span>浅色、深色或跟随系统</span></div><select class="field-select" id="settingTheme"><option>浅色</option><option>深色</option><option>跟随系统</option></select></div><div class="setting-row"><div class="setting-copy"><strong>紧凑模式</strong><span>减小列表和内容间距</span></div><button class="toggle" data-toggle-ui></button></div><div class="setting-row"><div class="setting-copy"><strong>对话字号</strong><span>仅影响对话正文和输入区</span></div><select class="field-select"><option>14 px</option><option>13 px</option><option>15 px</option></select></div></div></div>`,
     assistants: () => `<div class="settings-page"><div class="page-heading"><div><h1>助手</h1><p>助手配置作用于后续新轮次，历史消息保留实际使用的配置。</p></div><button class="primary-btn" data-toast="已打开新建助手表单">＋ 新建助手</button></div><div class="scope-banner">${icon('spark')}<div><strong>当前生效助手：工程开发</strong><span>模型：跟随会话选择 · 工具范围：默认工具 · 技能：2 项已加载</span></div></div><div class="setting-group-box"><div class="setting-group-title">角色与范围</div><div class="setting-row"><div class="setting-copy"><strong>可作为主对话助手</strong><span>允许在发射台和输入区选择</span></div><button class="toggle on" data-toggle-ui></button></div><div class="setting-row"><div class="setting-copy"><strong>允许被主代理委派</strong><span>允许其他 Agent 将任务交给此角色</span></div><button class="toggle on" data-toggle-ui></button></div><div class="setting-row"><div class="setting-copy"><strong>默认思考深度</strong><span>会话有明确选择时以会话为准</span></div><select class="field-select"><option>标准</option><option>跟随模型</option><option>深度</option></select></div></div></div>`,
     prompts: () => `<div class="settings-page"><div class="page-heading"><div><h1>提示词与规则</h1><p>显示每一层来源和最终生效范围，保存后作用于后续轮次。</p></div><button class="primary-btn" data-toast="提示词规则已保存">保存规则</button></div><div class="scope-banner">${icon('file')}<div><strong>当前范围：个人规则</strong><span>工作区规则和助手指令会同时参与合成。</span></div></div><div class="setting-group-box"><div class="setting-group-title">生效层</div><div class="setting-row"><div class="setting-copy"><strong>APPEND_SYSTEM.md</strong><span>个人 · 追加 · 4.2K · 已加载</span></div><button class="quiet-btn" data-toast="已打开提示词预览">查看</button></div><div class="setting-row"><div class="setting-copy"><strong>工作区规范</strong><span>qingluan · 项目 · 8.6K · 已加载</span></div><button class="quiet-btn" data-toast="已打开工作区规则">查看</button></div><div class="setting-row"><div class="setting-copy"><strong>当前助手指令</strong><span>工程开发 · 追加 · 1.8K · 已加载</span></div><button class="quiet-btn" data-toast="已打开助手提示词">查看</button></div></div></div>`,
@@ -681,40 +752,56 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
     updates: () => `<div class="settings-page"><div class="page-heading"><div><h1>版本与更新</h1><p>当前只检查、下载和校验更新包，不自动替换应用。</p></div><button class="secondary-btn" data-toast="正在检查更新">检查更新</button></div><div class="scope-banner">${icon('check')}<div><strong>当前版本 0.1.0-alpha.1</strong><span>预览渠道 · 上次检查：今天 09:40 · 暂无更高版本</span></div></div></div>`
   };
 
+  document.getElementById('settingsMain').addEventListener('input', event => {
+    const input = event.target;
+    if (!input.matches('.provider-detail input:not([readonly])')) return;
+    const detail = input.closest('.provider-detail');
+    const badge = detail.querySelector('.provider-check');
+    const changed = input.value !== input.defaultValue;
+    const checked = !changed && detail.dataset.check;
+    badge.textContent = changed ? '未保存' : checked ? '● 连接检查成功' : '尚未检查';
+    badge.classList.toggle('checked', Boolean(checked));
+    detail.querySelector('.inline-status span').textContent = `上次连接检查：${checked || '无记录'}`;
+  });
+  let providerPage;
   const renderSettings = (page = activeSettingsPage) => {
     activeSettingsPage = page;
     document.querySelectorAll('.settings-nav-item').forEach(item => item.classList.toggle('active', item.dataset.settingsPage === page));
     document.getElementById('settingsTitle').textContent = `设置 / ${document.querySelector(`[data-settings-page="${page}"]`)?.textContent?.trim() || '设置'}`;
-    document.getElementById('settingsMain').innerHTML = (settingsPages[page] || settingsPages.providers)();
-    bindDynamicActions();
+    const main = document.getElementById('settingsMain');
+    if (page === 'providers' && providerPage) {
+      main.replaceChildren(providerPage);
+    } else {
+      main.innerHTML = settingsPages[page]();
+      if (page === 'providers') providerPage = main.firstElementChild;
+      bindDynamicActions();
+    }
+    main.scrollTop = 0;
   };
 
-  const setMode = (mode) => {
-    const mapped = mode === 'context' || mode === 'files' ? 'session' : mode;
+  const setMode = (mode, opener = toggleInspector) => {
+    toast.classList.remove('show');
+    const isInspector = ['changes', 'context', 'files'].includes(mode);
+    const mapped = isInspector ? 'session' : mode;
     Object.entries(views).forEach(([key, view]) => view.classList.toggle('active', key === mapped));
-    document.querySelectorAll('.prototype-actions [data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === mode));
-    if (mode === 'context') renderInspector('context');
-    if (mode === 'files') renderInspector('files');
-    if (mode === 'session') renderInspector('changes');
+    const scene = mode === 'changes' ? 'session' : mode;
+    document.querySelectorAll('.prototype-actions [data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === scene));
+    if (mapped === 'session') {
+      useDefaultLayout = !isInspector;
+      if (!inspector.contains(opener)) inspectorOpener = opener;
+      setInspectorOpen(isInspector || !narrow.matches);
+      renderInspector(isInspector ? mode : 'changes');
+      if (isInspector) inspector.querySelector('.active').focus();
+    }
     if (mode === 'settings') renderSettings(activeSettingsPage);
     if (mode === 'edit') document.getElementById('editorText').focus();
   };
 
   const bindDynamicActions = () => {
-    document.querySelectorAll('[data-mode]').forEach(button => {
-      if (button.dataset.bound) return;
-      button.dataset.bound = '1';
-      button.addEventListener('click', () => setMode(button.dataset.mode));
-    });
     document.querySelectorAll('[data-toast]').forEach(button => {
       if (button.dataset.bound) return;
       button.dataset.bound = '1';
       button.addEventListener('click', () => showToast(button.dataset.toast));
-    });
-    document.querySelectorAll('#saveProvider, #saveProviderInline').forEach(button => {
-      if (button.dataset.bound) return;
-      button.dataset.bound = '1';
-      button.addEventListener('click', () => showToast('模型服务商配置已保存，后续会话将使用新设置'));
     });
     document.querySelectorAll('[data-toggle-ui]').forEach(toggle => {
       if (toggle.dataset.bound) return;
@@ -745,27 +832,66 @@ button svg, .scope-banner > svg { width: 15px; height: 15px; flex: 0 0 15px; fil
     });
   };
 
-  document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
-  document.querySelectorAll('[data-theme]').forEach(button => button.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+    const opener = event.target.closest('[data-mode]');
+    if (opener) setMode(opener.dataset.mode, opener);
+  });
+  document.querySelectorAll('button[data-theme]').forEach(button => button.addEventListener('click', () => {
     root.dataset.theme = button.dataset.theme;
-    document.querySelectorAll('[data-theme]').forEach(item => item.classList.toggle('active', item.dataset.theme === button.dataset.theme));
+    document.querySelectorAll('button[data-theme]').forEach(item => item.classList.toggle('active', item === button));
   }));
-  document.querySelectorAll('.inspector-tab').forEach(button => button.addEventListener('click', () => renderInspector(button.dataset.tab)));
+  document.querySelectorAll('.inspector-tab').forEach(button => button.addEventListener('click', () => setMode(button.dataset.tab, button)));
+  document.getElementById('closeInspector').addEventListener('click', closeInspector);
+  toggleInspector.addEventListener('click', () => inspector.hidden ? setMode(activeTab) : closeInspector());
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.isComposing && views.session.classList.contains('active') && !inspector.hidden) closeInspector();
+  });
+  document.getElementById('settingsMain').addEventListener('click', event => {
+    const item = event.target.closest('.provider-item');
+    if (!item) return;
+    const buttons = [...item.parentElement.children];
+    const selectedProvider = buttons.indexOf(item);
+    buttons.forEach(button => {
+      button.classList.toggle('active', button === item);
+      button.setAttribute('aria-pressed', String(button === item));
+    });
+    document.querySelectorAll('.provider-detail').forEach((detail, index) => {
+      detail.hidden = index !== selectedProvider;
+    });
+  });
   document.querySelectorAll('[data-settings-page]').forEach(button => button.addEventListener('click', () => renderSettings(button.dataset.settingsPage)));
-  document.querySelectorAll('.session-row, .provider-item, .assistant-choice').forEach(item => item.addEventListener('click', () => showToast(item.dataset.toast || '已切换当前对象')));
+  document.querySelectorAll('.session-row, .assistant-choice').forEach(item => item.addEventListener('click', () => showToast(item.dataset.toast || '已切换当前对象')));
   document.querySelectorAll('.quick-card').forEach(card => card.addEventListener('click', () => { document.getElementById('launchInput').value = card.dataset.fill; document.getElementById('launchInput').focus(); }));
   document.getElementById('sendButton').addEventListener('click', () => showToast('演示中：消息已提交，实际执行由 Runtime 返回状态'));
   document.getElementById('launchSend').addEventListener('click', () => showToast('演示中：首条消息会在 Runtime 接受后建立正式会话'));
-  document.getElementById('saveEditor').addEventListener('click', () => { document.getElementById('editorStatus').textContent = '已保存'; document.getElementById('editorStatus').className = 'chip success'; document.getElementById('editorState').textContent = '文件已保存，Git Diff 已更新'; document.getElementById('editorState').style.color = 'var(--success)'; showToast('文件已保存，已刷新当前 Diff'); });
-  document.querySelectorAll('.editor-tab').forEach(tab => tab.addEventListener('click', () => { document.querySelectorAll('.editor-tab').forEach(item => item.classList.remove('active')); tab.classList.add('active'); showToast(tab.textContent === 'Diff' ? '已切换到 Diff 预览' : '已切换到源码编辑'); }));
+  const editor = document.getElementById('editorText');
+  const saveEditor = document.getElementById('saveEditor');
+  let savedText = null; // 初始示例是一份尚未保存的草稿。
+  const updateEditorState = () => {
+    const dirty = savedText !== editor.value;
+    const badge = document.getElementById('editorStatus');
+    const status = document.getElementById('editorState');
+    badge.textContent = dirty ? '未保存' : '已保存';
+    badge.className = dirty ? 'chip warning' : 'chip success';
+    status.textContent = dirty ? '修改尚未保存' : '已保存在当前演示中';
+    status.style.color = dirty ? 'var(--tertiary)' : 'var(--success)';
+    saveEditor.disabled = !dirty;
+  };
+  editor.addEventListener('input', () => {
+    toast.classList.remove('show');
+    updateEditorState();
+  });
+  saveEditor.addEventListener('click', () => {
+    savedText = editor.value;
+    updateEditorState();
+    showToast('演示保存，不写入磁盘');
+  });
   document.getElementById('composerInput').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); showToast('演示中：已提交当前草稿'); } });
-  renderInspector('changes');
-  renderSettings('providers');
-  bindDynamicActions();
+  setMode('session');
   const initialMode = new URLSearchParams(location.search).get('mode');
   const initialTheme = new URLSearchParams(location.search).get('theme');
   if (initialTheme && ['light', 'dark'].includes(initialTheme)) {
-    root.dataset.theme = initialTheme;
+    document.querySelector(`button[data-theme="${initialTheme}"]`).click();
   }
   if (initialMode && ['session', 'launch', 'settings', 'context', 'files', 'edit'].includes(initialMode)) {
     setMode(initialMode);
