@@ -1,12 +1,13 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/tokens.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'models_pane.dart';
 import 'provider_brand_icon.dart';
+import 'provider_catalog_meta.dart';
 import 'settings_models.dart';
 
 /// 模型服务商详情页：头部状态与概览，下方为「模型」与「连接」两个页签。
@@ -21,7 +22,6 @@ class ProviderDetailPage extends StatelessWidget {
     required this.onToggleEnabled,
     required this.onDeleteProvider,
     required this.connected,
-    required this.busy,
     required this.providerInUse,
     required this.connectionPanel,
   });
@@ -34,7 +34,6 @@ class ProviderDetailPage extends StatelessWidget {
   final ValueChanged<bool>? onToggleEnabled;
   final VoidCallback? onDeleteProvider;
   final bool connected;
-  final bool busy;
   final bool providerInUse;
   final Widget connectionPanel;
 
@@ -61,7 +60,7 @@ class ProviderDetailPage extends StatelessWidget {
 
   Widget _buildHeader(BuildContext context, AppLocalizations l10n) {
     final surfaces = context.surfaces;
-    final status = _statusOf(l10n, provider);
+    final status = providerStatus(l10n, provider);
     final availableCount = providerModels
         .where((model) => model.available)
         .length;
@@ -197,7 +196,7 @@ class ProviderDetailPage extends StatelessWidget {
         label: l10n.providerOverviewAuth,
         value: provider.configured
             ? _authText(l10n, provider)
-            : l10n.providerStatusNotConfigured,
+            : l10n.providerNotConfigured,
       ),
     ];
     return LayoutBuilder(
@@ -223,25 +222,6 @@ class ProviderDetailPage extends StatelessWidget {
     );
   }
 
-  static ({String label, V4PillTone tone}) _statusOf(
-    AppLocalizations l10n,
-    ProviderItem provider,
-  ) {
-    if (!provider.configured) {
-      return (
-        label: l10n.providerStatusNotConfigured,
-        tone: V4PillTone.neutral,
-      );
-    }
-    if (!provider.enabled) {
-      return (label: l10n.providerStatusDisabled, tone: V4PillTone.neutral);
-    }
-    if (provider.lastCheck != null && !provider.lastCheck!.ok) {
-      return (label: l10n.providerStatusCheckFailed, tone: V4PillTone.danger);
-    }
-    return (label: l10n.providerStatusConnected, tone: V4PillTone.success);
-  }
-
   static String _checkText(AppLocalizations l10n, ProviderItem provider) {
     final check = provider.lastCheck;
     if (!provider.configured || check == null) return l10n.providerNotChecked;
@@ -257,8 +237,8 @@ class ProviderDetailPage extends StatelessWidget {
 
   static String _authText(AppLocalizations l10n, ProviderItem provider) {
     final source = provider.authSource;
-    if (source == null || source.isEmpty) return l10n.providerAuthApiKey;
-    return source;
+    if (source == 'api_key') return l10n.apiKeyLabel;
+    return source == null || source.isEmpty ? l10n.providerConfigured : source;
   }
 }
 

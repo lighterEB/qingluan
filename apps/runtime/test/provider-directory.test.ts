@@ -5,7 +5,10 @@ import { test, type TestContext } from 'node:test';
 import type { ModelSummary } from '../src/settings/provider-types.js';
 import { createTestRuntime } from './helpers.js';
 
-async function startDirectory(t: TestContext) {
+async function startDirectory(
+  t: TestContext,
+  metadata: Record<string, unknown> = {},
+) {
   let ids = ['kept', 'gone'];
   let status = 200;
   const server = createServer((req, res) => {
@@ -15,7 +18,11 @@ async function startDirectory(t: TestContext) {
     }
     res.writeHead(status).end(
       JSON.stringify({
-        data: ids.map((id) => ({ id, display_name: 'remote ' + id })),
+        data: ids.map((id) => ({
+          id,
+          display_name: 'remote ' + id,
+          ...metadata,
+        })),
         has_more: false,
       }),
     );
@@ -39,6 +46,60 @@ async function startDirectory(t: TestContext) {
   };
 }
 
+function gateway(baseUrl: string) {
+  return {
+    id: 'directory-gateway',
+    name: 'Gateway',
+    api: 'openai-completions',
+    directoryProtocol: 'anthropic',
+    baseUrl,
+    apiKey: 'directory-test-key',
+  };
+}
+
+void test('refresh and import use the selected directory snapshot for model capabilities', async (t) => {
+  const directory = await startDirectory(t, {
+    context_length: 64000,
+    top_provider: { max_completion_tokens: 4096 },
+    supported_parameters: ['reasoning'],
+    architecture: { input_modalities: ['text', 'image'] },
+  });
+  const rt = await createTestRuntime(t);
+  const provider = '/api/providers/directory-gateway';
+  const created = await rt.api('/api/providers', {
+    method: 'POST',
+    body: JSON.stringify(gateway(directory.url)),
+  });
+  assert.equal(created.status, 201);
+  const { body } = await rt.api<{
+    models: { capabilities: unknown }[];
+    refreshedAt: string;
+  }>(provider + '/refresh', { method: 'POST' });
+  assert.deepEqual(body.models[0].capabilities, {
+    contextWindow: 64000,
+    maxTokens: 4096,
+    reasoning: true,
+    supportsImages: true,
+  });
+  const imported = await rt.api(provider + '/import-models', {
+    method: 'POST',
+    body: JSON.stringify({
+      refreshedAt: body.refreshedAt,
+      models: [{ ...model('kept'), reasoning: false, supportsImages: false }],
+    }),
+  });
+  assert.equal(imported.status, 204);
+  const catalog = await rt.api<{ models: ModelSummary[] }>('/api/models');
+  const saved = catalog.body.models.find(
+    (entry) =>
+      entry.providerId === 'directory-gateway' && entry.modelId === 'kept',
+  );
+  assert.equal(saved?.reasoning, true);
+  assert.equal(saved?.supportsImages, true);
+  assert.equal(saved?.capabilitySource, 'directory');
+  assert.deepEqual(saved?.thinkingLevels, ['off']);
+});
+
 function model(id: string, discovered = true) {
   return {
     id,
@@ -61,12 +122,7 @@ void test('refresh preserves custom fields, manual models, disabled state and fi
   assert.equal(
     (
       await request('POST', '/api/providers', {
-        id: 'directory-gateway',
-        name: 'Gateway',
-        api: 'openai-completions',
-        directoryProtocol: 'anthropic',
-        baseUrl: directory.url,
-        apiKey: 'directory-test-key',
+        ...gateway(directory.url),
         models: [model('kept'), model('gone'), model('manual', false)],
       })
     ).status,
@@ -133,7 +189,10 @@ void test('refresh preserves custom fields, manual models, disabled state and fi
     409,
   );
   const imported = await catalog();
-  assert.equal(imported.find((m) => m.modelId === 'new-one')?.reasoning, false);
+  const added = imported.find((m) => m.modelId === 'new-one');
+  assert.equal(added?.reasoning, false);
+  assert.equal(added?.supportsImages, false);
+  assert.equal(added?.capabilitySource, 'unconfirmed');
   assert.equal(
     imported.some((m) => m.modelId === 'new-two'),
     false,

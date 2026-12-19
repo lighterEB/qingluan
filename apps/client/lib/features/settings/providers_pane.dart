@@ -237,16 +237,14 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
     final connected = ref.watch(
       runtimeControllerProvider.select((state) => state.isConnected),
     );
-    final providerInUse =
-        selected != null &&
-        ref.watch(
-          sessionsProvider.select(
-            (state) => state.sessions.any(
-              (session) =>
-                  session.modelProvider == selected.id && session.status.isBusy,
-            ),
-          ),
-        );
+    final busyProviders = ref
+        .watch(sessionsProvider)
+        .sessions
+        .where((session) => session.status.isBusy)
+        .map((session) => session.modelProvider)
+        .whereType<String>()
+        .toSet();
+    final providerInUse = busyProviders.contains(selected?.id);
     final canMutateProvider = connected && !_busy && !providerInUse;
     return Column(
       children: [
@@ -260,13 +258,10 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                       ? (provider, enabled) => _runBusy(
                           () => ref
                               .read(settingsBundleProvider.notifier)
-                              .updateProvider(
-                                provider.id,
-                                enabled: enabled,
-                              ),
+                              .updateProvider(provider.id, enabled: enabled),
                         )
                       : null,
-                  locked: _busy,
+                  busyProviders: busyProviders,
                 )
               : ProviderDetailPage(
                   provider: selected,
@@ -287,7 +282,6 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                       ? () => _deleteCustomProvider(selected)
                       : null,
                   connected: connected && !_busy,
-                  busy: _busy,
                   providerInUse: providerInUse,
                   connectionPanel: _buildConnection(
                     selected,
@@ -297,8 +291,10 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
                 ),
         ),
         if (selected == null)
-          ModelDefaultsCard(enabled: connected && !_busy && !_hasUnsavedChanges)
-        else if (_feedback != null)
+          ModelDefaultsCard(
+            enabled: connected && !_busy && !_hasUnsavedChanges,
+          ),
+        if (_feedback != null && (selected == null || _tab == 0))
           _FeedbackBar(
             message: _feedback!,
             isError: _feedbackIsError,

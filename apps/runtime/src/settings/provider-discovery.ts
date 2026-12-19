@@ -1,10 +1,9 @@
+import type {
+  DirectoryModel,
+  ModelDirectoryProtocol,
+} from '../database/settings-store.js';
+import { readDirectoryCapabilities } from './model-directory-capabilities.js';
 import { ServiceError, validateProviderBaseUrl } from './provider-types.js';
-
-import type { ModelDirectoryProtocol } from '../database/settings-store.js';
-import {
-  parseDirectoryCapabilities,
-  type DirectoryEntry,
-} from './model-directory-capabilities.js';
 
 export interface DiscoverModelsInput {
   readonly baseUrl: string;
@@ -62,52 +61,37 @@ async function readDirectory(response: Response): Promise<unknown> {
   }
 }
 
-function readModels(directory: unknown): DirectoryEntry[] {
-  const rawEntries =
-    typeof directory === 'object' &&
-    directory !== null &&
-    'data' in directory &&
-    Array.isArray(directory.data)
-      ? directory.data
-      : typeof directory === 'object' &&
-          directory !== null &&
-          'models' in directory &&
-          Array.isArray(directory.models)
-        ? directory.models
-        : null;
-  if (rawEntries === null) throw invalidDirectory();
-  const capabilities = parseDirectoryCapabilities(directory);
-  return (rawEntries as unknown[]).map((entry) => {
-    if (typeof entry !== 'object' || entry === null) {
-      throw invalidDirectory();
-    }
-    const raw = entry as Record<string, unknown>;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readModels(directory: Record<string, unknown>): DirectoryModel[] {
+  const gemini = !('data' in directory);
+  const entries = gemini ? directory.models : directory.data;
+  if (!Array.isArray(entries)) throw invalidDirectory();
+  return entries.map((entry: unknown) => {
+    if (!isRecord(entry)) throw invalidDirectory();
     const id =
-      typeof raw.id === 'string' && raw.id.trim().length > 0
-        ? raw.id
-        : typeof raw.name === 'string' && raw.name.includes('/')
-          ? raw.name.slice(raw.name.lastIndexOf('/') + 1)
-          : undefined;
-    if (!id) throw invalidDirectory();
-    const name =
-      typeof raw.display_name === 'string'
-        ? raw.display_name
-        : typeof raw.displayName === 'string'
-          ? raw.displayName
-          : typeof raw.name === 'string'
-            ? raw.name
-            : id;
+      gemini &&
+      typeof entry.name === 'string' &&
+      entry.name.startsWith('models/')
+        ? entry.name.slice('models/'.length)
+        : entry.id;
+    if (typeof id !== 'string' || !id.trim()) throw invalidDirectory();
+    const name = gemini
+      ? entry.displayName
+      : (entry.display_name ?? entry.name);
     return {
       id,
-      name: name.trim() || id,
-      capabilities: capabilities.get(id),
+      name: typeof name === 'string' && name.trim() ? name.trim() : id,
+      capabilities: readDirectoryCapabilities(entry, gemini),
     };
   });
 }
 
 export async function discoverProviderModels(
   input: DiscoverModelsInput,
-): Promise<DirectoryEntry[]> {
+): Promise<DirectoryModel[]> {
   const url = new URL(`${validateProviderBaseUrl(input.baseUrl)}/models`);
   const anthropic = input.directoryProtocol === 'anthropic';
   const headers: Record<string, string> = {};
@@ -120,12 +104,13 @@ export async function discoverProviderModels(
     headers.authorization = `Bearer ${key}`;
   }
 
-  const models = new Map<string, DirectoryEntry>();
+  const models = new Map<string, DirectoryModel>();
   const signal = AbortSignal.timeout(DISCOVERY_TIMEOUT_MS);
   try {
     for (;;) {
       const response = await fetch(url, { headers, signal, redirect: 'error' });
       const directory = await readDirectory(response);
+      if (!isRecord(directory)) throw invalidDirectory();
       for (const model of readModels(directory)) models.set(model.id, model);
       if (models.size > MAX_MODELS) {
         throw new ServiceError(
@@ -134,24 +119,23 @@ export async function discoverProviderModels(
           '模型目录数量过多',
         );
       }
+      const gemini = !('data' in directory);
       if (
-        !anthropic ||
-        typeof directory !== 'object' ||
-        directory === null ||
-        !('has_more' in directory) ||
-        directory.has_more !== true
-      ) {
+        gemini
+          ? !directory.nextPageToken
+          : !anthropic || directory.has_more !== true
+      )
         break;
-      }
+      const parameter = gemini ? 'pageToken' : 'after_id';
+      const cursor = gemini ? directory.nextPageToken : directory.last_id;
       if (
-        !('last_id' in directory) ||
-        typeof directory.last_id !== 'string' ||
-        !directory.last_id ||
-        url.searchParams.get('after_id') === directory.last_id
+        typeof cursor !== 'string' ||
+        !cursor ||
+        url.searchParams.get(parameter) === cursor
       ) {
         throw invalidDirectory();
       }
-      url.searchParams.set('after_id', directory.last_id);
+      url.searchParams.set(parameter, cursor);
     }
   } catch (error) {
     if (error instanceof ServiceError) throw error;

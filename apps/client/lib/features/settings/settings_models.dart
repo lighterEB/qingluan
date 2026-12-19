@@ -75,13 +75,14 @@ class DiscoveredModel {
       supportsImages != null;
 
   factory DiscoveredModel.fromJson(Map<String, dynamic> json) {
+    final capabilities = json['capabilities'] as Map<String, dynamic>?;
     return DiscoveredModel(
       id: json['id'] as String,
       name: json['name'] as String,
-      contextWindow: json['contextWindow'] as int?,
-      maxTokens: json['maxTokens'] as int?,
-      reasoning: json['reasoning'] as bool?,
-      supportsImages: json['supportsImages'] as bool?,
+      contextWindow: capabilities?['contextWindow'] as int?,
+      maxTokens: capabilities?['maxTokens'] as int?,
+      reasoning: capabilities?['reasoning'] as bool?,
+      supportsImages: capabilities?['supportsImages'] as bool?,
     );
   }
 }

@@ -69,7 +69,11 @@ class _CatalogSettings extends SettingsBundleNotifier {
   }
 }
 
-Future<void> _showSettings(WidgetTester tester, String section) async {
+Future<void> _showSettings(
+  WidgetTester tester,
+  String section, {
+  bool connected = true,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(900, 600);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -92,6 +96,10 @@ Future<void> _showSettings(WidgetTester tester, String section) async {
       ),
     ),
   );
+  if (!connected) {
+    await tester.pumpAndSettle();
+    return;
+  }
   ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
       .read(runtimeControllerProvider.notifier)
       .setExternalEndpointForTest(
@@ -192,6 +200,19 @@ void main() {
     final option = find.widgetWithText(MenuItemButton, '已恢复文本模型 (alpha)');
     expect(tester.widget<MenuItemButton>(option).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('断连时服务商目录禁止启停，未检查的服务商只显示已配置', (tester) async {
+    await _showSettings(tester, 'providers', connected: false);
+    final catalog = find.byType(ProviderCatalogPage);
+    final toggle = find.descendant(of: catalog, matching: find.byType(Switch));
+    expect(tester.widget<Switch>(toggle).onChanged, isNull);
+    expect(find.textContaining('已配置 ·'), findsOneWidget);
+    await tester.tap(find.text('已配置服务商 Alpha'));
+    await tester.pumpAndSettle();
+    expect(find.text('已配置'), findsOneWidget);
+    expect(find.text('尚未检测'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch).first).onChanged, isNull);
   });
 
   testWidgets('服务商目录按名称搜索并展示已配置服务商', (tester) async {

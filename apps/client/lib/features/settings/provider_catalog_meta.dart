@@ -1,14 +1,26 @@
+import '../../app/v4_surface.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 
-/// 目录页服务商分组。分组仅用于界面归类，不代表推荐排序。
-enum ProviderGroup {
-  connected,
-  vendor,
-  gateway,
-  plan,
-  preset,
-  custom,
+({String label, V4PillTone tone}) providerStatus(
+  AppLocalizations l10n,
+  ProviderItem provider,
+) {
+  if (!provider.configured) {
+    return (label: l10n.providerNotConfigured, tone: V4PillTone.neutral);
+  }
+  if (!provider.enabled) {
+    return (label: l10n.providerStatusDisabled, tone: V4PillTone.neutral);
+  }
+  return switch (provider.lastCheck?.ok) {
+    null => (label: l10n.providerConfigured, tone: V4PillTone.neutral),
+    false => (label: l10n.providerStatusCheckFailed, tone: V4PillTone.danger),
+    true => (label: l10n.providerStatusConnected, tone: V4PillTone.success),
+  };
 }
+
+/// 目录页服务商分组。分组仅用于界面归类，不代表推荐排序。
+enum ProviderGroup { configured, vendor, gateway, plan, custom }
 
 const _providerGroupById = <String, ProviderGroup>{
   'amazon-bedrock': ProviderGroup.vendor,
@@ -57,19 +69,17 @@ const _providerGroupById = <String, ProviderGroup>{
   'radius': ProviderGroup.plan,
 };
 
-/// 服务商在目录页中的分组；已配置服务商统一归入「已连接」。
 ProviderGroup providerGroupOf(ProviderItem provider) {
-  if (provider.configured) return ProviderGroup.connected;
+  if (provider.configured) return ProviderGroup.configured;
   if (provider.isCustom) return ProviderGroup.custom;
   return _providerGroupById[provider.id] ?? ProviderGroup.custom;
 }
 
 /// 目录页分组的显示顺序。
 const providerGroupOrder = <ProviderGroup>[
-  ProviderGroup.connected,
+  ProviderGroup.configured,
   ProviderGroup.vendor,
   ProviderGroup.gateway,
   ProviderGroup.plan,
-  ProviderGroup.preset,
   ProviderGroup.custom,
 ];

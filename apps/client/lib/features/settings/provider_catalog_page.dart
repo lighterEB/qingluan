@@ -17,14 +17,14 @@ class ProviderCatalogPage extends StatefulWidget {
     required this.onOpen,
     required this.onAdd,
     required this.onToggleEnabled,
-    this.locked = false,
+    required this.busyProviders,
   });
 
   final List<ProviderItem> providers;
   final ValueChanged<ProviderItem> onOpen;
   final VoidCallback? onAdd;
   final void Function(ProviderItem provider, bool enabled)? onToggleEnabled;
-  final bool locked;
+  final Set<String> busyProviders;
 
   @override
   State<ProviderCatalogPage> createState() => _ProviderCatalogPageState();
@@ -45,6 +45,7 @@ class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final configuredCount = widget.providers.where((p) => p.configured).length;
+    final toggle = widget.onToggleEnabled;
     final query = _query.trim().toLowerCase();
     final filtered = query.isEmpty
         ? widget.providers
@@ -112,9 +113,7 @@ class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
             padding: const EdgeInsets.symmetric(vertical: 48),
             child: Center(
               child: Text(
-                query.isEmpty
-                    ? l10n.noProviders
-                    : l10n.noMatchingProviders,
+                query.isEmpty ? l10n.noProviders : l10n.noMatchingProviders,
                 style: TextStyle(color: surfaces.inkMuted),
               ),
             ),
@@ -143,10 +142,10 @@ class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
                         provider: provider,
                         onOpen: () => widget.onOpen(provider),
                         onToggleEnabled:
-                            widget.locked || !provider.configured
+                            toggle == null ||
+                                widget.busyProviders.contains(provider.id)
                             ? null
-                            : (enabled) =>
-                                  widget.onToggleEnabled!(provider, enabled),
+                            : (enabled) => toggle(provider, enabled),
                       ),
                     ),
                 ],
@@ -161,11 +160,10 @@ class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
 
   String _groupLabel(AppLocalizations l10n, ProviderGroup group) =>
       switch (group) {
-        ProviderGroup.connected => l10n.providerGroupConnected,
+        ProviderGroup.configured => l10n.providerConfigured,
         ProviderGroup.vendor => l10n.providerGroupVendor,
         ProviderGroup.gateway => l10n.providerGroupGateway,
         ProviderGroup.plan => l10n.providerGroupPlan,
-        ProviderGroup.preset => l10n.providerGroupPreset,
         ProviderGroup.custom => l10n.providerGroupCustom,
       };
 }
@@ -216,7 +214,7 @@ class _ProviderCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
-    final status = _status(l10n, provider);
+    final status = providerStatus(l10n, provider);
     final countText = provider.configured
         ? l10n.providerModelsCountLabel(provider.modelCount)
         : l10n.providerBuiltinModelsStat(provider.modelCount);
@@ -264,9 +262,9 @@ class _ProviderCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: switch (status.tone) {
-                              _StatusTone.ok => surfaces.success,
-                              _StatusTone.error => scheme.error,
-                              _StatusTone.neutral => surfaces.inkDisabled,
+                              V4PillTone.success => surfaces.success,
+                              V4PillTone.danger => scheme.error,
+                              _ => surfaces.inkDisabled,
                             },
                           ),
                         ),
@@ -287,7 +285,7 @@ class _ProviderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onToggleEnabled != null) ...[
+              if (provider.configured) ...[
                 const SizedBox(width: 6),
                 Transform.scale(
                   scale: 0.85,
@@ -303,22 +301,4 @@ class _ProviderCard extends StatelessWidget {
       ),
     );
   }
-
-  ({String label, _StatusTone tone}) _status(
-    AppLocalizations l10n,
-    ProviderItem provider,
-  ) {
-    if (!provider.configured) {
-      return (label: l10n.providerStatusNotConfigured, tone: _StatusTone.neutral);
-    }
-    if (!provider.enabled) {
-      return (label: l10n.providerStatusDisabled, tone: _StatusTone.neutral);
-    }
-    if (provider.lastCheck != null && !provider.lastCheck!.ok) {
-      return (label: l10n.providerStatusCheckFailed, tone: _StatusTone.error);
-    }
-    return (label: l10n.providerStatusConnected, tone: _StatusTone.ok);
-  }
 }
-
-enum _StatusTone { ok, error, neutral }

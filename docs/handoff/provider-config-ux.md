@@ -1,8 +1,8 @@
 # 模型服务商配置体验重构（设计提案）
 
-状态：**P0–P2 已实现，P3 能力实测与 OAuth 待排期**。本文件同时保留目标交互、已实现边界与未实现项；配套原型见 [模型服务商配置原型](../prototypes/qingluan-provider-config-draft.html)（示例数据，不连接真实服务）。
+状态：**目录、详情与部分目录能力解析已实现，完整向导、能力实测和 OAuth 未实现**。下文保留原提案，不代表排期或验收结论；配套原型见 [模型服务商配置原型](../prototypes/qingluan-provider-config-draft.html)（示例数据，不连接真实服务）。
 
-- P0–P2 已落地：品牌 SVG vendor、服务商目录页分组卡片、服务商详情页、连接与模型页签、目录导入时的能力字段预填、来源标记 ARB 文案；实现位于 `apps/client/lib/features/settings/provider_*.dart` 与 `apps/runtime/src/settings/model-directory-capabilities.ts`。
+- 当前实现：随包品牌 SVG、分组目录、服务商详情、连接与模型页签、目录能力及来源展示。全局默认设置保留在目录页。自定义端点沿用添加弹窗，按模型应用目录规格，仅由用户补充缺少的上限；实现位于 `apps/client/lib/features/settings/provider_*.dart` 与 `apps/runtime/src/settings/model-directory-capabilities.ts`。
 - 目录解析当前读取已核实的 OpenRouter 与 Gemini 字段；未解析到的字段仍需确认或手动填写，不猜测模型能力。Ollama `api/show` 需要逐模型请求，尚未接入批量目录刷新。
 
 ## 1. 目标与范围
@@ -121,7 +121,7 @@
 | 服务商 | 接口 | 可用字段 |
 | --- | --- | --- |
 | Gemini | `GET /v1beta/models` | `inputTokenLimit`、`outputTokenLimit`、`supportedGenerationMethods` |
-| OpenRouter | `GET /api/v1/models` | `context_length`、`capabilities`、`pricing`、`endpoints[].max_completion_tokens`、`architecture.input_modalities` |
+| OpenRouter | [`GET /api/v1/models`](https://openrouter.ai/docs/api/api-reference/models/get-models) | `context_length`、`top_provider.max_completion_tokens`、`supported_parameters`、`architecture.input_modalities` |
 | Ollama | `POST /api/show` | `model_info` 中的 `*.context_length` |
 
 vLLM、SGLang、LM Studio、LiteLLM 等自建与代理端点的等价字段未逐个核实，实现时先核对再启用对应解析器，不按推测写死字段名。
@@ -151,7 +151,8 @@ vLLM、SGLang、LM Studio、LiteLLM 等自建与代理端点的等价字段未�
 
 | 状态 | 文案 | 呈现 |
 | --- | --- | --- |
-| 已连接且启用 | 已连接 | 成功色状态点 + 文案 |
+| 已配置但未检测 | 已配置 | 中性状态点 + 文案 |
+| 已启用且最近检测成功 | 连接正常 | 成功色状态点 + 文案 |
 | 已连接但停用 | 已停用 | 中性状态点 + 文案 |
 | 未配置凭据 | 未配置 | 中性状态点 + 文案 |
 | 最近一次检测失败 | 连接失败 | 错误色状态点 + 文案 + 详情页保留失败原因 |
@@ -237,8 +238,7 @@ OAuth 浏览器登录需要新增 `POST /api/providers/:id/login` 与对应 WebS
 - 彩色品牌标在深色主题的白底容器可能显得突兀，需实窗核对后再定是否改为浅灰底。
 - 44 个服务商的图标覆盖需逐一目视核对，文字商标类品牌改为首字标识。
 - 模型目录能力信息仍以 Pi 目录为准，目录只返回 ID 与名称时保持「能力待确认」，不做推测。
-- P0–P2 交互已用原型与 Flutter 静态分析核对；Runtime TypeScript / ESLint 检查已通过。
-- 现有依赖旧版「左侧服务商列表」的 Widget 测试需要迁移到新的目录页交互，尚未作为本阶段通过项。
+- 目录与详情的 Widget 用例已迁移。深浅主题截图和本地目录替身不能代替原生窗口、真实服务商认证或在线目录验收，详见[当前进度](../progress.md)。
 - 真实服务商端到端（填入真实密钥、检测、模型调用）仍未验收，属发布门槛事项。
 
 ## 9. 待确认决策

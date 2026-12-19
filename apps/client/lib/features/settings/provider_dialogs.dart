@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/select.dart';
 import '../../app/alert_dialog.dart';
+import '../../app/select.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
@@ -69,20 +69,22 @@ class _AddCustomProviderDialogState
     super.dispose();
   }
 
-  void _applyDirectoryDefaults(DiscoveredModel model) {
-    if (model.contextWindow != null) {
-      _contextController.text = '${model.contextWindow}';
-    }
-    if (model.maxTokens != null) {
-      _outputController.text = '${model.maxTokens}';
-    }
+  String _modelSummary(DiscoveredModel model, AppLocalizations l10n) {
+    return [
+      if (model.id != model.name) model.id,
+      if (!model.hasCapabilities) l10n.capabilitySourceUnconfirmed,
+      if (model.contextWindow case final limit?)
+        '${l10n.contextWindowLabel} $limit',
+      if (model.maxTokens case final limit?) '${l10n.maxTokensLabel} $limit',
+      if (model.reasoning == true) l10n.providerSupportsThinking,
+      if (model.supportsImages == true) l10n.providerSupportsImages,
+    ].join(' · ');
   }
 
   void _setModelSelected(DiscoveredModel model, bool selected) {
     setState(() {
       if (selected) {
         _selectedModels.add(model.id);
-        _applyDirectoryDefaults(model);
       } else {
         _selectedModels.remove(model.id);
       }
@@ -128,6 +130,8 @@ class _AddCustomProviderDialogState
       if (!mounted) return;
       setState(() {
         _discovered = models;
+        _contextController.clear();
+        _outputController.clear();
         _selectedModels.clear();
         _saving = false;
       });
@@ -173,10 +177,8 @@ class _AddCustomProviderDialogState
           if (model.hasCapabilities) 'capabilitiesFromDirectory': true,
           'supportsImages': model.supportsImages ?? false,
           'thinkingLevels': ['off'],
-          if (model.contextWindow != null || contextWindow != null)
-            'contextWindow': model.contextWindow ?? contextWindow,
-          if (model.maxTokens != null || maxTokens != null)
-            'maxTokens': model.maxTokens ?? maxTokens,
+          'contextWindow': model.contextWindow ?? contextWindow,
+          'maxTokens': model.maxTokens ?? maxTokens,
         },
     ];
     setState(() {
@@ -257,6 +259,11 @@ class _AddCustomProviderDialogState
 
   Widget _buildDiscoveredModels(AppLocalizations l10n) {
     final models = _discovered ?? const <DiscoveredModel>[];
+    final selected = models.where(
+      (model) => _selectedModels.contains(model.id),
+    );
+    final needsContext = selected.any((model) => model.contextWindow == null);
+    final needsOutput = selected.any((model) => model.maxTokens == null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -274,8 +281,6 @@ class _AddCustomProviderDialogState
                     ? null
                     : () => setState(() {
                         _selectedModels.addAll(models.map((model) => model.id));
-                        final first = models.firstOrNull;
-                        if (first != null) _applyDirectoryDefaults(first);
                       }),
                 child: Text(l10n.selectAllDiscoveredModels),
               ),
@@ -297,7 +302,7 @@ class _AddCustomProviderDialogState
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(model.name),
-                  subtitle: model.name == model.id ? null : Text(model.id),
+                  subtitle: Text(_modelSummary(model, l10n)),
                   value: _selectedModels.contains(model.id),
                   onChanged: _saving
                       ? null
@@ -306,25 +311,17 @@ class _AddCustomProviderDialogState
               },
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.importModelLimits,
-            style: TextStyle(color: context.surfaces.inkSecondary),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _contextController,
-            enabled: !_saving,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: l10n.contextWindowLabel),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _outputController,
-            enabled: !_saving,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: l10n.maxTokensLabel),
-          ),
+          if (needsContext || needsOutput) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.importModelLimits,
+              style: TextStyle(color: context.surfaces.inkSecondary),
+            ),
+            if (needsContext)
+              _limitField(_contextController, l10n.contextWindowLabel),
+            if (needsOutput)
+              _limitField(_outputController, l10n.maxTokensLabel),
+          ],
         ],
         if (_errorText != null)
           Text(
@@ -334,6 +331,17 @@ class _AddCustomProviderDialogState
       ],
     );
   }
+
+  Widget _limitField(TextEditingController controller, String label) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: TextField(
+      key: ObjectKey(controller),
+      controller: controller,
+      enabled: !_saving,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(labelText: label),
+    ),
+  );
 
   Widget _buildFields(AppLocalizations l10n) {
     return Column(

@@ -171,9 +171,12 @@ class ProviderDetailPanel extends StatelessWidget {
     AppLocalizations l10n,
     QingluanSurfaceColors surfaces,
   ) {
-    final statusText = provider.configured
-        ? l10n.apiKeyConfigured(provider.authSource ?? 'local')
-        : l10n.apiKeyNotConfigured;
+    final statusText = switch (provider.authSource) {
+      _ when !provider.configured => l10n.apiKeyNotConfigured,
+      'api_key' => l10n.apiKeyConfigured(l10n.apiKeyLabel),
+      null || '' => l10n.providerConfigured,
+      final source => l10n.apiKeyConfigured(source),
+    };
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -213,7 +216,10 @@ class ProviderDetailPanel extends StatelessWidget {
             runSpacing: 8,
             children: [
               FilledButton(
-                onPressed: settingsLocked ? null : onSaveApiKey,
+                onPressed:
+                    settingsLocked || apiKeyController.text.trim().isEmpty
+                    ? null
+                    : onSaveApiKey,
                 child: Text(l10n.saveApiKey),
               ),
               if (provider.authSource == 'api_key')
@@ -234,7 +240,9 @@ class ProviderDetailPanel extends StatelessWidget {
       runSpacing: 8,
       children: [
         OutlinedButton.icon(
-          onPressed: busy ? null : onCheckConnection,
+          onPressed: busy || dirty || apiKeyController.text.isNotEmpty
+              ? null
+              : onCheckConnection,
           icon: const Icon(LucideIcons.network, size: 16),
           label: Text(l10n.checkConnection),
         ),

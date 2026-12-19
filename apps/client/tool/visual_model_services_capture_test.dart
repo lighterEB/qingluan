@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/select.dart';
+import 'package:qingluan/app/v4_surface.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
 
@@ -43,6 +44,14 @@ class _ModelServicesRuntime extends FakeRuntimeState {
                 'enabled': true,
                 'authSource': 'api_key',
                 'modelCount': 1,
+              },
+            for (final id in ['openai', 'google', 'anthropic', 'openrouter'])
+              {
+                'id': id,
+                'name': id,
+                'configured': false,
+                'enabled': true,
+                'modelCount': 0,
               },
           ],
         });
@@ -127,9 +136,17 @@ void main() {
           .update(AppearanceSettings(themeMode: theme));
       await _tap(tester, find.text('设置'));
       await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+      await _capture(tester, 'catalog-1280x800-${theme.name}');
+      await _tap(tester, find.text('Gateway A'));
       expect(find.text('Model A'), findsOneWidget);
       expect(find.text('Model B'), findsNothing);
-      final picker = find.widgetWithText(QingluanSelect<String>, '默认模型');
+      final back = find.widgetWithText(TextButton, '模型服务');
+      await _capture(tester, 'models-1280x800-${theme.name}');
+      await _tap(tester, back);
+      final picker = find.descendant(
+        of: find.widgetWithText(V4FieldGroup, '默认模型'),
+        matching: find.byType(QingluanSelect<String>),
+      );
       expect(
         tester
             .widget<QingluanSelect<String>>(picker)
@@ -151,21 +168,25 @@ void main() {
         tester.widget<QingluanSelect<String>>(picker).value,
         'gateway-b::shared-model',
       );
-      await _capture(tester, 'models-1280x800-${theme.name}');
       tester.view.physicalSize = const Size(900, 600);
-      await _tap(tester, find.widgetWithText(ListTile, 'Gateway B'));
+      await _capture(tester, 'catalog-900x600-${theme.name}');
+      await _tap(tester, find.text('Gateway B'));
       expect(find.text('Model A'), findsNothing);
       expect(find.text('Model B'), findsOneWidget);
+      await _capture(tester, 'models-900x600-${theme.name}');
+      await _tap(tester, find.text('连接配置'));
+      final credential = find.widgetWithText(TextField, 'API Key');
+      await tester.ensureVisible(credential);
+      await tester.pumpAndSettle();
+      expect(credential.hitTestable(), findsOneWidget);
+      await _capture(tester, 'connection-900x600-${theme.name}');
+      await _tap(tester, find.text('模型列表'));
+      expect(find.text('Model B'), findsOneWidget);
+      await _tap(tester, back);
       expect(
         tester.widget<QingluanSelect<String>>(picker).value,
         'gateway-b::shared-model',
       );
-      await _capture(tester, 'models-900x600-${theme.name}');
-      await _tap(tester, find.text('连接配置'));
-      expect(find.widgetWithText(TextField, 'API Key'), findsOneWidget);
-      await _capture(tester, 'connection-900x600-${theme.name}');
-      await _tap(tester, find.text('模型列表'));
-      expect(find.text('Model B'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

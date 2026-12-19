@@ -32,9 +32,7 @@ class ProviderBrandIcon extends StatelessWidget {
     final surfaces = context.surfaces;
     final brand =
         providerBrandFor(providerId) ?? providerBrandForBaseUrl(baseUrl);
-    final radius = size >= _largeSize
-        ? QingluanRadius.md
-        : QingluanRadius.sm;
+    final radius = size >= _largeSize ? QingluanRadius.md : QingluanRadius.sm;
     if (brand == null) {
       return _frame(
         radius: radius,

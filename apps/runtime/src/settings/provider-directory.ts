@@ -133,9 +133,9 @@ export async function importDirectoryModels(
     return {
       id: discovered.id,
       name: discovered.name,
-      reasoning: input.reasoning,
-      supportsImages: Boolean(input.supportsImages),
-      thinkingLevels: input.thinkingLevels ?? ['off'],
+      reasoning: discovered.capabilities?.reasoning ?? false,
+      supportsImages: discovered.capabilities?.supportsImages ?? false,
+      thinkingLevels: ['off'],
       contextWindow: input.contextWindow,
       maxTokens: input.maxTokens,
       discovered: true,

@@ -85,7 +85,15 @@ class _RefreshRuntime extends FakeRuntimeState {
         refreshed = true;
         return _json({
           'models': [
-            {'id': 'new-a', 'name': 'New A'},
+            {
+              'id': 'new-a',
+              'name': 'New A',
+              'capabilities': {
+                'contextWindow': 32000,
+                'supportsImages': true,
+                'reasoning': true,
+              },
+            },
             {'id': 'new-b', 'name': 'New B'},
           ],
           'refreshedAt': '2026-12-11T00:00:00.000Z',
@@ -131,14 +139,22 @@ void main() {
       of: dialog,
       matching: find.byType(TextField),
     );
-    expect(fields, findsNWidgets(2));
-    await tester.ensureVisible(fields.first);
-    await tester.enterText(fields.first, '32000');
-    await tester.ensureVisible(fields.last);
-    await tester.enterText(fields.last, '4096');
+    expect(fields, findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.textContaining('上下文上限 32000')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(fields);
+    await tester.enterText(fields, '4096');
     await _tap(tester, find.widgetWithText(FilledButton, '添加'));
     expect(fake.imported!['refreshedAt'], '2026-12-11T00:00:00.000Z');
-    expect((fake.imported!['models'] as List).single['id'], 'new-a');
+    final model = (fake.imported!['models'] as List).single;
+    expect(model['id'], 'new-a');
+    expect(model['contextWindow'], 32000);
+    expect(model['maxTokens'], 4096);
+    expect(model['reasoning'], isTrue);
+    expect(model['supportsImages'], isTrue);
+    expect(model['capabilitiesFromDirectory'], isTrue);
     expect(find.text('New A'), findsOneWidget);
     expect(find.text('New B'), findsNothing);
     fake.failRefresh = true;

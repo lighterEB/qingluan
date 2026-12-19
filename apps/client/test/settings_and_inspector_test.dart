@@ -157,10 +157,13 @@ void _registerProviderLockTest() {
       _buildDarkTestApp(container, const ProvidersPane()),
     );
     await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     await tester.tap(find.text('测试服务商'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('连接配置'));
     await tester.pumpAndSettle();
+    final keyField = find.widgetWithText(TextField, 'API Key');
+    expect(tester.widget<TextField>(keyField).readOnly, isTrue);
     final saveKey = find.widgetWithText(FilledButton, '保存密钥');
     expect(tester.widget<FilledButton>(saveKey).onPressed, isNull);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
@@ -173,7 +176,18 @@ void _registerProviderLockTest() {
           status: SessionRunStatus.completed,
         );
     await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(keyField).readOnly, isFalse);
+    expect(tester.widget<FilledButton>(saveKey).onPressed, isNull);
+    await tester.enterText(keyField, 'synthetic-key');
+    await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(saveKey).onPressed, isNotNull);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    final check = find.ancestor(
+      of: find.text('检查连接'),
+      matching: find.bySubtype<OutlinedButton>(),
+    );
+    expect(tester.widget<OutlinedButton>(check).onPressed, isNull);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
   });
 }
