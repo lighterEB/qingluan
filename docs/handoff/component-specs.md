@@ -1,7 +1,7 @@
 # 组件精确规格（交付草案）
 
 适用：P1 核心体验还原及通用组件主题专项。数值取自 v5.9 原型，工程按此实现即可对齐交互基线。
-单位：逻辑像素。圆角/阴影/间距引用 `docs/handoff/design_tokens.dart` 的具名令牌。
+单位：逻辑像素。圆角/阴影/间距引用 `apps/client/lib/app/tokens.dart` 的具名令牌，正式定义见 `docs/design-system.md` 第 2 节。
 
 ## 1. 悬浮输入区（ComposerSurface）
 

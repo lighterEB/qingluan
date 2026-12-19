@@ -1,3 +1,5 @@
+> 已归档：本草案已被 [设计规范系统](../../design-system.md) 第 2.2 节与 `apps/client/lib/app/surface_colors.dart` 的正式实现取代，有效约束已合并；请勿按本文旧字段名或色值修改代码。
+
 # L2 表面令牌补全说明（交付草案）
 
 ## 背景

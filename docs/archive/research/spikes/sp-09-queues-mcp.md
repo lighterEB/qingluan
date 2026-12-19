@@ -4,8 +4,8 @@
 
 ## 实测
 
-- [09-queues.test.ts](../../apps/runtime/spikes/09-queues.test.ts)：第一轮 SSE 生成时普通 prompt 未提供 streamingBehavior 被拒绝；steer/followUp 均返回 queued，SDK 提供两类队列、pendingMessageCount 及 clearQueue（返回待发送文本）。清空后重新加入两个消息；第一轮调用真实 read 工具，第二个 HTTP 模型请求包含工具结果与 Steering、不含 Follow-up；第三个请求才包含 Follow-up。共 3 个请求、1 次最终 agent_settled；被取回的文本从未送入模型。
-- [09-mcp.test.ts](../../apps/runtime/spikes/09-mcp.test.ts)：只通过 pi.registerMcpServer 注册本机 stdio 服务器、未显式装载 MCP 扩展时，没有相应工具。加入 createMcpExtension 并 bindExtensions 后，真实子进程完成 MCP initialize/list/call；direct 暴露 echo，hidden 未声明；返回真实 fixture 文本到下一轮模型请求，tool_call 扩展钩子收到 MCP 工具名，运行时释放通过。
+- [09-queues.test.ts](../../../../apps/runtime/spikes/09-queues.test.ts)：第一轮 SSE 生成时普通 prompt 未提供 streamingBehavior 被拒绝；steer/followUp 均返回 queued，SDK 提供两类队列、pendingMessageCount 及 clearQueue（返回待发送文本）。清空后重新加入两个消息；第一轮调用真实 read 工具，第二个 HTTP 模型请求包含工具结果与 Steering、不含 Follow-up；第三个请求才包含 Follow-up。共 3 个请求、1 次最终 agent_settled；被取回的文本从未送入模型。
+- [09-mcp.test.ts](../../../../apps/runtime/spikes/09-mcp.test.ts)：只通过 pi.registerMcpServer 注册本机 stdio 服务器、未显式装载 MCP 扩展时，没有相应工具。加入 createMcpExtension 并 bindExtensions 后，真实子进程完成 MCP initialize/list/call；direct 暴露 echo，hidden 未声明；返回真实 fixture 文本到下一轮模型请求，tool_call 扩展钩子收到 MCP 工具名，运行时释放通过。
 - 两个新增场景，累计 26 个测试通过。共享 SSE 工具调用测试设施仅抽取已有重复逻辑；不增加正式队列/扩展架构。
 
 ```sh

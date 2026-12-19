@@ -4,10 +4,10 @@
 
 ## 验证与复现
 
-- [05-tools.test.ts](../../apps/runtime/spikes/05-tools.test.ts)：模型 SSE 返回真实 tool_calls，SDK 执行实际 write/read/edit/bash；首个 write 在异步 tool_call 审批返回前不写入，批准后执行。拒绝另一 write 返回 block/reason，文件未创建，错误结果进入下一轮模型请求，Agent 继续完成。
+- [05-tools.test.ts](../../../../apps/runtime/spikes/05-tools.test.ts)：模型 SSE 返回真实 tool_calls，SDK 执行实际 write/read/edit/bash；首个 write 在异步 tool_call 审批返回前不写入，批准后执行。拒绝另一 write 返回 block/reason，文件未创建，错误结果进入下一轮模型请求，Agent 继续完成。
 - 审批中停止：扩展处理器监听 ctx.signal 的 abort 并结束等待；session.abort 与原 prompt 完成、settled.aborted=true、未产生文件或后续模型请求。不能让宿主审批 Promise 无期限等待。
 - 实际 Shell 执行中停止：命令已写入 started.txt，abort 后未生成 finished.txt；已完成写入保持。不可承诺撤销外部副作用。
-- [05-project-trust.test.ts](../../apps/runtime/spikes/05-project-trust.test.ts)：ProjectTrustStore 保存拒绝/信任、撤销；SettingsManager.setProjectTrusted 与资源 reload 实际控制项目技能和扩展发现。未信任时 AGENTS.md 仍被加载，信任不是沙箱或工具批准。
+- [05-project-trust.test.ts](../../../../apps/runtime/spikes/05-project-trust.test.ts)：ProjectTrustStore 保存拒绝/信任、撤销；SettingsManager.setProjectTrusted 与资源 reload 实际控制项目技能和扩展发现。未信任时 AGENTS.md 仍被加载，信任不是沙箱或工具批准。
 - 本轮 4 个测试，累计 17 个全通过；格式、严格源码类型及编译通过。
 
 ```sh
