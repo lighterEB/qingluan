@@ -1,6 +1,6 @@
 # SP-10 Flutter 桌面基线
 
-验证日期：2026-11-27。关联 [功能映射与设计基线](../feature-matrix.md) 阶段 2、[运行架构](../architecture.md)、[协议](../protocol.md) 与现有 HTML v5.8.1 候选。**基础能力通过，原生平台验收待补**。不将预研测试组件作为正式 Client，不改动功能分层与原型。
+验证日期：2026-11-27。关联 [功能映射与设计基线](../../../feature-matrix.md) 阶段 2、[运行架构](../../../architecture.md)、[协议](../../../protocol.md) 与现有 HTML v5.8.1 候选。**基础能力通过，原生平台验收待补**。不将预研测试组件作为正式 Client，不改动功能分层与原型。
 
 ## 环境与范围
 
@@ -32,7 +32,7 @@ flutter analyze --no-pub
 flutter test --no-pub --reporter expanded
 ```
 
-其中 [组件与渲染测试](../../apps/client/test/spikes/desktop_components_test.dart) 和 [进程测试](../../apps/client/test/spikes/runtime_process_test.dart) 为可重复运行的预研代码。未设置 QINGLUAN_SPIKE_NODE 时进程测试明确跳过，不能据此宣称进程能力通过。
+其中 [组件与渲染测试](../../../../apps/client/test/spikes/desktop_components_test.dart) 和 [进程测试](../../../../apps/client/test/spikes/runtime_process_test.dart) 为可重复运行的预研代码。未设置 QINGLUAN_SPIKE_NODE 时进程测试明确跳过，不能据此宣称进程能力通过。
 
 gen-l10n 另在临时目录验证：建立 Dart SDK ^3.14.0、flutter 与 flutter_localizations SDK 依赖、intl: any、flutter.generate: true 的最小 pubspec.yaml；在 lib/l10n/app_zh.arb 写入 {"@@locale":"zh","send":"发送","@send":{"description":"Send"}}。执行 flutter pub get --offline，再执行 flutter gen-l10n --arb-dir=lib/l10n --template-arb-file=app_zh.arb --output-localization-file=app_localizations.dart --output-dir=lib/l10n/generated。确认生成文件及 send getter；dart analyze lib/l10n/generated 退出 0，但有上述两条弃用提示。实验目录已清理，不增加生产依赖。
 

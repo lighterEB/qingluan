@@ -5,9 +5,9 @@
 
 ## A. 令牌一致性（P0）
 
-- [ ] 页面无散落的字面量圆角（4/6/8/10/12/16/18/22 之外）；输入框 22、气泡 16、芯片 4 三处特例有语义命名
+- [ ] 页面无散落的字面量圆角（4/6/8/10/12/16/18/22 之外）；输入框 22、气泡 16 两处特例有语义命名，状态芯片使用 `radius-xs`
 - [ ] 颜色全部引用 `ColorScheme` 角色或 `context.surfaces`，无页面内硬编码 HEX
-- [ ] 新增 L2 令牌 7 项已进入 `QingluanSurfaceColors` 的 `copyWith` 与 `lerp`
+- [ ] L2 令牌 23 项均已进入 `QingluanSurfaceColors` 的 `copyWith` 与 `lerp`
 - [ ] 字体：正文系统字体栈、代码等宽栈；无 `fontFamily: 'monospace'` 残留
 - [ ] 图标统一走 `QingluanIcons` 语义常量入口；7 个核心图标用 I4 SVG，通用用 Lucide
 - [ ] 阴影只出现于输入区、菜单、弹层、对话框等真实抬升层；一般面板用描边

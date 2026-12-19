@@ -1,10 +1,10 @@
 # 青鸾设计规范系统
 
-更新日期：2026-12-09。版本：Design System 1.0（组件主题专项修订，待实窗视觉复验）。
+更新日期：2026-12-18。版本：Design System 1.0（组件主题专项修订，待实窗视觉复验）。
 
-本文件把[产品设计规范](design.md)的约束展开为一套**可执行、可查阅的视觉规范系统**，是界面视觉、组件与令牌的事实来源。它不替代 `design.md` 的业务约束效力，也不新增产品功能；数值基线来自已封版的 [v5.9 桌面原型](prototypes/qingluan-v5-draft.html)，底座为 Material Design 3。当前 Flutter 实现与本规范的差距见[第 8 节](#8-现状差距分析)；调整方向与优先级见[第 9 节](#9-ui-调整方向与优先级)。配套可视化查阅页见 `docs/prototypes/qingluan-design-system.html`。
+本文件把[产品设计规范](design.md)的约束展开为一套**可执行、可查阅的视觉规范系统**，是界面视觉、组件与令牌的事实来源。它不替代 `design.md` 的业务约束效力，也不新增产品功能；数值基线来自已封版的 [v5.9 桌面原型](prototypes/qingluan-v5-draft.html)，底座为 Material Design 3。历史实现对照见[第 8 节](#8-历史差距分析)；当时的调整方向与优先级见[第 9 节](#9-ui-调整方向与优先级)。配套可视化查阅页见 `docs/prototypes/qingluan-design-system.html`。
 
-> 边界：本规范服务于 v1.0 桌面本地工作台。不引入组件库重写、不替换 M3 官方组件、不提前建设多主题或多品牌。所有数值以真实桌面窗口与深浅主题实测为准。
+> 边界：本规范服务于当前桌面本地工作台。不引入组件库重写、不替换 M3 官方组件、不提前建设多主题或多品牌。所有数值以真实桌面窗口与深浅主题实测为准。
 
 ## 1. 产品定位与设计原则
 
@@ -34,7 +34,7 @@
 | L2 表面色 | 青鸾专属中性层阶与语义扩展（chrome/sheet/ink/diff/success 等） | `ThemeExtension<QingluanSurfaceColors>` | 通过 `context.surfaces` 访问 |
 | L3 派生样式 | 圆角、间距、阴影、动效、排版 | 主题集中定义 + 具名常量 | 页面不写裸数字，复用具名值 |
 
-**治理规则**：新增令牌必须被至少两个组件使用，且无法由现有令牌组合表达；具名常量按语义命名（如 `radiusInput`），不按数值命名。圆角、间距、阴影、动效在 Flutter 侧集中到主题或单一 `tokens.dart`，不在各页面各写一版。
+**治理规则**：新增令牌必须被至少两个组件使用，且无法由现有令牌组合表达；具名常量按语义命名（如 `radiusInput`），不按数值命名。圆角、间距、阴影、动效在 Flutter 侧集中到 `apps/client/lib/app/tokens.dart`，L1/L2 主题在 `theme.dart` 与 `surface_colors.dart`，不在各页面各写一版。
 
 ### 2.2 色彩令牌
 
@@ -84,6 +84,8 @@
 | on-success-container | `#0B3D26` | `#BCECD6` | 完成态容器文字 |
 | scrim | `rgba(15,23,42,.28)` | `rgba(0,0,0,.58)` | 模态遮罩 |
 
+L2 定义位于 `apps/client/lib/app/surface_colors.dart`，当前共 23 项，表中连字符令牌对应 Flutter camelCase 字段（如 `borderStrong`）。新增或修改字段必须同步进入 `copyWith`、`lerp` 与 `light` / `dark` 常量；`hover` / `pressed` 作为叠加色叠加在基础表面上，不直接替换背景；`scrim` 仅用于模态遮罩。
+
 > 涨跌语义：青鸾不涉及证券行情，无需红涨绿跌约定；diff 的新增（绿）与删除（红）遵循开发者工具通用语义。
 
 ### 2.3 排版令牌
@@ -109,6 +111,8 @@
 
 原型紧凑模式整体下调约 0.5px 并收紧间距（当前客户端通过 `VisualDensity.compact` 收紧控件密度）；尊重系统文字缩放，客户端字号设置（13 / 14 / 15px，默认 14px）仅作用于对话正文（`body-medium` 为 `chatFontSize`，`body-small` 为 `chatFontSize - 1.5`，默认 12.5px）。
 
+Flutter 实现在 `apps/client/lib/app/tokens.dart` 的 `QingluanFonts`：`sans = 'PingFang SC'`、`sansFallback = ['Noto Sans CJK SC', 'Microsoft YaHei UI', 'Segoe UI']`；`mono = 'JetBrains Mono'`，`monoFallback` 依次回退等宽与中文系统字体。`fontFamily` 不接受逗号分隔列表，回退字体通过 `fontFamilyFallback` 提供；代码类文本统一使用 `QingluanFonts.mono`。紧凑模式不逐级调整字号。
+
 ### 2.4 间距令牌
 
 以 4px 为基准的整数阶梯：`2 / 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40`。
@@ -121,7 +125,7 @@
 | 分组间距 | 20–24 |
 | 页面留白 | 24–32 |
 
-对话时间线条目间距常规 18px，紧凑模式 16px；用户气泡内边距 14/10；输入区内边距 14/10/10/8。
+对话时间线条目间距常规 18px，紧凑模式 16px；用户气泡内边距 14/10；输入区内边距 14/10/10/8。Flutter 实现为 `QingluanSpacing`。
 
 ### 2.5 圆角令牌
 
@@ -135,7 +139,7 @@
 | radius-input | 22 | 悬浮输入框（唯一特例） |
 | radius-bubble | 16 | 用户消息气泡 |
 
-禁止在页面随意取 4–22 之间的任意圆角；上述三处特例即为全部。
+禁止在页面随意取 4–22 之间的任意圆角；上述两处特例即为全部。Flutter 实现为 `QingluanRadius`，状态芯片直接使用 `radius-xs`，不另设重复的 `chip` 常量。
 
 ### 2.6 阴影令牌
 
@@ -149,6 +153,8 @@
 | shadow-popover | `0 4px 16px rgba(15,25,28,.10), 0 1px 3px rgba(15,25,28,.06)` | `0 8px 24px rgba(0,0,0,.42), 0 1px 4px rgba(0,0,0,.28)` |
 | shadow-dialog | `0 12px 32px rgba(15,25,28,.16), 0 2px 6px rgba(15,25,28,.08)` | `0 16px 40px rgba(0,0,0,.56)` |
 
+Flutter 实现为 `QingluanElevation`（`sm` / `md` / `mdDark` / `composer` / `composerDark` / `popover` / `dialog`）；主题抬升层使用 Material elevation 与主题阴影色近似上述值。
+
 ### 2.7 动效令牌
 
 | 令牌 | 值 | 用途 |
@@ -157,7 +163,7 @@
 | motion-std | `160ms cubic-bezier(0.2,0,0,1)` | 展开折叠、面板切换 |
 | motion-startup | `650ms cubic-bezier(0.2,0,0,1)` | 青鸾标识上移并淡入一次 |
 
-启动等待时仅持续显示真实的不定进度。连通后先加载工作区和会话列表，列表就绪后直接绘制工作台，不对首屏执行整窗转场，也不等待标识入场完成。系统启用减少动效时，启动页仅显示静态标识和状态文字，工作台直接出现。
+启动等待时仅持续显示真实的不定进度。连通后先加载工作区和会话列表，列表就绪后直接绘制工作台，不对首屏执行整窗转场，也不等待标识入场完成。系统启用减少动效时，启动页仅显示静态标识和状态文字，工作台直接出现。Flutter 实现为 `QingluanMotion`（`fast` / `standard` / `startup` / `easing`）。
 
 ## 3. 图标体系（I4 混合）
 
@@ -228,7 +234,7 @@ Flutter 已注册 7 个 I4 SVG 资产，新建会话、工作区、工具审批�
 
 - 检视器：默认收起，默认宽 400px，300–620px 可调宽，基础三页签（变更 / 文件 / 上下文），打开 HTML 产物时增加「产物」页签。Git 变更按本轮开始前的快照分组，分组不表示修改作者；同时存在暂存区与工作区修改的文件拆分为独立条目并标注来源，刷新后自动清理已失效的 Diff 预览。
 - 产物页：复用检视器宽度与顶部导航，标题/复制/浏览器打开及文件刷新操作置于首行，源码/预览采用现有 SegmentedButton 组件；源码共用对话行号与等宽字体（包含中文正文回退），预览使用可滚动的原生静态 HTML 内容区，明确提示静态隔离及样式支持范围，不改变对话输入区布局。
-- 设置：独立工作台，进入时隐藏会话侧栏，顶部显示位置与连接状态；继承应用级 `app/component_theme.dart`，与工作台、弹层共用按钮、开关、搜索框、下拉框与筛选芯片视觉密度。模型服务页采用服务商目录卡片、品牌图标、服务商详情与连接/模型页签；品牌图标使用 vendor 的静态 SVG，目录能力字段显示来源。应用、Agent、自定义、系统四组导航及搜索保持不变。
+- 设置：独立工作台，进入时隐藏会话侧栏，顶部显示位置与连接状态；继承应用级 `app/component_theme.dart`，与工作台、弹层共用按钮、开关、搜索框、下拉框与筛选芯片视觉密度。模型服务页采用服务商目录卡片、品牌图标、服务商详情与连接/模型页签；使用随包静态 SVG，缺少品牌图标时显示首字。设置导航按应用、能力与定制、系统分组。
 
 ### 4.7 通用组件主题
 
@@ -281,21 +287,21 @@ Material 3 提供官方组件、焦点、键盘与弹层机制；青鸾通过应
 
 ## 7. 开源 Agent UI 参考与取舍
 
-基于[交互研究](agent-desktop-ux-research.md)对 Codex、Cursor、pi-gui、pi-app、OpenCode、Cherry Studio、AionUi、T3 Code、Antigravity 等的公开资料走查，提炼三类可借鉴模式，并明确青鸾取舍：
+基于[交互研究](archive/research/agent-desktop-ux-research.md)对 Codex、Cursor、pi-gui、pi-app、OpenCode、Cherry Studio、AionUi、T3 Code、Antigravity 等的公开资料走查，提炼三类可借鉴模式，并明确青鸾取舍：
 
 | 参考模式 | 来源 | 青鸾取舍 |
 | --- | --- | --- |
 | 项目作为会话导航分组、任务状态可见 | Codex / Cursor | 采用：侧栏按工作区分组 + 状态图标，不引入第二套导航 |
-| 工具调用折叠、上下文占用可见、会话树 | OpenCode / pi-app / T3 Code | 采用折叠与真实占用；会话树留 v1.1，不伪造节点 |
+| 工具调用折叠、上下文占用可见、会话树 | OpenCode / pi-app / T3 Code | 采用折叠与真实占用；完整会话树尚未纳入当前范围，不伪造节点 |
 | 多服务商配置、助手卡片 | Cherry Studio / AionUi | 采用服务商主从配置与助手复用；不做多内核/专家团 |
 | 悬浮输入、局部渐变模糊、降噪 | Antigravity / T3 Code | 采用（原型已吸收）；渐变模糊须经 Flutter 性能实测 |
-| 第二套标签栏、SSH、内置浏览器、远程配对 | 多数竞品 | 不引入：超出 v1.0 本地桌面范围 |
+| 第二套标签栏、SSH、内置浏览器、远程配对 | 多数竞品 | 不引入：超出当前本地桌面范围 |
 
 **结论**：开源参考验证的是信息架构与交互取舍方向，不构成照搬理由；青鸾保持 M3 + 原生渲染 + 品牌内敛的独立视觉体系。
 
-## 8. 现状差距分析
+## 8. 历史差距分析
 
-以下对照 v5.9 原型、本规范与当前 Flutter 客户端。规模和交互验证记录见[开发进度](progress.md)。
+以下为 v5.9 原型与当时 Flutter 实现的历史对照，不代表当前验收状态。现行交互见[产品设计](design.md)，验证缺口见[开发进度](progress.md)。
 
 ### 8.1 差距清单
 
@@ -304,11 +310,11 @@ Material 3 提供官方组件、焦点、键盘与弹层机制；青鸾通过应
 | 1 | 图标体系 | I4 混合（7 自定义 + Lucide） | 通用图标使用 Lucide，已注册 7 个 I4 SVG，其中 4 个已用于当前界面 | 高 | 部分解决 |
 | 2 | 色彩令牌 | L1 语义角色与 L2 23 项表面色 | M3 主题覆盖主要语义角色，`QingluanSurfaceColors` 补全 23 项；通用按钮交互态沿用 M3 叠色 | 高 | 已解决 |
 | 3 | 排版层级 | 9 级字号阶梯 + 字体栈 | 已应用字号阶梯、正文与代码字体栈。对话字号仅改变两级正文，不影响标题 | 高 | 已解决 |
-| 4 | 圆角令牌 | 5 档 + 3 特例，集中定义 | 37 处散落字面量全部收敛到 `QingluanRadius`，共 40 处引用 | 高 | 已解决 |
+| 4 | 圆角令牌 | 5 档 + 2 特例，集中定义 | 37 处散落字面量全部收敛到 `QingluanRadius`，共 40 处引用 | 高 | 已解决 |
 | 5 | 输入区 | 双层细边框 + shadow-md + 悬浮抬升 | 中性背景、留白、双层边框及深浅主题阴影；32px 发送／停止按钮，与正文同列 | 中 | 四尺寸 Widget 渲染与交互已复验（2026-12-08），原生 IME 待验收 |
 | 6 | 消息区淡出与滚动 | 离底部显示渐变及返回按钮 | 保留 56px 渐变，返回按钮为 34px 圆形图标按钮；未启用局部模糊 | 中 | Widget 滚动与按钮回归已通过（2026-12-08），实机性能待验收 |
 | 7 | 阴影层级 | 四档语义阴影 | 输入区使用主题阴影；菜单、弹窗统一 Material elevation 与阴影色，实窗效果待复验 | 中 | 部分解决 |
-| 8 | 动效令牌 | fast/std 两档 + 缓动曲线 | `QingluanMotion` 两档已接入渐变层 AnimatedOpacity | 中 | 已解决 |
+| 8 | 动效令牌 | fast/std/startup 三档 + 缓动曲线 | `QingluanMotion` 三档已定义，渐变层接入 AnimatedOpacity | 中 | 已解决 |
 | 9 | 新建对话发射台 | v5.9 品牌头、输入区与快捷提示 | 680px 容器、28px Logo、3 条快捷提示已应用。在输入区选择工作区、工具权限和模型，助手随阶段 4B-3 交付 | 中 | 已解决 |
 | 10 | 侧栏 | 252px、四分组、状态图标 | 保持 252px，调整顶部搜索与新建入口、操作控件尺寸和会话密度 | 低 | 四尺寸截图已对照（2026-12-08），全局快捷键不在本轮 |
 | 11 | 检视器 | 300–620px、默认宽 400px、基础三页签、按需产物页、默认收起 | 默认 400px，宽窗停靠、窄窗浮窗，浮窗关闭后恢复焦点 | 低 | Widget 布局、焦点与真实 Runtime 文件切换已复验（2026-12-08） |
@@ -318,11 +324,11 @@ Material 3 提供官方组件、焦点、键盘与弹层机制；青鸾通过应
 
 ## 9. UI 调整方向与优先级
 
-以下记录原分阶段实施顺序，当前状态以第 8.1 节为准。
+以下记录原分阶段实施顺序，不代表当前排期。
 
 ### 9.1 P0 — 视觉语言统一（一致性硬伤，应最先做）
 
-1. **建立 `tokens.dart` / 主题集中层**：把排版 9 级、间距阶梯、圆角 5 档 + 3 特例、四档阴影、两档动效集中定义；页面改用具名令牌，清除散落裸数字。
+1. **建立 `tokens.dart` / 主题集中层**：把排版 9 级、间距阶梯、圆角 5 档 + 2 特例、五档阴影、三档动效集中定义；页面改用具名令牌，清除散落裸数字。
 2. **补全 `QingluanSurfaceColors` 的 7 项缺失令牌**，语义色全部走 `ColorScheme` 角色。
 3. **落地 I4 图标体系**：确定 Flutter 图标依赖与 7 个自定义图标资产，分批替换内置 `Icons.*`；先替换高频导航与操作。
 
@@ -346,22 +352,20 @@ Material 3 提供官方组件、焦点、键盘与弹层机制；青鸾通过应
 
 ## 10. 落地与维护
 
-- **事实来源**：本文件（视觉规范）+ `design.md`（业务约束）+ v5.9 原型（交互基线）+ 品牌规范（标识与色彩来源）。
-- **Flutter 映射**：L1 → `ColorScheme`；L2 → `ThemeExtension` + `context.surfaces`；L3 → 主题或 `tokens.dart` 具名常量。通用组件通过 `app/component_theme.dart` 集中映射；官方主题无法覆盖的弹窗内边距由 `app/alert_dialog.dart` 统一补足。固定选择由 `app/select.dart` 统一组合官方组件，业务值与选项由调用方提供，不保存重复的选中状态。
+- **事实来源**：本文件（视觉规范）+ `design.md`（业务约束）+ v5.9 原型（历史参考）+ 品牌规范（标识与色彩来源）。
+- **Flutter 映射**：L1 → `app/theme.dart` 的 `ColorScheme`；L2 → `app/surface_colors.dart` 的 `ThemeExtension` + `context.surfaces`；L3 → `app/tokens.dart` 具名常量。通用组件通过 `app/component_theme.dart` 集中映射；官方主题无法覆盖的弹窗内边距由 `app/alert_dialog.dart` 统一补足。固定选择由 `app/select.dart` 统一组合官方组件，业务值与选项由调用方提供，不保存重复的选中状态。
 - **变更流程**：令牌或组件变更 → 更新本文件 → 同步原型与 `design.md` 相关条目 → 更新实现 → 深浅主题与桌面实测 → 更新[开发进度](progress.md)。
-- **验收对照**：按第 8.1 差距清单逐项复核，已消除的差距标注版本与日期，不通过改统计数字假装完成。
+- **验收对照**：按现行 QA 清单逐项复核，已消除的差距标注版本与日期，不通过改统计数字假装完成。
 
 ## 11. 工程交付资产（Handoff）
 
-第 9 节的 P0/P1/P2 工程规格与资产集中在 `docs/handoff/`。Flutter 落地和待验收项见第 8.1 节。
+工程规格、图标与验收资料集中在 `docs/handoff/`。令牌与排版的正式定义见本文件第 2 节和 `apps/client/lib/app/` 实现，早期令牌草案已归档至 `docs/archive/design/`。当前验收缺口见[开发进度](progress.md)。
 
 | 优先级 | 交付资产 | 内容 | 对应差距 |
 | --- | --- | --- | --- |
-| P0 | [design_tokens.dart](handoff/design_tokens.dart) | L3 令牌：间距、圆角 5+3、阴影四档、动效两档（Dart 具名常量） | 4、8 |
-| P0 | [surface_tokens_patch.md](handoff/surface_tokens_patch.md) | L2 缺失 7 项令牌的补全字段与色值 | 2 |
-| P0 | [typography_tokens_patch.md](handoff/typography_tokens_patch.md) | 字体栈 + 9 级排版阶梯 → TextTheme 映射 | 3 |
 | P0 | [icons/](handoff/icons/) + [icon-mapping.md](handoff/icon-mapping.md) | 7 个 I4 自定义 SVG + 42 种图标的替换映射与依赖选型 | 1 |
 | P1 | [component-specs.md](handoff/component-specs.md) | 输入区双层边框、状态语义、发射台的精确尺寸规格 | 5、6、9 |
 | P2 | [design-qa-checklist.md](handoff/design-qa-checklist.md) | 令牌/主题/尺寸/交互/无障碍/文档同步的验收清单 | 全部 |
+| 验收记录 | [desktop-visual-acceptance.md](handoff/desktop-visual-acceptance.md) | 2026-12-08 桌面视觉与核心链路复验报告（历史证据） | 全部 |
 
-**落地反馈回路**：工程采用某项资产后，回到第 8.1 节把对应差距标记为已消除并注明版本日期；验收依据来自 QA 清单的实际核对结果。图标依赖选型确定后，同步更新 [architecture.md](architecture.md) 依赖表。交付资产的视觉查阅见 [design-system.html](prototypes/qingluan-design-system.html)。
+**落地反馈回路**：工程采用某项资产后，同步现行规范并记录实测版本和日期；验收依据来自 QA 清单的实际核对结果。图标依赖选型确定后，同步更新 [architecture.md](architecture.md) 依赖表。交付资产的视觉查阅见 [design-system.html](prototypes/qingluan-design-system.html)。

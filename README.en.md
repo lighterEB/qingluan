@@ -41,9 +41,10 @@ Bring your own model providers (BYOK) so your agent can inspect files, understan
 - **Bundled runtime, zero setup** — Automatically launches, connects to, and manages its embedded Node.js and Pi runtime, checking for active tasks before exit with no manual ports or background daemon setup.
 - **Free chat & project workspaces** — Keep unattached free chats alongside project-grouped workspace sessions, continue a free chat in a workspace on demand, and inspect files, Git diffs, and context usage in a docked panel.
 - **Focused long-form conversations** — Streaming Markdown, syntax-highlighted collapsible code blocks, image and text attachments, `@` file references, `/` commands, safe static HTML artifact previews, a long-session timeline ruler, and in-session find (`Cmd/Ctrl+F`).
-- **Controlled agent execution** — Groups tool calls and reasoning summaries per turn, enforces three tool permission tiers (`Ask every time` by default, `Auto-approve`, and `Full access`) plus workspace trust gates, and supports mid-run steering and follow-up queues.
+- **Controlled agent execution** — Groups tool calls and reasoning summaries per turn, offers four session tool policies (`Ask every time` by default, `Auto-approve`, `Lead agent auto-approval`, and `Full access`) plus workspace trust gates, and supports mid-run steering and follow-up queues.
 - **Bring your own models (BYOK)** — Uses Pi's built-in provider catalog alongside custom OpenAI-, Anthropic-, and Google-compatible endpoints, with per-assistant or per-session model and reasoning effort overrides plus connectivity checks.
 - **Reusable assistants & packages** — Define custom assistants with tailored prompts, default models, reasoning effort, and skill scopes; install and manage Pi packages from npm, Git, or local directories, or import standalone skill and extension files.
+- **Collaboration and tools** — Delegate subtasks to specialized agents, run built-in pipelines, and manage prompt templates, skills, and MCP servers.
 
 ## Current status
 
@@ -51,7 +52,7 @@ Qingluan is in **Alpha**. The repository is public, and early feedback is welcom
 
 - **No prebuilt installers yet** — Installers have not been published yet; build and run from source for now, and watch [Releases](https://github.com/lighterEB/qingluan/releases) for future downloads.
 - **UI language** — The desktop interface is currently in **Simplified Chinese only** (English UI localization is not yet implemented).
-- **v1.0.0 scope** — Focused on local desktop mode for Windows, macOS, and Linux. Mobile apps, multi-device remote access, an MCP management UI, and an extension marketplace are deferred.
+- **Current scope** — Qingluan will continue to evolve through 0.x releases. It runs locally on Windows, macOS, and Linux. Mobile apps, remote access, and an extension marketplace are outside the current scope. See the [capability matrix](docs/feature-matrix.md) and [roadmap](docs/roadmap.md) (Chinese).
 - **Progress & verification** — See [development progress (Chinese)](docs/progress.md) for platform verification details and remaining release gates.
 
 ## Getting started
@@ -92,14 +93,14 @@ Qingluan is packaged as a single desktop application with a process-separated lo
 - **Bundled Runtime (`apps/runtime`)** — Node.js 26 / TypeScript / Fastify / SQLite (`node:sqlite`) directly embedding `@earendil-works/pi-coding-agent` (Pi SDK) for model execution, agent loop, session indexing, tool approvals, file/Git inspection, and resource management.
 - **Loopback IPC** — Binds strictly to an ephemeral `127.0.0.1` port and authenticates HTTP/WebSocket traffic with a per-launch random Bearer token and local Origin checks.
 
-Developer docs (Chinese): [Engineering rules (`AGENTS.md`)](AGENTS.md) · [Architecture](docs/architecture.md) · [Protocol](docs/protocol.md) · [Product design](docs/design.md) · [Progress](docs/progress.md)
+[Developer docs (Chinese)](docs/README.md): [Engineering rules (`AGENTS.md`)](AGENTS.md) · [Architecture](docs/architecture.md) · [Protocol](docs/protocol.md) · [Product design](docs/design.md) · [Progress](docs/progress.md)
 
 ## Security and privacy
 
 - **Runs locally** — Session histories, workspace indexes, and settings live on your machine; Qingluan has no cloud account or sync server.
 - **Model requests** — When using cloud providers, prompts and selected context are sent to your configured provider; local compatible endpoints keep traffic on your local machine/network.
 - **Approvals are not a sandbox** — Tool permission defaults to asking every time, and workspace-local skills/extensions require explicit trust. Tools and extensions run with the application process's OS privileges; **neither tool approvals nor workspace trust constitute an OS sandbox**. Authorize actions only in trusted workspaces.
-- **Credential storage status** — API keys stay inside the local runtime data directory and are never sent back to the UI or standard logs. During Alpha, keys are still stored in local `agent/auth.json`; native OS keychain/credential manager integration is planned before stable release.
+- **Credential storage status** — API keys stay inside the local runtime data directory and are never sent back to the UI or standard logs. During Alpha, keys are still stored in local `agent/auth.json`; native OS keychain and credential manager integration is not available yet.
 
 ## Contributing
 

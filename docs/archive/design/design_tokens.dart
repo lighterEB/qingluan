@@ -1,3 +1,4 @@
+// 已归档：本草案已被 docs/design-system.md 与 apps/client/lib/app/tokens.dart 的正式实现取代，有效内容已合并；请勿按本文件修改代码。
 // 青鸾 L3 派生样式令牌（交付草案，待工程评审后并入 apps/client/lib/app/）
 //
 // 用途：把散落在各页面的圆角、阴影、动效、间距字面量收敛为具名常量。

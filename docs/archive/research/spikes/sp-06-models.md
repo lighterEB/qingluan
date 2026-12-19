@@ -1,6 +1,6 @@
 # SP-06 模型与认证
 
-2026-11-27，Pi SDK 1.6.1 / Node.js 26.13.1 / Linux x64。关联 P04-01/02/04/05/06/09、Q01-08。代码：[06-models.test.ts](../../apps/runtime/spikes/06-models.test.ts)。仅使用临时目录、合成凭据与本机 SSE 端点，不访问真实模型服务商。
+2026-11-27，Pi SDK 1.6.1 / Node.js 26.13.1 / Linux x64。关联 P04-01/02/04/05/06/09、Q01-08。代码：[06-models.test.ts](../../../../apps/runtime/spikes/06-models.test.ts)。仅使用临时目录、合成凭据与本机 SSE 端点，不访问真实模型服务商。
 
 ## 实测
 
