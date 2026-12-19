@@ -25,7 +25,7 @@
 
 | 能力与旧编号 | 实现 | 当前边界 | 验证依据与缺口 |
 | --- | --- | --- | --- |
-| 模型服务与凭据 P04-01/02/04～10 | 部分 | 模型目录、兼容服务商、API Key、短文本验证、模型与思考档位选择；密钥在本地 `agent/auth.json`，未接入系统凭据库 | `closure-models.test.ts`；真实外部网关待验 |
+| 模型服务与凭据 P04-01/02/04～10 | 部分 | 分组服务商目录与详情、兼容端点、API Key、短文本验证、模型与思考档位选择；兼容目录支持读取部分 OpenRouter 和 Gemini 格式的能力字段；密钥在本地 `agent/auth.json`，未接入系统凭据库 | `provider-directory.test.ts`、`workbench/provider_discovery_test.dart`；真实外部网关待验 |
 | 高级设置与代理 P08-01～04 | 部分 | 网络代理、超时、重试及传输等设置；不表示全部 Pi 配置均有图形入口 | `proxy-environment.test.ts`、`workspace-git-and-advanced.test.ts`；实网代理待验 |
 | 工具审批与项目可信 P05-01～07/10、Q01-10 | 已实现 | 会话有每次询问、自动审批、主代理自动审批、完全访问四档。工具白名单、调用审批和工作区资源信任是不同约束，不提供系统沙箱 | `session-and-approval.test.ts`、`stage2_permissions_ui_test.dart` |
 | 助手与技能选择 Q01-07～09 | 已实现 | 助手配置、模型继承、角色资格、工具范围与技能来源；全部可用技能和显式空列表不同 | `session-assistant-lifecycle.test.ts`、`stage4_skills_scope_test.dart` |

@@ -1,9 +1,10 @@
 # 开发进度
 
-更新于 2026-12-18。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，定版日期 `2026-12-18`，待实机验收通过并获正式授权后打 Tag 与创建 GitHub Pre-release）。代码已合并、自动化通过、实机验收和可发布是不同状态。
+更新于 2026-12-19。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，定版日期 `2026-12-18`，待实机验收通过并获正式授权后打 Tag 与创建 GitHub Pre-release）。代码已合并、自动化通过、实机验收和可发布是不同状态。
 
 ## 当前工作
 
+- [模型服务商配置](handoff/provider-config-ux.md)：在 #73 基础上接续 #77 交接快照并同步 `main@699e22f`。分组目录、详情、断连与忙碌保护、模型目录解析和导入已通过本地复验，不在此前构建的 Alpha 候选包中。完整连接向导、OAuth、工具与图片能力实测不在本轮范围。
 - 版本准备：PR [#76](https://github.com/lighterEB/qingluan/pull/76) 已将 [`VERSION`](../VERSION) 及派生值更新至 `0.1.0-alpha.2` 并合入 `main`；本轮落定 `CHANGELOG.md` 发布日期 `2026-12-18` 与公开预发布已知限制，随后从同一次已验证 `main` 提交重跑四架构 `Release candidate` 产物，待实机验证后另行审批打 Tag 与公开 Pre-release。
 - 桌面本地模式已有 Flutter 客户端和内置 Node.js / Pi SDK 1.10.0 Runtime。对话、工作区、模型、审批、助手协作、技能、提示词模板与 MCP 的实现范围见[能力矩阵](feature-matrix.md)。
 - 审计整改：以 `0eca036` 为起点至 `fb27ab1`，原始 CR-001～064 及追加 CR-065 共 65 项中，62 项代码、测试及文案整改已合入；CR-009～011 的协议、架构边界与验收分层已由 [#71](https://github.com/lighterEB/qingluan/pull/71) 同步。跟踪 Issue [#52](https://github.com/lighterEB/qingluan/issues/52) 保持开启，用于跟踪尚未完成的真实服务、实机交互、安装升级、签名和许可验收，不因代码合入而视为通过。
@@ -16,6 +17,7 @@
 
 | 范围 | 已有证据 | 不能据此推断 |
 | --- | --- | --- |
+| 模型服务商配置 | macOS ARM64 独立工作树：Client 220/220（含双进程）、Runtime 139/139、Pi 预研 26/26；双端格式与静态检查、Runtime 构建、macOS Debug 构建通过。`tool/visual_model_services_capture_test.dart` 深浅主题 2/2，覆盖 1280×800 和 900×600 | 本地回环目录和 Widget 截图不代表真实网关或原生交互；本机未授权辅助功能和屏幕录制，跨平台 CI 待验 |
 | 审计基线与代码整改 | #37、#54～70 已合入，记录了 CI 范围检查、Runtime 与 Client、Windows、macOS 和 macOS Intel 五项检查 | 历史 CI 不等于当前版本准备提交已完成全部验收 |
 | 运行与交互 | 已有本地回环、临时数据、Widget 和截图验证，具体条件见[历次验收记录](https://github.com/lighterEB/qingluan/blob/fb27ab1a9a0ff273ae84a7ad784dce3c066c993c/docs/progress.md) | 模拟服务和截图不能代替真实网关或物理桌面 |
 | 更新与分发 | 已实现 GitHub Releases 检查、按平台下载及 SHA-256 校验；候选流水线覆盖四种目标架构 | 不自动替换程序或重启；Actions 归档不是公开发布或应用内更新源 |

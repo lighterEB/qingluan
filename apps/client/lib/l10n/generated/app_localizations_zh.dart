@@ -1014,7 +1014,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emptyModelDirectory => '未发现模型，可保存服务商后手动添加。';
 
   @override
-  String get importModelLimits => '为选中模型设置上下文和最大输出。初始按文本输入、关闭推理配置，保存后可单独调整。';
+  String get importModelLimits => '仅为选中模型补充目录未提供的上限。保存后可单独调整。';
 
   @override
   String get selectAllDiscoveredModels => '全选';
@@ -2148,4 +2148,78 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mcpExposureHint => '默认按需调用，减少首轮上下文占用。';
+
+  @override
+  String get providersTitle => '模型服务';
+
+  @override
+  String get providerGroupVendor => '模型厂商';
+
+  @override
+  String get providerGroupGateway => '聚合与网关';
+
+  @override
+  String get providerGroupPlan => '订阅与计划';
+
+  @override
+  String get providerGroupCustom => '自定义';
+
+  @override
+  String get providerEmptyHint => '尚未配置模型服务商。请选择服务商或添加兼容端点。';
+
+  @override
+  String get providerStatusConnected => '连接正常';
+
+  @override
+  String get providerStatusDisabled => '已停用';
+
+  @override
+  String get providerStatusCheckFailed => '连接失败';
+
+  @override
+  String providerTestSuccess(int ms) {
+    return '连接正常 · ${ms}ms';
+  }
+
+  @override
+  String providerBuiltinModelsStat(int count) {
+    return '内置 $count 个模型';
+  }
+
+  @override
+  String providerModelsStat(int available, int discovered) {
+    return '$available 个可用 · 共 $discovered 个';
+  }
+
+  @override
+  String get providerOverviewModels => '模型';
+
+  @override
+  String get providerOverviewCheck => '最近检测';
+
+  @override
+  String get providerOverviewAuth => '认证';
+
+  @override
+  String get providerNotChecked => '尚未检测';
+
+  @override
+  String providerModelsCountLabel(int count) {
+    return '$count 个模型';
+  }
+
+  @override
+  String get providerSupportsThinking => '思考';
+
+  @override
+  String get providerSupportsImages => '图片输入';
+
+  @override
+  String get capabilitySourceDirectory => '目录解析';
+
+  @override
+  String get providerBrowseCatalog => '模型服务';
+
+  @override
+  String get providerDetailMore => '更多操作';
 }
