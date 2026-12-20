@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>青鸾 · 设置 2.0 交互原型</title>
+    <link rel="stylesheet" href="settings-v2/base.css" />
+    <link rel="stylesheet" href="settings-v2/workbench.css" />
+    <link rel="stylesheet" href="settings-v2/forms.css" />
+    <link rel="stylesheet" href="settings-v2/responsive.css" />
+  </head>
+  <body>
+    <aside id="sidebar">
+      <div class="nav-top">
+        <button id="back" class="plain">←　返回对话</button>
+        <h2>设置</h2>
+        <div id="searchSlot"></div>
+      </div>
+      <nav aria-label="设置分类" id="sections"></nav>
+      <footer>
+        <img src="../../assets/icons/app-icon-128.png" alt="" width="24" height="24" />
+        <strong>青鸾</strong><small>设置原型</small>
+        <button id="theme" class="icon" title="切换明暗主题" aria-label="切换明暗主题"></button>
+        <button id="scenes" class="icon" title="切换演示状态" aria-label="切换演示状态"></button>
+      </footer>
+    </aside>
+    <main>
+      <header id="heading"></header>
+      <div id="banner" role="status" hidden></div>
+      <div id="page"></div>
+    </main>
+    <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+    <dialog id="confirm" aria-labelledby="confirmTitle"></dialog>
+    <div id="menu" hidden></div>
+    <div id="toast" role="status" hidden></div>
+    <script src="settings-v2/shell.js"></script>
+    <script src="settings-v2/providers.js"></script>
+    <script src="settings-v2/wizard.js"></script>
+    <script src="settings-v2/resources.js"></script>
+    <script src="settings-v2/preferences.js"></script>
+    <script>
+      startSettings();
+    </script>
+  </body>
+</html>

@@ -13,6 +13,7 @@
 | P0 | `icon-mapping.md` | 42 种图标替换映射与依赖选型 | 草案 |
 | P1 | `component-specs.md` | 输入区、状态语义、发射台精确规格 | 草案 |
 | P2 | `design-qa-checklist.md` | 设计验收清单 | 草案 |
+| 设置工作台 | [Settings 2.0 评审说明](settings-v2.md) · [交互原型](../prototypes/qingluan-settings-v2.html) | 四组导航、偏好设置、对象管理与编辑流程 | 待评审，非正式客户端 |
 | 模型服务 | [服务商配置方案](provider-config-ux.md) | 目录、详情、能力来源和[交互原型](../prototypes/qingluan-provider-config-draft.html) | 部分实现 |
 | 验收记录 | `desktop-visual-acceptance.md` | 2026-12-08 桌面视觉与核心链路复验记录 | 历史证据 |
 
