@@ -16,15 +16,18 @@ Future<void> captureModelSelects(
     final viewport = '${size.width.toInt()}x${size.height.toInt()}';
     await capture(tester, 'client-model-selects-$viewport-$theme');
     final model = find.byType(QingluanSelect<String>).first;
+    await tester.ensureVisible(model);
+    await tester.pumpAndSettle();
     await tap(tester, model);
     await capture(tester, 'client-model-select-menu-$viewport-$theme');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    final provider = find.byType(DropdownMenu<String>);
-    await tap(tester, provider);
-    await capture(tester, 'client-provider-search-menu-$viewport-$theme');
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    final search = find.widgetWithText(TextField, '搜索服务商');
+    await tester.ensureVisible(search);
+    await tester.enterText(search, 'openai');
+    await capture(tester, 'client-provider-search-$viewport-$theme');
+    await tester.enterText(search, '');
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
   }

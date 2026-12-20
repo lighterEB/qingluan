@@ -1,8 +1,10 @@
 # 开发进度
 
-更新于 2026-12-19。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，定版日期 `2026-12-18`，待实机验收通过并获正式授权后打 Tag 与创建 GitHub Pre-release）。代码已合并、自动化通过、实机验收和可发布是不同状态。
+更新于 2026-12-20。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，定版日期 `2026-12-18`，待实机验收通过并获正式授权后打 Tag 与创建 GitHub Pre-release）。代码已合并、自动化通过、实机验收和可发布是不同状态。
 
 ## 当前工作
+
+- [主工作台走查 · 阶段 1](handoff/workbench-visual-baseline.md)：以 `918e64f` 为源码基线，完成深浅主题发射台、信息流与侧栏走查。复现快捷提示覆盖草稿、窄窗标签遮挡头像和同一会话两处高亮。截图及输入回归 27 项通过；没有修改产品界面，不代表 Alpha 3 原生窗口验收。下一步比较视觉方向。
 
 - [模型服务商配置](handoff/provider-config-ux.md)：[#73](https://github.com/lighterEB/qingluan/pull/73) 接续 #77 交接快照，已合入 `main`（`4bc2bbc`）。分组目录、详情、断连与忙碌保护、模型目录解析和导入已通过自动化验证，不在此前构建的 Alpha 候选包中。完整连接向导、OAuth、工具与图片能力实测不在本轮范围。
 - 版本准备：PR [#76](https://github.com/lighterEB/qingluan/pull/76) 已将 [`VERSION`](../VERSION) 及派生值更新至 `0.1.0-alpha.2` 并合入 `main`；#78 确定预发布日期与已知限制。[四架构候选包](https://github.com/lighterEB/qingluan/actions/runs/50325796544)来自 `699e22f`，清单与校验结果见 [#52](https://github.com/lighterEB/qingluan/issues/52)。候选包与后续主干代码不同，待实机验证后另行审批打 Tag 与公开 Pre-release。

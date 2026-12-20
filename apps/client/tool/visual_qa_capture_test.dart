@@ -17,6 +17,7 @@ import 'package:qingluan/features/chat/launch_pad.dart';
 import 'package:qingluan/features/inspector/changes_tab.dart';
 import 'package:qingluan/features/inspector/files_tab.dart';
 import 'package:qingluan/features/session/session_provider.dart';
+import 'package:qingluan/features/session/sidebar_sections.dart';
 import 'package:qingluan/features/settings/settings_screen.dart';
 
 import '../test/workbench/workbench_test_support.dart';
@@ -158,76 +159,77 @@ Future<void> _capture(WidgetTester tester, String name) async {
   );
 }
 
+_VisualRuntime _workbenchFixture() => _VisualRuntime()
+  ..assistants.add({
+    'id': 'review-assistant',
+    'name': '代码审查助手',
+    'modelProvider': 'openai',
+    'modelId': 'gpt-4o-mini',
+    'thinkingLevel': 'high',
+  })
+  ..sessions.addAll([
+    {
+      'id': 'review',
+      'assistantId': 'builtin-default',
+      'title': '重构会话状态恢复逻辑',
+      'workspaceId': 'ws-1',
+      'status': 'completed',
+      'modelProvider': 'openai',
+      'modelId': 'gpt-4o-mini',
+    },
+    {
+      'id': 'running',
+      'title': '排查 WebSocket 断连重连',
+      'workspaceId': 'ws-1',
+      'status': 'running',
+    },
+    {'id': 'second', 'title': '整理周报与文档链接检查', 'status': 'failed'},
+    {
+      'id': 'archived',
+      'title': '已完成的文档归档',
+      'status': 'completed',
+      'archived': true,
+    },
+  ])
+  ..messagesBySession['review'] = [
+    {
+      'id': 'm1',
+      'role': 'user',
+      'text': '检查会话恢复逻辑并补充测试。',
+      'timestamp': '2026-12-07T00:00:00Z',
+    },
+    {
+      'id': 'm2',
+      'role': 'assistant',
+      'text': '已拆分连接状态与执行状态，并补齐重连后的终态回执校对：\n\n- 检查 `session-recovery.ts` 中的状态恢复逻辑。\n- 保留会话草稿，避免断线重连时覆盖。\n\n接下来需要运行测试验证重连场景。\n\n```sh\nnpm test\n```',
+      'timestamp': '2026-12-07T00:00:00Z',
+      'modelProvider': 'openai',
+      'modelId': 'gpt-4o-mini',
+      'stopReason': 'stop',
+      'assistantId': 'builtin-default',
+      'assistantName': '默认助手',
+      'toolCalls': [
+        for (final path in [_fixtureFile, 'README.md'])
+          {
+            'id': 'read-$path',
+            'name': 'read',
+            'input': {'path': path},
+            'output': '读取完成',
+            'status': 'completed',
+          },
+      ],
+    },
+  ];
+
 void main() {
   QaScreenshotBinding();
   setUpAll(loadQaFonts);
 
   for (final theme in [ThemeMode.light, ThemeMode.dark]) {
     testWidgets('capture ${theme.name} workbench states', (tester) async {
-      final fake = _VisualRuntime()
-        ..assistants.add({
-          'id': 'review-assistant',
-          'name': '代码审查助手',
-          'modelProvider': 'openai',
-          'modelId': 'gpt-4o-mini',
-          'thinkingLevel': 'high',
-        })
-        ..sessions.addAll([
-          {
-            'id': 'review',
-            'assistantId': 'builtin-default',
-            'title': '重构会话状态恢复逻辑',
-            'workspaceId': 'ws-1',
-            'status': 'completed',
-            'modelProvider': 'openai',
-            'modelId': 'gpt-4o-mini',
-          },
-          {
-            'id': 'running',
-            'title': '排查 WebSocket 断连重连',
-            'workspaceId': 'ws-1',
-            'status': 'running',
-          },
-          {'id': 'second', 'title': '整理周报与文档链接检查', 'status': 'failed'},
-          {
-            'id': 'archived',
-            'title': '已完成的文档归档',
-            'status': 'completed',
-            'archived': true,
-          },
-        ])
-        ..messagesBySession['review'] = [
-          {
-            'id': 'm1',
-            'role': 'user',
-            'text': '检查会话恢复逻辑并补充测试。',
-            'timestamp': '2026-12-07T00:00:00Z',
-          },
-          {
-            'id': 'm2',
-            'role': 'assistant',
-            'text': '已拆分连接状态与执行状态，并补齐重连后的终态回执校对：\n\n- 检查 `session-recovery.ts` 中的状态恢复逻辑。\n- 保留会话草稿，避免断线重连时覆盖。\n\n接下来需要运行测试验证重连场景。\n\n```sh\nnpm test\n```',
-            'timestamp': '2026-12-07T00:00:00Z',
-            'modelProvider': 'openai',
-            'modelId': 'gpt-4o-mini',
-            'stopReason': 'stop',
-            'assistantId': 'builtin-default',
-            'assistantName': '默认助手',
-            'toolCalls': [
-              for (final path in [_fixtureFile, 'README.md'])
-                {
-                  'id': 'read-$path',
-                  'name': 'read',
-                  'input': {'path': path},
-                  'output': '读取完成',
-                  'status': 'completed',
-                },
-            ],
-          },
-        ];
       final container = await pumpWorkbench(
         tester,
-        fake,
+        _workbenchFixture(),
         captureBoundaryKey: _captureBoundaryKey,
       );
       await container
@@ -286,7 +288,20 @@ void main() {
       expect(find.byType(ApprovalRequestCard), findsOneWidget);
       expect(find.text('允许').hitTestable(), findsOneWidget);
       await _capture(tester, 'client-approval-1280x800-${theme.name}');
-      await _captureLaunchAndSettings(tester, theme.name);
+      await _captureLaunch(tester, theme.name);
+    });
+
+    testWidgets('capture ${theme.name} settings states', (tester) async {
+      final container = await pumpWorkbench(
+        tester,
+        _workbenchFixture(),
+        captureBoundaryKey: _captureBoundaryKey,
+      );
+      await container
+          .read(appearanceProvider.notifier)
+          .update(AppearanceSettings(themeMode: theme));
+      await tester.pumpAndSettle();
+      await _captureSettings(tester, theme.name);
     });
   }
 }
@@ -396,22 +411,19 @@ Future<void> _captureInspector(WidgetTester tester, String theme) async {
   await _tap(tester, find.byTooltip('切换检视器'));
 }
 
-Future<void> _captureLaunchAndSettings(
-  WidgetTester tester,
-  String theme,
-) async {
-  await _tap(tester, find.text('新建对话'));
+Future<void> _captureLaunch(WidgetTester tester, String theme) async {
+  await _tap(
+    tester,
+    find.descendant(
+      of: find.widgetWithText(SidebarSectionHeader, '自由对话'),
+      matching: find.byTooltip('新建对话'),
+    ),
+  );
   expect(find.byType(LaunchPad), findsOneWidget);
   await _captureSizes(tester, 'launch', theme);
   tester.view.physicalSize = _windowSizes.first;
   await tester.pumpAndSettle();
-  await _tap(
-    tester,
-    find.descendant(
-      of: find.byType(ComposerWorkspaceTrigger),
-      matching: find.byType(TextButton),
-    ),
-  );
+  await _tap(tester, find.byType(ComposerWorkspaceTrigger));
   expect(
     find.widgetWithText(MenuItemButton, 'demo-repo').hitTestable(),
     findsOneWidget,
@@ -433,23 +445,21 @@ Future<void> _captureLaunchAndSettings(
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pumpAndSettle();
   expect(find.widgetWithText(MenuItemButton, 'demo-repo'), findsNothing);
+}
 
+Future<void> _captureSettings(WidgetTester tester, String theme) async {
   await _tap(tester, find.text('设置'));
   expect(find.byType(SettingsScreen), findsOneWidget);
   expect(find.text('对话字号'), findsOneWidget);
   await _captureSizes(tester, 'settings', theme);
   tester.view.physicalSize = _referenceSize;
   await tester.pumpAndSettle();
-  for (final (label, section) in [('模型服务商', 'providers'), ('模型', 'models')]) {
-    await _tap(
-      tester,
-      find.descendant(
-        of: find.byType(SettingsScreen),
-        matching: find.text(label),
-      ),
-    );
-    await _capture(tester, 'client-settings-$section-1280x800-$theme');
-  }
+  await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+  await _capture(tester, 'client-settings-providers-1280x800-$theme');
+  await _tap(tester, find.text('OpenAI'));
+  expect(find.text('GPT-4o mini'), findsWidgets);
+  await _capture(tester, 'client-settings-models-1280x800-$theme');
+  await _tap(tester, find.widgetWithText(TextButton, '模型服务'));
   await captureModelSelects(tester, theme, _tap, _capture);
   await captureResourceSettings(tester, theme, _tap, _capture);
   await _tap(tester, find.text('快捷键'));

@@ -91,7 +91,7 @@
 
 ## 可重复的截图复验
 
-在 `apps/client` 运行 `flutter test --no-pub tool/visual_qa_capture_test.dart`，截图默认写入 `build/visual-qa/`，可通过 `QINGLUAN_QA_OUTPUT_DIR` 指定空目录。指定 `QINGLUAN_QA_SANS_FONT`、`QINGLUAN_QA_MONO_FONT` 可加载本机已有的正文及等宽字体；未配置字体时不评价真实字形。工具显式加载项目图标字体并启用实际投影（避免默认 Widget 测试禁用阴影造成误判），以鼠标事件走查桌面控件，使用模拟会话和 API 响应，不需要真实模型密钥。覆盖会话、发射台、外观页的深浅四尺寸；另在 1280×800 渲染审批、变更、文件、上下文、模型和服务商，在 900×600 渲染工作区菜单，并在 900×600/1280×800 渲染固定模型菜单及可搜索提供商菜单。截图工具与 [真实 Runtime 工作台走查](../../apps/client/README.md#验证) 均不进入默认测试集；两者不能代替原生窗口、DPI 或 IME 验收。
+在 `apps/client` 运行 `flutter test --no-pub tool/visual_qa_capture_test.dart`，截图默认写入 `build/visual-qa/`，可通过 `QINGLUAN_QA_OUTPUT_DIR` 指定空目录。指定 `QINGLUAN_QA_SANS_FONT`、`QINGLUAN_QA_MONO_FONT` 可加载本机已有的正文及等宽字体；未配置字体时不评价真实字形。工具显式加载项目图标字体并启用实际投影（避免默认 Widget 测试禁用阴影造成误判），以鼠标事件走查桌面控件，使用模拟会话和 API 响应，不需要真实模型密钥。覆盖会话、发射台、外观页的深浅四尺寸；另在 1280×800 渲染审批、变更、文件、上下文、模型和服务商，在 900×600 渲染工作区菜单，并在 900×600/1280×800 渲染默认模型菜单和服务商目录搜索结果。多工作区、8 个助手、含附件草稿、窄窗检视器和失败会话见[工作台走查与复验命令](workbench-visual-baseline.md#复验)。截图工具与 [真实 Runtime 工作台走查](../../apps/client/README.md#验证) 均不进入默认测试集；两者不能代替原生窗口、DPI 或 IME 验收。
 
 ## 验收结论模板
 

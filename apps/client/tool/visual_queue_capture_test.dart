@@ -12,8 +12,14 @@ import 'qa_frames.dart';
 
 const _boundary = Key('queue-qa-boundary');
 
+// 执行阶段图标持续闪动，等待布局和展开动画完成即可。
+Future<void> _pumpQueue(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> _capture(WidgetTester tester, String name) async {
-  await tester.pumpAndSettle();
+  await _pumpQueue(tester);
   await saveQaFrame(
     tester,
     find.byKey(_boundary),
@@ -25,7 +31,7 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  QaScreenshotBinding();
   setUpAll(loadQaFonts);
   for (final theme in [ThemeMode.light, ThemeMode.dark]) {
     testWidgets('capture ${theme.name} native queue and recovery', (
@@ -66,10 +72,10 @@ void main() {
           .update(AppearanceSettings(themeMode: theme));
       container.read(sessionsProvider.notifier).selectSession('queue');
       await container.read(chatProvider.notifier).loadSession('queue');
-      await tester.pumpAndSettle();
+      await _pumpQueue(tester);
       await tester.enterText(find.byType(TextField).last, '同时核对依赖版本');
       await tester.tap(find.byKey(const Key('composer_queue_expand')));
-      await tester.pumpAndSettle();
+      await _pumpQueue(tester);
       expect(find.text('引导 · 先检查构建日志'), findsOneWidget);
       expect(find.byTooltip('停止执行'), findsOneWidget);
       await _capture(tester, 'queue-1280x800-${theme.name}');
