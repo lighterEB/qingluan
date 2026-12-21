@@ -1,0 +1,255 @@
+#reading {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  margin-bottom: 12px;
+}
+#flow {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#timeline {
+  width: min(760px, 100% - 64px);
+  margin: auto;
+  padding: 24px 0 8px;
+  font-size: 15px;
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+}
+article {
+  scroll-margin-top: 16px;
+}
+article + article {
+  margin-top: 26px;
+}
+.question {
+  width: fit-content;
+  max-width: 78%;
+  margin: 0 0 18px auto;
+  padding: 9px 15px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  white-space: pre-wrap;
+}
+.question small {
+  display: block;
+}
+.question .fileLink {
+  display: flex;
+}
+.plain {
+  white-space: pre-wrap;
+}
+.reply p {
+  margin: 8px 0;
+}
+.reply footer {
+  margin-top: 10px;
+  gap: 0;
+  color: var(--muted);
+}
+.reply footer small {
+  margin-left: 10px;
+  font-size: 11.5px;
+}
+.reply footer button {
+  padding: 0 6px;
+}
+.reply footer svg {
+  width: 14px;
+  height: 14px;
+}
+.process {
+  font-size: 13px;
+  color: var(--soft);
+  margin: 8px 0;
+}
+.process summary,
+.activity,
+.failed,
+.guide,
+.approval strong,
+.sources {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.process summary {
+  min-height: 28px;
+  color: var(--muted);
+  width: fit-content;
+  list-style: none;
+  border-radius: 6px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.process[open] summary svg {
+  transform: rotate(90deg);
+}
+.process div {
+  padding: 4px 12px;
+  margin-left: 6px;
+  border-left: 1px solid var(--strong);
+}
+.process div svg {
+  width: 14px;
+  color: var(--good);
+  margin-right: 8px;
+}
+code,
+pre,
+.fileLink {
+  font:
+    13px/1.6 'SF Mono',
+    ui-monospace,
+    monospace;
+}
+code,
+.fileLink {
+  border-radius: 4px;
+  background: var(--subtle);
+  padding: 2px 5px;
+}
+.fileLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: var(--accent);
+}
+.fileLink .icon {
+  width: 14px;
+}
+.snippet {
+  border: 1px solid var(--line);
+  background: var(--code);
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.snippet header {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 2px 6px 2px 14px;
+  border-bottom: 1px solid var(--line);
+}
+pre {
+  overflow: auto;
+  padding: 12px 14px;
+  margin: 0;
+}
+pre em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 550;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  overflow-wrap: anywhere;
+}
+a:hover {
+  background: var(--tint);
+}
+a svg.icon {
+  height: 12px;
+  width: 12px;
+  vertical-align: baseline;
+  margin-left: 2px;
+}
+.sources {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+  gap: 14px;
+}
+.guide,
+.activity {
+  font-size: 13px;
+  margin-top: 8px;
+  color: var(--accent);
+}
+.guide span {
+  color: var(--ink);
+  flex: 1;
+}
+.activity button {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.activity span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  border-top-color: transparent;
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+section.approval {
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 14px;
+}
+.approval strong {
+  color: var(--warn);
+  font-size: 14px;
+}
+.approval pre {
+  background: var(--code);
+  margin-top: 10px;
+  border-radius: 6px;
+}
+.approval footer {
+  font-size: 13px;
+  color: var(--soft);
+  gap: 10px;
+}
+#latest {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--pop);
+  box-shadow: 0 2px 10px var(--shade);
+  border: 1px solid var(--line);
+}
+#ruler {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 10px;
+  max-height: 75%;
+  overflow: auto;
+  scrollbar-width: none;
+}
+#ruler button {
+  min-width: 18px;
+  min-height: 14px;
+  padding: 0;
+  justify-content: flex-end;
+}
+#ruler button:after {
+  content: '';
+  height: 2px;
+  width: 9px;
+  background: var(--muted);
+  border-radius: 4px;
+}
+#ruler .here:after,
+#ruler button:hover:after {
+  width: 16px;
+  background: var(--accent);
+}

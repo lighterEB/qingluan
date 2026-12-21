@@ -1,0 +1,335 @@
+#stage.home {
+  overflow: auto;
+  padding-block: 32px 64px;
+}
+#welcome {
+  margin: auto auto 26px;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+}
+h1 .logo {
+  width: 44px;
+  height: 44px;
+}
+#suggestions,
+.home #dock {
+  width: min(680px, 100% - 64px);
+}
+#suggestions {
+  margin: 0 auto auto;
+}
+.promptRow {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 24px auto 44px;
+}
+.promptRow button {
+  border: 1px solid var(--line);
+  color: var(--soft);
+  padding: 0 14px;
+  min-height: 34px;
+  border-radius: 8px;
+}
+.promptRow svg {
+  color: var(--accent);
+}
+.sectionLabel {
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+.sectionLabel button {
+  font-size: 12px;
+  color: var(--soft);
+}
+#favorites {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+#favorites button {
+  height: 68px;
+  justify-content: flex-start;
+  text-align: left;
+  border: 1px solid var(--line);
+  font-weight: 550;
+  border-radius: 10px;
+  gap: 10px;
+  padding: 0 12px;
+  position: relative;
+}
+#favorites .avatar {
+  width: 30px;
+  height: 30px;
+}
+#favorites small {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+}
+#favorites .chosen {
+  border-color: var(--accent);
+  background: var(--paper);
+}
+#favorites .glyph-check {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 13px;
+  height: 13px;
+}
+#dock {
+  width: min(760px, 100% - 64px);
+  margin: 0 auto 10px;
+  flex: none;
+}
+#box {
+  background: var(--paper);
+  border-radius: 22px;
+  border: 1px solid var(--strong);
+  padding: 12px;
+  box-shadow:
+    0 0 0 3px var(--ring),
+    0 6px 18px -2px var(--shade);
+}
+#message {
+  display: block;
+  width: 100%;
+  resize: none;
+  min-height: 54px;
+  max-height: 128px;
+  font-size: 15px;
+  line-height: 23px;
+  padding: 4px 6px;
+  outline: none;
+  margin: 0;
+}
+body.keyboard #box:has(#message:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.home #message {
+  min-height: 94px;
+}
+#controls,
+#scope,
+#attachments span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#controls {
+  margin-top: 6px;
+}
+#controls button,
+#scope button {
+  gap: 6px;
+  color: var(--soft);
+  font-size: 12.5px;
+}
+#controls button[aria-pressed='true'] {
+  color: var(--accent);
+}
+#controls [data-action='send'],
+#controls [data-action='stop'] {
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on);
+}
+#controls [data-action='stop'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+#controls [data-action='send']:disabled {
+  background: var(--subtle);
+  color: var(--muted);
+  opacity: 1;
+}
+#controls [data-menu='model'] {
+  color: var(--ink);
+  font-weight: 550;
+}
+#controls i {
+  height: 14px;
+  border-right: 1px solid var(--line);
+  margin: 0 2px;
+}
+#scope {
+  gap: 6px;
+  margin-top: 8px;
+}
+#scope small {
+  margin-right: 8px;
+}
+#attachments span {
+  width: fit-content;
+  padding-left: 8px;
+  background: var(--subtle);
+  font-size: 12px;
+  border-radius: 6px;
+}
+.depth {
+  width: 268px;
+  padding: 10px;
+}
+.depth output {
+  float: right;
+  color: var(--accent);
+  font-size: 13px;
+}
+.depth input {
+  display: block;
+  accent-color: var(--accent);
+  width: calc(100% - 28px);
+  margin: 20px 14px 4px;
+  cursor: pointer;
+}
+.depth div {
+  display: flex;
+  justify-content: space-between;
+}
+.depth div button {
+  width: 42px;
+}
+.depth > button {
+  font-size: 12px;
+  color: var(--soft);
+  margin-top: 10px;
+}
+#tray:empty {
+  display: none;
+}
+#tray {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  max-height: min(24vh, 164px);
+  overflow: auto;
+  background: var(--subtle);
+  margin-bottom: 10px;
+}
+.decision,
+.summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  padding: 6px 8px 6px 14px;
+}
+.decision + .decision,
+.summary + .decision {
+  border-top: 1px solid var(--line);
+}
+.decision .flag {
+  font-size: 12px;
+  color: var(--soft);
+  flex: none;
+}
+.decision button,
+.summary button {
+  color: var(--accent);
+  font-size: 12px;
+  gap: 4px;
+}
+.decision button[data-action='steer'] {
+  background: var(--tint);
+}
+.decision button[data-action='restore'] {
+  color: var(--soft);
+}
+.decision details,
+.summary details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.decision summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.decision details[open] summary {
+  font-size: 0;
+}
+.decision details[open] summary:before {
+  content: '收起';
+  font-size: 12px;
+  color: var(--soft);
+}
+.decision details div,
+.accepted div {
+  white-space: pre-wrap;
+}
+.accepted div {
+  padding: 4px 0;
+}
+.accepted small {
+  margin-right: 8px;
+}
+.accepted summary {
+  list-style: none;
+  color: var(--accent);
+  font-weight: 550;
+}
+.accepted:not([open]) svg {
+  transform: rotate(-90deg);
+}
+@container (max-width:700px) {
+  #favorites {
+    grid-template-columns: 1fr 1fr;
+  }
+  #favorites button {
+    height: 54px;
+  }
+  .promptRow {
+    margin: 16px auto 24px;
+  }
+  #dock {
+    width: calc(100% - 44px);
+  }
+}
+@container (max-width:540px) {
+  #scope small {
+    display: none;
+  }
+  #controls button {
+    padding: 0 5px;
+  }
+  #controls [data-menu='depth'] span {
+    display: none;
+  }
+  .decision {
+    gap: 2px;
+  }
+}
+@media (max-height: 680px) {
+  #stage.home {
+    padding: 20px 0;
+  }
+  .home #message {
+    min-height: 64px;
+  }
+  #welcome {
+    margin-bottom: 18px;
+  }
+  .promptRow {
+    margin: 12px auto 22px;
+  }
+  #dock {
+    margin-bottom: 4px;
+  }
+  #message {
+    min-height: 42px;
+    max-height: 80px;
+  }
+  #tray {
+    max-height: 102px;
+  }
+}

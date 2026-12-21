@@ -1,0 +1,162 @@
+.tests {
+  font-size: 13px;
+  margin: 10px 0;
+}
+.tests summary {
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.tests div {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.tests button {
+  background: var(--subtle);
+  flex: 1;
+}
+.meter {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--load), var(--strong) 0);
+  mask: radial-gradient(transparent 44%, black 47%);
+}
+#inspector {
+  grid-column: 2;
+  grid-row: 3;
+  border-left: 1px solid var(--line);
+  width: clamp(320px, 26vw, 400px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  font-size: 13px;
+}
+#inspector > header {
+  min-height: 46px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+#inspector .chosen svg {
+  display: none;
+}
+.inspectBody {
+  flex: 1;
+  overflow: auto;
+  padding: 0 20px 16px;
+}
+.inspectBody > section {
+  padding: 18px 0;
+}
+.inspectBody > section + section {
+  border-top: 1px solid var(--line);
+}
+.inspectBody label,
+.compress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.inspectBody label {
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+.inspectBody b {
+  font-size: 20px;
+  color: var(--accent);
+}
+.compress {
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.compress button {
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.part {
+  margin-top: 12px;
+}
+.part label {
+  font-size: 12px;
+  font-weight: 400;
+  margin-bottom: 5px;
+}
+.part span {
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  appearance: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--line);
+  margin-bottom: 8px;
+}
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 6px;
+}
+progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 6px;
+}
+.part progress {
+  height: 5px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+dt {
+  color: var(--soft);
+}
+dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.inspectBody .fileLink {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 32px;
+  color: var(--soft);
+  background: none;
+}
+.diff del,
+.diff ins {
+  display: block;
+  text-decoration: none;
+}
+.diff del {
+  color: var(--bad);
+}
+.diff ins {
+  color: var(--good);
+}
+@media (max-width: 1130px) {
+  #inspector {
+    position: absolute;
+    grid-column: 1 / -1;
+    inset: 6px 8px var(--dock) auto;
+    border: 1px solid var(--strong);
+    border-radius: 12px;
+    z-index: 4;
+    box-shadow: 0 10px 30px var(--shade);
+    width: min(380px, 70%);
+    overflow: hidden;
+  }
+}
