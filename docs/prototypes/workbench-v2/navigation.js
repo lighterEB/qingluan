@@ -42,7 +42,7 @@ function renderBar() {
   const crumb = home
     ? ''
     : `<span class="crumb">${spaces[current.group]}　/</span>`;
-  const amount = current.usage === null ? '未知' : percent() + '%';
+  const amount = current.usage === null || !budget() ? '未知' : percent() + '%';
   const context = `<button data-action="panel" data-value="上下文" title="上下文占用 · ${amount}"><i class="meter" style="--load:${percent()}%"></i>${amount}</button>`;
   const changes =
     current.group === 1
@@ -52,14 +52,14 @@ function renderBar() {
     ? ''
     : changes + context + tool('side', '检视器', 'panel', 'data-value="文件"');
   $('bar').innerHTML =
-    `${prefix}${crumb}<strong>${escapeText(current.title)}</strong>${state}<span class="grow"></span>${right}${menuButton('demo', '演示场景', icon('settings'))}`;
+    `${prefix}${crumb}<strong>${escapeText(current.title)}</strong>${state}<span class="grow"></span>${right}${collapsed ? tool('settings', '设置', 'settings') : ''}${menuButton('demo', '演示场景', icon('play'))}`;
 }
 function render(follow = false) {
   const home = current === blank;
   $('stage').classList.toggle('home', home);
   $('welcome').hidden = $('suggestions').hidden = !home;
   $('reading').hidden = home;
-  $('offline').hidden = !offline;
+  $('offline').hidden = !offline();
   renderBar();
   renderTray();
   renderComposer();
@@ -87,18 +87,16 @@ actions.collapse = () => {
   document.body.classList.toggle('collapsed');
   renderBar();
 };
-actions.theme = () => {
-  const dark = document.documentElement.classList.toggle('dark');
-  document.querySelector('#rail [data-action=theme]').innerHTML = icon(
-    dark ? 'sun' : 'moon',
+actions.toggleTheme = () =>
+  applyTheme(
+    document.documentElement.dataset.theme === 'dark' ? '浅色' : '深色',
   );
-};
 actions.connection = () => {
-  offline = !offline;
+  scene = offline() ? '正常' : '断连';
   render();
 };
 menus.demo = () => `<h4>工作台 2.0 · 示例数据</h4>
- ${current.status === 'running' && !offline ? option(icon('play') + '推进一次执行', 'advance') : ''}
+ ${current.status === 'running' && !offline() ? option(icon('play') + '推进一次执行', 'advance') : ''}
  ${option(icon('new') + '发射台', 'launch')}
  ${option(icon('steer') + '发送后选择', 'scene', 'decision')}
  ${option(icon('queue') + '引导与排队', 'scene', 'queue')}
@@ -106,8 +104,8 @@ menus.demo = () => `<h4>工作台 2.0 · 示例数据</h4>
  ${option(icon('link') + '链接与来源', 'scene', 'links')}
  ${option(icon('layers') + '上下文构成', 'scene', 'context')}
  ${option(icon('alert') + '失败与重试', 'scene', 'error')}
- <hr>${option(icon('branch') + (offline ? '恢复连接' : '模拟断连'), 'connection')}
- ${option(icon('moon') + '切换明暗主题', 'theme')}`;
+ <hr>${option(icon('branch') + (offline() ? '恢复连接' : '模拟断连'), 'connection')}
+ ${option(icon('moon') + '切换明暗主题', 'toggleTheme')}`;
 actions.scene = (name) => {
   const target = new URL(location.href);
   target.searchParams.set('mode', name);
@@ -120,7 +118,12 @@ actions.scene = (name) => {
 $('filter').oninput = renderNav;
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Tab') document.body.classList.add('keyboard');
-  if (event.isComposing || $('modal').open) return;
+  if (event.isComposing || $('wbModal').open || $('workbench').hidden) return;
+  if ((event.metaKey || event.ctrlKey) && event.key === ',') {
+    event.preventDefault();
+    actions.settings();
+    return;
+  }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
     event.preventDefault();
     closeMenu();
@@ -130,9 +133,8 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('pointerdown', () =>
   document.body.classList.remove('keyboard'),
 );
-if (params.get('theme') !== 'dark')
-  document.documentElement.classList.add('dark');
-actions.theme();
+startSettings();
 render(true);
+if (mode === 'settings' || params.has('page')) actions.settings();
 if (mode === 'context') actions.panel('上下文');
 if (mode === 'depth') toggleMenu(document.querySelector('[data-menu=depth]'));

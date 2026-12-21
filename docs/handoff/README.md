@@ -9,7 +9,7 @@
 
 | 优先级 | 文件 | 用途 | 状态 |
 | --- | --- | --- | --- |
-| 工作台 | [工作台 2.0 评审](workbench-v2.md) | [发射台、对话、发送后选择与上下文](../prototypes/qingluan-workbench-v2.html) | 原型，待评审 |
+| 工作台 | [青鸾 2.0 联合评审](workbench-v2.md) | [模型设置、发射台、对话、发送后选择与上下文](../prototypes/qingluan-workbench-v2.html) | 原型，待评审 |
 | P0 | `icons/`（7 个 SVG） | I4 核心功能图标资产 | 已绘制并验证 |
 | P0 | `icon-mapping.md` | 42 种图标替换映射与依赖选型 | 草案 |
 | P1 | `component-specs.md` | 输入区、状态语义、发射台精确规格 | 草案 |

@@ -7,92 +7,156 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
     />
-    <title>青鸾 · 工作台 2.0 交互原型</title>
+    <title>青鸾 2.0 · 工作台与设置</title>
+    <style>
+      #workbench:not([hidden]),
+      #settingsView:not([hidden]) {
+        display: contents;
+      }
+    </style>
+    <link rel="stylesheet" href="settings-v2/base.css" media="not all" />
+    <link rel="stylesheet" href="settings-v2/workbench.css" media="not all" />
+    <link rel="stylesheet" href="settings-v2/forms.css" media="not all" />
+    <link rel="stylesheet" href="settings-v2/responsive.css" media="not all" />
+    <link rel="stylesheet" href="settings-v2/model.css" media="not all" />
     <link rel="stylesheet" href="workbench-v2/shell.css" />
     <link rel="stylesheet" href="workbench-v2/composer.css" />
     <link rel="stylesheet" href="workbench-v2/conversation.css" />
     <link rel="stylesheet" href="workbench-v2/inspector.css" />
   </head>
   <body>
-    <aside id="rail">
-      <header>
-        <img class="logo" src="../../assets/brand/logo.svg" alt="" /><b>青鸾</b
-        ><span class="grow"></span
-        ><button
-          data-action="collapse"
-          data-icon="panel"
-          title="收起侧栏"
-        ></button>
-      </header>
-      <button class="new" data-action="launch" data-icon="new">
-        新建对话<span class="grow"></span><kbd>⌘ N</kbd>
-      </button>
-      <label class="search"
-        ><span data-icon="search"></span
-        ><input
-          type="search"
-          id="filter"
-          placeholder="搜索会话"
-          aria-label="搜索会话"
-      /></label>
-      <nav id="sessions" aria-label="会话"></nav>
-      <footer>
-        <button data-menu="demo" data-icon="play">工作台 2.0 · 演示</button
-        ><span class="grow"></span
-        ><button data-action="theme" title="切换明暗主题"></button>
-      </footer>
-    </aside>
-    <main>
-      <header id="bar"></header>
-      <div id="offline" hidden>
-        连接断开，草稿已保留。<button data-action="connection">重新连接</button>
-      </div>
-      <div id="stage">
-        <div id="welcome">
-          <h1>
-            <img
-              class="logo"
-              src="../../assets/brand/logo.svg"
-              alt=""
-            />今天想做什么？
-          </h1>
+    <div id="settingsView" hidden>
+      <aside id="sidebar">
+        <div class="nav-top">
+          <button id="back" class="plain">返回对话</button>
+          <h2>设置</h2>
+          <div id="searchSlot"></div>
         </div>
-        <div id="reading" hidden>
-          <div id="flow" tabindex="0" aria-label="对话信息流">
-            <div id="timeline"></div>
-          </div>
-          <div id="ruler"></div>
+        <nav aria-label="设置分类" id="sections"></nav>
+        <footer>
+          <img
+            src="../../assets/icons/app-icon-128.png"
+            alt=""
+            width="24"
+            height="24"
+          />
+          <strong>青鸾</strong><small>2.0 演示</small>
           <button
-            id="latest"
-            data-action="bottom"
-            data-icon="down"
-            title="回到底部"
-            hidden
+            id="theme"
+            class="icon"
+            title="切换明暗主题"
+            aria-label="切换明暗主题"
           ></button>
+          <button
+            id="scenes"
+            class="icon"
+            title="切换演示状态"
+            aria-label="切换演示状态"
+          ></button>
+        </footer>
+      </aside>
+      <main>
+        <header id="heading"></header>
+        <div id="banner" role="status" hidden></div>
+        <div id="page"></div>
+      </main>
+      <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+      <dialog id="confirm" aria-labelledby="confirmTitle"></dialog>
+      <div id="menu" hidden></div>
+    </div>
+    <div id="workbench">
+      <aside id="rail">
+        <header>
+          <img class="logo" src="../../assets/brand/logo.svg" alt="" /><b
+            >青鸾</b
+          ><span class="grow"></span
+          ><button
+            data-action="collapse"
+            data-icon="panel"
+            title="收起侧栏"
+          ></button>
+        </header>
+        <button class="new" data-action="launch" data-icon="new">
+          新建对话<span class="grow"></span><kbd>⌘ N</kbd>
+        </button>
+        <label class="search"
+          ><span data-icon="search"></span
+          ><input
+            type="search"
+            id="filter"
+            placeholder="搜索会话"
+            aria-label="搜索会话"
+        /></label>
+        <nav id="sessions" aria-label="会话"></nav>
+        <footer>
+          <button data-action="settings" data-icon="settings">设置</button>
+          <button data-menu="demo" data-icon="play">演示</button
+          ><span class="grow"></span
+          ><button data-action="toggleTheme" title="切换明暗主题"></button>
+        </footer>
+      </aside>
+      <main>
+        <header id="bar"></header>
+        <div id="offline" hidden>
+          连接断开，草稿已保留。<button data-action="connection">
+            重新连接
+          </button>
         </div>
-        <div id="dock">
-          <div id="tray" aria-live="polite"></div>
-          <div id="box">
-            <div id="attachments"></div>
-            <textarea
-              id="message"
-              rows="1"
-              aria-label="消息"
-              spellcheck="false"
-            ></textarea>
-            <div id="controls"></div>
+        <div id="stage">
+          <div id="welcome">
+            <h1>
+              <img
+                class="logo"
+                src="../../assets/brand/logo.svg"
+                alt=""
+              />今天想做什么？
+            </h1>
           </div>
-          <div id="scope"></div>
+          <div id="reading" hidden>
+            <div id="flow" tabindex="0" aria-label="对话信息流">
+              <div id="timeline"></div>
+            </div>
+            <div id="ruler"></div>
+            <button
+              id="latest"
+              data-action="bottom"
+              data-icon="down"
+              title="回到底部"
+              hidden
+            ></button>
+          </div>
+          <div id="dock">
+            <div id="taskControls"></div>
+            <div id="tray" aria-live="polite"></div>
+            <div id="box">
+              <div id="attachments"></div>
+              <textarea
+                id="message"
+                rows="1"
+                aria-label="消息"
+                spellcheck="false"
+              ></textarea>
+              <div id="controls"></div>
+            </div>
+            <div id="scope"></div>
+          </div>
+          <div id="suggestions"></div>
         </div>
-        <div id="suggestions"></div>
-      </div>
-      <aside id="inspector" aria-label="检视器" hidden></aside>
-    </main>
-    <div id="popup" hidden></div>
-    <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+        <aside id="inspector" aria-label="检视器" hidden></aside>
+      </main>
+      <div id="popup" hidden></div>
+      <dialog id="wbModal" aria-labelledby="wbTitle"></dialog>
+    </div>
     <div id="toast" role="status" hidden></div>
+    <script src="settings-v2/shell.js"></script>
+    <script src="settings-v2/providers.js"></script>
+    <script src="settings-v2/wizard.js"></script>
+    <script src="settings-v2/resources.js"></script>
+    <script src="settings-v2/preferences.js"></script>
+    <script src="settings-v2/model.js"></script>
     <script src="workbench-v2/shell.js"></script>
     <script src="workbench-v2/examples.js"></script>
+    <script src="workbench-v2/configuration.js"></script>
     <script src="workbench-v2/composer.js"></script>
     <script src="workbench-v2/queue.js"></script>
     <script src="workbench-v2/conversation.js"></script>

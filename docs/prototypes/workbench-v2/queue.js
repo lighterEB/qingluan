@@ -32,7 +32,7 @@ function prepend(texts) {
   current.draft = [...texts, current.draft].filter(Boolean).join('\n\n');
   renderTray();
   renderComposer();
-  input.focus();
+  composerField.focus();
 }
 actions.restore = (index) => prepend(current.pending.splice(Number(index), 1));
 actions.retrieve = () => {
@@ -52,7 +52,7 @@ function classify(kind, index) {
       ? '已加入引导，将在下一个执行节点处理。'
       : '已排队，将在当前任务和引导结束后处理。',
   );
-  input.focus();
+  composerField.focus();
 }
 actions.steer = (index) => classify('steer', index);
 actions.later = (index) => classify('later', index);
@@ -65,14 +65,10 @@ function returnUnsent(session) {
   session.pending = [];
 }
 function newTurn(question, ref = '') {
-  const { role, model, fast, level } = current;
   return {
     question,
     ref,
-    role,
-    model,
-    fast,
-    level,
+    config: turnConfig(),
     time: new Date().toTimeString().slice(0, 5),
     progress: '正在分析任务',
     reply: '',
@@ -80,7 +76,7 @@ function newTurn(question, ref = '') {
 }
 actions.send = () => {
   const text = current.draft;
-  if (!text.trim() || locked()) return;
+  if (sendDisabled()) return;
   if (busy()) {
     if (current.ref || /^\s*[/@]/.test(text))
       return notify('执行中只能补充普通文本，草稿已保留。');
@@ -88,7 +84,7 @@ actions.send = () => {
     current.draft = '';
     renderTray();
     renderComposer();
-    input.focus();
+    composerField.focus();
     return;
   }
   if (current === blank) {
@@ -102,7 +98,7 @@ actions.send = () => {
   current.draft = '';
   current.status = 'running';
   render(true);
-  input.focus();
+  composerField.focus();
 };
 actions.stop = () => {
   if (locked() || !busy()) return;
@@ -113,12 +109,12 @@ actions.stop = () => {
     session.status = 'stopped';
     session.turns.at(-1).end = '已停止';
     returnUnsent(session);
-    if (session === current) render();
+    if (session === current && !$('workbench').hidden) render();
     else renderNav();
   }, 420);
 };
 actions.approve = (decision) => {
-  if (offline || current.status !== 'approval') return;
+  if (offline() || current.status !== 'approval') return;
   last().decision = decision === 'yes' ? '已允许执行测试' : '已拒绝执行测试';
   last().progress =
     decision === 'yes' ? '正在运行测试' : '正在整理未执行的检查项';
@@ -126,7 +122,7 @@ actions.approve = (decision) => {
   render(true);
 };
 actions.advance = () => {
-  if (offline || current.status !== 'running') return;
+  if (offline() || current.status !== 'running') return;
   const turn = last();
   const next = current.queue.findIndex((item) => item.kind === 'steer');
   if (next !== -1) {
@@ -155,7 +151,8 @@ actions.advance = () => {
   render(true);
 };
 actions.retry = () => {
-  if (!offline) {
+  if (!offline() && canSubmit()) {
+    last().config = turnConfig();
     last().progress = '正在重新请求模型';
     current.status = 'running';
     render(true);

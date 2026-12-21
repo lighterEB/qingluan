@@ -10,7 +10,7 @@ function units(n) {
       : String(n);
 }
 function percent() {
-  return Math.round((current.usage / budget()) * 100);
+  return budget() ? Math.round((current.usage / budget()) * 100) : 0;
 }
 function sizePanel() {
   if (!panel.hidden)
@@ -20,7 +20,7 @@ new ResizeObserver(sizePanel).observe($('dock'));
 function contextView() {
   const used = current.usage;
   const available = budget();
-  const known = used !== null;
+  const known = used !== null && available > 0;
   const parts = [
     ['历史对话', 0.5],
     ['工具结果', 0.25],
@@ -34,8 +34,8 @@ function contextView() {
     )
     .join('');
   return `<section><label>当前窗口<b>${known ? percent() + '%' : '未知'}</b></label>
-    ${known ? `<progress value="${used}" max="${available}"></progress><small>已用 ${units(used)} / ${units(available)} Token · 剩余 ${units(available - used)}</small>` : '<p>压缩后等待下一轮用量。</p>'}
-    <div class="compress">自动压缩已开启<button data-action="compact" ${busy() || offline || !used ? 'disabled' : ''}>手动压缩</button></div></section>
+    ${known ? `<progress value="${used}" max="${available}"></progress><small>已用 ${units(used)} / ${units(available)} Token · 剩余 ${units(Math.max(0, available - used))}</small>` : '<p>等待模型用量。</p>'}
+    <div class="compress">自动压缩${prefs.compress ? '已开启' : '已关闭'}<button data-action="compact" ${busy() || offline() || !used ? 'disabled' : ''}>手动压缩</button></div></section>
     ${used ? `<section><label>已用上下文构成<small>估算</small></label>${rows}</section>` : ''}
     <section><label>会话累计</label><dl>${[
       ['输入', '186K'],
@@ -83,7 +83,7 @@ actions.file = (name, button) => {
 actions.hidePanel = () => {
   panel.hidden = true;
   if (panelTrigger?.isConnected) panelTrigger.focus();
-  else input.focus();
+  else composerField.focus();
 };
 actions.compact = () =>
   dialog(
@@ -96,33 +96,16 @@ actions.compress = () => {
   renderPanel();
   renderBar();
 };
-function capabilities() {
-  const rows = [
-    ['文本推理', '未测试'],
-    ['图片输入', current.model === 3 ? '未确认' : '目录声明'],
-    ['工具调用', current.model === 3 ? '未确认' : '目录声明'],
-    ['思考深度', model().levels.join(' / ') || '未确认'],
-    ['原生联网搜索', '未确认'],
-    ['快速模式', model().fast ? '目录声明' : '未确认'],
-  ];
-  return rows
-    .map(([name, status]) => `<dt>${name}</dt><dd>${status}</dd>`)
-    .join('');
-}
 actions.spec = () => {
-  const limit = model().limit;
+  const entry = selectedModel(current);
+  const limit = entry.context;
   const choices = [32000, 64000, 128000, 200000, 256000, 400000, 512000].filter(
     (n) => n < limit,
   );
   const custom = current.limit && !choices.includes(current.limit);
   dialog(
-    '模型能力与上下文',
-    `<p>${model().provider} / ${model().name} · 示例配置</p>
-    <dl id="evidence">${capabilities()}</dl>
-    <details class="tests"><summary>分项检测</summary>
-    <small>仅模拟结果，不发起请求。实际检测可能产生费用。</small>
-    <div>${['短文本', '图片识别', '函数调用'].map((name, index) => option(name, 'probe', index)).join('')}</div>
-    <small role="status" id="probeResult"></small></details><hr>
+    '上下文预算',
+    `<p>${esc(entry.name)} · 最大输出 ${units(entry.output)} Token</p>
     <label>会话上下文预算<select id="budget"><option value="0">自动 · ${units(limit)}</option>${choices.map((n) => `<option value="${n}" ${n === current.limit ? 'selected' : ''}>${units(n)}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>自定义</option></select></label>
     <input id="tokens" type="number" step="1" min="1" max="${limit}" aria-label="自定义 Token 数" value="${budget()}" ${custom ? '' : 'hidden'}>
     <small>模型窗口上限 ${limit.toLocaleString()} Token，不改写模型规格。</small><p id="invalid" role="alert"></p>
@@ -131,26 +114,14 @@ actions.spec = () => {
   $('budget').onchange = () =>
     ($('tokens').hidden = $('budget').value !== 'custom');
 };
-actions.probe = (index) => {
-  const results = [
-    '返回有效文本，耗时 286 ms。',
-    '正确识别了测试图形。',
-    '返回了结构化调用，未执行函数。',
-  ];
-  const timeout = current.model === 3 && index === '1';
-  $('evidence').querySelectorAll('dd')[index].textContent = timeout
-    ? '检测失败 · 仍未确认'
-    : '模拟通过';
-  $('probeResult').textContent = timeout
-    ? '请求超时，不能判断是否支持图片。'
-    : results[index];
-};
 actions.applyBudget = () => {
   const custom = $('budget').value === 'custom';
   const value = Number(custom ? $('tokens').value : $('budget').value);
   if (
     custom &&
-    (!Number.isSafeInteger(value) || value < 1 || value > model().limit)
+    (!Number.isSafeInteger(value) ||
+      value < 1 ||
+      value > selectedModel(current).context)
   ) {
     $('invalid').textContent = '请输入模型窗口范围内的正整数。';
     return;

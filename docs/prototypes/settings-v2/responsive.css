@@ -1,0 +1,133 @@
+@media (max-width: 1199px) {
+  :root {
+    --list: 210px;
+    --gutter: 24px;
+  }
+  .detail {
+    padding-inline: 20px;
+  }
+}
+@media (max-width: 1079px) {
+  :root {
+    --gutter: 20px;
+  }
+  .item .entryInfo,
+  .item > .entryArrow {
+    display: inline;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .item.active:not(:hover) {
+    background: none;
+    color: var(--fg);
+    font-weight: 400;
+  }
+  .item > .entryArrow {
+    width: 15px;
+  }
+  .library .item {
+    border-bottom-color: var(--rule);
+    border-radius: 0;
+  }
+  .item:hover {
+    border-radius: 6px;
+  }
+  .split {
+    display: block;
+  }
+  .detail,
+  .library {
+    height: 100%;
+  }
+  .split:not(.opened) .detail,
+  .split.opened .library {
+    display: none;
+  }
+  .library {
+    border: none;
+  }
+  .library > .search {
+    margin-inline: 20px;
+  }
+  .library .list {
+    padding-inline: 14px;
+  }
+  .item {
+    min-height: 47px;
+  }
+  .backList {
+    display: flex;
+    align-self: start;
+    min-height: 28px;
+    margin: 10px 0 0 -5px;
+  }
+  .backList + .detailTitle {
+    padding-top: 9px;
+  }
+  .model {
+    grid-template-columns: minmax(0, 1fr) 94px 66px 42px 32px;
+  }
+}
+@media (min-height: 721px) and (max-height: 830px) {
+  .nav-top {
+    padding-top: 8px;
+  }
+  .nav-top h2 {
+    margin: 6px;
+  }
+  .label {
+    margin-top: 10px;
+  }
+  #sections {
+    padding-bottom: 5px;
+  }
+}
+@media (min-height: 721px) and (max-height: 779px) {
+  .navButton {
+    min-height: 31px;
+  }
+  .nav-top h2 {
+    margin-block: 4px;
+  }
+  .label {
+    margin-block: 8px 4px;
+  }
+}
+@media (max-height: 720px) {
+  #sections {
+    padding-bottom: 24px;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 16px), transparent);
+  }
+  header {
+    min-height: 54px;
+  }
+  .nav-top {
+    padding-top: 7px;
+  }
+  .nav-top h2 {
+    margin: 5px 6px 9px;
+  }
+  .detailTitle {
+    padding-top: 14px;
+  }
+  .tabs {
+    margin-top: 6px;
+  }
+  .scroller {
+    padding-top: 14px;
+  }
+  .model.thead {
+    top: -14px;
+  }
+  .label {
+    margin-top: 12px;
+  }
+  .navButton {
+    min-height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

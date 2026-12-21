@@ -14,12 +14,15 @@
   width: min(760px, 100% - 64px);
   margin: auto;
   padding: 24px 0 8px;
-  font-size: 15px;
+  font-size: var(--message-size);
   line-height: 1.72;
   overflow-wrap: anywhere;
 }
 article {
   scroll-margin-top: 16px;
+}
+.compact article + article {
+  margin-top: 16px;
 }
 article + article {
   margin-top: 26px;

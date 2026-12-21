@@ -152,7 +152,73 @@ body.keyboard #box:has(#message:focus-visible) {
   color: var(--muted);
   opacity: 1;
 }
+#primaryAction {
+  display: flex;
+}
+#taskControls:not(:empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+#taskControls button {
+  color: var(--accent);
+  font-size: 12px;
+}
+#filterModels {
+  width: calc(100% - 8px);
+  font-size: 13px;
+  background: var(--subtle);
+  border-radius: 6px;
+  padding: 7px 10px;
+  margin: 4px 4px 6px;
+}
+#noModels {
+  display: block;
+  padding: 10px;
+}
+.modelChoices {
+  max-height: min(23vh, 230px);
+  overflow: auto;
+  width: 292px;
+}
+.modelChoices button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 10px;
+}
+.modelChoices small {
+  margin-left: auto;
+}
+.modelChoices span,
+.modelChoices small,
+#scope button span,
+#controls [data-menu='model'] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#scope [data-menu='role'] {
+  max-width: 150px;
+}
+#scope small {
+  white-space: nowrap;
+}
+#favorites button span {
+  min-width: 0;
+}
+#scope span.grow {
+  min-width: 0;
+}
+#favorites button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #controls [data-menu='model'] {
+  max-width: 175px;
   color: var(--ink);
   font-weight: 550;
 }

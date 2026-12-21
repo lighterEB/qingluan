@@ -1,20 +1,3 @@
-.tests {
-  font-size: 13px;
-  margin: 10px 0;
-}
-.tests summary {
-  color: var(--accent);
-  margin-bottom: 6px;
-}
-.tests div {
-  display: flex;
-  gap: 8px;
-  margin: 8px 0;
-}
-.tests button {
-  background: var(--subtle);
-  flex: 1;
-}
 .meter {
   width: 16px;
   height: 16px;

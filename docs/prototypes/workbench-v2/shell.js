@@ -1,13 +1,10 @@
-const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const actions = {};
 const menus = {};
-const paths = {
+Object.assign(paths, {
   panel: 'M3 4h18v16H3z M9 4v16',
   side: 'M3 4h18v16H3z M15 4v16',
   new: 'M20 11.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6M6.5 8h9M18 15.5v6M15 18.5h6',
-  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
-  plus: 'M12 5v14M5 12h14',
+
   close: 'M6 6l12 12M18 6 6 18',
   check: 'M4 12l5 5L20 6',
   right: 'M9 6l6 6-6 6',
@@ -38,30 +35,15 @@ const paths = {
     'M3 7h6m4 0h8M3 17h10m4 0h4M9 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   chat: 'M4 4h16v13H9l-5 4z',
   layers: 'm12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
-};
-function icon(name) {
-  return `<svg class="icon glyph-${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
-}
-function escapeText(text) {
-  return String(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+});
+const escapeText = esc;
 function tool(name, label, action, extra = '') {
   return `<button title="${escapeText(label)}" aria-label="${escapeText(label)}" data-action="${action}" ${extra}>${icon(name)}</button>`;
 }
 function option(label, action, value = '', selected = false) {
   return `<button data-action="${action}" data-value="${escapeText(value)}" class="${selected ? 'chosen' : ''}">${label}${selected ? icon('check') : ''}</button>`;
 }
-let toastTimer;
-function notify(message) {
-  $('toast').textContent = message;
-  $('toast').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => ($('toast').hidden = true), 2700);
-}
+const notify = message;
 const popup = $('popup');
 let anchor;
 function closeMenu(restore = false) {
@@ -90,11 +72,11 @@ function toggleMenu(button) {
   popup.querySelector('input,button')?.focus({ preventScroll: true });
 }
 function dialog(title, body) {
-  $('modal').innerHTML =
-    `<header><b id="dialogTitle">${title}</b>${tool('close', '关闭', 'close')}</header>${body}`;
-  $('modal').showModal();
+  $('wbModal').innerHTML =
+    `<header><b id="wbTitle">${title}</b>${tool('close', '关闭', 'close')}</header>${body}`;
+  $('wbModal').showModal();
 }
-actions.close = () => $('modal').close();
+actions.close = () => $('wbModal').close();
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (button?.dataset.menu) return toggleMenu(button);
@@ -107,7 +89,13 @@ document.addEventListener('click', (event) => {
     actions[button.dataset.action](button.dataset.value, button);
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || event.isComposing || $('modal').open) return;
+  if (
+    $('workbench').hidden ||
+    event.key !== 'Escape' ||
+    event.isComposing ||
+    $('wbModal').open
+  )
+    return;
   if (anchor) closeMenu(true);
   else if (!$('inspector').hidden) actions.hidePanel();
 });

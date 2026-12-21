@@ -1,30 +1,13 @@
-const assistants = [
-  ['general', '默认助手', '日常对话与开发'],
-  ['reviewer', '代码评审', '检查变更与风险'],
-  ['debugger', '排障调试', '定位问题根因'],
-  ['architect', '架构设计', '梳理模块边界'],
-  ['designer', '产品设计', '推敲交互流程'],
-  ['research', '深度研究', '对比资料来源'],
-  ['analyst', '数据分析', '整理指标'],
-  ['devops', '构建运维', '分析构建日志'],
-];
-const models = [
-  {
-    name: 'GPT-5.4',
-    provider: 'OpenAI',
-    levels: ['低', '标准', '高', '极高'],
-    fast: true,
-    limit: 400000,
-  },
-  {
-    name: 'Claude Sonnet 4',
-    provider: 'Anthropic',
-    levels: ['关闭', '标准', '高'],
-    limit: 200000,
-  },
-  { name: 'GPT-4.1', provider: 'OpenAI', levels: [], limit: 1000000 },
-  { name: 'Studio Chat', provider: '团队网关', levels: [], limit: 128000 },
-];
+const specialties = {
+  general: '日常对话与开发',
+  reviewer: '检查变更与风险',
+  debugger: '定位问题根因',
+  architect: '梳理模块边界',
+  designer: '推敲交互流程',
+  research: '对比资料来源',
+  analyst: '整理指标',
+  devops: '分析构建日志',
+};
 const spaces = ['青鸾', '拾光相册', '自由对话'];
 const prompts = [
   [
@@ -51,8 +34,8 @@ const statuses = {
   stopped: ['stop', '已停止'],
   stopping: ['stop', '停止中'],
 };
-function avatar(index) {
-  return `<img class="avatar" src="../../apps/client/assets/avatars/avatar-${assistants[index][0]}.svg" alt="">`;
+function avatar(role) {
+  return `<img class="avatar" src="../../apps/client/assets/avatars/avatar-${role.avatar || 'general'}.svg" alt="">`;
 }
 function thread(title, group, status = 'done', turns = []) {
   return {
@@ -60,12 +43,12 @@ function thread(title, group, status = 'done', turns = []) {
     group,
     status,
     turns,
-    model: 0,
-    level: '标准',
+    override: null,
+    level: null,
     fast: false,
     limit: 0,
-    role: 0,
-    policy: '每次询问',
+    role: assistants[0],
+    policy: null,
     draft: '',
     ref: '',
     pending: [],
@@ -76,7 +59,19 @@ function thread(title, group, status = 'done', turns = []) {
   };
 }
 function exampleTurn(question, reply) {
-  return { question, reply, role: 0, model: 0, level: '标准', time: '10:24' };
+  return {
+    question,
+    reply,
+    config: {
+      model: { ...defaultModel },
+      role: { ...assistants[0] },
+      level: '标准',
+      policy: prefs.policy,
+      limit: 0,
+      fast: false,
+    },
+    time: '10:24',
+  };
 }
 const gallery = thread('优化相册缩略图加载', 1, 'running', [
   exampleTurn(
@@ -128,11 +123,8 @@ const sessions = [gallery, approval, sources, failure, chat];
 const launch = () => thread('新建对话', 2, 'idle');
 let blank = launch();
 let current = gallery;
-let offline = false;
 const busy = () => ['running', 'approval', 'stopping'].includes(current.status);
-const locked = () => offline || current.status === 'stopping';
-const model = () => models[current.model];
-const budget = () => current.limit || model().limit;
+const locked = () => offline() || current.status === 'stopping';
 const last = () => current.turns.at(-1);
 const scenes = {
   launch: blank,
@@ -150,6 +142,7 @@ if (mode === 'queue')
     { kind: 'steer', text: '先看首页。' },
     { kind: 'later', text: '整理成检查清单。' },
   );
-if (mode === 'offline') offline = true;
+if (mode === 'offline') scene = '断连';
 if (Object.hasOwn(scenes, mode)) current = scenes[mode];
+if (!mode || mode === 'settings') current = blank;
 if (mode === 'depth') current = blank;

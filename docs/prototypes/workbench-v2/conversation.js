@@ -55,25 +55,31 @@ function liveState() {
   if (current.status === 'failed')
     return `<div class="failed">${icon('alert')}模型请求超时<button data-action="retry" ${disabled}>重试</button></div>`;
   if (!busy()) return '';
-  if (offline) return '<small>连接断开，执行状态待确认</small>';
+  if (offline()) return '<small>连接断开，执行状态待确认</small>';
   return `<div class="activity"><span></span>${locked() ? '正在停止' : last().progress}${locked() ? '' : `<button data-action="advance" title="推进演示，不执行真实任务">演示：<b>${stepLabel()}</b>${icon('right')}</button>`}</div>`;
 }
 function turnView(turn, index) {
   const latest = turn === last();
+  const attachment =
+    turn.ref === '示例图片'
+      ? '<img class="logo" src="../../assets/brand/logo.svg" alt="示例图片">'
+      : turn.ref
+        ? fileButton(turn.ref)
+        : '';
   const content = turn.sample
     ? sampleReply()
     : `<div class="plain">${richText(turn.reply)}</div>`;
   const meta = [
-    assistants[turn.role][1],
-    models[turn.model].name,
-    turn.level,
-    turn.fast ? '快速' : '',
+    esc(turn.config.role.name),
+    esc(turn.config.model.name),
+    turn.config.level,
+    turn.config.fast ? '快速' : '',
     turn.time,
   ]
     .filter(Boolean)
     .join(' · ');
   return `<article id="turn-${index}">
-    <div class="question">${turn.fromQueue ? '<small>来自排队</small>' : ''}${turn.ref ? fileButton(turn.ref) : ''}${richText(turn.question)}</div>
+    <div class="question">${turn.fromQueue ? '<small>来自排队</small>' : ''}${attachment}${richText(turn.question)}</div>
     <section class="reply">
       ${process(turn)}<div class="bodyText">${content}</div>
       ${turn.guides?.map((text) => `<div class="guide">${icon('steer')}已引导<span>${richText(text)}</span></div>`).join('') || ''}
@@ -112,7 +118,7 @@ function renderFlow(follow) {
 }
 function trackFlow() {
   const flow = $('flow');
-  if (current === blank) return;
+  if (current === blank || $('workbench').hidden) return;
   current.scroll = flow.scrollTop;
   $('latest').hidden =
     flow.scrollHeight - flow.clientHeight - flow.scrollTop < 40;
@@ -126,7 +132,7 @@ function trackFlow() {
 }
 $('flow').addEventListener('scroll', trackFlow);
 new ResizeObserver(() => {
-  if (current === blank) return;
+  if (current === blank || $('workbench').hidden) return;
   if ($('latest').hidden) actions.bottom();
   trackFlow();
 }).observe($('flow'));
