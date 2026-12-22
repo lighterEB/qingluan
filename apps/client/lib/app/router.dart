@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/chat/workbench_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'startup_screen.dart';
+import 'tokens.dart';
 
 const _fromStartup = 'from-startup';
 
@@ -21,26 +22,51 @@ GoRouter createQingluanRouter() {
           ),
         ),
       ),
-      GoRoute(path: '/', pageBuilder: _workbenchPage),
+      GoRoute(
+        path: '/',
+        pageBuilder: (context, state) => _desktopPage(
+          context,
+          state,
+          const WorkbenchScreen(),
+          fromStartup: state.extra == _fromStartup,
+        ),
+      ),
       GoRoute(
         path: '/settings',
-        builder: (context, state) {
-          final section = state.uri.queryParameters['section'] ?? 'preferences';
-          return SettingsScreen(
-            initialSection: section,
+        pageBuilder: (context, state) => _desktopPage(
+          context,
+          state,
+          SettingsScreen(
+            initialSection:
+                state.uri.queryParameters['section'] ?? 'preferences',
             initialModel: state.uri.queryParameters['model'],
-          );
-        },
+          ),
+        ),
       ),
     ],
   );
 }
 
-Page<void> _workbenchPage(BuildContext _, GoRouterState state) {
-  const workbench = WorkbenchScreen();
-  // Avoid animating the entire window during the workbench's first paint.
-  if (state.extra == _fromStartup) {
-    return NoTransitionPage(key: state.pageKey, child: workbench);
+Page<void> _desktopPage(
+  BuildContext context,
+  GoRouterState state,
+  Widget child, {
+  bool fromStartup = false,
+}) {
+  if (fromStartup || MediaQuery.disableAnimationsOf(context)) {
+    return NoTransitionPage<void>(key: state.pageKey, child: child);
   }
-  return MaterialPage(key: state.pageKey, child: workbench);
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: QingluanMotion.standard,
+    reverseTransitionDuration: QingluanMotion.standard,
+    transitionsBuilder: (context, animation, _, page) => ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: FadeTransition(
+        opacity: animation.drive(CurveTween(curve: QingluanMotion.easing)),
+        child: page,
+      ),
+    ),
+    child: child,
+  );
 }

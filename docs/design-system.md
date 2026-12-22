@@ -165,6 +165,8 @@ Flutter 实现为 `QingluanElevation`（`sm` / `md` / `mdDark` / `composer` / `c
 
 启动等待时仅持续显示真实的不定进度。连通后先加载工作区和会话列表，列表就绪后直接绘制工作台，不对首屏执行整窗转场，也不等待标识入场完成。系统启用减少动效时，启动页仅显示静态标识和状态文字，工作台直接出现。Flutter 实现为 `QingluanMotion`（`fast` / `standard` / `startup` / `easing`）。
 
+工作台与设置页往返时，目标页在主题底色上原位淡入，使用 `QingluanMotion.standard`（160ms）和 `easing`，不平移、不缩放。系统开启减少动效时直接切换。设置分类切换不触发整页转场。
+
 ## 3. 图标体系（I4 混合）
 
 采用 I4 混合体系：品牌标识 + 7 个高频核心自定义图标 + Lucide 通用图标。
