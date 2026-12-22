@@ -4,7 +4,7 @@ set -euo pipefail
 
 bundle=$(realpath "${1:?Pass the Linux bundle directory}")
 test -x "$bundle/qingluan"
-test -x "$bundle/node"
+test -x "$bundle/runtime/qingluan-runtime"
 root=$(mktemp -d)
 app_pid=
 runtime_pid=
@@ -24,7 +24,7 @@ export XDG_CACHE_HOME="$root/cache" QINGLUAN_DATA_DIR="$root/runtime"
 # Xvfb checks the native window and process lifecycle, not the OpenGL driver.
 # Mesa's software OpenGL path can crash during Flutter shutdown (flutter/flutter#132404).
 export QINGLUAN_STARTUP_TRACE=1 FLUTTER_LINUX_RENDERER=software GDK_BACKEND=x11
-unset QINGLUAN_NODE_PATH QINGLUAN_RUNTIME_ENTRY QINGLUAN_SPIKE_NODE
+unset QINGLUAN_RUNTIME_PATH BUN_BE_BUN
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 
 openbox >"$root/wm.log" 2>&1 &
@@ -50,9 +50,9 @@ test -n "$window"
 grep -q 'client.startup handshake' "$root/client.log"
 test -f "$QINGLUAN_DATA_DIR/qingluan.sqlite"
 
-# Confirm the app actually chose its own bundled Node rather than system Node.
+# Confirm the client actually started the packaged Runtime.
 for pid in $(pgrep -P "$app_pid" || true); do
-  if [[ $(readlink "/proc/$pid/exe" 2>/dev/null || true) == "$bundle/node" ]]; then
+  if [[ $(readlink "/proc/$pid/exe" 2>/dev/null || true) == "$bundle/runtime/qingluan-runtime" ]]; then
     runtime_pid=$pid
     break
   fi

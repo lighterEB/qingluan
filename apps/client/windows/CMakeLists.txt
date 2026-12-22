@@ -121,7 +121,6 @@ install(CODE "
   if(CMAKE_INSTALL_CONFIG_NAME MATCHES \"^(Profile|Release)$\")
     execute_process(COMMAND \"${CMAKE_COMMAND}\"
       \"-DOUTPUT_DIR=${CMAKE_INSTALL_PREFIX}\"
-      \"-DCACHE_DIR=${CMAKE_CURRENT_BINARY_DIR}/runtime-bundle\"
       \"-DTARGET_PLATFORM=${FLUTTER_TARGET_PLATFORM}\"
       -P \"${CMAKE_CURRENT_SOURCE_DIR}/cmake/bundle-runtime.cmake\"
       COMMAND_ERROR_IS_FATAL ANY)

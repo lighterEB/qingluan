@@ -1,46 +1,49 @@
 import 'dart:io';
 
-({List<String> nodeExecutables, List<String> runtimeEntries})
-resolveBundledPathsForExecutable(
+String runtimeFileName({required bool isWindows}) =>
+    isWindows ? 'qingluan-runtime.exe' : 'qingluan-runtime';
+
+String bundledRuntimePath(
   String executable, {
   required bool isMacOS,
-  bool isWindows = false,
+  required bool isWindows,
 }) {
-  final executableDir = File(executable).parent.path;
+  final dir = File(executable).parent;
+  final root = isMacOS ? '${dir.parent.path}/Resources' : dir.path;
   final separator = isWindows ? '\\' : '/';
-  final resources = '${File(executable).parent.parent.path}/Resources';
-  final runtimeEntry = ['runtime', 'dist', 'main.js'].join(separator);
-  final nodeName = isWindows ? 'node.exe' : 'node';
-  return (
-    nodeExecutables: [
-      if (isMacOS) '$resources/node/node',
-      '$executableDir$separator$nodeName',
-    ],
-    runtimeEntries: [
-      if (isMacOS) '$resources/$runtimeEntry',
-      '$executableDir$separator$runtimeEntry',
-    ],
-  );
+  return [
+    root,
+    'runtime',
+    runtimeFileName(isWindows: isWindows),
+  ].join(separator);
+}
+
+String? findDevelopmentRuntime(Directory directory) {
+  var current = directory.absolute;
+  final binary = runtimeFileName(isWindows: Platform.isWindows);
+  while (true) {
+    final file = File('${current.path}/apps/runtime/dist/$binary');
+    if (file.existsSync()) return file.path;
+    final parent = current.parent;
+    if (parent.path == current.path) return null;
+    current = parent;
+  }
 }
 
 Map<String, String> buildRuntimeEnvironment(
   Map<String, String> parentEnvironment, {
-  required String nodeExecutable,
   required bool isMacOS,
-  bool isWindows = false,
 }) {
-  final pathKey =
-      parentEnvironment.keys
-          .where((key) => key.toUpperCase() == 'PATH')
-          .firstOrNull ??
-      'PATH';
-  final separator = isWindows ? ';' : ':';
-  final nodeDirectoryEnd = nodeExecutable.lastIndexOf(RegExp(r'[/\\]'));
-  final home = parentEnvironment['HOME'];
-  final paths = <String>{
-    if (nodeDirectoryEnd > 0) nodeExecutable.substring(0, nodeDirectoryEnd),
-    ...?parentEnvironment[pathKey]?.split(separator),
-    if (isMacOS) ...[
+  // BUN_BE_BUN 会跳过内嵌入口，只有包管理器子进程可以设置它。
+  final env = {...parentEnvironment}
+    ..removeWhere(
+      (key, _) =>
+          const {'BUN_BE_BUN', 'PI_PACKAGE_DIR'}.contains(key.toUpperCase()),
+    );
+  if (isMacOS) {
+    final home = env['HOME'];
+    final paths = <String>{
+      ...?env['PATH']?.split(':'),
       '/opt/homebrew/bin',
       '/opt/homebrew/sbin',
       '/usr/local/bin',
@@ -49,49 +52,8 @@ Map<String, String> buildRuntimeEnvironment(
       '/bin',
       '/usr/sbin',
       '/sbin',
-    ],
-  }..remove('');
-  return {...parentEnvironment, pathKey: paths.join(separator)};
-}
-
-Future<String?> findMiseNodeExecutable(String home) async {
-  final installs = Directory.fromUri(
-    Directory(home).uri.resolve('.local/share/mise/installs/node/'),
-  );
-  if (!await installs.exists()) return null;
-
-  final versionPattern = RegExp(r'^26\.(\d+)(?:\.(\d+))?$');
-  final candidates = <({String path, int minor, int patch})>[];
-  await for (final install in installs.list()) {
-    final installUri = install.uri;
-    final name = installUri.pathSegments.where((part) => part.isNotEmpty).last;
-    final version = versionPattern.firstMatch(name);
-    if (version == null) continue;
-
-    final node = File.fromUri(installUri.resolve('bin/node'));
-    if (await node.exists()) {
-      candidates.add((
-        path: node.path,
-        minor: int.parse(version[1]!),
-        patch: int.parse(version[2] ?? '0'),
-      ));
-    }
+    }..remove('');
+    env['PATH'] = paths.join(':');
   }
-  candidates.sort((first, second) {
-    final minor = second.minor.compareTo(first.minor);
-    return minor != 0 ? minor : second.patch.compareTo(first.patch);
-  });
-  return candidates.firstOrNull?.path;
-}
-
-String? findDevelopmentRuntimeEntry(Directory directory) {
-  var current = directory.absolute;
-  while (true) {
-    final entry = File('${current.path}/apps/runtime/dist/main.js');
-    if (entry.existsSync()) return entry.path;
-
-    final parent = current.parent;
-    if (parent.path == current.path) return null;
-    current = parent;
-  }
+  return env;
 }

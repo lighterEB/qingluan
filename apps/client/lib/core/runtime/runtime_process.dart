@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' as http;
 
 import '../app_version.dart';
@@ -13,14 +14,9 @@ const _runtimeReadyTimeout = Duration(seconds: 20);
 const _windowsRuntimeReadyTimeout = Duration(minutes: 2);
 
 class RuntimeProcessManager {
-  RuntimeProcessManager({
-    this.nodeExecutableOverride,
-    this.runtimeEntryOverride,
-    this.dataDirOverride,
-  });
+  RuntimeProcessManager({this.runtimeExecutableOverride, this.dataDirOverride});
 
-  final String? nodeExecutableOverride;
-  final String? runtimeEntryOverride;
+  final String? runtimeExecutableOverride;
   final String? dataDirOverride;
 
   Process? _process;
@@ -53,14 +49,11 @@ class RuntimeProcessManager {
         ? (Stopwatch()..start())
         : null;
     final token = generateToken();
-    final nodePath = await _resolveNodeExecutable();
-    final entryPath = _resolveRuntimeEntry();
+    final runtime = _resolveRuntimeExecutable();
     final env = <String, String>{
       ...buildRuntimeEnvironment(
         Platform.environment,
-        nodeExecutable: nodePath,
         isMacOS: Platform.isMacOS,
-        isWindows: Platform.isWindows,
       ),
       'QINGLUAN_RUNTIME_TOKEN': token,
       'QINGLUAN_PORT': '0',
@@ -69,7 +62,7 @@ class RuntimeProcessManager {
       // Keep stdin open so Runtime can detect the death of its owning process.
       'QINGLUAN_CLIENT_STDIN': '1',
     };
-    var workingDirectory = File(entryPath).parent.parent.path;
+    var workingDirectory = File(runtime).parent.path;
     if (dataDirOverride case final dataDir?) {
       final directory = Directory(dataDir).absolute;
       await directory.create(recursive: true);
@@ -79,8 +72,8 @@ class RuntimeProcessManager {
 
     if (_stopping) throw StateError('已取消启动运行时。');
     final process = await Process.start(
-      nodePath,
-      [entryPath],
+      runtime,
+      const [],
       environment: env,
       includeParentEnvironment: false,
       workingDirectory: workingDirectory,
@@ -221,55 +214,25 @@ class RuntimeProcessManager {
     }
   }
 
-  Future<String> _resolveNodeExecutable() async {
-    final envNode =
-        nodeExecutableOverride ?? Platform.environment['QINGLUAN_NODE_PATH'];
-    if (envNode != null && envNode.trim().isNotEmpty) {
-      final executable = envNode.trim();
-      return executable.contains('/') || executable.contains('\\')
-          ? File(executable).absolute.path
-          : executable;
+  String _resolveRuntimeExecutable() {
+    final override =
+        runtimeExecutableOverride ??
+        (kDebugMode ? Platform.environment['QINGLUAN_RUNTIME_PATH'] : null);
+    if (override != null && override.trim().isNotEmpty) {
+      return File(override.trim()).absolute.path;
     }
-    final bundled = _bundledPaths;
-    for (final path in bundled.nodeExecutables) {
-      if (await File(path).exists()) return path;
-    }
-
-    final home = Platform.environment['HOME'];
-    if (!Platform.isWindows && home != null) {
-      final miseNode = await findMiseNodeExecutable(home);
-      if (miseNode != null) return miseNode;
-    }
-    return 'node';
-  }
-
-  String _resolveRuntimeEntry() {
-    final envEntry =
-        runtimeEntryOverride ?? Platform.environment['QINGLUAN_RUNTIME_ENTRY'];
-    if (envEntry != null && envEntry.trim().isNotEmpty) {
-      return File(envEntry.trim()).absolute.path;
-    }
-    final bundled = _bundledPaths;
-    for (final path in bundled.runtimeEntries) {
-      if (File(path).existsSync()) return path;
-    }
-    for (final directory in [
-      Directory.current,
-      File(Platform.resolvedExecutable).parent,
-    ]) {
-      final entry = findDevelopmentRuntimeEntry(directory);
-      if (entry != null) return entry;
-    }
-    throw StateError(
-      '未找到运行时入口。已检查 ${bundled.runtimeEntries.join('、')}，'
-      '以及上级目录中的 apps/runtime/dist/main.js。',
+    final bundled = bundledRuntimePath(
+      Platform.resolvedExecutable,
+      isMacOS: Platform.isMacOS,
+      isWindows: Platform.isWindows,
     );
+    if (File(bundled).existsSync()) return bundled;
+    if (kDebugMode) {
+      final development =
+          findDevelopmentRuntime(Directory.current) ??
+          findDevelopmentRuntime(File(Platform.resolvedExecutable).parent);
+      if (development != null) return development;
+    }
+    throw StateError('未找到内置运行环境：$bundled');
   }
-
-  ({List<String> nodeExecutables, List<String> runtimeEntries})
-  get _bundledPaths => resolveBundledPathsForExecutable(
-    Platform.resolvedExecutable,
-    isMacOS: Platform.isMacOS,
-    isWindows: Platform.isWindows,
-  );
 }

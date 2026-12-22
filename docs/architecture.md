@@ -23,17 +23,17 @@
 | 路由 | `go_router`（^18.1.4） |
 | 通信 | `http`（^1.6.0）、`web_socket_channel`（^3.0.3） |
 | 国际化基础设施 | Flutter gen-l10n / ARB（默认简体中文，不提前扩充语言） |
-| 客户端检查与测试 | `flutter_lints`、`flutter_test`（含真实 Dart ↔ Node 双进程用例） |
-| Runtime | Node.js 26 LTS（26.13.1）、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
+| 客户端检查与测试 | `flutter_lints`、`flutter_test`（含真实 Dart ↔ Bun 双进程用例） |
+| Runtime | Bun 1.5.0、TypeScript 6.0.3（兼容 `typescript-eslint@8.74.0`）、ESM |
 | HTTP 与 WS | Fastify 5.12.8、`@fastify/websocket` 11.3.7 |
 | 请求校验 | Fastify JSON Schema / Ajv |
 | Agent | `@earendil-works/pi-coding-agent` 1.10.0 官方 SDK（同版本显式声明直接导入的 `@earendil-works/pi-agent-core`、`@earendil-works/pi-ai` 及 `@earendil-works/pi-mcp`） |
 | 数据库 | SQLite、`node:sqlite`（`DatabaseSync`）、参数化原生 SQL |
 | 日志 | Fastify / Pino |
-| Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`node:test`、`node:assert/strict` |
-| 工具链 | mise（Node 版本）、Flutter CLI、npm、pub、Git |
+| Runtime 检查与测试 | ESLint 10.15.0 + `typescript-eslint` 8.74.0、Prettier 3.10.1、`bun test`（兼容 `node:test`）、`node:assert/strict` |
+| 工具链 | mise（Bun 版本）、Flutter CLI、Bun、pub、Git |
 
-Node.js 26.13.1 在 mise 配置与 Runtime 包元数据中锁定。TypeScript 6.0.3 符合 `typescript-eslint@8.74.0` 的版本约束。macOS Release 包最低系统版本为 13.5，并按主程序架构嵌入同版 Node.js 与生产 Runtime。Windows 的 CMake 安装步骤在 Profile／Release 目录中放置目标架构的官方 `node.exe`、生产 Runtime 和桌面依赖；仅在发布暂存目录让 Pi SDK 的包根入口指向同版本随附的合并产物，减少冷启动时触发实时扫描的文件。开发态、macOS 及 Linux 不改写 Pi 依赖，Runtime 仍由 `tsc` 编译。Linux 使用 Flutter GTK runner，CMake 在 Profile／Release 的可迁移 bundle 中放置与目标架构一致的锁定 Node.js、配套 npm/npx、生产 Runtime、Flutter 库、图标与许可文件。Ubuntu 24.04 x64 WSL2 原生构建、包内双进程、仓库外带空格目录启动及虚拟显示环境正常关窗已通过；不要求用户安装 Node/Pi，不宣称所有发行版兼容。Windows x64 已验证整包在本机脱离仓库启动，并使用 Inno Setup 生成按用户安装程序（`%LOCALAPPDATA%\Programs\Qingluan`），安装、覆盖升级和卸载保留 `%APPDATA%\Qingluan` 用户数据已在本机验证。签名、干净系统测试和 ARM64 实机验证待完成。各阶段的验证范围和待验收项见[开发进度](progress.md)。
+Bun 1.5.0 在 `mise.toml` 和 Runtime `engines.bun` 中锁定。`tsc` 独立检查类型；`apps/runtime/build.mjs` 在对应原生架构下调用 `bun build --compile`。内嵌 QuickJS WASM、Codemode 和图片 Worker；随可执行文件分发 Pi 元数据 `package.json`、Photon WASM 与许可文件。不分发 `node_modules`，不依赖系统 Bun 或 Node。macOS 最低版本仍为 13.5。Linux、Windows 及 ARM64 的旧 Node 包验收不适用于本次迁移，见[开发进度](progress.md)。
 
 macOS 单架构构建在引擎初始化前通过 `FLTEnableImpeller` 选择渲染后端：Intel 使用 Skia（Metal），Apple Silicon 使用 Impeller。该构建期配置规避用户实测的旧 Intel Mac 着色器编译卡死，不引入运行时 GPU 探测、额外渲染进程或业务协议变更；仍使用锁定 Flutter 版本。
 
@@ -43,7 +43,7 @@ Windows 安装器沿用同一 AppId，提供仅当前用户与全用户安装范
 
 ## 运行架构
 
-采用产品一体化、进程分离式架构：Flutter 客户端 + 青鸾内置 Runtime（模块化单体）+ Pi SDK。进程隔离服务于跨语言集成及生命周期管理，不等于将产品拆成需分别部署的客户端和后端服务，也不为实现单进程而嵌入 Node.js 到 Flutter Engine。
+采用产品一体化、进程分离式架构：Flutter 客户端 + 青鸾内置 Runtime（模块化单体）+ Pi SDK。进程隔离服务于跨语言集成及生命周期管理，不等于将产品拆成需分别部署的客户端和后端服务，也不为实现单进程而嵌入 Bun 到 Flutter Engine。
 
 ```mermaid
 flowchart TB
@@ -52,7 +52,7 @@ flowchart TB
             UI["原生界面"]
             PM["Runtime 生命周期管理"]
         end
-        subgraph Runtime["进程 B：Node.js / TypeScript"]
+        subgraph Runtime["进程 B：Bun / TypeScript"]
             API["Fastify / WebSocket"]
             Biz["青鸾业务模块"]
             Pi["Pi SDK"]
@@ -70,8 +70,8 @@ flowchart TB
 
 ### 产品形态与运行模式
 
-- 桌面本地模式：青鸾先显示启动页并自动启动、通过 loopback HTTP / WebSocket 连接自身内置 Runtime，连接成功并载入工作区与会话列表后进入本地工作台；使用本机工作区。不要求用户自行安装或配置 Node.js、Pi CLI、独立 Agent 服务、本地服务地址或端口。
-- 安装与升级：桌面端统一安装包分发客户端、对应平台的 Node.js 运行环境、配套 npm、编译后的 Runtime 及其必要依赖。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。
+- 桌面本地模式：青鸾先显示启动页并自动启动、通过 loopback HTTP / WebSocket 连接自身内置 Runtime，连接成功并载入工作区与会话列表后进入本地工作台；使用本机工作区。不要求用户自行安装或配置 Bun、Node.js、Pi CLI、独立 Agent 服务、本地服务地址或端口。
+- 安装与升级：桌面端统一安装包分发客户端、独立编译的 Runtime 及其必要资源。客户端和 Runtime 作为同一版本发布与升级；Pi SDK 随 Runtime 集成，不由用户单独维护。
 - 应用内更新：Client 直接访问公开 GitHub Releases API，不经过 Runtime；按当前版本的预发布属性选择预览或正式渠道，使用 SemVer 比较版本并匹配当前操作系统/CPU 架构。新版本在后台下载，使用同名 SHA-256 侧车文件验证后保存在应用缓存；当前阶段不退出应用、不替换安装目录、不自动安装。
 
 - 当前不提供远程监听、配对、远程管理界面或移动端客户端。候选方向见[路线图](roadmap.md)。
@@ -84,7 +84,7 @@ Client 与 Runtime 共享根目录 VERSION 派生的产品版本，原生数字�
 | 组件 | 职责 |
 | --- | --- |
 | Client（Flutter / Dart） | 原生 UI、交互、客户端状态、消息渲染、工作区和 Git 检视、审批交互；桌面端负责启动、连接、观察及管理内置 Runtime 进程 |
-| Runtime（Node.js / TypeScript） | API、连接管理、项目与会话索引、Pi 会话生命周期、事件转发、业务持久化、设置及凭据管理 |
+| Runtime（Bun / TypeScript） | API、连接管理、项目与会话索引、Pi 会话生命周期、事件转发、业务持久化、设置及凭据管理 |
 | Pi SDK（Runtime 进程内部依赖） | 模型调用、Agent Loop、上下文管理、压缩、工具执行、原生会话、分支、Skills、Extensions 与原生资源管理；审批等按实际需求扩展，MCP、Codemode 与 Tool Search 由 Runtime 按配置显式加载 |
 
 桌面客户端负责自动启动 Runtime、确认其就绪、建立本地连接及管理进程退出；使用 Dart 和平台已有的进程能力，按实际需要实现启动参数与连接凭据交接。Runtime 异常时反馈真实状态，提供必要的恢复操作，不以假数据冒充正常运行。关闭窗口、客户端断连、主动停止 Agent 任务和应用退出不是同一事件；不得因 UI 销毁或网络中断而误停 Agent。Runtime 通过 Client 持有的专用子进程管道感知 Client 被强制结束，并自行清理退出。正常退出和重启前核对活跃任务，必要时由用户确认停止；应用退出后不保留后台任务，不引入守护进程。具体交互见[产品设计](design.md)，连接与关闭流程见[通信协议](protocol.md)。
@@ -101,7 +101,7 @@ Pi 原生历史是 Agent 会话的事实来源；SQLite 保存项目、应用设
 
 助手为青鸾的可复用业务配置，由 Runtime 管理，与 Pi 会话及 Agent 执行过程分离；不为每个助手启动独立进程或建立独立内核。有效模型、思考深度、提示词和技能由 Runtime 在接受消息时解析，按实际 Pi SDK 能力应用于本轮执行；SQLite 保存当前助手绑定、最近执行模型/思考深度和独立的会话显式覆盖（迁移 v5）。Runtime Registry 在空闲会话配置不一致时释放旧 Pi 会话并从原 JSONL 恢复同一 ID；执行中保留已加载的配置，不引入额外进程或调度器。Pi 自定义条目 `qingluan:turn-assistant` 保存轮次助手 ID 与名称，不复制完整 Pi 历史。
 
-扩展管理优先复用 Pi 原生资源发现、包来源、范围配置、筛选和加载机制；Runtime 负责授权、实际操作、结果回执及助手资源引用协调，不重复维护包管理器。外部扩展可能以 Runtime 进程权限执行代码，不能将配置范围等同于操作系统沙箱。通过 Pi SDK 实现 npm/Git/本地目录包安装、包内筛选、范围隔离及卸载；工作区配置变更需要显式信任，相关包变更在任务空闲时串行执行，清理空闲运行时以便下一次使用按需重建。助手技能存储区分 null（全部可用技能）与显式列表（含空列表）；迁移 v6 保留旧空列表的全部技能语义。卸载按来源和作用域清理精确引用，不删除本地导入源。复用 SettingsManager 的用户/项目技能与扩展路径配置管理独立文件引用；实际目录检查和配置启用独立，Client 接收资源重载事件刷新相关目录和助手候选。自由对话允许用户级扩展，禁用的内置扩展及项目可信边界不变。macOS/Windows/Linux 包内携带 npm，Git 使用系统 Git。
+扩展管理优先复用 Pi 原生资源发现、包来源、范围配置、筛选和加载机制；Runtime 负责授权、实际操作、结果回执及助手资源引用协调，不重复维护包管理器。外部扩展可能以 Runtime 进程权限执行代码，不能将配置范围等同于操作系统沙箱。通过 Pi SDK 实现 npm/Git/本地目录包安装、包内筛选、范围隔离及卸载；工作区配置变更需要显式信任，相关包变更在任务空闲时串行执行，清理空闲运行时以便下一次使用按需重建。助手技能存储区分 null（全部可用技能）与显式列表（含空列表）；迁移 v6 保留旧空列表的全部技能语义。卸载按来源和作用域清理精确引用，不删除本地导入源。复用 SettingsManager 的用户/项目技能与扩展路径配置管理独立文件引用；实际目录检查和配置启用独立，Client 接收资源重载事件刷新相关目录和助手候选。自由对话允许用户级扩展，禁用的内置扩展及项目可信边界不变。默认通过 Pi 的 `npmCommand` 在包管理子进程中复用同一可执行文件的 Bun CLI，保留用户明确配置，不持久化包路径；Git 使用系统 Git。外部 MCP 或扩展对 `node`、`npx` 或原生模块的依赖不由内置 Runtime 提供。
 
 Runtime 管理用户及可信项目的 MCP 配置，区分单次连通性测试和会话内工具加载。提示词模板按来源与信任范围发现，执行时按参数展开；不将模板视为权限授权。具体配置、重载和错误边界见[通信协议](protocol.md)。
 
@@ -120,7 +120,7 @@ qingluan/
       lib/
       test/
       pubspec.yaml
-    runtime/            # 青鸾内置 Node.js / TypeScript 运行时
+    runtime/            # 青鸾内置 Bun / TypeScript 运行时
       src/
       test/
       spikes/
@@ -186,7 +186,7 @@ Pi SDK 调用集中于 agent 模块，按真实职责拆分；不要创建多套
 - [Flutter 发布信息](https://docs.flutter.dev/release/whats-new)
 - [Flutter 官方架构建议](https://docs.flutter.dev/app-architecture/recommendations)
 - [Flutter Material 独立包迁移](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)
-- [Node.js 26.13.1 LTS](https://nodejs.org/en/blog/release/v26.13.1/)
+- [Bun 独立可执行文件](https://bun.com/docs/compiler/executables)
 - [Node.js SQLite API](https://nodejs.org/docs/latest-v26.x/api/sqlite.html)
 - [Pi 官方 npm 包](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 - [Pi 官方仓库](https://github.com/earendil-works/pi)

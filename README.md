@@ -21,7 +21,7 @@
 
 ## 认识青鸾
 
-青鸾将日常自由对话与本地项目工作区整合在同一个桌面应用中。应用采用 Flutter 原生渲染（不依赖 Electron 或 WebView），内置 Node.js 与 [Pi SDK](https://github.com/earendil-works/pi) 运行时，打开即可开始使用，无需单独部署 Pi CLI 或维护外部 Agent 服务。
+青鸾将日常自由对话与本地项目工作区整合在同一个桌面应用中。应用采用 Flutter 原生渲染（不依赖 Electron 或 WebView），内置由 Bun 独立编译、集成 [Pi SDK](https://github.com/earendil-works/pi) 的运行时，打开即可开始使用，无需单独部署 Pi CLI 或维护外部 Agent 服务。
 
 配置自己的模型服务商后，你可以让 Agent 阅读代码、理解项目结构、在明确审批下执行工具操作，并在同一窗口中检视文件、Git 变更与上下文占用。
 
@@ -38,7 +38,7 @@
 ## 核心能力
 
 - **原生桌面体验**：基于 Flutter 与 Material Design 3 构建，支持浅色、深色与跟随系统主题，提供全局命令面板（`Cmd/Ctrl+K`）和可自定义快捷键，不使用 Electron 或 WebView。
-- **一体化内置运行时**：桌面端自动启动、连接并管理内置 Node.js 与 Pi Runtime，退出前核对活跃任务，无需手动配置本地端口或独立服务。
+- **一体化内置运行时**：桌面端自动启动、连接并管理内置 Runtime，退出前核对活跃任务，无需手动配置本地端口或独立服务。
 - **自由对话与项目工作区**：同时支持未绑定目录的「自由对话」和按项目归组的工作区会话；自由对话可按需「在工作区中继续」，右侧检视器提供文件树、只读文件预览、Git 变更对比与上下文统计。
 - **专注的长对话与内容渲染**：流式回复、Markdown 渲染、代码语法高亮与折叠、图片及文本附件、`@` 文件引用、`/` 动态命令、HTML 静态产物源码与安全预览，以及长会话轮次导航尺和会话内查找（`Cmd/Ctrl+F`）。
 - **可控的 Agent 执行**：按轮次聚合工具调用与思考摘要；内置「每次询问（默认）」「自动审批」「主代理自动审批」「完全访问」四档会话工具权限及工作区资源信任门控；任务运行中可通过「引导」或「排队」补充指令。
@@ -67,15 +67,15 @@
 
 ### 从源码运行
 
-需要准备 Flutter `3.50.1`（Dart `3.14.0`）、Node.js `26.13.1`（仓库通过 `mise.toml` 锁定）及对应平台的 Flutter 桌面编译环境。
+需要准备 Flutter `3.50.1`（Dart `3.14.0`）、Bun `1.5.0`（仓库通过 `mise.toml` 锁定）及对应平台的 Flutter 桌面编译环境。
 
 ```bash
 git clone https://github.com/lighterEB/qingluan.git
 cd qingluan
 
-# 1. 安装依赖并构建内置 Runtime（需使用 Node.js 26.13.1）
-npm --prefix apps/runtime ci
-npm --prefix apps/runtime run build
+# 1. 安装依赖并构建独立 Runtime（Bun 1.5.0）
+bun install --cwd apps/runtime --frozen-lockfile --ignore-scripts
+bun run --cwd apps/runtime build
 
 # 2. 启动桌面客户端（按平台将 <target> 替换为 windows / macos / linux）
 cd apps/client
@@ -90,7 +90,7 @@ flutter run -d <target>
 青鸾采用「产品一体化、进程分离」的本地桌面架构：
 
 - **桌面客户端（`apps/client`）**：Flutter / Dart 实现原生界面、消息与代码/静态 HTML 产物渲染，以及内置 Runtime 子进程生命周期管理。
-- **内置运行时（`apps/runtime`）**：Node.js 26 / TypeScript / Fastify / SQLite（`node:sqlite`），直接集成 `@earendil-works/pi-coding-agent`（Pi SDK），负责模型请求、Agent Loop、会话索引、工具审批、文件与 Git 检视及资源管理。
+- **内置运行时（`apps/runtime`）**：Bun 1.5.0 / TypeScript / Fastify / SQLite（`node:sqlite`），直接集成 `@earendil-works/pi-coding-agent`（Pi SDK），负责模型请求、Agent Loop、会话索引、工具审批、文件与 Git 检视及资源管理。
 - **本机回环通信**：仅监听 `127.0.0.1` 随机空闲端口，通过启动时生成的一次性随机 Bearer Token 与本地 Origin 校验完成鉴权。
 
 [文档索引](docs/README.md) · [开发约束（AGENTS.md）](AGENTS.md) · [架构与技术栈](docs/architecture.md) · [通信协议](docs/protocol.md) · [产品设计](docs/design.md) · [开发进度](docs/progress.md)
@@ -108,6 +108,6 @@ flutter run -d <target>
 
 ## 致谢
 
-感谢 [Pi](https://github.com/earendil-works/pi)、[Flutter](https://flutter.dev/)、[Node.js](https://nodejs.org/)、[Fastify](https://fastify.dev/) 及所有为青鸾提供支持的开源项目。
+感谢 [Pi](https://github.com/earendil-works/pi)、[Flutter](https://flutter.dev/)、[Bun](https://bun.com/)、[Fastify](https://fastify.dev/) 及所有为青鸾提供支持的开源项目。
 
 青鸾采用 [MIT 许可证](LICENSE)。
