@@ -1,12 +1,15 @@
 # 开发进度
 
-更新于 2026-12-19。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，定版日期 `2026-12-18`，待实机验收通过并获正式授权后打 Tag 与创建 GitHub Pre-release）。代码已合并、自动化通过、实机验收和可发布是不同状态。
+更新于 2026-12-22。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，定版日期 `2026-12-18`，待实机验收通过并获正式授权后打 Tag 与创建 GitHub Pre-release）。代码已合并、自动化通过、实机验收和可发布是不同状态。
 
 ## 当前工作
 
+- 模型管理第二阶段：内置目录按需添加、停用和移除，旧库首次保留当前已配置目录及可匹配的既有引用。全局模型行整行悬停，深浅主题截图已检查。客户端 232 项、Node 和 Bun 各 141 项通过；拆出诊断路由后两端各复验 8 项。Bun 2.1 本地包已验证启动退出及临时目录重启保留所选模型。未迁移真实用户数据，能力确认入口尚未调整。
+- [工作台与设置 2.1](handoff/settings-21-implementation.md)：本地 Bun 预研工作树已并入 `feat/settings-21-local` 的原生客户端快照，包含偏好与外观、模型服务商分栏、全局模型列表、发射台和消息队列。macOS Intel 联合测试包已通过客户端 227 项、界面走查 4 项、包内双进程 2 项及独立数据目录启动退出检查。工作台与设置页往返改为 160 毫秒原位淡入，减少动效时直接切换；本次复验 33 项相关测试并抽查转场中间帧。2.1 是设计编号，未合入主干或发布。原生输入法、真实服务和其余设计差异待验。
+- [Bun Runtime 迁移](research/bun-runtime.md)：本地工作树已切换到 Bun 1.5.0、`bun.lock` 与独立编译入口，移除预研源码替换。macOS Intel 在无 Node/npm 的 PATH 下构建，运行时 141 项、Pi 26 项、Flutter 230 项、编译包专项 4 项通过。启动测试改为直接验证独立进程及 CLI，不与旧版测试数相加。仓库外中文路径启动、握手和正常退出已复核；临时数据完成旧 Node 与新 Bun 顺序交替续聊回读。其他架构、真实服务、安装升级回退、许可证和 CI 待验；工作流修改须人工审查。
 - [模型服务商配置](handoff/provider-config-ux.md)：[#73](https://github.com/lighterEB/qingluan/pull/73) 接续 #77 交接快照，已合入 `main`（`4bc2bbc`）。分组目录、详情、断连与忙碌保护、模型目录解析和导入已通过自动化验证，不在此前构建的 Alpha 候选包中。完整连接向导、OAuth、工具与图片能力实测不在本轮范围。
 - 版本准备：PR [#76](https://github.com/lighterEB/qingluan/pull/76) 已将 [`VERSION`](../VERSION) 及派生值更新至 `0.1.0-alpha.2` 并合入 `main`；#78 确定预发布日期与已知限制。[四架构候选包](https://github.com/lighterEB/qingluan/actions/runs/50325796544)来自 `699e22f`，清单与校验结果见 [#52](https://github.com/lighterEB/qingluan/issues/52)。候选包与后续主干代码不同，待实机验证后另行审批打 Tag 与公开 Pre-release。
-- 桌面本地模式已有 Flutter 客户端和内置 Node.js / Pi SDK 1.10.0 Runtime。对话、工作区、模型、审批、助手协作、技能、提示词模板与 MCP 的实现范围见[能力矩阵](feature-matrix.md)。
+- 桌面本地模式使用 Flutter 客户端和内置 Bun / Pi SDK 1.10.0 Runtime。对话、工作区、模型、审批、助手协作、技能、提示词模板与 MCP 的实现范围见[能力矩阵](feature-matrix.md)。
 - 审计整改：以 `0eca036` 为起点至 `fb27ab1`，原始 CR-001～064 及追加 CR-065 共 65 项中，62 项代码、测试及文案整改已合入；CR-009～011 的协议、架构边界与验收分层已由 [#71](https://github.com/lighterEB/qingluan/pull/71) 同步。跟踪 Issue [#52](https://github.com/lighterEB/qingluan/issues/52) 保持开启，用于跟踪尚未完成的真实服务、实机交互、安装升级、签名和许可验收，不因代码合入而视为通过。
 - 文档治理：长期 0.x 规则与能力矩阵已随 [#72](https://github.com/lighterEB/qingluan/pull/72) 合入；[#74](https://github.com/lighterEB/qingluan/pull/74) 将早期技术预研、交互研究、两版原型、令牌草案和开源切换记录转入[历史归档](archive/README.md)，保留 v5.9 原型、实际图标、QA 清单及未验证的分发条件。现行规范与验收清单独立维护，审计台账保留至 #52 验收完成。
 - 下一阶段仅评估 [0.2 场景化与精细化](roadmap.md)，尚未批准任务模板开发。移动端和远程访问仍不在当前范围。
@@ -31,6 +34,6 @@
 1. **真实服务**：第三方模型目录、短文本验证、端到端推理、网络代理生效与失败恢复。凭据仍保存在本地 `agent/auth.json`，未接入操作系统凭据库。
 2. **桌面交互**：Windows x64、macOS Apple Silicon / Intel 和 Linux x64 实窗；核对窄窗、缩放、主题、输入法、拖放、右键、滚轮与触控板、无障碍、关窗和进程退出。Intel 构建关闭 Impeller 的检查不能代替旧硬件启动验证，仍缺物理 Intel Mac 实测。
 3. **安装和数据**：干净系统安装、覆盖升级、卸载保留数据与退出清理；复验 Windows 双安装范围和旧开发安装的版本回退风险。曾用 1.0.0/1.0.1 数字版本进行本机安装测试，不能因尚未公开发布而推断兼容。应用内更新目前只下载并校验，不替换程序或重启。详见[升级兼容要求](release-management.md#更新与兼容性)。
-4. **分发条件**：核实 macOS 签名与公证、Windows 代码签名及 SmartScreen。第三方依赖许可已在 [#52](https://github.com/lighterEB/qingluan/issues/52) 完成锁文件与上游源码核对（Runtime 179 项非开发依赖均为 MIT/Apache-2.0/BSD/ISC/BlueOak/0BSD，此前包内缺失根 `LICENSE` 的 14 项已逐一核对上游对应版本声明；Flutter 83 项非开发依赖含 1 项 Linux 间接依赖 `dbus@0.7.15` MPL-2.0，未修改源码并由 Flutter `NOTICES.Z` 收录；无捆绑第三方字体，三平台构建均随包携带项目与 Node.js 许可）。仍未完成正式签名公证与集中式 `THIRD_PARTY_NOTICES` 评估；正式公开发布须经明确授权。
+4. **分发条件**：核实 macOS 签名与公证、Windows 代码签名及 SmartScreen。Bun 的 JavaScriptCore 静态链接和重链接材料仍需专项核验。以下为迁移前的旧包记录，不适用于 Bun：第三方依赖许可已在 [#52](https://github.com/lighterEB/qingluan/issues/52) 完成锁文件与上游源码核对（Runtime 179 项非开发依赖均为 MIT/Apache-2.0/BSD/ISC/BlueOak/0BSD，此前包内缺失根 `LICENSE` 的 14 项已逐一核对上游对应版本声明；Flutter 83 项非开发依赖含 1 项 Linux 间接依赖 `dbus@0.7.15` MPL-2.0，未修改源码并由 Flutter `NOTICES.Z` 收录；无捆绑第三方字体，三平台构建均随包携带项目与 Node.js 许可）。仍未完成正式签名公证与集中式 `THIRD_PARTY_NOTICES` 评估；正式公开发布须经明确授权。
 
 阶段结束时替换过期状态，补充可复核的证据与剩余风险。完整过程留在 Git、PR 和专项台账，不再逐次追加开发流水。
