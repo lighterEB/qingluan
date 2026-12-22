@@ -14,6 +14,10 @@
 - 文档治理：长期 0.x 规则与能力矩阵已随 [#72](https://github.com/lighterEB/qingluan/pull/72) 合入；[#74](https://github.com/lighterEB/qingluan/pull/74) 将早期技术预研、交互研究、两版原型、令牌草案和开源切换记录转入[历史归档](archive/README.md)，保留 v5.9 原型、实际图标、QA 清单及未验证的分发条件。现行规范与验收清单独立维护，审计台账保留至 #52 验收完成。
 - 下一阶段仅评估 [0.2 场景化与精细化](roadmap.md)，尚未批准任务模板开发。移动端和远程访问仍不在当前范围。
 
+## 下次功能改进待办
+
+- macOS 应用名称改为「青鸾」，不要显示 `qingluan`。下次功能改进时一并处理，核对 Finder、启动台、Spotlight 和应用菜单的名称，保持 Bundle ID 与用户数据目录不变，验证覆盖升级后不会出现重复应用。本次仅记录，未改名。
+
 ## 审计与验证依据
 
 逐项结论、修复提交及原始发现见[问题台账索引](code-review-issues.md#索引)，分阶段范围见[整改计划](remediation-plan.md)，审计基线见[审计记录](code-audit.md)。
