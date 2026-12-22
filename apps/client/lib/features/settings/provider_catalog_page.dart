@@ -9,8 +9,13 @@ import 'provider_catalog_meta.dart';
 import 'settings_models.dart';
 
 class ProviderCatalogHeader extends StatelessWidget {
-  const ProviderCatalogHeader({super.key, required this.onAdd});
+  const ProviderCatalogHeader({
+    super.key,
+    required this.onAdd,
+    this.onBackToModels,
+  });
   final VoidCallback? onAdd;
+  final VoidCallback? onBackToModels;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -34,6 +39,14 @@ class ProviderCatalogHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (onBackToModels != null) ...[
+            TextButton.icon(
+              onPressed: onBackToModels,
+              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+              label: Text(l.backToModels),
+            ),
+            const SizedBox(width: 8),
+          ],
           FilledButton.icon(
             onPressed: onAdd,
             icon: const Icon(LucideIcons.plus, size: 16),
@@ -49,6 +62,7 @@ class ProviderCatalogPage extends StatefulWidget {
   const ProviderCatalogPage({
     super.key,
     required this.providers,
+    required this.searchController,
     required this.onOpen,
     required this.selectedId,
     required this.compact,
@@ -56,6 +70,7 @@ class ProviderCatalogPage extends StatefulWidget {
     required this.busyProviders,
   });
   final List<ProviderItem> providers;
+  final TextEditingController searchController;
   final ValueChanged<ProviderItem> onOpen;
   final String? selectedId;
   final bool compact;
@@ -66,14 +81,14 @@ class ProviderCatalogPage extends StatefulWidget {
 }
 
 class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
-  String _query = '';
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final query = widget.searchController.text.trim().toLowerCase();
     final matches = widget.providers.where(
       (p) =>
-          p.id.toLowerCase().contains(_query) ||
-          p.name.toLowerCase().contains(_query),
+          p.id.toLowerCase().contains(query) ||
+          p.name.toLowerCase().contains(query),
     );
     final configured = matches.where((p) => p.configured);
     final others = matches.where((p) => !p.configured);
@@ -83,8 +98,8 @@ class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
           padding: const EdgeInsets.fromLTRB(14, 18, 14, 6),
           child: TextField(
             style: const TextStyle(fontSize: 13),
-            onChanged: (value) =>
-                setState(() => _query = value.trim().toLowerCase()),
+            controller: widget.searchController,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: l.searchProviders,
               prefixIcon: const Icon(LucideIcons.search, size: 15),
@@ -93,13 +108,14 @@ class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
         ),
         Expanded(
           child: ListView(
+            key: const PageStorageKey('settings-provider-catalog'),
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
             children: [
               if (matches.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text(
-                    _query.isEmpty ? l.noProviders : l.noMatchingProviders,
+                    query.isEmpty ? l.noProviders : l.noMatchingProviders,
                   ),
                 ),
               if (configured.isNotEmpty)

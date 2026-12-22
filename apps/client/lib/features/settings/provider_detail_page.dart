@@ -40,16 +40,18 @@ class ProviderDetailPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (onBack != null)
+          if (tab == 0 || onBack != null)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: onBack,
+                onPressed: tab == 0 ? () => onTabChanged(1) : onBack,
                 icon: const Icon(LucideIcons.arrowLeft, size: 15),
-                label: Text(l.providerBrowseCatalog),
+                label: Text(
+                  tab == 0 ? l.backToConnection : l.providerBrowseCatalog,
+                ),
               ),
             ),
-          SizedBox(height: onBack == null ? 22 : 6),
+          SizedBox(height: tab == 0 || onBack != null ? 6 : 22),
           Row(
             children: [
               ProviderBrandIcon(
@@ -87,11 +89,6 @@ class ProviderDetailPage extends StatelessWidget {
                   ],
                 ),
               ),
-              if (tab == 0)
-                TextButton(
-                  onPressed: () => onTabChanged(1),
-                  child: Text(l.providerConnectionSettings),
-                ),
               Transform.scale(
                 scale: .68,
                 child: Switch(

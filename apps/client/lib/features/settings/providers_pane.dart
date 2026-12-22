@@ -14,10 +14,20 @@ import 'provider_dialogs.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
-/// 模型服务商配置面板：目录页按分组展示服务商，进入详情后管理模型与连接配置。
+// 跨页只保留浏览位置，不能把密钥和未保存的表单带回详情。
+typedef ProviderLocation = ({String id, String query});
+
 class ProvidersPane extends ConsumerStatefulWidget {
-  const ProvidersPane({super.key, this.onUnsavedChanges, this.onModels});
-  final ValueChanged<String>? onModels;
+  const ProvidersPane({
+    super.key,
+    this.onUnsavedChanges,
+    this.onModels,
+    this.initialLocation,
+    this.onBackToModels,
+  });
+  final ValueChanged<ProviderLocation>? onModels;
+  final ProviderLocation? initialLocation;
+  final VoidCallback? onBackToModels;
 
   final ValueChanged<bool>? onUnsavedChanges;
 
@@ -26,10 +36,13 @@ class ProvidersPane extends ConsumerStatefulWidget {
 }
 
 class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
-  String? _selectedId;
+  late String? _selectedId = widget.initialLocation?.id;
+  late final _catalogSearch = TextEditingController(
+    text: widget.initialLocation?.query,
+  );
   String? _loadedProviderId;
   int _tab = 1;
-  bool _showDetail = false;
+  late bool _showDetail = widget.initialLocation != null;
   final _nameController = TextEditingController();
   final _baseUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
@@ -53,6 +66,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
 
   @override
   void dispose() {
+    _catalogSearch.dispose();
     _nameController.dispose();
     _baseUrlController.dispose();
     _apiKeyController.dispose();
@@ -101,6 +115,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
     }
     setState(() {
       _selectedId = null;
+      _tab = 1;
       _showDetail = false;
       _loadedProviderId = null;
       _feedback = null;
@@ -246,6 +261,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
     final providerInUse = busyProviders.contains(selected?.id);
     final canMutateProvider = connected && !_busy && !providerInUse;
     final list = ProviderCatalogPage(
+      searchController: _catalogSearch,
       selectedId: wide ? selected?.id : null,
       compact: !wide,
       providers: providers,
@@ -288,6 +304,13 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
     return Column(
       children: [
         ProviderCatalogHeader(
+          onBackToModels:
+              !_busy &&
+                  (detail == null ||
+                      (wide && _tab == 1) ||
+                      (!wide && !_showDetail))
+              ? widget.onBackToModels
+              : null,
           onAdd: connected && !_busy ? _handleAddProvider : null,
         ),
         const Divider(height: 1),
@@ -337,7 +360,8 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       onModels: _busy ? null : () => _selectTab(0),
       onGlobalModels: !selected.configured || widget.onModels == null || _busy
           ? null
-          : () => widget.onModels!(selected.id),
+          : () =>
+                widget.onModels!((id: selected.id, query: _catalogSearch.text)),
       nameController: _nameController,
       baseUrlController: _baseUrlController,
       apiKeyController: _apiKeyController,

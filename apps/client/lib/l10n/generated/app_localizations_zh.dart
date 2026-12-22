@@ -2468,6 +2468,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get providerBrowseCatalog => '返回列表';
 
   @override
+  String get backToProvider => '返回服务商';
+
+  @override
+  String get backToModels => '返回模型列表';
+
+  @override
   String get providerPageDescription => '管理连接、凭据和模型目录。';
 
   @override

@@ -41,7 +41,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late String _selectedId = widget.initialSection;
   late String? _modelKey = widget.initialModel;
-  String? _owner;
+  // 仅跨页入口保留来处。侧栏和命令面板选择分类时清空，不累积往返历史。
+  ProviderLocation? _provider;
+  ModelCatalogFilters? _modelFilters;
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   String _query = '';
@@ -51,15 +53,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       !_dirty || await showDiscardProviderChangesDialog(context);
   Future<void> _selectSection(
     String id, {
-    String? owner,
+    ProviderLocation? provider,
+    ModelCatalogFilters? filters,
     String? modelKey,
   }) async {
-    if (id == _selectedId && _owner == owner && _modelKey == modelKey) return;
+    if (id == _selectedId &&
+        _provider == provider &&
+        _modelFilters == filters &&
+        _modelKey == modelKey) {
+      return;
+    }
     if (!await _canLeaveSection() || !mounted) return;
     setState(() {
       _dirty = false;
       _selectedId = id;
-      _owner = owner;
+      _provider = provider;
+      _modelFilters = filters;
       _modelKey = modelKey;
     });
   }
@@ -142,7 +151,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   Expanded(
                     child: KeyedSubtree(
-                      key: ValueKey((_selectedId, _owner, _modelKey)),
+                      key: ValueKey((
+                        _selectedId,
+                        _provider,
+                        _modelFilters,
+                        _modelKey,
+                      )),
                       child: _buildPane(active.id, l),
                     ),
                   ),
@@ -159,12 +173,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'appearance' => const AppearancePane(),
     'providers' => ProvidersPane(
       onUnsavedChanges: (value) => _dirty = value,
-      onModels: (id) => _selectSection('models', owner: id),
+      initialLocation: _provider,
+      onModels: (location) =>
+          _selectSection('models', provider: location, filters: _modelFilters),
+      onBackToModels: _modelFilters == null
+          ? null
+          : () => _selectSection('models', filters: _modelFilters),
     ),
     'models' => ModelCatalogPane(
-      initialOwner: _owner,
+      initialOwner: _provider?.id,
+      initialFilters: _provider == null ? _modelFilters : null,
       initialModel: _modelKey,
-      onProviders: () => _selectSection('providers'),
+      onProviders: (filters) => _selectSection('providers', filters: filters),
+      onBackToProvider: _provider == null
+          ? null
+          : () => _selectSection(
+              'providers',
+              provider: _provider,
+              filters: _modelFilters,
+            ),
     ),
     'prompts' => PromptsPane(onUnsavedChanges: (value) => _dirty = value),
     'mcp' => const McpPane(),

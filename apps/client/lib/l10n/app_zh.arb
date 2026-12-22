@@ -1036,6 +1036,8 @@
   "providerSupportsImages": "图片输入",
   "capabilitySourceDirectory": "目录解析",
   "providerBrowseCatalog": "返回列表",
+  "backToProvider": "返回服务商",
+  "backToModels": "返回模型列表",
   "providerPageDescription": "管理连接、凭据和模型目录。",
   "providerOthers": "其他服务商",
   "providerDirectoryTitle": "模型目录",

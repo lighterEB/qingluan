@@ -184,6 +184,77 @@ void main() {
     expect(find.text('内置目录模型'), findsNothing);
   });
 
+  for (final width in [900.0, 1280.0]) {
+    testWidgets('$width：从详情逐层返回原服务商并保留搜索', (tester) async {
+      await _showSettings(tester, 'providers');
+      tester.view.physicalSize = Size(width, 720);
+      await tester.pumpAndSettle();
+      final search = find.widgetWithText(TextField, '搜索服务商');
+      await tester.enterText(search, 'alpha');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('已配置服务商 Alpha').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('查看模型'));
+      await tester.pumpAndSettle();
+      expect(find.text('Beta 模型'), findsNothing);
+      await tester.tap(find.text('文本模型'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('模型列表'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('返回服务商'));
+      await tester.pumpAndSettle();
+      expect(find.text('查看模型'), findsOneWidget);
+      expect(find.text('已配置服务商 Alpha'), findsWidgets);
+      if (width < 1080) {
+        await tester.tap(find.text('返回列表'));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.widget<TextField>(search).controller!.text, 'alpha');
+      expect(find.text('Beta'), findsNothing);
+    });
+  }
+
+  testWidgets('服务商尚无模型时仍可从空状态返回连接配置', (tester) async {
+    await _showSettings(tester, 'providers');
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    );
+    final notifier =
+        container.read(settingsBundleProvider.notifier) as _CatalogSettings;
+    notifier.clearModels(configured: true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('已配置服务商 Alpha'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('查看模型'));
+    await tester.pumpAndSettle();
+    expect(find.text('已配置的服务商暂无模型'), findsOneWidget);
+    await tester.tap(find.text('返回服务商'));
+    await tester.pumpAndSettle();
+    expect(find.text('已配置服务商 Alpha'), findsOneWidget);
+    expect(find.text('查看模型'), findsOneWidget);
+  });
+
+  testWidgets('管理服务商返回原模型筛选，不留下跨分类的返回入口', (tester) async {
+    await _showSettings(tester, 'models');
+    final search = find.widgetWithText(TextField, '搜索模型、ID 或服务商');
+    await tester.enterText(search, 'vision');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全部模型'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '已停用'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('管理服务商'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('返回模型列表'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'vision');
+    expect(find.text('已停用'), findsOneWidget);
+    expect(find.text('视觉模型'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, '模型服务商'));
+    await tester.pumpAndSettle();
+    expect(find.text('返回模型列表'), findsNothing);
+  });
+
   testWidgets('全局模型按服务商和 ID 筛选，清空服务商后恢复跨服务商搜索', (tester) async {
     await _showSettings(tester, 'models');
     expect(find.text('内置目录模型'), findsNothing);

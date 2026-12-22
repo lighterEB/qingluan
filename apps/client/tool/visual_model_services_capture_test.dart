@@ -161,6 +161,10 @@ void main() {
       await _capture(tester, 'appearance-1280x800-${theme.name}');
       await _tap(tester, find.widgetWithText(ListTile, '模型服务商'));
       await _capture(tester, 'catalog-1280x800-${theme.name}');
+      await _tap(tester, find.text('查看模型'));
+      expect(find.text('Model B'), findsNothing);
+      await _capture(tester, 'provider-models-1280x800-${theme.name}');
+      await _tap(tester, find.text('返回服务商'));
       await _tap(tester, find.text('模型列表'));
       expect(find.text('Model A'), findsOneWidget);
       expect(find.text('Model B'), findsNothing);
@@ -215,7 +219,7 @@ void main() {
       expect(find.text('Model A'), findsNothing);
       expect(find.text('Model B'), findsOneWidget);
       await _capture(tester, 'models-900x600-${theme.name}');
-      await _tap(tester, find.text('连接配置'));
+      await _tap(tester, find.text('返回连接配置'));
       await _tap(tester, find.text('更换密钥'));
       final credential = find.widgetWithText(TextField, 'API Key');
       await tester.ensureVisible(credential);
@@ -224,6 +228,7 @@ void main() {
       await _capture(tester, 'connection-900x600-${theme.name}');
       await _tap(tester, find.text('模型列表'));
       expect(find.text('Model B'), findsOneWidget);
+      await _tap(tester, find.text('返回连接配置'));
       await _tap(tester, back);
       await _tap(tester, find.widgetWithText(ListTile, '模型'));
       expect(

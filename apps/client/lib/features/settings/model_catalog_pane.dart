@@ -18,25 +18,48 @@ import 'settings_provider.dart';
 
 enum _Status { all, enabled, disabled, unavailable }
 
+class ModelCatalogFilters {
+  const ModelCatalogFilters._(this._owner, this._query, this._status);
+  final String? _owner;
+  final String _query;
+  final _Status _status;
+}
+
 class ModelCatalogPane extends ConsumerStatefulWidget {
   const ModelCatalogPane({
     super.key,
     this.initialOwner,
     this.initialModel,
+    this.initialFilters,
+    this.onBackToProvider,
     required this.onProviders,
   });
   final String? initialOwner;
   final String? initialModel;
-  final VoidCallback onProviders;
+  final ModelCatalogFilters? initialFilters;
+  final ValueChanged<ModelCatalogFilters> onProviders;
+  final VoidCallback? onBackToProvider;
   @override
   ConsumerState<ModelCatalogPane> createState() => _ModelCatalogPaneState();
 }
 
 class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
-  late String? _owner = widget.initialOwner;
+  late String? _owner = widget.initialFilters?._owner ?? widget.initialOwner;
   late String? _selectedKey = widget.initialModel;
-  final _search = TextEditingController();
-  _Status _filter = _Status.all;
+  late final _search = TextEditingController(
+    text: widget.initialFilters?._query,
+  );
+  late _Status _filter = widget.initialFilters?._status ?? _Status.all;
+
+  void _manageProviders() =>
+      widget.onProviders(ModelCatalogFilters._(_owner, _search.text, _filter));
+
+  Widget _backToProvider(AppLocalizations l) => TextButton.icon(
+    onPressed: widget.onBackToProvider,
+    icon: const Icon(LucideIcons.arrowLeft, size: 16),
+    label: Text(l.backToProvider),
+  );
+
   @override
   void dispose() {
     _search.dispose();
@@ -61,15 +84,31 @@ class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
       (m) => !m.managed && providers[m.providerId]?.configured == true,
     );
     if (models.isEmpty) {
-      if (!connected) return Center(child: Text(l.connDisconnected));
-      if (canAdd) {
-        return _empty(l.noManagedModels, l.addCatalogModel, _addModels);
-      }
       final configure = providers.isEmpty;
-      return _empty(
-        configure ? l.modelCatalogNoProviders : l.modelCatalogEmpty,
-        configure ? l.configureProviders : l.manageProviders,
-        widget.onProviders,
+      final message = !connected
+          ? l.connDisconnected
+          : canAdd
+          ? l.noManagedModels
+          : configure
+          ? l.modelCatalogNoProviders
+          : l.modelCatalogEmpty;
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message),
+            if (widget.onBackToProvider != null) _backToProvider(l),
+            if (canAdd && connected)
+              TextButton(onPressed: _addModels, child: Text(l.addCatalogModel))
+            else if (connected && widget.onBackToProvider == null)
+              TextButton(
+                onPressed: _manageProviders,
+                child: Text(
+                  configure ? l.configureProviders : l.manageProviders,
+                ),
+              ),
+          ],
+        ),
       );
     }
     final busy = ref
@@ -209,10 +248,13 @@ class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
                     ),
                     const SizedBox(width: 8),
                   ],
-                  OutlinedButton(
-                    onPressed: widget.onProviders,
-                    child: Text(l.manageProviders),
-                  ),
+                  if (widget.onBackToProvider != null)
+                    _backToProvider(l)
+                  else
+                    OutlinedButton(
+                      onPressed: _manageProviders,
+                      child: Text(l.manageProviders),
+                    ),
                 ],
               ),
               SizedBox(height: compact ? 24 : 36),

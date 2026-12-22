@@ -4729,6 +4729,18 @@ abstract class AppLocalizations {
   /// **'返回列表'**
   String get providerBrowseCatalog;
 
+  /// No description provided for @backToProvider.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回服务商'**
+  String get backToProvider;
+
+  /// No description provided for @backToModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回模型列表'**
+  String get backToModels;
+
   /// No description provided for @providerPageDescription.
   ///
   /// In zh, this message translates to:
