@@ -116,6 +116,13 @@ test(
   'SP-08: actual skill expansion, extension command and session reload',
   timeout,
   async (t) => {
+    // 与 Pi 1.10.0 编译版的扩展加载策略一致，避免原生导入缓存同路径的旧命令。
+    const previous = process.env.JITI_TRY_NATIVE;
+    process.env.JITI_TRY_NATIVE = 'false';
+    t.after(() => {
+      if (previous === undefined) delete process.env.JITI_TRY_NATIVE;
+      else process.env.JITI_TRY_NATIVE = previous;
+    });
     const root = await mkdtemp(join(tmpdir(), 'qingluan-resources-'));
     t.after(() => rm(root, { recursive: true, force: true }));
     const skillDir = join(root, 'fixture-skill');
