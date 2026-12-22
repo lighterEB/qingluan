@@ -181,13 +181,445 @@ abstract class AppLocalizations {
   /// No description provided for @advancedRuntimeTitle.
   ///
   /// In zh, this message translates to:
-  /// **'上下文、缓存与网络'**
+  /// **'网络与运行'**
   String get advancedRuntimeTitle;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In zh, this message translates to:
+  /// **'偏好设置'**
+  String get settingsPreferences;
+
+  /// No description provided for @preferencesDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置新对话的默认选项和任务执行时的消息处理方式。'**
+  String get preferencesDescription;
+
+  /// No description provided for @appearanceDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'调整工作台和对话的显示方式。'**
+  String get appearanceDescription;
+
+  /// No description provided for @settingsStartLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建对话位置'**
+  String get settingsStartLocation;
+
+  /// No description provided for @settingsStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有草稿和附件保留在原工作区。'**
+  String get settingsStartHint;
+
+  /// No description provided for @settingsPolicyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'审批范围和白名单可在「权限与安全」中查看。'**
+  String get settingsPolicyHint;
+
+  /// No description provided for @settingsFoldTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认折叠工具调用'**
+  String get settingsFoldTools;
+
+  /// No description provided for @settingsFoldHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待审批和执行失败始终可见。'**
+  String get settingsFoldHint;
+
+  /// No description provided for @settingsFollowLatest.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动跟随最新消息'**
+  String get settingsFollowLatest;
+
+  /// No description provided for @settingsFollowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'向上滚动阅读时暂停跟随。'**
+  String get settingsFollowHint;
+
+  /// No description provided for @settingsUsage.
+  ///
+  /// In zh, this message translates to:
+  /// **'在顶栏显示上下文用量'**
+  String get settingsUsage;
+
+  /// No description provided for @settingsShowRuler.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示轮次导航尺'**
+  String get settingsShowRuler;
+
+  /// No description provided for @settingsRulerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在长对话右侧快速跳转。'**
+  String get settingsRulerHint;
+
+  /// No description provided for @settingsInterface.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面'**
+  String get settingsInterface;
+
+  /// No description provided for @settingsChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话'**
+  String get settingsChat;
+
+  /// No description provided for @settingsCodeSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'代码字号'**
+  String get settingsCodeSize;
+
+  /// No description provided for @settingsCodeWrap.
+  ///
+  /// In zh, this message translates to:
+  /// **'代码自动换行'**
+  String get settingsCodeWrap;
+
+  /// No description provided for @settingsTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示消息时间'**
+  String get settingsTime;
+
+  /// No description provided for @settingsSmall.
+  ///
+  /// In zh, this message translates to:
+  /// **'小'**
+  String get settingsSmall;
+
+  /// No description provided for @settingsRegular.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get settingsRegular;
+
+  /// No description provided for @settingsLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'大'**
+  String get settingsLarge;
+
+  /// No description provided for @modelPageDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置默认选项，管理各服务商的模型。'**
+  String get modelPageDescription;
+
+  /// No description provided for @modelDefaultsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话和助手未指定模型时使用。'**
+  String get modelDefaultsHint;
+
+  /// No description provided for @manageProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理服务商'**
+  String get manageProviders;
+
+  /// No description provided for @settingsModelList.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型管理'**
+  String get settingsModelList;
+
+  /// No description provided for @modelDefaultMark.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
+  String get modelDefaultMark;
+
+  /// No description provided for @settingsTextOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'文本'**
+  String get settingsTextOnly;
+
+  /// No description provided for @launchReadOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅只读工具'**
+  String get launchReadOnly;
+
+  /// No description provided for @launchRestricted.
+  ///
+  /// In zh, this message translates to:
+  /// **'限定工具'**
+  String get launchRestricted;
+
+  /// No description provided for @composerReadOnlyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前角色「{name}」仅配置只读工具，开启完全访问也不会授予写入或命令工具。'**
+  String composerReadOnlyNote(String name);
+
+  /// No description provided for @composerRestrictedNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前角色「{name}」已配置工具白名单（{count} 项），开启完全访问仅跳过白名单内工具的确认。'**
+  String composerRestrictedNote(String name, int count);
+
+  /// No description provided for @launchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建对话'**
+  String get launchTitle;
+
+  /// No description provided for @launchWelcome.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天想做什么？'**
+  String get launchWelcome;
+
+  /// No description provided for @launchInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'描述任务，输入 / 选择命令，@ 引用工作区文件'**
+  String get launchInputHint;
+
+  /// No description provided for @launchReview.
+  ///
+  /// In zh, this message translates to:
+  /// **'审查变更'**
+  String get launchReview;
+
+  /// No description provided for @launchProject.
+  ///
+  /// In zh, this message translates to:
+  /// **'梳理项目'**
+  String get launchProject;
+
+  /// No description provided for @launchDocs.
+  ///
+  /// In zh, this message translates to:
+  /// **'整理文档'**
+  String get launchDocs;
+
+  /// No description provided for @launchReviewPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'请审查当前工作区的变更，按风险排序并列出回归测试建议。'**
+  String get launchReviewPrompt;
+
+  /// No description provided for @launchDocsPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'根据最近的改动整理一份面向用户的更新说明。'**
+  String get launchDocsPrompt;
+
+  /// No description provided for @launchFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'常用助手'**
+  String get launchFavorites;
+
+  /// No description provided for @launchAllAssistants.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部助手'**
+  String get launchAllAssistants;
+
+  /// No description provided for @launchWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择工作区'**
+  String get launchWorkspace;
+
+  /// No description provided for @settingsReturnApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回应用'**
+  String get settingsReturnApp;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In zh, this message translates to:
+  /// **'常规'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsConversation.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话与输入'**
+  String get settingsConversation;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In zh, this message translates to:
+  /// **'关于青鸾'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsContext.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文'**
+  String get settingsContext;
+
+  /// No description provided for @settingsModelDefaults.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认配置'**
+  String get settingsModelDefaults;
+
+  /// No description provided for @chooseModelLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择{label}预设'**
+  String chooseModelLimit(String label);
+
+  /// No description provided for @modelSpecifications.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型规格'**
+  String get modelSpecifications;
+
+  /// No description provided for @modelCapabilities.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型能力'**
+  String get modelCapabilities;
+
+  /// No description provided for @modelCapabilitySource.
+  ///
+  /// In zh, this message translates to:
+  /// **'能力来源'**
+  String get modelCapabilitySource;
+
+  /// No description provided for @modelDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型详情'**
+  String get modelDetails;
+
+  /// No description provided for @settingsAllProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部服务商'**
+  String get settingsAllProviders;
+
+  /// No description provided for @settingsManageModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理模型'**
+  String get settingsManageModels;
+
+  /// No description provided for @settingsAllModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部模型'**
+  String get settingsAllModels;
+
+  /// No description provided for @settingsDisabledModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get settingsDisabledModels;
+
+  /// No description provided for @settingsUnavailableModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'不可用'**
+  String get settingsUnavailableModels;
+
+  /// No description provided for @settingsModelSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索模型、ID 或服务商'**
+  String get settingsModelSearch;
+
+  /// No description provided for @settingsFollowUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'后续消息行为'**
+  String get settingsFollowUp;
+
+  /// No description provided for @settingsChooseLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送后选择'**
+  String get settingsChooseLater;
+
+  /// No description provided for @settingsSteer.
+  ///
+  /// In zh, this message translates to:
+  /// **'引导当前任务'**
+  String get settingsSteer;
+
+  /// No description provided for @settingsEnqueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入队列'**
+  String get settingsEnqueue;
+
+  /// No description provided for @settingsFollowUpHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送后逐条选择引导或排队。'**
+  String get settingsFollowUpHint;
+
+  /// No description provided for @settingsCompactionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'达到压缩阈值时整理上下文，保留对话历史。'**
+  String get settingsCompactionHint;
+
+  /// No description provided for @settingsSendKeyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'Shift+Enter 换行。'**
+  String get settingsSendKeyHint;
+
+  /// No description provided for @settingsCtrlEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'Ctrl+Enter'**
+  String get settingsCtrlEnter;
+
+  /// No description provided for @settingsCmdEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'⌘+Enter'**
+  String get settingsCmdEnter;
+
+  /// No description provided for @settingsSendModifiedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入问题或任务，{shortcut} 发送'**
+  String settingsSendModifiedHint(String shortcut);
+
+  /// No description provided for @settingsAutoTransport.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动（auto）'**
+  String get settingsAutoTransport;
+
+  /// No description provided for @settingsSse.
+  ///
+  /// In zh, this message translates to:
+  /// **'SSE 流式'**
+  String get settingsSse;
+
+  /// No description provided for @settingsWebsocketCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebSocket（缓存会话）'**
+  String get settingsWebsocketCache;
 
   /// No description provided for @advancedCompaction.
   ///
   /// In zh, this message translates to:
-  /// **'自动上下文压缩'**
+  /// **'自动压缩上下文'**
   String get advancedCompaction;
 
   /// No description provided for @advancedCacheWarming.
@@ -309,12 +741,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置'**
   String get settings;
-
-  /// No description provided for @backToChat.
-  ///
-  /// In zh, this message translates to:
-  /// **'返回对话'**
-  String get backToChat;
 
   /// No description provided for @collapseSidebar.
   ///
@@ -556,12 +982,6 @@ abstract class AppLocalizations {
   /// **'选择工作区或直接开始自由对话'**
   String get launchSubtitle;
 
-  /// No description provided for @launchTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'新建对话'**
-  String get launchTitle;
-
   /// No description provided for @supportsImagesLabel.
   ///
   /// In zh, this message translates to:
@@ -709,8 +1129,32 @@ abstract class AppLocalizations {
   /// No description provided for @composerBusyPlaceholder.
   ///
   /// In zh, this message translates to:
-  /// **'执行中可输入文字，选择引导或排队'**
+  /// **'输入补充要求，发送后选择引导或排队'**
   String get composerBusyPlaceholder;
+
+  /// No description provided for @composerBusySteer.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送文字以引导当前任务'**
+  String get composerBusySteer;
+
+  /// No description provided for @composerBusyQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送文字加入队列'**
+  String get composerBusyQueue;
+
+  /// No description provided for @composerPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待选择'**
+  String get composerPending;
+
+  /// No description provided for @composerRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'放回草稿'**
+  String get composerRestore;
 
   /// No description provided for @composerSteering.
   ///
@@ -1378,24 +1822,6 @@ abstract class AppLocalizations {
   /// **'没有匹配的设置分类'**
   String get settingsEmptySearch;
 
-  /// No description provided for @settingsGroupApp.
-  ///
-  /// In zh, this message translates to:
-  /// **'应用'**
-  String get settingsGroupApp;
-
-  /// No description provided for @settingsGroupAgent.
-  ///
-  /// In zh, this message translates to:
-  /// **'Agent'**
-  String get settingsGroupAgent;
-
-  /// No description provided for @settingsGroupSystem.
-  ///
-  /// In zh, this message translates to:
-  /// **'系统'**
-  String get settingsGroupSystem;
-
   /// No description provided for @settingsShortcuts.
   ///
   /// In zh, this message translates to:
@@ -1603,7 +2029,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsProviders.
   ///
   /// In zh, this message translates to:
-  /// **'模型服务'**
+  /// **'模型服务商'**
   String get settingsProviders;
 
   /// No description provided for @providerModelList.
@@ -2527,13 +2953,13 @@ abstract class AppLocalizations {
   /// No description provided for @showThinkingLabel.
   ///
   /// In zh, this message translates to:
-  /// **'显示思考过程'**
+  /// **'显示思考摘要'**
   String get showThinkingLabel;
 
   /// No description provided for @showThinkingDesc.
   ///
   /// In zh, this message translates to:
-  /// **'在助手回复前折叠展示模型返回的思考内容'**
+  /// **'只展示模型提供的摘要。'**
   String get showThinkingDesc;
 
   /// No description provided for @workspaceTrustBannerText.
@@ -2809,35 +3235,11 @@ abstract class AppLocalizations {
   /// **'刷新 Git 状态'**
   String get refreshGitStatus;
 
-  /// No description provided for @launchPrompt1.
-  ///
-  /// In zh, this message translates to:
-  /// **'分析这段报错日志，定位可能原因'**
-  String get launchPrompt1;
-
-  /// No description provided for @launchPrompt2.
-  ///
-  /// In zh, this message translates to:
-  /// **'校对一段界面文案，去掉翻译腔'**
-  String get launchPrompt2;
-
   /// No description provided for @launchPrompt3.
   ///
   /// In zh, this message translates to:
   /// **'梳理当前工作区的项目结构与改动'**
   String get launchPrompt3;
-
-  /// No description provided for @settingsGroupCustom.
-  ///
-  /// In zh, this message translates to:
-  /// **'自定义'**
-  String get settingsGroupCustom;
-
-  /// No description provided for @settingsGroupCapabilities.
-  ///
-  /// In zh, this message translates to:
-  /// **'能力与定制'**
-  String get settingsGroupCapabilities;
 
   /// No description provided for @settingsPrompts.
   ///
@@ -2854,7 +3256,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSkills.
   ///
   /// In zh, this message translates to:
-  /// **'技能管理'**
+  /// **'技能'**
   String get settingsSkills;
 
   /// No description provided for @settingsAssistants.
@@ -4132,7 +4534,7 @@ abstract class AppLocalizations {
   /// No description provided for @providersTitle.
   ///
   /// In zh, this message translates to:
-  /// **'模型服务'**
+  /// **'模型服务商'**
   String get providersTitle;
 
   /// No description provided for @providerGroupVendor.
@@ -4252,8 +4654,62 @@ abstract class AppLocalizations {
   /// No description provided for @providerBrowseCatalog.
   ///
   /// In zh, this message translates to:
-  /// **'模型服务'**
+  /// **'返回列表'**
   String get providerBrowseCatalog;
+
+  /// No description provided for @providerPageDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理连接、凭据和模型目录。'**
+  String get providerPageDescription;
+
+  /// No description provided for @providerOthers.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他服务商'**
+  String get providerOthers;
+
+  /// No description provided for @providerDirectoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型目录'**
+  String get providerDirectoryTitle;
+
+  /// No description provided for @providerViewModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看模型'**
+  String get providerViewModels;
+
+  /// No description provided for @providerUpdateKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换密钥'**
+  String get providerUpdateKey;
+
+  /// No description provided for @providerSetupKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置密钥'**
+  String get providerSetupKey;
+
+  /// No description provided for @providerStoredKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置，密钥不会回显。'**
+  String get providerStoredKey;
+
+  /// No description provided for @providerCheckTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接检查'**
+  String get providerCheckTitle;
+
+  /// No description provided for @providerAdvancedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级配置'**
+  String get providerAdvancedTitle;
 
   /// No description provided for @providerDetailMore.
   ///

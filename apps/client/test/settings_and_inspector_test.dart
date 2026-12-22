@@ -160,12 +160,12 @@ void _registerProviderLockTest() {
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     await tester.tap(find.text('测试服务商'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('连接配置'));
-    await tester.pumpAndSettle();
+    expect(find.text('连接配置'), findsOneWidget);
     final keyField = find.widgetWithText(TextField, 'API Key');
-    expect(tester.widget<TextField>(keyField).readOnly, isTrue);
+    expect(keyField, findsNothing);
+    final replace = find.widgetWithText(OutlinedButton, '更换密钥');
+    expect(tester.widget<OutlinedButton>(replace).onPressed, isNull);
     final saveKey = find.widgetWithText(FilledButton, '保存密钥');
-    expect(tester.widget<FilledButton>(saveKey).onPressed, isNull);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     expect(find.text('此服务商有任务正在执行，任务结束后可修改配置。'), findsOneWidget);
 
@@ -175,6 +175,8 @@ void _registerProviderLockTest() {
           sessionId: 'session-in-use',
           status: SessionRunStatus.completed,
         );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('更换密钥'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(keyField).readOnly, isFalse);
     expect(tester.widget<FilledButton>(saveKey).onPressed, isNull);
@@ -214,23 +216,19 @@ void _registerSettingsSurfaceTest() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    // v5.9 uses equal 30px side insets below the 860px column cap.
     final content = tester.getRect(find.byType(ListView));
-    expect(content.left, 30);
-    expect(content.right, 770);
-    final compact = find.widgetWithText(SwitchListTile, '紧凑模式');
+    expect(content.left, 20);
+    expect(content.right, 780);
+    final compact = find.text('紧凑模式');
     final rowInk = find
-        .descendant(of: compact, matching: find.byType(InkWell))
+        .ancestor(of: compact, matching: find.byType(InkWell))
         .first;
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: Offset.zero);
     await mouse.moveTo(tester.getCenter(compact));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<InkWell>(rowInk).customBorder,
-      isA<RoundedRectangleBorder>(),
-    );
+    expect(tester.widget<InkWell>(rowInk).borderRadius, isNotNull);
     await tester.tap(compact);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -238,7 +236,7 @@ void _registerSettingsSurfaceTest() {
 
     tester.view.physicalSize = const Size(410, 640);
     await tester.pumpAndSettle();
-    expect(find.byType(SegmentedButton<double>), findsOneWidget);
+    expect(find.text('对话字号'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();

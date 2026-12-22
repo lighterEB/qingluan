@@ -133,7 +133,7 @@ class ComposerAttachmentButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     onPressed: onPick,
     tooltip: AppLocalizations.of(context)!.attachFile,
-    icon: const Icon(LucideIcons.paperclip, size: 18),
+    icon: const Icon(LucideIcons.plus, size: 18),
     visualDensity: VisualDensity.compact,
   );
 }

@@ -8,16 +8,16 @@ void main() {
     await pumpWorkbench(tester, FakeRuntimeState(), size: const Size(900, 600));
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('模型服务'));
+    await tester.tap(find.text('模型服务商'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OpenAI'));
     await tester.pumpAndSettle();
     final field = find.widgetWithText(TextField, 'API Key');
-    await tester.tap(find.text('连接配置'));
+    await tester.tap(find.text('更换密钥'));
     await tester.pumpAndSettle();
     await tester.enterText(field, 'test-unsaved-input');
 
-    await tester.tap(find.text('模型列表'));
+    await tester.tap(find.text('查看模型'));
     await tester.pumpAndSettle();
     expect(find.text('放弃未保存的修改？'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, '取消'));
@@ -27,20 +27,20 @@ void main() {
       'test-unsaved-input',
     );
 
-    await tester.tap(find.text('返回对话'));
+    await tester.tap(find.text('返回应用'));
     await tester.pumpAndSettle();
     expect(find.text('放弃未保存的修改？'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, '放弃'));
     await tester.pumpAndSettle();
-    expect(find.text('选择工作区或直接开始自由对话'), findsOneWidget);
+    expect(find.text('今天想做什么？'), findsOneWidget);
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('模型服务'));
+    await tester.tap(find.text('模型服务商'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OpenAI'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('连接配置'));
+    await tester.tap(find.text('更换密钥'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
   });

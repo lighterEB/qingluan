@@ -76,7 +76,7 @@ void main() {
     await tester.tap(find.text('查看更新'));
     await tester.pumpAndSettle();
     expect(find.byType(UpdatesPane), findsOneWidget);
-    expect(find.text('设置 / 版本与更新'), findsOneWidget);
+    expect(find.text('版本与更新'), findsOneWidget);
     expect(find.text('下载完成，SHA-256 校验通过'), findsWidgets);
     expect(container.read(updateControllerProvider).noticeVisible, isFalse);
     expect(service.checks, 1);
@@ -94,7 +94,7 @@ void main() {
     );
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    final entry = find.widgetWithText(ListTile, '版本与更新');
+    final entry = find.widgetWithText(ListTile, '关于青鸾');
     await tester.ensureVisible(entry);
     await tester.tap(entry);
     await tester.pumpAndSettle();

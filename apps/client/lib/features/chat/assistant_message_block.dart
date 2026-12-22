@@ -103,8 +103,9 @@ class AssistantMessageBlock extends ConsumerWidget {
     AppLocalizations l10n,
     QingluanSurfaceColors surfaces,
     TimelineMessageItem msg,
+    bool showTime,
   ) {
-    final stamp = formatMessageTimestamp(msg.timestamp);
+    final stamp = showTime ? formatMessageTimestamp(msg.timestamp) : null;
     final metaText = [
       ?msg.assistantName,
       ?msg.modelId,
@@ -184,7 +185,12 @@ class AssistantMessageBlock extends ConsumerWidget {
           MessageOutcomeBanner(message: msg),
         ],
         if (showMeta && msg.text.isNotEmpty && msg.stopReason != null)
-          _buildFooter(l10n, surfaces, msg),
+          _buildFooter(
+            l10n,
+            surfaces,
+            msg,
+            ref.watch(appearanceProvider.select((p) => p.showTime)),
+          ),
       ],
     );
   }

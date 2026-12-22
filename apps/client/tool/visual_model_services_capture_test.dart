@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/select.dart';
-import 'package:qingluan/app/v4_surface.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/core/storage/appearance_storage.dart';
 
@@ -125,6 +124,19 @@ void main() {
       tester,
     ) async {
       final fake = _ModelServicesRuntime();
+      for (final (name, icon, desc) in [
+        ('代码评审', 'reviewer', '检查变更与风险'),
+        ('架构设计', 'architect', '梳理模块边界'),
+        ('排障调试', 'debugger', '定位问题根因'),
+      ]) {
+        fake.assistants.add({
+          'id': icon,
+          'name': name,
+          'icon': icon,
+          'description': desc,
+          'canBePrimary': true,
+        });
+      }
       final container = await pumpWorkbench(
         tester,
         fake,
@@ -134,19 +146,32 @@ void main() {
       await container
           .read(appearanceProvider.notifier)
           .update(AppearanceSettings(themeMode: theme));
+      await tester.runAsync(
+        () => precacheImage(
+          const AssetImage('assets/brand/logo.png'),
+          tester.element(find.byKey(_boundary)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _capture(tester, 'launch-1280x800-${theme.name}');
       await _tap(tester, find.text('设置'));
-      await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+      await _capture(tester, 'preferences-1280x800-${theme.name}');
+      await _tap(tester, find.widgetWithText(ListTile, '外观'));
+      await _capture(tester, 'appearance-1280x800-${theme.name}');
+      await _tap(tester, find.widgetWithText(ListTile, '模型服务商'));
       await _capture(tester, 'catalog-1280x800-${theme.name}');
-      await _tap(tester, find.text('Gateway A'));
+      await _tap(tester, find.text('模型列表'));
       expect(find.text('Model A'), findsOneWidget);
       expect(find.text('Model B'), findsNothing);
-      final back = find.widgetWithText(TextButton, '模型服务');
+      final back = find.widgetWithText(TextButton, '返回列表');
       await _capture(tester, 'models-1280x800-${theme.name}');
-      await _tap(tester, back);
-      final picker = find.descendant(
-        of: find.widgetWithText(V4FieldGroup, '默认模型'),
-        matching: find.byType(QingluanSelect<String>),
-      );
+      await _tap(tester, find.widgetWithText(ListTile, '模型'));
+      await _capture(tester, 'global-models-1280x800-${theme.name}');
+      await _tap(tester, find.text('Model A'));
+      expect(find.text('模型规格'), findsOneWidget);
+      await _capture(tester, 'model-details-1280x800-${theme.name}');
+      await _tap(tester, find.text('模型列表'));
+      final picker = find.byKey(const Key('default_model_select'));
       expect(
         tester
             .widget<QingluanSelect<String>>(picker)
@@ -169,12 +194,22 @@ void main() {
         'gateway-b::shared-model',
       );
       tester.view.physicalSize = const Size(900, 600);
+      await _capture(tester, 'global-models-900x600-${theme.name}');
+      await _tap(tester, find.widgetWithText(ListTile, '偏好设置'));
+      await _capture(tester, 'preferences-900x600-${theme.name}');
+      await _tap(tester, find.widgetWithText(ListTile, '外观'));
+      await _capture(tester, 'appearance-900x600-${theme.name}');
+      await _tap(tester, find.widgetWithText(ListTile, '关于青鸾'));
+      await _capture(tester, 'about-900x600-${theme.name}');
+      await _tap(tester, find.widgetWithText(ListTile, '模型服务商'));
       await _capture(tester, 'catalog-900x600-${theme.name}');
       await _tap(tester, find.text('Gateway B'));
+      await _tap(tester, find.text('模型列表'));
       expect(find.text('Model A'), findsNothing);
       expect(find.text('Model B'), findsOneWidget);
       await _capture(tester, 'models-900x600-${theme.name}');
       await _tap(tester, find.text('连接配置'));
+      await _tap(tester, find.text('更换密钥'));
       final credential = find.widgetWithText(TextField, 'API Key');
       await tester.ensureVisible(credential);
       await tester.pumpAndSettle();
@@ -183,6 +218,7 @@ void main() {
       await _tap(tester, find.text('模型列表'));
       expect(find.text('Model B'), findsOneWidget);
       await _tap(tester, back);
+      await _tap(tester, find.widgetWithText(ListTile, '模型'));
       expect(
         tester.widget<QingluanSelect<String>>(picker).value,
         'gateway-b::shared-model',

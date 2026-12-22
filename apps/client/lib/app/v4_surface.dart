@@ -267,7 +267,7 @@ class V4FlatList extends StatelessWidget {
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
     return Material(
-      color: surfaces.sheet,
+      color: surfaces.subtle,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(QingluanRadius.xl),
         side: BorderSide(color: surfaces.border),
@@ -277,7 +277,13 @@ class V4FlatList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: surfaces.borderSubtle),
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 14,
+                endIndent: 14,
+                color: surfaces.border,
+              ),
             children[i],
           ],
         ],

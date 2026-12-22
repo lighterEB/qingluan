@@ -400,7 +400,7 @@ Future<void> _captureLaunchAndSettings(
   WidgetTester tester,
   String theme,
 ) async {
-  await _tap(tester, find.text('新建对话'));
+  await _tap(tester, find.widgetWithText(OutlinedButton, '新建对话'));
   expect(find.byType(LaunchPad), findsOneWidget);
   await _captureSizes(tester, 'launch', theme);
   tester.view.physicalSize = _windowSizes.first;
@@ -462,6 +462,6 @@ Future<void> _captureLaunchAndSettings(
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pumpAndSettle();
   await captureDataAndDiagnostics(tester, theme, _capture);
-  await _tap(tester, find.text('返回对话'));
+  await _tap(tester, find.text('返回应用'));
   expect(find.byType(SettingsScreen), findsNothing);
 }

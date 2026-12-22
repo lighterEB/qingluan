@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_composer_drafts.dart';
 import 'assistant_message_block.dart';
@@ -52,6 +53,7 @@ class MessageBubble extends ConsumerWidget {
     if (message.role == 'user') {
       return _UserMessageBubble(
         message: message,
+        showTime: ref.watch(appearanceProvider.select((p) => p.showTime)),
         onQuote: onQuote,
         searchMatched: searchMatched,
         searchSelected: searchSelected,
@@ -122,8 +124,10 @@ Widget _timestampText(
 );
 
 class _UserMessageBubble extends StatelessWidget {
+  final bool showTime;
   const _UserMessageBubble({
     required this.message,
+    required this.showTime,
     this.onQuote,
     this.searchMatched = false,
     this.searchSelected = false,
@@ -140,7 +144,7 @@ class _UserMessageBubble extends StatelessWidget {
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
     final displayText = message.displayText ?? message.text;
-    final stamp = formatMessageTimestamp(message.timestamp);
+    final stamp = showTime ? formatMessageTimestamp(message.timestamp) : null;
     final border = searchSelected
         ? Border.all(color: scheme.primary, width: 1.8)
         : searchMatched

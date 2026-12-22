@@ -52,10 +52,234 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceGitCreateBranch => '创建新分支';
 
   @override
-  String get advancedRuntimeTitle => '上下文、缓存与网络';
+  String get advancedRuntimeTitle => '网络与运行';
 
   @override
-  String get advancedCompaction => '自动上下文压缩';
+  String get settingsPreferences => '偏好设置';
+
+  @override
+  String get preferencesDescription => '设置新对话的默认选项和任务执行时的消息处理方式。';
+
+  @override
+  String get appearanceDescription => '调整工作台和对话的显示方式。';
+
+  @override
+  String get settingsStartLocation => '新建对话位置';
+
+  @override
+  String get settingsStartHint => '已有草稿和附件保留在原工作区。';
+
+  @override
+  String get settingsPolicyHint => '审批范围和白名单可在「权限与安全」中查看。';
+
+  @override
+  String get settingsFoldTools => '默认折叠工具调用';
+
+  @override
+  String get settingsFoldHint => '等待审批和执行失败始终可见。';
+
+  @override
+  String get settingsFollowLatest => '自动跟随最新消息';
+
+  @override
+  String get settingsFollowHint => '向上滚动阅读时暂停跟随。';
+
+  @override
+  String get settingsUsage => '在顶栏显示上下文用量';
+
+  @override
+  String get settingsShowRuler => '显示轮次导航尺';
+
+  @override
+  String get settingsRulerHint => '在长对话右侧快速跳转。';
+
+  @override
+  String get settingsInterface => '界面';
+
+  @override
+  String get settingsChat => '对话';
+
+  @override
+  String get settingsCodeSize => '代码字号';
+
+  @override
+  String get settingsCodeWrap => '代码自动换行';
+
+  @override
+  String get settingsTime => '显示消息时间';
+
+  @override
+  String get settingsSmall => '小';
+
+  @override
+  String get settingsRegular => '标准';
+
+  @override
+  String get settingsLarge => '大';
+
+  @override
+  String get modelPageDescription => '设置默认选项，管理各服务商的模型。';
+
+  @override
+  String get modelDefaultsHint => '会话和助手未指定模型时使用。';
+
+  @override
+  String get manageProviders => '管理服务商';
+
+  @override
+  String get settingsModelList => '模型管理';
+
+  @override
+  String get modelDefaultMark => '默认';
+
+  @override
+  String get settingsTextOnly => '文本';
+
+  @override
+  String get launchReadOnly => '仅只读工具';
+
+  @override
+  String get launchRestricted => '限定工具';
+
+  @override
+  String composerReadOnlyNote(String name) {
+    return '当前角色「$name」仅配置只读工具，开启完全访问也不会授予写入或命令工具。';
+  }
+
+  @override
+  String composerRestrictedNote(String name, int count) {
+    return '当前角色「$name」已配置工具白名单（$count 项），开启完全访问仅跳过白名单内工具的确认。';
+  }
+
+  @override
+  String get launchTitle => '新建对话';
+
+  @override
+  String get launchWelcome => '今天想做什么？';
+
+  @override
+  String get launchInputHint => '描述任务，输入 / 选择命令，@ 引用工作区文件';
+
+  @override
+  String get launchReview => '审查变更';
+
+  @override
+  String get launchProject => '梳理项目';
+
+  @override
+  String get launchDocs => '整理文档';
+
+  @override
+  String get launchReviewPrompt => '请审查当前工作区的变更，按风险排序并列出回归测试建议。';
+
+  @override
+  String get launchDocsPrompt => '根据最近的改动整理一份面向用户的更新说明。';
+
+  @override
+  String get launchFavorites => '常用助手';
+
+  @override
+  String get launchAllAssistants => '全部助手';
+
+  @override
+  String get launchWorkspace => '选择工作区';
+
+  @override
+  String get settingsReturnApp => '返回应用';
+
+  @override
+  String get settingsGeneral => '常规';
+
+  @override
+  String get settingsConversation => '对话与输入';
+
+  @override
+  String get settingsAbout => '关于青鸾';
+
+  @override
+  String get settingsContext => '上下文';
+
+  @override
+  String get settingsModelDefaults => '默认配置';
+
+  @override
+  String chooseModelLimit(String label) {
+    return '选择$label预设';
+  }
+
+  @override
+  String get modelSpecifications => '模型规格';
+
+  @override
+  String get modelCapabilities => '模型能力';
+
+  @override
+  String get modelCapabilitySource => '能力来源';
+
+  @override
+  String get modelDetails => '模型详情';
+
+  @override
+  String get settingsAllProviders => '全部服务商';
+
+  @override
+  String get settingsManageModels => '管理模型';
+
+  @override
+  String get settingsAllModels => '全部模型';
+
+  @override
+  String get settingsDisabledModels => '已停用';
+
+  @override
+  String get settingsUnavailableModels => '不可用';
+
+  @override
+  String get settingsModelSearch => '搜索模型、ID 或服务商';
+
+  @override
+  String get settingsFollowUp => '后续消息行为';
+
+  @override
+  String get settingsChooseLater => '发送后选择';
+
+  @override
+  String get settingsSteer => '引导当前任务';
+
+  @override
+  String get settingsEnqueue => '加入队列';
+
+  @override
+  String get settingsFollowUpHint => '发送后逐条选择引导或排队。';
+
+  @override
+  String get settingsCompactionHint => '达到压缩阈值时整理上下文，保留对话历史。';
+
+  @override
+  String get settingsSendKeyHint => 'Shift+Enter 换行。';
+
+  @override
+  String get settingsCtrlEnter => 'Ctrl+Enter';
+
+  @override
+  String get settingsCmdEnter => '⌘+Enter';
+
+  @override
+  String settingsSendModifiedHint(String shortcut) {
+    return '输入问题或任务，$shortcut 发送';
+  }
+
+  @override
+  String get settingsAutoTransport => '自动（auto）';
+
+  @override
+  String get settingsSse => 'SSE 流式';
+
+  @override
+  String get settingsWebsocketCache => 'WebSocket（缓存会话）';
+
+  @override
+  String get advancedCompaction => '自动压缩上下文';
 
   @override
   String get advancedCacheWarming => 'Prompt 缓存预热';
@@ -118,9 +342,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings => '设置';
-
-  @override
-  String get backToChat => '返回对话';
 
   @override
   String get collapseSidebar => '收起侧栏';
@@ -245,9 +466,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchSubtitle => '选择工作区或直接开始自由对话';
 
   @override
-  String get launchTitle => '新建对话';
-
-  @override
   String get supportsImagesLabel => '支持图片输入';
 
   @override
@@ -322,7 +540,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get composerPlaceholder => '输入问题或任务，Enter 发送，Shift+Enter 换行';
 
   @override
-  String get composerBusyPlaceholder => '执行中可输入文字，选择引导或排队';
+  String get composerBusyPlaceholder => '输入补充要求，发送后选择引导或排队';
+
+  @override
+  String get composerBusySteer => '发送文字以引导当前任务';
+
+  @override
+  String get composerBusyQueue => '发送文字加入队列';
+
+  @override
+  String get composerPending => '待选择';
+
+  @override
+  String get composerRestore => '放回草稿';
 
   @override
   String get composerSteering => '引导';
@@ -685,15 +915,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsEmptySearch => '没有匹配的设置分类';
 
   @override
-  String get settingsGroupApp => '应用';
-
-  @override
-  String get settingsGroupAgent => 'Agent';
-
-  @override
-  String get settingsGroupSystem => '系统';
-
-  @override
   String get settingsShortcuts => '快捷键';
 
   @override
@@ -798,7 +1019,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearance => '外观';
 
   @override
-  String get settingsProviders => '模型服务';
+  String get settingsProviders => '模型服务商';
 
   @override
   String get providerModelList => '模型列表';
@@ -1283,10 +1504,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get piVersionLabel => 'Pi 内核版本';
 
   @override
-  String get showThinkingLabel => '显示思考过程';
+  String get showThinkingLabel => '显示思考摘要';
 
   @override
-  String get showThinkingDesc => '在助手回复前折叠展示模型返回的思考内容';
+  String get showThinkingDesc => '只展示模型提供的摘要。';
 
   @override
   String workspaceTrustBannerText(String name) {
@@ -1438,19 +1659,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refreshGitStatus => '刷新 Git 状态';
 
   @override
-  String get launchPrompt1 => '分析这段报错日志，定位可能原因';
-
-  @override
-  String get launchPrompt2 => '校对一段界面文案，去掉翻译腔';
-
-  @override
   String get launchPrompt3 => '梳理当前工作区的项目结构与改动';
-
-  @override
-  String get settingsGroupCustom => '自定义';
-
-  @override
-  String get settingsGroupCapabilities => '能力与定制';
 
   @override
   String get settingsPrompts => '提示词与规则';
@@ -1459,7 +1668,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsMcp => 'MCP 服务';
 
   @override
-  String get settingsSkills => '技能管理';
+  String get settingsSkills => '技能';
 
   @override
   String get settingsAssistants => '助手';
@@ -2150,7 +2359,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mcpExposureHint => '默认按需调用，减少首轮上下文占用。';
 
   @override
-  String get providersTitle => '模型服务';
+  String get providersTitle => '模型服务商';
 
   @override
   String get providerGroupVendor => '模型厂商';
@@ -2218,7 +2427,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get capabilitySourceDirectory => '目录解析';
 
   @override
-  String get providerBrowseCatalog => '模型服务';
+  String get providerBrowseCatalog => '返回列表';
+
+  @override
+  String get providerPageDescription => '管理连接、凭据和模型目录。';
+
+  @override
+  String get providerOthers => '其他服务商';
+
+  @override
+  String get providerDirectoryTitle => '模型目录';
+
+  @override
+  String get providerViewModels => '查看模型';
+
+  @override
+  String get providerUpdateKey => '更换密钥';
+
+  @override
+  String get providerSetupKey => '配置密钥';
+
+  @override
+  String get providerStoredKey => '已配置，密钥不会回显。';
+
+  @override
+  String get providerCheckTitle => '连接检查';
+
+  @override
+  String get providerAdvancedTitle => '高级配置';
 
   @override
   String get providerDetailMore => '更多操作';

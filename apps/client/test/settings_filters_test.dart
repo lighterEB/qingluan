@@ -125,34 +125,66 @@ void main() {
   });
 
   testWidgets('900×600 模型页按可搜索的服务商、模型 ID 和启用状态筛选', (tester) async {
-    await _showSettings(tester, 'models');
+    await _showSettings(tester, 'providers');
     expect(find.byType(ChoiceChip), findsNothing);
     final providerSearch = find.widgetWithText(TextField, '搜索服务商');
     await tester.enterText(providerSearch, 'provider-0');
     await tester.pumpAndSettle();
     await tester.tap(find.text('服务商 0'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('模型列表'));
-    await tester.pumpAndSettle();
-    expect(find.text('内置目录模型').hitTestable(), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '模型服务'));
+    expect(find.text('配置密钥'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '返回列表'));
     await tester.pumpAndSettle();
     await tester.enterText(providerSearch, 'alpha');
     await tester.pumpAndSettle();
     await tester.tap(find.text('已配置服务商 Alpha'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('查看模型'));
+    await tester.pumpAndSettle();
     expect(find.text('内置目录模型'), findsNothing);
     expect(find.text('文本模型').hitTestable(), findsOneWidget);
 
-    final modelSearch = find.widgetWithText(TextField, '搜索模型名称或 ID');
+    final modelSearch = find.widgetWithText(TextField, '搜索模型、ID 或服务商');
     await tester.enterText(modelSearch, 'vision');
     await tester.pumpAndSettle();
     expect(find.text('视觉模型').hitTestable(), findsOneWidget);
     expect(find.text('文本模型'), findsNothing);
+    await tester.tap(find.text('全部模型'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('仅已启用'));
     await tester.pumpAndSettle();
     expect(find.text('视觉模型'), findsNothing);
     expect(find.text('暂无匹配的模型'), findsOneWidget);
+  });
+
+  testWidgets('全局模型按服务商和 ID 筛选，清空服务商后恢复跨服务商搜索', (tester) async {
+    await _showSettings(tester, 'models');
+    final filter = find.byType(QingluanSelect<String?>);
+    await tester.tap(filter);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '服务商 0'));
+    await tester.pumpAndSettle();
+    expect(find.text('内置目录模型'), findsOneWidget);
+    expect(find.text('文本模型'), findsNothing);
+    await tester.tap(filter);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '全部服务商'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, '搜索模型、ID 或服务商'),
+      'alpha-vision',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('视觉模型'), findsOneWidget);
+    expect(find.text('文本模型'), findsNothing);
+    await tester.tap(find.text('视觉模型'));
+    await tester.pumpAndSettle();
+    expect(find.text('模型规格'), findsOneWidget);
+    expect(find.text('编辑自定义模型'), findsNothing);
+    await tester.tap(find.text('模型列表'));
+    await tester.pumpAndSettle();
+    expect(find.text('alpha-vision'), findsOneWidget);
+    expect(find.text('文本模型'), findsNothing);
   });
 
   testWidgets('固定默认模型恢复可用时，设置页原位刷新已选标签', (tester) async {

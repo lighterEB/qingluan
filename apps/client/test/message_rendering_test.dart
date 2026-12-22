@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qingluan/core/storage/appearance_storage.dart';
+import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/features/chat/message_code_block.dart';
@@ -11,20 +14,25 @@ import 'package:qingluan/features/chat/message_markdown.dart';
 import 'package:qingluan/l10n/generated/app_localizations.dart';
 
 Widget _app(Widget content, {Brightness brightness = Brightness.light}) =>
-    MaterialApp(
-      locale: const Locale('zh', 'CN'),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
+    ProviderScope(
+      overrides: [
+        appearanceStorageProvider.overrideWithValue(MemoryAppearanceStorage()),
       ],
-      theme: buildQingluanTheme(brightness),
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 360,
-            child: SingleChildScrollView(child: content),
+      child: MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        theme: buildQingluanTheme(brightness),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 360,
+              child: SingleChildScrollView(child: content),
+            ),
           ),
         ),
       ),

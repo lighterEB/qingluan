@@ -12,8 +12,14 @@ import 'qa_frames.dart';
 
 const _boundary = Key('queue-qa-boundary');
 
+// 执行中的阶段指示器会持续播放，不等待动画永久停止。
+Future<void> _renderFrame(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> _capture(WidgetTester tester, String name) async {
-  await tester.pumpAndSettle();
+  await _renderFrame(tester);
   await saveQaFrame(
     tester,
     find.byKey(_boundary),
@@ -66,11 +72,17 @@ void main() {
           .update(AppearanceSettings(themeMode: theme));
       container.read(sessionsProvider.notifier).selectSession('queue');
       await container.read(chatProvider.notifier).loadSession('queue');
-      await tester.pumpAndSettle();
+      await _renderFrame(tester);
       await tester.enterText(find.byType(TextField).last, '同时核对依赖版本');
+      await _renderFrame(tester);
       await tester.tap(find.byKey(const Key('composer_queue_expand')));
-      await tester.pumpAndSettle();
+      await _renderFrame(tester);
       expect(find.text('引导 · 先检查构建日志'), findsOneWidget);
+      expect(find.byKey(const Key('composer_stop_with_draft')), findsOneWidget);
+      await _capture(tester, 'queue-writing-1280x800-${theme.name}');
+      await tester.tap(find.byKey(const Key('composer_primary_action')));
+      await _renderFrame(tester);
+      expect(find.text('待选择'), findsOneWidget);
       expect(find.byTooltip('停止执行'), findsOneWidget);
       await _capture(tester, 'queue-1280x800-${theme.name}');
       tester.view.physicalSize = const Size(1080, 768);

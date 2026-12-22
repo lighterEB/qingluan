@@ -6,6 +6,7 @@ import '../../app/alert_dialog.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'add_model_dialog.dart';
+import 'catalog_model_row.dart';
 import 'model_check_dialog.dart';
 import 'provider_dialogs.dart';
 import 'settings_models.dart';
@@ -18,11 +19,9 @@ class ProviderModelsPane extends ConsumerStatefulWidget {
     required this.connected,
     required this.providerInUse,
   });
-
   final ProviderItem provider;
   final bool connected;
   final bool providerInUse;
-
   @override
   ConsumerState<ProviderModelsPane> createState() => _ProviderModelsPaneState();
 }
@@ -31,9 +30,8 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
   bool _enabledOnly = false;
   String _query = '';
   bool _refreshing = false;
-
   Future<void> _refreshDirectory() async {
-    final l10n = AppLocalizations.of(context)!;
+    final l = AppLocalizations.of(context)!;
     setState(() => _refreshing = true);
     try {
       final result = await ref
@@ -47,9 +45,9 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
           result,
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.directoryRefreshNoNewModels)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l.directoryRefreshNoNewModels)));
       }
     } catch (error) {
       if (mounted) {
@@ -63,16 +61,15 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l = AppLocalizations.of(context)!;
     final bundle = ref.watch(settingsBundleProvider);
-    final notifier = ref.read(settingsBundleProvider.notifier);
     final models = bundle.models
         .where(
-          (model) =>
-              model.providerId == widget.provider.id &&
-              (!_enabledOnly || model.enabled) &&
-              (model.name.toLowerCase().contains(_query) ||
-                  model.modelId.toLowerCase().contains(_query)),
+          (m) =>
+              m.providerId == widget.provider.id &&
+              (!_enabledOnly || m.enabled) &&
+              (m.name.toLowerCase().contains(_query) ||
+                  m.modelId.toLowerCase().contains(_query)),
         )
         .toList(growable: false);
     final canEdit = widget.connected && !widget.providerInUse && !_refreshing;
@@ -85,11 +82,11 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
-                onChanged: (value) =>
-                    setState(() => _query = value.trim().toLowerCase()),
+                onChanged: (v) =>
+                    setState(() => _query = v.trim().toLowerCase()),
                 style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
-                  hintText: l10n.searchModels,
+                  hintText: l.searchModels,
                   prefixIcon: const Icon(LucideIcons.search, size: 16),
                 ),
               ),
@@ -100,21 +97,20 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilterChip(
-                    label: Text(l10n.enabledModelsOnly),
+                    label: Text(l.enabledModelsOnly),
                     selected: _enabledOnly,
-                    onSelected: (value) => setState(() => _enabledOnly = value),
+                    onSelected: (v) => setState(() => _enabledOnly = v),
                   ),
-                  if (widget.provider.isCustom)
+                  if (widget.provider.isCustom) ...[
                     OutlinedButton.icon(
                       onPressed: canEdit ? _refreshDirectory : null,
                       icon: const Icon(LucideIcons.refreshCw, size: 16),
                       label: Text(
                         _refreshing
-                            ? l10n.directoryRefreshing
-                            : l10n.directoryRefresh,
+                            ? l.directoryRefreshing
+                            : l.directoryRefresh,
                       ),
                     ),
-                  if (widget.provider.isCustom)
                     FilledButton.tonalIcon(
                       onPressed: canEdit
                           ? () => showAddCustomModelDialog(context, ref, [
@@ -122,13 +118,14 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
                             ])
                           : null,
                       icon: const Icon(LucideIcons.plus, size: 16),
-                      label: Text(l10n.addCustomModel),
+                      label: Text(l.addCustomModel),
                     ),
+                  ],
                 ],
               ),
               if (widget.providerInUse)
                 Text(
-                  l10n.providerBusyNotice,
+                  l.providerBusyNotice,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
             ],
@@ -139,7 +136,7 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
           child: models.isEmpty
               ? Center(
                   child: Text(
-                    l10n.noMatchingModels,
+                    l.noMatchingModels,
                     style: TextStyle(color: context.surfaces.inkMuted),
                   ),
                 )
@@ -149,9 +146,9 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final model = models[index];
-                    return _ModelRow(
-                      notifier: notifier,
+                    return ModelRow(
                       model: model,
+                      notifier: ref.read(settingsBundleProvider.notifier),
                       connected: widget.connected,
                       canEdit: canEdit,
                       onEdit: () => showAddCustomModelDialog(context, ref, [
@@ -166,21 +163,24 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
   }
 }
 
-class _ModelRow extends StatelessWidget {
-  const _ModelRow({
+class ModelRow extends StatelessWidget {
+  const ModelRow({
+    super.key,
     required this.notifier,
     required this.model,
     required this.connected,
     required this.canEdit,
     required this.onEdit,
+    this.onOpen,
+    this.providerName,
+    this.isDefault = false,
   });
-
   final SettingsBundleNotifier notifier;
   final ModelItem model;
-  final bool connected;
-  final bool canEdit;
+  final bool connected, canEdit, isDefault;
   final VoidCallback onEdit;
-
+  final VoidCallback? onOpen;
+  final String? providerName;
   Future<void> _change(
     BuildContext context,
     Future<void> Function() action,
@@ -190,26 +190,26 @@ class _ModelRow extends StatelessWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.toString())));
+            .showSnackBar(SnackBar(content: Text('$error')));
       }
     }
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => QingluanAlertDialog(
-        title: Text(l10n.deleteCustomModelTitle(model.name)),
-        content: Text(l10n.deleteCustomModelDesc),
+        title: Text(l.deleteCustomModelTitle(model.name)),
+        content: Text(l.deleteCustomModelDesc),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
+            child: Text(l.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.delete),
+            child: Text(l.delete),
           ),
         ],
       ),
@@ -224,8 +224,29 @@ class _ModelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
+    final l = AppLocalizations.of(context)!;
+    void toggle(bool value) => _change(
+      context,
+      () => notifier.setModelEnabled(model.providerId, model.modelId, value),
+    );
+    void check() => showModelCheckDialog(context, notifier, model);
+    void remove() => _confirmDelete(context);
+    if (providerName case final name?) {
+      return CatalogModelRow(
+        model: model,
+        providerName: name,
+        isDefault: isDefault,
+        onOpen: onOpen,
+        onToggle: connected ? toggle : null,
+        onEdit: canEdit ? onEdit : null,
+        onDelete: canEdit ? remove : null,
+        onCheck: canEdit && model.available ? check : null,
+      );
+    }
+    final secondary = TextStyle(
+      fontSize: 12,
+      color: context.surfaces.inkSecondary,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -238,64 +259,46 @@ class _ModelRow extends StatelessWidget {
                   model.name,
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
-                Text(
-                  capabilitySourceLabel(l10n, model),
-                  style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-                ),
+                Text(capabilitySourceLabel(l, model), style: secondary),
                 if (model.directoryMissing)
                   Text(
-                    l10n.directoryModelMissing,
-                    style: TextStyle(
-                      fontSize: 12,
+                    l.directoryModelMissing,
+                    style: secondary.copyWith(
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                 const SizedBox(height: 2),
                 Text(
-                  l10n.modelSummaryMeta(
+                  l.modelSummaryMeta(
                     model.providerId,
                     model.modelId,
                     model.contextWindow,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
+                  style: secondary,
                 ),
               ],
             ),
           ),
           IconButton(
-            tooltip: l10n.modelCheck,
+            tooltip: l.modelCheck,
             icon: const Icon(LucideIcons.play, size: 18),
-            onPressed: canEdit && model.available
-                ? () => showModelCheckDialog(context, notifier, model)
-                : null,
+            onPressed: canEdit && model.available ? check : null,
           ),
           if (model.isCustom) ...[
             IconButton(
-              tooltip: l10n.editCustomModel,
+              tooltip: l.editCustomModel,
               icon: const Icon(LucideIcons.pencil, size: 18),
               onPressed: canEdit ? onEdit : null,
             ),
             IconButton(
-              tooltip: l10n.delete,
+              tooltip: l.delete,
               icon: const Icon(LucideIcons.trash2, size: 18),
-              onPressed: canEdit ? () => _confirmDelete(context) : null,
+              onPressed: canEdit ? remove : null,
             ),
           ],
-          Switch(
-            value: model.enabled,
-            onChanged: connected
-                ? (enabled) => _change(
-                    context,
-                    () => notifier.setModelEnabled(
-                      model.providerId,
-                      model.modelId,
-                      enabled,
-                    ),
-                  )
-                : null,
-          ),
+          Switch(value: model.enabled, onChanged: connected ? toggle : null),
         ],
       ),
     );

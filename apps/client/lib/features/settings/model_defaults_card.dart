@@ -2,25 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/select.dart';
-import '../../app/theme.dart';
-import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
-import 'add_model_dialog.dart';
+import 'settings_content.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
+import 'thinking_slider.dart';
 
 class ModelDefaultsCard extends ConsumerStatefulWidget {
   const ModelDefaultsCard({super.key, required this.enabled});
-
   final bool enabled;
-
   @override
   ConsumerState<ModelDefaultsCard> createState() => _ModelDefaultsCardState();
 }
 
 class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
   bool _saving = false;
-
   Future<void> _update({
     Map<String, dynamic>? defaultModel,
     String? defaultThinkingLevel,
@@ -45,143 +41,89 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
+    final l = AppLocalizations.of(context)!;
     final bundle = ref.watch(settingsBundleProvider);
-    final fixedSelection =
-        bundle.settings.defaultModelMode == 'fixed' &&
-            bundle.settings.defaultModelProvider != null &&
-            bundle.settings.defaultModelId != null
-        ? (
-            providerId: bundle.settings.defaultModelProvider!,
-            modelId: bundle.settings.defaultModelId!,
+    final settings = bundle.settings;
+    final fixed =
+        settings.defaultModelMode == 'fixed' &&
+        settings.defaultModelProvider != null &&
+        settings.defaultModelId != null;
+    final value = fixed
+        ? encodeModelSelection(
+            settings.defaultModelProvider!,
+            settings.defaultModelId!,
           )
+        : '__auto__';
+    final available = bundle.availableModels;
+    final model = fixed
+        ? available.where((m) => m.key == value).firstOrNull
+        : available.firstOrNull;
+    final unavailable = fixed && model == null;
+    final name = unavailable
+        ? bundle.models.where((m) => m.key == value).firstOrNull?.name
         : null;
-    final defaultModelValue = fixedSelection == null
-        ? '__auto__'
-        : encodeModelSelection(
-            fixedSelection.providerId,
-            fixedSelection.modelId,
-          );
-    final defaultModelUnavailable =
-        fixedSelection != null &&
-        !bundle.availableModels.any(
-          (model) =>
-              model.providerId == fixedSelection.providerId &&
-              model.modelId == fixedSelection.modelId,
-        );
     final canSave = widget.enabled && !_saving;
-    final unavailableModel = defaultModelUnavailable
-        ? bundle.models
-              .where(
-                (model) =>
-                    model.providerId == fixedSelection.providerId &&
-                    model.modelId == fixedSelection.modelId,
-              )
-              .firstOrNull
-        : null;
-    final unavailableLabel = unavailableModel == null
-        ? '${bundle.settings.defaultModelProvider} · ${bundle.settings.defaultModelId}'
-        : '${unavailableModel.name} (${unavailableModel.providerId})';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: surfaces.subtle,
-        border: Border(top: BorderSide(color: surfaces.border)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final modelPicker = V4FieldGroup(
-            label: l10n.defaultModelLabel,
+    return SettingsGroup(
+      title: l.settingsModelDefaults,
+      children: [
+        SettingRow(
+          title: l.defaultModelLabel,
+          hint: unavailable ? l.modelUnavailableNotice : l.modelDefaultsHint,
+          control: SizedBox(
+            width: 300,
             child: QingluanSelect<String>(
-              value: defaultModelValue,
+              key: const Key('default_model_select'),
+              inline: true,
+              value: value,
               enabled: canSave,
               options: [
-                QingluanSelectOption<String>(
+                QingluanSelectOption(
                   value: '__auto__',
-                  label: l10n.defaultModelAuto,
+                  label: l.defaultModelAuto,
                 ),
-                if (defaultModelUnavailable)
-                  QingluanSelectOption<String>(
-                    value: defaultModelValue,
+                if (unavailable)
+                  QingluanSelectOption(
+                    value: value,
                     enabled: false,
-                    label: '$unavailableLabel · ${l10n.unavailableModelSuffix}',
+                    label:
+                        '${name ?? settings.defaultModelId} (${settings.defaultModelProvider}) · ${l.unavailableModelSuffix}',
                   ),
-                ...bundle.availableModels.map(
-                  (m) => QingluanSelectOption<String>(
+                for (final m in available)
+                  QingluanSelectOption(
                     value: m.key,
                     label: '${m.name} (${m.providerId})',
                   ),
-                ),
               ],
-              onChanged: (value) async {
-                if (value == '__auto__') {
-                  await _update(defaultModel: {'mode': 'auto'});
-                } else {
-                  final selection = parseModelSelection(value);
-                  if (selection != null) {
-                    await _update(
-                      defaultModel: {
-                        'mode': 'fixed',
-                        'providerId': selection.providerId,
-                        'modelId': selection.modelId,
-                      },
-                    );
-                  }
-                }
+              onChanged: (key) {
+                final selection = parseModelSelection(key);
+                _update(
+                  defaultModel: selection == null
+                      ? {'mode': 'auto'}
+                      : {
+                          'mode': 'fixed',
+                          'providerId': selection.providerId,
+                          'modelId': selection.modelId,
+                        },
+                );
               },
             ),
-          );
-          final thinkingPicker = V4FieldGroup(
-            label: l10n.defaultThinkingLabel,
-            child: QingluanSelect<String>(
-              value:
-                  allModelThinkingLevels.contains(
-                    bundle.settings.defaultThinkingLevel,
-                  )
-                  ? bundle.settings.defaultThinkingLevel
-                  : 'medium',
-              enabled: canSave,
-              options: allModelThinkingLevels
-                  .map(
-                    (level) => QingluanSelectOption<String>(
-                      value: level,
-                      label: thinkingLevelLabel(l10n, level),
-                    ),
-                  )
-                  .toList(growable: false),
-              onChanged: (value) async {
-                await _update(defaultThinkingLevel: value);
-              },
+          ),
+        ),
+        if (model != null && model.reasoning && model.thinkingLevels.length > 1)
+          SettingRow(
+            title: l.defaultThinkingLabel,
+            control: SizedBox(
+              width: 248,
+              child: ThinkingSlider(
+                levels: model.thinkingLevels,
+                value: settings.defaultThinkingLevel,
+                onSelected: canSave
+                    ? (level) => _update(defaultThinkingLevel: level)
+                    : null,
+              ),
             ),
-          );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (constraints.maxWidth >= 420)
-                Row(
-                  children: [
-                    Expanded(flex: 3, child: modelPicker),
-                    const SizedBox(width: 12),
-                    Expanded(flex: 2, child: thinkingPicker),
-                  ],
-                )
-              else ...[
-                modelPicker,
-                const SizedBox(height: 12),
-                thinkingPicker,
-              ],
-              if (defaultModelUnavailable) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.modelUnavailableNotice,
-                  style: TextStyle(color: surfaces.inkSecondary),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
+          ),
+      ],
     );
   }
 }

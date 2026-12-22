@@ -75,7 +75,9 @@ void main() {
     );
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('状态与诊断'));
+    await tester.tap(find.text('关于青鸾'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('重启运行环境'));
     await tester.pumpAndSettle();
     fake.activeTasks = null;
     await tester.tap(find.text('重启运行环境'));

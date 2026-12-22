@@ -6,6 +6,7 @@ import '../../app/select.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
+import 'model_limit_field.dart';
 import 'settings_provider.dart';
 
 /// 添加兼容模型服务商弹窗。
@@ -317,10 +318,8 @@ class _AddCustomProviderDialogState
               l10n.importModelLimits,
               style: TextStyle(color: context.surfaces.inkSecondary),
             ),
-            if (needsContext)
-              _limitField(_contextController, l10n.contextWindowLabel),
-            if (needsOutput)
-              _limitField(_outputController, l10n.maxTokensLabel),
+            if (needsContext) _limitField(_contextController),
+            if (needsOutput) _limitField(_outputController),
           ],
         ],
         if (_errorText != null)
@@ -332,14 +331,12 @@ class _AddCustomProviderDialogState
     );
   }
 
-  Widget _limitField(TextEditingController controller, String label) => Padding(
+  Widget _limitField(TextEditingController controller) => Padding(
     padding: const EdgeInsets.only(top: 8),
-    child: TextField(
-      key: ObjectKey(controller),
+    child: ModelLimitField(
       controller: controller,
       enabled: !_saving,
-      keyboardType: TextInputType.number,
-      decoration: InputDecoration(labelText: label),
+      output: controller == _outputController,
     ),
   );
 

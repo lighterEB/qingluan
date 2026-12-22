@@ -11,7 +11,7 @@ import '../chat/chat_provider.dart';
 import '../session/session_composer_drafts.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
-import 'advanced_settings_card.dart';
+import '../../app/v4_surface.dart';
 
 class DataManagementPane extends ConsumerStatefulWidget {
   const DataManagementPane({super.key});
@@ -128,11 +128,6 @@ class _DataManagementPaneState extends ConsumerState<DataManagementPane> {
     }
   }
 
-  bool _hasInput(DraftState draft) =>
-      draft.text.isNotEmpty ||
-      draft.attachments.isNotEmpty ||
-      draft.fileRefs.isNotEmpty;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -143,10 +138,10 @@ class _DataManagementPaneState extends ConsumerState<DataManagementPane> {
         .where((item) => item.archived)
         .toList(growable: false);
     final draftCount =
-        (_hasInput(sessions.draft) ? 1 : 0) +
+        (sessions.draft.hasContent ? 1 : 0) +
         sessions.sessions.where((item) {
           final draft = drafts[item.id];
-          return draft != null && _hasInput(draft);
+          return draft != null && draft.hasContent;
         }).length;
     final surfaces = context.surfaces;
     return ListView(
@@ -154,20 +149,23 @@ class _DataManagementPaneState extends ConsumerState<DataManagementPane> {
       children: [
         Text(l10n.settingsData, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 16),
-        for (final (label, value) in [
-          (l10n.dataTotalChats, sessions.sessions.length),
-          (l10n.archivedSection, archived.length),
-          (l10n.dataDrafts, draftCount),
-        ])
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            title: Text(label),
-            trailing: Text(
-              '$value',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
+        V4FlatList(
+          children: [
+            for (final (label, value) in [
+              (l10n.dataTotalChats, sessions.sessions.length),
+              (l10n.archivedSection, archived.length),
+              (l10n.dataDrafts, draftCount),
+            ])
+              ListTile(
+                dense: true,
+                title: Text(label),
+                trailing: Text(
+                  '$value',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ),
         Divider(color: surfaces.border),
         const SizedBox(height: 8),
         Text(l10n.dataClearNote, style: Theme.of(context).textTheme.bodySmall),
@@ -197,8 +195,6 @@ class _DataManagementPaneState extends ConsumerState<DataManagementPane> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        const AdvancedRuntimeSettingsCard(),
       ],
     );
   }

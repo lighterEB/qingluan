@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
 
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_scroll_store.dart';
 import 'assistant_turn.dart';
@@ -123,6 +124,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
       }
     } else if (timelineContentChanged(oldWidget.chatState, widget.chatState)) {
       final sessionId = widget.sessionId;
+      if (!ref.read(appearanceProvider).followLatest) _followBottom = false;
       final follow = _followBottom && !widget.findOpen;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || widget.sessionId != sessionId) return;

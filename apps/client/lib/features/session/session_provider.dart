@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/runtime/runtime_models.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../inspector/inspector_provider.dart';
+import '../workspace/workspace_provider.dart';
 import '../chat/attachment_models.dart';
 import '../chat/chat_provider.dart';
 import 'session_models.dart';
@@ -188,6 +189,17 @@ class SessionsNotifier extends Notifier<SessionsState> {
     );
   }
 
+  void setEmptyDraftDefaults({String? workspaceId, String? assistantId}) {
+    final draft = state.draft;
+    if (draft.hasContent) return;
+    final next = draft.withDefaults(
+      workspaceId: workspaceId,
+      assistantId: assistantId,
+      workspaces: ref.read(workspacesProvider),
+    );
+    if (!identical(draft, next)) state = state.copyWith(draft: next);
+  }
+
   void updateDraftText(String text) {
     state = state.copyWith(draft: state.draft.copyWith(text: text));
   }
@@ -197,36 +209,12 @@ class SessionsNotifier extends Notifier<SessionsState> {
   }
 
   DraftState _draftForWorkspace(String? workspaceId) {
-    final draft = state.draft;
-    if (workspaceId == draft.workspaceId) return draft;
-    return draft.copyWith(
-      workspaceId: workspaceId,
-      clearWorkspace: workspaceId == null,
-      fileRefs: const [],
-      clearApprovalPolicy: draft.approvalPolicy == 'full_access',
-    );
+    return state.draft.forWorkspace(workspaceId);
   }
 
   void addDraftAttachment(ComposerAttachment attachment) {
-    final attachments = state.draft.attachments;
-    if (attachments.any((item) => item.id == attachment.id)) return;
-    if (attachments.length >= attachmentCountLimit) {
-      throw const ComposerAttachmentException(
-        AttachmentValidationError.tooManyAttachments,
-      );
-    }
-    final totalSize = attachments.fold<int>(
-      attachment.size,
-      (total, item) => total + item.size,
-    );
-    if (totalSize > attachmentTotalBytesLimit) {
-      throw const ComposerAttachmentException(
-        AttachmentValidationError.totalTooLarge,
-      );
-    }
-    state = state.copyWith(
-      draft: state.draft.copyWith(attachments: [...attachments, attachment]),
-    );
+    final next = state.draft.withAttachment(attachment);
+    if (!identical(next, state.draft)) state = state.copyWith(draft: next);
   }
 
   void removeDraftAttachment(String attachmentId) {
@@ -302,6 +290,11 @@ class SessionsNotifier extends Notifier<SessionsState> {
         fileRefs: const [],
         clearApprovalPolicy: usedFullAccess,
       ),
+    );
+    final prefs = ref.read(appearanceProvider);
+    setEmptyDraftDefaults(
+      workspaceId: prefs.defaultWorkspaceId,
+      assistantId: prefs.defaultAssistantId,
     );
   }
 

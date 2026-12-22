@@ -25,7 +25,8 @@ Future<void> captureDataAndDiagnostics(
     await tap(find.text('清空归档'));
     await capture(tester, 'client-data-confirm-$viewport-$theme');
     await tap(find.widgetWithText(TextButton, '取消'));
-    await tap(find.widgetWithText(ListTile, '状态与诊断'));
+    await tap(find.widgetWithText(ListTile, '关于青鸾'));
+    await tap(find.text('状态与诊断'));
     await capture(tester, 'client-diagnostics-$viewport-$theme');
     await tap(find.text('复制脱敏诊断摘要'));
     await capture(tester, 'client-diagnostics-summary-$viewport-$theme');

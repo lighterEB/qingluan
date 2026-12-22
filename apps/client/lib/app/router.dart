@@ -25,8 +25,11 @@ GoRouter createQingluanRouter() {
       GoRoute(
         path: '/settings',
         builder: (context, state) {
-          final section = state.uri.queryParameters['section'] ?? 'appearance';
-          return SettingsScreen(initialSection: section);
+          final section = state.uri.queryParameters['section'] ?? 'preferences';
+          return SettingsScreen(
+            initialSection: section,
+            initialModel: state.uri.queryParameters['model'],
+          );
         },
       ),
     ],

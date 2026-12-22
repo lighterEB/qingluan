@@ -27,8 +27,10 @@ class QingluanSelect<T> extends StatefulWidget {
     required this.options,
     required this.onChanged,
     this.enabled = true,
+    this.inline = false,
   });
 
+  final bool inline;
   final T value;
   final String? label;
   final List<QingluanSelectOption<T>> options;
@@ -163,15 +165,31 @@ class _QingluanSelectState<T> extends State<QingluanSelect<T>> {
                   ? widget.label
                   : null,
               enabled: enabled,
+              enabledBorder: widget.inline && !_hovered
+                  ? InputBorder.none
+                  : null,
+              disabledBorder: widget.inline ? InputBorder.none : null,
+              filled: widget.inline ? false : null,
+              isDense: widget.inline ? true : null,
+              constraints: widget.inline
+                  ? const BoxConstraints(minHeight: 32)
+                  : null,
+              contentPadding: widget.inline
+                  ? const EdgeInsets.symmetric(vertical: 6, horizontal: 8)
+                  : null,
+              suffixIconConstraints: widget.inline
+                  ? const BoxConstraints(minWidth: 22, maxWidth: 22)
+                  : null,
               suffixIcon: Icon(
                 controller.isOpen
                     ? LucideIcons.chevronUp
                     : LucideIcons.chevronDown,
-                size: 16,
+                size: widget.inline ? 13 : 16,
               ),
             ),
             child: Text(
               selected?.label ?? '',
+              textAlign: widget.inline ? TextAlign.end : TextAlign.start,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.dropdownMenuTheme.textStyle?.copyWith(

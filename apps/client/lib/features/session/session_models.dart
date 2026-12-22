@@ -1,4 +1,5 @@
 import '../chat/attachment_models.dart';
+import '../workspace/workspace_models.dart';
 
 enum SessionRunStatus {
   idle,
@@ -134,6 +135,12 @@ class SessionSummary {
   }
 }
 
+/// A local choice is not a queued message. Identical text can be staged twice.
+class PendingMessage {
+  PendingMessage(this.text);
+  final String text;
+}
+
 class DraftState {
   factory DraftState({
     String text = '',
@@ -145,6 +152,7 @@ class DraftState {
     String? approvalPolicy,
     Iterable<ComposerAttachment> attachments = const [],
     Iterable<String> fileRefs = const [],
+    Iterable<PendingMessage> pending = const [],
   }) {
     return DraftState._(
       text: text,
@@ -156,6 +164,7 @@ class DraftState {
       approvalPolicy: approvalPolicy,
       attachments: List.unmodifiable(attachments),
       fileRefs: List.unmodifiable(fileRefs),
+      pending: List.unmodifiable(pending),
     );
   }
 
@@ -169,6 +178,7 @@ class DraftState {
     this.approvalPolicy,
     this.attachments = const [],
     this.fileRefs = const [],
+    this.pending = const [],
   });
 
   static const empty = DraftState._();
@@ -182,6 +192,64 @@ class DraftState {
   final String? approvalPolicy;
   final List<ComposerAttachment> attachments;
   final List<String> fileRefs;
+  final List<PendingMessage> pending;
+
+  bool get hasContent =>
+      text.isNotEmpty ||
+      fileRefs.isNotEmpty ||
+      attachments.isNotEmpty ||
+      pending.isNotEmpty;
+  DraftState forWorkspace(String? id) {
+    if (id == workspaceId) return this;
+    return copyWith(
+      workspaceId: id,
+      clearWorkspace: id == null,
+      fileRefs: const [],
+      clearApprovalPolicy: approvalPolicy == 'full_access',
+    );
+  }
+
+  DraftState withDefaults({
+    String? workspaceId,
+    String? assistantId,
+    required List<WorkspaceItem> workspaces,
+  }) {
+    final draft = workspaceId == null
+        ? this
+        : forWorkspace(
+            workspaces.any((w) => w.exists && w.id == workspaceId)
+                ? workspaceId
+                : null,
+          );
+    if (assistantId == null ||
+        assistantId == draft.assistantId ||
+        assistantId.isEmpty && draft.assistantId == null) {
+      return draft;
+    }
+    return draft.copyWith(
+      assistantId: assistantId,
+      clearAssistant: assistantId.isEmpty,
+    );
+  }
+
+  DraftState withAttachment(ComposerAttachment attachment) {
+    if (attachments.any((item) => item.id == attachment.id)) return this;
+    if (attachments.length >= attachmentCountLimit) {
+      throw const ComposerAttachmentException(
+        AttachmentValidationError.tooManyAttachments,
+      );
+    }
+    final totalSize = attachments.fold<int>(
+      attachment.size,
+      (total, item) => total + item.size,
+    );
+    if (totalSize > attachmentTotalBytesLimit) {
+      throw const ComposerAttachmentException(
+        AttachmentValidationError.totalTooLarge,
+      );
+    }
+    return copyWith(attachments: [...attachments, attachment]);
+  }
 
   DraftState copyWith({
     String? text,
@@ -198,6 +266,7 @@ class DraftState {
     bool clearApprovalPolicy = false,
     Iterable<ComposerAttachment>? attachments,
     Iterable<String>? fileRefs,
+    Iterable<PendingMessage>? pending,
   }) {
     return DraftState(
       text: text ?? this.text,
@@ -213,6 +282,7 @@ class DraftState {
           : (approvalPolicy ?? this.approvalPolicy),
       attachments: attachments ?? this.attachments,
       fileRefs: fileRefs ?? this.fileRefs,
+      pending: pending ?? this.pending,
     );
   }
 }

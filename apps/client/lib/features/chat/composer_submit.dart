@@ -24,6 +24,7 @@ bool canSubmitComposerInput({
     canEdit &&
     connected &&
     !(session?.status.isBusy ?? false) &&
+    input.pending.isEmpty &&
     model != null &&
     (model.supportsImages ||
         !input.attachments.any((attachment) => attachment.kind == 'image')) &&
@@ -114,6 +115,7 @@ Future<void> enqueueComposerMessage({
   required DraftState input,
   required bool canEdit,
   required QueueDelivery delivery,
+  PendingMessage? pending,
   required Future<void> Function(Future<void> Function()) runInputAction,
   required void Function(String sessionId, String disposition) onQueued,
 }) async {
@@ -122,7 +124,7 @@ Future<void> enqueueComposerMessage({
         canEdit: canEdit,
         connected: ref.read(runtimeControllerProvider).isConnected,
         session: session,
-        input: input,
+        input: pending == null ? input : DraftState(text: pending.text),
       )) {
     return;
   }
@@ -130,8 +132,17 @@ Future<void> enqueueComposerMessage({
   final drafts = ref.read(sessionComposerDraftsProvider);
   final queue = ref.read(sessionQueueApiProvider);
   await runInputAction(() async {
-    final disposition = await queue.enqueue(sessionId, input.text, delivery);
-    if (identical(drafts[sessionId], input)) {
+    final disposition = await queue.enqueue(
+      sessionId,
+      pending?.text ?? input.text,
+      delivery,
+    );
+    final current = drafts[sessionId];
+    if (pending != null && current != null) {
+      drafts[sessionId] = current.copyWith(
+        pending: current.pending.where((item) => item != pending),
+      );
+    } else if (identical(current, input)) {
       drafts[sessionId] = input.copyWith(text: '');
     }
     onQueued(sessionId, disposition);

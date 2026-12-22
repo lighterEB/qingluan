@@ -96,7 +96,10 @@ class WorkbenchTopBar extends ConsumerWidget {
                 ),
               Expanded(
                 child: activeSession == null
-                    ? const SizedBox.shrink()
+                    ? Text(
+                        l10n.launchTitle,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      )
                     : _SessionMetaRow(
                         session: activeSession,
                         workspace: workspace,
@@ -118,6 +121,9 @@ class WorkbenchTopBar extends ConsumerWidget {
                   icon: const Icon(LucideIcons.search),
                   onPressed: onFindConversation,
                 ),
+              if (activeSession != null &&
+                  ref.watch(appearanceProvider.select((p) => p.showUsage)))
+                _ContextButton(session: activeSession),
               if (showChangesBtn) ...[
                 const SizedBox(width: 8),
                 _HeaderChangesButton(
@@ -140,6 +146,37 @@ class WorkbenchTopBar extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _ContextButton extends ConsumerWidget {
+  const _ContextButton({required this.session});
+  final SessionSummary session;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final data = ref.watch(inspectorProvider.select((s) => s.contextData));
+    final percent = data?.sessionId == session.id ? data?.percent : null;
+    return Tooltip(
+      message: l.contextUsageTitle,
+      child: TextButton.icon(
+        onPressed: () {
+          final inspector = ref.read(inspectorProvider.notifier);
+          inspector.setTab(InspectorTab.context);
+          ref.read(sessionsProvider.notifier).setInspectorOpen(true);
+          inspector.loadContext(session.id);
+        },
+        icon: SizedBox.square(
+          dimension: 15,
+          child: CircularProgressIndicator(
+            value: ((percent ?? 0) / 100).clamp(0.0, 1.0),
+            strokeWidth: 2.5,
+            backgroundColor: context.surfaces.borderStrong,
+          ),
+        ),
+        label: Text(percent == null ? '—' : '${percent.round()}%'),
       ),
     );
   }

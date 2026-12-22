@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/runtime/runtime_providers.dart';
 import '../inspector/inspector_provider.dart';
 import '../session/session_provider.dart';
 import '../settings/settings_provider.dart';
@@ -31,6 +32,11 @@ void refreshChatInspectorIfActive(
   final sessions = ref.read(sessionsProvider);
   if (sessions.selectedSessionId != sessionId) return;
   final inspector = ref.read(inspectorProvider.notifier);
+  if (ref.read(appearanceProvider).showUsage &&
+      (!sessions.inspectorOpen ||
+          ref.read(inspectorProvider).tab != InspectorTab.context)) {
+    unawaited(inspector.loadContext(sessionId, silent: true));
+  }
   if (sessions.inspectorOpen) {
     unawaited(inspector.refreshActiveTab());
     if (includeTopBarGit &&

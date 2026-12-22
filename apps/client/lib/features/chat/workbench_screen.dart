@@ -16,6 +16,7 @@ import '../session/sidebar.dart';
 import '../settings/update_banner.dart';
 
 import '../workspace/workspace_trust_banner.dart';
+import 'chat_provider.dart';
 import 'conversation_stage.dart';
 import 'desktop_commands.dart';
 import 'launch_pad.dart';
@@ -39,6 +40,13 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
 
   final _inspectorToggleFocus = FocusNode();
   final _conversationKey = GlobalKey<ConversationStageState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // 会话状态和资源重载从进入工作台起就需要监听，不依赖选中对话。
+    ref.read(chatProvider);
+  }
 
   void _openFind() => _conversationKey.currentState?.openFind();
   FocusNode? _focusBeforeInspector;

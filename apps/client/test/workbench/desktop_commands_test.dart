@@ -142,13 +142,13 @@ void main() {
     await _chord(tester, LogicalKeyboardKey.keyK, mac: true);
     await _query(tester, '管理助手');
     await _enter(tester);
-    expect(find.text('设置 / 助手'), findsOneWidget);
+    expect(find.text('助手'), findsWidgets);
     await tester.tap(find.byTooltip('搜索对话与命令'));
     await tester.pumpAndSettle();
     expect(_palette, findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('返回对话'));
+    await tester.tap(find.text('返回应用'));
     await tester.pumpAndSettle();
     expect(container.read(sessionsProvider).draft.text, '保留草稿');
     expect(tester.takeException(), isNull);
@@ -205,11 +205,9 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final container = await pumpWorkbench(tester, FakeRuntimeState());
     await _chord(tester, LogicalKeyboardKey.comma);
-    await tester.tap(find.text('模型服务'));
+    await tester.tap(find.text('模型服务商'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OpenAI'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('连接配置'));
+    await tester.tap(find.text('更换密钥'));
     await tester.pumpAndSettle();
     final field = find.widgetWithText(TextField, 'API Key');
     await tester.enterText(field, 'test-unsaved-input');
@@ -228,7 +226,7 @@ void main() {
     expect(find.text('放弃未保存的修改？'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, '放弃'));
     await tester.pumpAndSettle();
-    expect(find.text('选择工作区或直接开始自由对话'), findsOneWidget);
+    expect(find.text('今天想做什么？'), findsOneWidget);
     expect(container.read(sessionsProvider).selectedSessionId, isNull);
     expect(tester.takeException(), isNull);
   });

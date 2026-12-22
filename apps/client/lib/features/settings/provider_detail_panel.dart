@@ -2,13 +2,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/select.dart';
-import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'settings_content.dart';
 import 'settings_models.dart';
 
-/// 模型服务商右侧详情面板。
-class ProviderDetailPanel extends StatelessWidget {
+class ProviderDetailPanel extends StatefulWidget {
   const ProviderDetailPanel({
     super.key,
     required this.provider,
@@ -31,239 +30,240 @@ class ProviderDetailPanel extends StatelessWidget {
     required this.onSaveApiKey,
     required this.onRemoveApiKey,
     required this.onCheckConnection,
-    required this.onDeleteProvider,
+    required this.onModels,
+    required this.onGlobalModels,
   });
-
   final ProviderItem provider;
-  final TextEditingController nameController;
-  final TextEditingController baseUrlController;
-  final TextEditingController apiKeyController;
-  final String selectedApi;
-  final String directoryProtocol;
-  final ValueChanged<String> onDirectoryProtocolChanged;
-  final bool dirty;
-  final bool busy;
-  final bool providerInUse;
+  final TextEditingController nameController,
+      baseUrlController,
+      apiKeyController;
+  final String selectedApi, directoryProtocol;
+  final ValueChanged<String> onDirectoryProtocolChanged, onApiChanged;
+  final bool dirty, busy, providerInUse, feedbackIsError;
   final String? feedback;
-  final bool feedbackIsError;
-  final VoidCallback onNameChanged;
-  final VoidCallback onBaseUrlChanged;
-  final VoidCallback onApiKeyChanged;
-  final ValueChanged<String> onApiChanged;
-  final VoidCallback onSaveCustom;
-  final VoidCallback onSaveApiKey;
-  final VoidCallback onRemoveApiKey;
-  final VoidCallback onCheckConnection;
-  final VoidCallback onDeleteProvider;
+  final VoidCallback onNameChanged,
+      onBaseUrlChanged,
+      onApiKeyChanged,
+      onSaveCustom,
+      onSaveApiKey,
+      onRemoveApiKey,
+      onCheckConnection;
+  final VoidCallback? onModels, onGlobalModels;
+  @override
+  State<ProviderDetailPanel> createState() => _ProviderDetailPanelState();
+}
 
-  bool get settingsLocked => busy || providerInUse;
+class _ProviderDetailPanelState extends State<ProviderDetailPanel> {
+  bool _showKey = false;
+  @override
+  void didUpdateWidget(covariant ProviderDetailPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.busy &&
+        !widget.busy &&
+        widget.apiKeyController.text.isEmpty &&
+        !widget.feedbackIsError) {
+      _showKey = false;
+    }
+  }
 
+  bool get locked => widget.busy || widget.providerInUse;
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
-
+    final l = AppLocalizations.of(context)!;
+    final p = widget.provider;
+    final changed = widget.dirty || widget.apiKeyController.text.isNotEmpty;
+    final check = p.lastCheck;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(1, 8, 1, 24),
       children: [
-        if (providerInUse) ...[
-          Text(
-            l10n.providerBusyNotice,
-            style: Theme.of(context).textTheme.bodySmall,
+        if (widget.providerInUse)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(l.providerBusyNotice),
           ),
-          const SizedBox(height: 12),
-        ],
-        if (provider.isCustom) ...[
-          _buildCustomEditCard(l10n, surfaces),
-          const SizedBox(height: 16),
-        ],
-        _buildCredentialCard(l10n, surfaces),
-        const SizedBox(height: 16),
-        _buildActionRow(l10n),
-        if (feedback != null) ...[
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: feedbackIsError
-                  ? scheme.errorContainer
-                  : surfaces.successContainer,
-              borderRadius: BorderRadius.circular(QingluanRadius.lg),
-            ),
+        if (widget.feedback case final feedback?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              feedback!,
+              feedback,
               style: TextStyle(
-                color: feedbackIsError
-                    ? scheme.onErrorContainer
-                    : surfaces.success,
+                color: widget.feedbackIsError
+                    ? Theme.of(context).colorScheme.error
+                    : context.surfaces.success,
               ),
             ),
           ),
-        ],
+        SettingsGroup(
+          title: l.providerConnectionSettings,
+          children: [
+            if (p.isCustom)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextField(
+                  controller: widget.baseUrlController,
+                  readOnly: locked,
+                  decoration: InputDecoration(
+                    labelText: l.providerBaseUrlLabel,
+                  ),
+                  onChanged: (_) => widget.onBaseUrlChanged(),
+                ),
+              ),
+            ..._credentials(l),
+            SettingRow(
+              title: l.providerCheckTitle,
+              hint: changed || check == null
+                  ? l.providerNotChecked
+                  : l.providerLastCheck(check.message, check.latencyMs),
+              control: OutlinedButton(
+                onPressed: locked || changed || !p.configured
+                    ? null
+                    : widget.onCheckConnection,
+                child: Text(l.checkConnection),
+              ),
+            ),
+          ],
+        ),
+        SettingsGroup(
+          title: l.providerDirectoryTitle,
+          children: [
+            SettingRow(
+              title: l.settingsManageModels,
+              hint: l.providerModelsCountLabel(p.modelCount),
+              control: TextButton.icon(
+                onPressed: widget.onGlobalModels ?? widget.onModels,
+                label: Text(l.providerViewModels),
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(LucideIcons.chevronRight, size: 14),
+              ),
+            ),
+            if (p.isCustom)
+              SettingRow(
+                title: l.discoverModels,
+                control: OutlinedButton(
+                  onPressed: widget.onModels,
+                  child: Text(l.providerModelList),
+                ),
+              ),
+          ],
+        ),
+        if (p.isCustom) _advanced(l),
       ],
     );
   }
 
-  Widget _buildCustomEditCard(
-    AppLocalizations l10n,
-    QingluanSurfaceColors surfaces,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        border: Border.all(color: surfaces.border),
+  List<Widget> _credentials(AppLocalizations l) {
+    final p = widget.provider;
+    final status = p.configured
+        ? (p.authSource != null && p.authSource != 'api_key'
+              ? l.apiKeyConfigured(p.authSource!)
+              : l.providerStoredKey)
+        : l.apiKeyNotConfigured;
+    return [
+      SettingRow(
+        title: l.apiKeyLabel,
+        hint: status,
+        control: OutlinedButton(
+          onPressed: locked ? null : () => setState(() => _showKey = true),
+          child: Text(p.configured ? l.providerUpdateKey : l.providerSetupKey),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: nameController,
-            readOnly: settingsLocked,
-            decoration: InputDecoration(labelText: l10n.providerNameLabel),
-            onChanged: (_) => onNameChanged(),
+      if (_showKey || widget.apiKeyController.text.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: widget.apiKeyController,
+                readOnly: locked,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: l.apiKeyLabel,
+                  helperText: l.apiKeyHint,
+                  helperMaxLines: 3,
+                ),
+                onChanged: (_) => widget.onApiKeyChanged(),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                children: [
+                  if (p.authSource == 'api_key')
+                    OutlinedButton(
+                      onPressed: locked ? null : widget.onRemoveApiKey,
+                      child: Text(l.removeApiKey),
+                    ),
+                  FilledButton(
+                    onPressed:
+                        locked || widget.apiKeyController.text.trim().isEmpty
+                        ? null
+                        : widget.onSaveApiKey,
+                    child: Text(l.saveApiKey),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          QingluanSelect<String>(
-            value: selectedApi,
-            label: l10n.providerApiTypeLabel,
-            options: providerApiOptions
-                .map(
-                  (api) => QingluanSelectOption<String>(value: api, label: api),
-                )
-                .toList(growable: false),
-            enabled: !settingsLocked,
-            onChanged: (value) {
-              onApiChanged(value);
-            },
+        ),
+    ];
+  }
+
+  Widget _advanced(AppLocalizations l) => SettingsGroup(
+    title: l.providerAdvancedTitle,
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(16),
+        child: TextField(
+          controller: widget.nameController,
+          readOnly: locked,
+          decoration: InputDecoration(labelText: l.providerNameLabel),
+          onChanged: (_) => widget.onNameChanged(),
+        ),
+      ),
+      SettingRow(
+        title: l.providerApiTypeLabel,
+        control: SizedBox(
+          width: 230,
+          child: QingluanSelect<String>(
+            inline: true,
+            value: widget.selectedApi,
+            enabled: !locked,
+            options: [
+              for (final api in providerApiOptions)
+                QingluanSelectOption(value: api, label: api),
+            ],
+            onChanged: widget.onApiChanged,
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: baseUrlController,
-            readOnly: settingsLocked,
-            decoration: InputDecoration(labelText: l10n.providerBaseUrlLabel),
-            onChanged: (_) => onBaseUrlChanged(),
-          ),
-          const SizedBox(height: 12),
-          QingluanSelect<String>(
-            value: directoryProtocol,
-            label: l10n.modelDirectoryProtocol,
+        ),
+      ),
+      SettingRow(
+        title: l.modelDirectoryProtocol,
+        control: SizedBox(
+          width: 180,
+          child: QingluanSelect<String>(
+            inline: true,
+            value: widget.directoryProtocol,
+            enabled: !locked,
             options: const [
               QingluanSelectOption(value: 'openai', label: 'OpenAI'),
               QingluanSelectOption(value: 'anthropic', label: 'Anthropic'),
             ],
-            enabled: !settingsLocked,
-            onChanged: onDirectoryProtocolChanged,
+            onChanged: widget.onDirectoryProtocolChanged,
           ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: settingsLocked || !dirty ? null : onSaveCustom,
-            child: Text(l10n.save),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCredentialCard(
-    AppLocalizations l10n,
-    QingluanSurfaceColors surfaces,
-  ) {
-    final statusText = switch (provider.authSource) {
-      _ when !provider.configured => l10n.apiKeyNotConfigured,
-      'api_key' => l10n.apiKeyConfigured(l10n.apiKeyLabel),
-      null || '' => l10n.providerConfigured,
-      final source => l10n.apiKeyConfigured(source),
-    };
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surfaces.subtle,
-        borderRadius: BorderRadius.circular(QingluanRadius.xl),
-        border: Border.all(color: surfaces.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            statusText,
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
-              color: provider.configured ? surfaces.success : surfaces.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.apiKeyHint,
-            style: TextStyle(fontSize: 12.5, color: surfaces.inkSecondary),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: apiKeyController,
-            onChanged: (_) => onApiKeyChanged(),
-            obscureText: true,
-            readOnly: settingsLocked,
-            decoration: InputDecoration(
-              labelText: l10n.apiKeyLabel,
-              hintText: 'sk-...',
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton(
-                onPressed:
-                    settingsLocked || apiKeyController.text.trim().isEmpty
-                    ? null
-                    : onSaveApiKey,
-                child: Text(l10n.saveApiKey),
-              ),
-              if (provider.authSource == 'api_key')
-                OutlinedButton(
-                  onPressed: settingsLocked ? null : onRemoveApiKey,
-                  child: Text(l10n.removeApiKey),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionRow(AppLocalizations l10n) {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 8,
-      children: [
-        OutlinedButton.icon(
-          onPressed: busy || dirty || apiKeyController.text.isNotEmpty
-              ? null
-              : onCheckConnection,
-          icon: const Icon(LucideIcons.network, size: 16),
-          label: Text(l10n.checkConnection),
         ),
-        if (provider.isCustom)
-          TextButton.icon(
-            onPressed: settingsLocked ? null : onDeleteProvider,
-            icon: const Icon(LucideIcons.trash2, size: 16),
-            label: Text(l10n.deleteProvider),
-          ),
-        if (provider.lastCheck != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              l10n.providerLastCheck(
-                provider.lastCheck!.message,
-                provider.lastCheck!.latencyMs,
-              ),
-              style: const TextStyle(fontSize: 12),
+      ),
+      if (widget.dirty)
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: locked ? null : widget.onSaveCustom,
+              child: Text(l.save),
             ),
           ),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }

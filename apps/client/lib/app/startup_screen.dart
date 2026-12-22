@@ -43,6 +43,7 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
     if (_sessionLoadError != null) setState(() => _sessionLoadError = null);
     try {
       await Future.wait([
+        ref.read(appearanceProvider.notifier).loaded,
         ref.read(workspacesProvider.notifier).refresh(),
         ref.read(sessionsProvider.notifier).refresh(),
       ]);
@@ -52,7 +53,16 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
     } finally {
       if (_loadingApi == api) _loadingApi = null;
     }
-    if (_isCurrent(api)) widget.onReady();
+    if (_isCurrent(api)) {
+      final prefs = ref.read(appearanceProvider);
+      ref
+          .read(sessionsProvider.notifier)
+          .setEmptyDraftDefaults(
+            workspaceId: prefs.defaultWorkspaceId,
+            assistantId: prefs.defaultAssistantId,
+          );
+      widget.onReady();
+    }
   }
 
   bool _isCurrent(RuntimeApiClient api) =>

@@ -68,7 +68,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "lead_auto" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验同首条消息。所有校验和模型/附件准备通过后，才在单一 SQLite 事务中写入本轮审批策略与模型选择，失败请求不改变会话原审批策略。每轮接受时确定有效工具权限；与本轮同时发生的设置变更不影响已接受任务。分叉或延续产生的新会话不继承 `full_access`。）
 - 首轮与续聊的模型、思考深度遵循会话显式覆盖 → 助手默认 → 应用默认。续聊省略字段保留原覆盖，`modelProvider`、`modelId` 同时传 `null` 清除模型覆盖，`thinkingLevel: null` 清除思考深度覆盖；模型覆盖必须为完整的服务商与模型组合，否则返回 `400 invalid_model_selection`。会话切换助手不清除显式覆盖。
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
-- `POST /api/sessions/:id/queue`（`{ mode: "steer" | "followUp", text: string }`）→ `202 { disposition: "queued" | "handled" }`。仅执行中或等待审批且 Pi 原生运行仍活跃时接受非空普通文本，沿用当前执行配置；`handled` 表示输入已由扩展处理。在 JSON Schema 裁剪前显式拒绝除 `mode`/`text` 外的附加字段（如附件、文件引用、模型或权限覆盖，返回 `400 unsupported_queue_fields`）；同时拒绝归档（`409 session_archived`）、无可排队执行或重复提交处理中（`409 queue_unavailable`），以及空消息或以 `/` 开头的消息（`400 invalid_queue_message`）。队列顺序由 Pi 决定，不绕过工具审批。
+- `POST /api/sessions/:id/queue`（`{ mode: "steer" | "followUp", text: string }`）→ `202 { disposition: "queued" | "handled" }`。仅执行中或等待审批且 Pi 原生运行仍活跃时接受非空普通文本，沿用当前执行配置；`handled` 表示输入已由扩展处理。在 JSON Schema 裁剪前显式拒绝除 `mode`/`text` 外的附加字段（如附件、文件引用、模型或权限覆盖，返回 `400 unsupported_queue_fields`）；同时拒绝归档（`409 session_archived`）、无可排队执行或重复提交处理中（`409 queue_unavailable`），以及空消息或以 `/` 开头的消息（`400 invalid_queue_message`）。队列顺序由 Pi 决定，不绕过工具审批。客户端「发送后选择」的待选文字不属于队列，仅在明确选择后或按用户已选的直接发送偏好调用此接口。
 - `POST /api/sessions/:id/queue/retrieve` → `{ messages: string[] }`。取回本会话已返回的文本和 Pi 尚未消费的引导/后续队列文本，清空这些待处理项，不停止当前执行、不自动提交；归档返回 `409 session_archived`，队列处理中或停止中返回 `409 queue_busy`。停止或执行结算时将尚未消费的原生队列清除并放入 `returned`；已消费的消息仍以真实消息事件和历史为准。`returned` 仅存在于当前 Runtime 进程内，不承诺重启恢复或请求丢失后的重复取回。
 - `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason?, addToWhitelist?: boolean }`）→ `{ resolved: true }`（当 `decision: "allow"` 且 `addToWhitelist: true` 时，仅允许将非红线、无管道串接的可安全前缀规则写入自动审批白名单；红线或不安全规则返回 `400 redline_not_whitelistable`，无法提取安全规则返回 `400 not_whitelistable`；审批不存在或已处理返回 `404 approval_not_found`）
 - `GET /api/auto-approval/rules` → `{ rules: AutoApprovalRuleRecord[], redlines: Array<{ id, label }> }`（获取自动审批白名单规则与不可绕过的强制拦截红线列表）
@@ -151,7 +151,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 
 ### 重连与状态再同步
 
-- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅并提供「重新连接」入口（「重启运行环境」位于设置「状态与诊断」面板）。 Client 保留消息、草稿和最后已知会话状态，清除仅由实时事件得知的活动阶段、重试和压缩进行中提示；重新连接后不从缺失字段推断具体阶段，直到新的事件或实际工具状态可用。
+- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅并提供「重新连接」入口（「重启运行环境」位于设置 → 关于青鸾 → 状态与诊断）。 Client 保留消息、草稿和最后已知会话状态，清除仅由实时事件得知的活动阶段、重试和压缩进行中提示；重新连接后不从缺失字段推断具体阶段，直到新的事件或实际工具状态可用。
 - 每次重连成功后，Client 重新拉取当前连接下的真实状态：工作区、会话列表、服务商、模型、应用设置、诊断、助手与技能候选、资源目录、MCP 服务、提示词与模板、自动审批规则、高级设置及当前选中会话详情等，以 Runtime 真实状态为准，不丢失本地未发送草稿，也不重复启动已运行任务。
 
 ## 契约同步约束

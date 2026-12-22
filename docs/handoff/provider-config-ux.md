@@ -2,7 +2,7 @@
 
 状态：**目录、详情与部分目录能力解析已实现，完整向导、能力实测和 OAuth 未实现**。下文保留原提案，不代表排期或验收结论；配套原型见 [模型服务商配置原型](../prototypes/qingluan-provider-config-draft.html)（示例数据，不连接真实服务）。
 
-- 当前实现：随包品牌 SVG、分组目录、服务商详情、连接与模型页签、目录能力及来源展示。全局默认设置保留在目录页。自定义端点沿用添加弹窗，按模型应用目录规格，仅由用户补充缺少的上限；实现位于 `apps/client/lib/features/settings/provider_*.dart` 与 `apps/runtime/src/settings/model-directory-capabilities.ts`。
+- 当前实现：随包品牌 SVG、宽窗列表和连接详情、窄窗分级浏览、目录能力及来源展示。服务商详情可直达筛选后的全局列表。全局默认设置与跨服务商筛选已移至独立「模型」页。自定义端点沿用添加弹窗，按模型应用目录规格，仅由用户补充缺少的上限；实现位于 `apps/client/lib/features/settings/provider_*.dart` 与 `apps/runtime/src/settings/model-directory-capabilities.ts`。
 - 目录解析当前读取已核实的 OpenRouter 与 Gemini 字段；未解析到的字段仍需确认或手动填写，不猜测模型能力。Ollama `api/show` 需要逐模型请求，尚未接入批量目录刷新。
 
 ## 1. 目标与范围

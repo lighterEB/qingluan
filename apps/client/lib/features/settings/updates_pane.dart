@@ -10,6 +10,7 @@ import '../../app/tokens.dart';
 import '../../core/app_version.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'update_provider.dart';
+import 'settings_content.dart';
 
 class UpdatesPane extends ConsumerWidget {
   const UpdatesPane({super.key});
@@ -28,17 +29,14 @@ class UpdatesPane extends ConsumerWidget {
         ? l10n.updateChannelPreview
         : l10n.updateChannelStable;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 24),
+    return SettingsGroup(
+      title: l10n.settingsUpdates,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.settingsUpdates, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 18),
               _InfoRow(label: l10n.updateCurrentVersion, value: appVersion),
               const Divider(height: 1),
               _InfoRow(label: l10n.updateChannel, value: channel),
@@ -146,7 +144,7 @@ class UpdatesPane extends ConsumerWidget {
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 
