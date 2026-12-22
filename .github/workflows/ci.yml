@@ -112,11 +112,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install locked Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Install locked Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          node-version-file: mise.toml
-          package-manager-cache: false
+          bun-version-file: apps/runtime/package.json
 
       - name: Verify self-hosted Linux toolchain
         if: github.event.repository.private == true
@@ -128,12 +127,7 @@ jobs:
           pkg-config --modversion gtk+-3.0 liblzma
           sdk="$HOME/.cache/qingluan-ci/flutter-$FLUTTER_VERSION"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
-          "$sdk/bin/flutter" --version --machine | node -e '
-            const assert = require("node:assert/strict");
-            const version = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-            assert.equal(version.frameworkVersion, process.env.FLUTTER_VERSION);
-            assert.equal(version.dartSdkVersion, process.env.DART_VERSION);
-          '
+          "$sdk/bin/flutter" --version --machine | bun scripts/check-flutter.mjs
           printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
 
       - name: Install hosted Linux build dependencies and locked Flutter SDK
@@ -151,39 +145,33 @@ jobs:
           tar -xJf "$archive" -C "$RUNNER_TEMP"
           sdk="$RUNNER_TEMP/flutter"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
-          "$sdk/bin/flutter" --version --machine | node -e '
-            const assert = require("node:assert/strict");
-            const version = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-            assert.equal(version.frameworkVersion, process.env.FLUTTER_VERSION);
-            assert.equal(version.dartSdkVersion, process.env.DART_VERSION);
-          '
+          "$sdk/bin/flutter" --version --machine | bun scripts/check-flutter.mjs
           printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
 
       - name: Check product version consistency
-        run: node scripts/version.mjs --check
+        run: bun scripts/version.mjs --check
 
       - name: Check Runtime and prepare integration tests
         working-directory: apps/runtime
         run: |
-          npm ci --foreground-scripts
-          npm run format:check
-          npm run lint
-          npm run typecheck
-          npm run build
-          npm test
-          npm run test:spikes
+          bun install --frozen-lockfile --ignore-scripts
+          bun run format:check
+          bun run lint
+          bun run typecheck
+          bun run check:spikes
+          bun run build
+          bun run test
+          bun run test:spikes
 
-      - name: Check Client and run Dart–Node integration tests
+      - name: Check Client and run Dart–Bun integration tests
         working-directory: apps/client
         run: |
           flutter --version
           flutter pub get --enforce-lockfile
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
-          node_path="$(command -v node)"
-          test -x "$node_path"
-          test -f ../runtime/dist/main.js
-          export QINGLUAN_NODE_PATH="$node_path" QINGLUAN_SPIKE_NODE="$node_path"
+          export QINGLUAN_RUNTIME_PATH="$(realpath ../runtime/dist/qingluan-runtime)"
+          test -x "$QINGLUAN_RUNTIME_PATH"
           flutter test --no-pub --reporter expanded --concurrency=2
 
       - name: Build Linux desktop Release
@@ -195,11 +183,12 @@ jobs:
         run: |
           bundle="$(realpath build/linux/x64/release/bundle)"
           test -x "$bundle/qingluan"
-          test -x "$bundle/node"
-          test -f "$bundle/runtime/dist/main.js"
-          expected=$(node -p 'require("../runtime/package.json").engines.node')
-          test "$("$bundle/node" -p 'process.versions.node')" = "$expected"
-          export QINGLUAN_NODE_PATH="$bundle/node" QINGLUAN_RUNTIME_ENTRY="$bundle/runtime/dist/main.js"
+          export QINGLUAN_RUNTIME_PATH="$bundle/runtime/qingluan-runtime"
+          test -x "$QINGLUAN_RUNTIME_PATH"
+          test -f "$bundle/runtime/photon_rs_bg.wasm"
+          test "$("$QINGLUAN_RUNTIME_PATH" --package-manager bun --version)" = "$(bun --version)"
+          test "$("$QINGLUAN_RUNTIME_PATH" --version)" = "$(cat ../../VERSION)"
+          (cd ../runtime && bun test --timeout=30000 ./spikes/bun/smoke.ts)
           flutter test --no-pub --reporter expanded test/runtime_e2e_test.dart
           for pass in 1 2 3; do
             echo "Linux native lifecycle: $pass/3"
@@ -245,14 +234,10 @@ jobs:
             throw "Missing $env:PLATFORM project"
           }
 
-      - name: Install locked Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Install locked Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          node-version-file: mise.toml
-          architecture: ${{ matrix.arch }}
-          cache: ${{ matrix.platform == 'macos' && 'npm' || '' }}
-          cache-dependency-path: apps/runtime/package-lock.json
-          package-manager-cache: false
+          bun-version-file: apps/runtime/package.json
 
       - name: Verify self-hosted Windows toolchain
         if: matrix.platform == 'windows' && github.event.repository.private == true
@@ -294,19 +279,19 @@ jobs:
           } finally {
             fs.rmSync(root, { recursive: true, force: true });
           }
-          '@ | node
+          '@ | bun -
 
       - name: Check product version consistency
-        run: node scripts/version.mjs --check
+        run: bun scripts/version.mjs --check
 
       - name: Build and test Runtime
         working-directory: apps/runtime
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          npm ci --foreground-scripts
-          npm run build
-          npm test
-          npm run test:spikes
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+          bun run test
+          bun run test:spikes
 
       - name: Install locked hosted desktop Flutter SDK
         if: matrix.platform == 'macos' || github.event.repository.private == false
@@ -339,12 +324,12 @@ jobs:
           NATIVE_ARCH: ${{ matrix.native }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $env:QINGLUAN_NODE_PATH = (Get-Command node).Source
-          $env:QINGLUAN_SPIKE_NODE = $env:QINGLUAN_NODE_PATH
+          $runtimeName = if ($IsWindows) { 'qingluan-runtime.exe' } else { 'qingluan-runtime' }
+          $env:QINGLUAN_RUNTIME_PATH = (Resolve-Path "../runtime/dist/$runtimeName").Path
           flutter --version
           flutter pub get --enforce-lockfile
           flutter test --no-pub --reporter expanded --concurrency=2
-          if ((node -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Build Node.js architecture mismatch' }
+          if ((bun -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Build Bun architecture mismatch' }
           if ($env:PLATFORM -eq 'macos') {
             if ((uname -m) -ne $env:NATIVE_ARCH) { throw 'macOS runner architecture mismatch' }
             $env:FLUTTER_XCODE_ARCHS = $env:NATIVE_ARCH
@@ -364,15 +349,13 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           if ($env:PLATFORM -eq 'windows') {
             $bundle = 'build/windows/x64/runner/Release'
-            $node = Join-Path $bundle 'node.exe'
-            $entry = Join-Path $bundle 'runtime/dist/main.js'
+            $runtime = Join-Path $bundle 'runtime/qingluan-runtime.exe'
           } else {
             $bundle = 'build/macos/Build/Products/Release/qingluan.app/Contents/Resources'
-            $node = Join-Path $bundle 'node/node'
-            $entry = Join-Path $bundle 'runtime/dist/main.js'
+            $runtime = Join-Path $bundle 'runtime/qingluan-runtime'
           }
-          if (-not (Test-Path $node) -or -not (Test-Path $entry)) {
-            throw 'Packaged Node.js or Runtime entry is missing'
+          foreach ($file in @($runtime, "$bundle/runtime/photon_rs_bg.wasm", "$bundle/runtime/package.json", "$bundle/runtime/LICENSE.bun.md")) {
+            if (-not (Test-Path $file)) { throw "Missing Runtime file: $file" }
           }
           $version = (Get-Content ../../VERSION -Raw).Trim()
           $nativeVersion = $version.Split('-')[0]
@@ -384,8 +367,8 @@ jobs:
             }
           } else {
             $appExe = Join-Path $bundle '../MacOS/qingluan'
-            if ((& /usr/bin/lipo -archs $appExe) -ne $env:NATIVE_ARCH -or (& /usr/bin/lipo -archs $node) -ne $env:NATIVE_ARCH) {
-              throw 'Packaged macOS app or Node architecture mismatch'
+            if ((& /usr/bin/lipo -archs $appExe) -ne $env:NATIVE_ARCH -or (& /usr/bin/lipo -archs $runtime) -ne $env:NATIVE_ARCH) {
+              throw 'Packaged macOS app or Runtime architecture mismatch'
             }
             $plist = Join-Path $bundle '../Info.plist'
             $expectedImpeller = if ($env:NATIVE_ARCH -eq 'arm64') { 'true' } else { 'false' }
@@ -399,12 +382,15 @@ jobs:
               throw "macOS native version mismatch: $actualVersion ($actualBuild)"
             }
           }
-          $expected = (Get-Content ../runtime/package.json -Raw | ConvertFrom-Json).engines.node
-          $actual = & $node -p 'process.versions.node'
-          if ($actual -ne $expected) { throw "Packaged Node.js mismatch: $actual != $expected" }
-          if ((& $node -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Packaged Node.js architecture mismatch' }
-          $env:QINGLUAN_NODE_PATH = (Resolve-Path $node).Path
-          $env:QINGLUAN_RUNTIME_ENTRY = (Resolve-Path $entry).Path
+          $expected = (Get-Content ../runtime/package.json -Raw | ConvertFrom-Json).engines.bun
+          if ((& $runtime --version) -ne $version) { throw 'Packaged Runtime version mismatch' }
+          if ((& $runtime --package-manager bun --version) -ne $expected) { throw 'Packaged Bun version mismatch' }
+          if ((& $runtime --package-manager bun -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Packaged Bun architecture mismatch' }
+          $env:QINGLUAN_RUNTIME_PATH = (Resolve-Path $runtime).Path
+          if ($IsMacOS) {
+            Push-Location ../runtime
+            try { bun test --timeout=30000 ./spikes/bun/smoke.ts } finally { Pop-Location }
+          }
           flutter test --no-pub --reporter expanded test/runtime_e2e_test.dart
 
       - name: Package Windows release candidate

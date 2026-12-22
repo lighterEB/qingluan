@@ -11,7 +11,7 @@
 
 ## 版本来源和构建
 
-`node scripts/version.mjs --check` 检查版本派生文件；经授权修改 VERSION 后使用 `node scripts/version.mjs --sync` 更新派生值。派生文件随源码提交以支持直接使用 Flutter 和 npm 的原有构建命令，不手工修改。
+`bun scripts/version.mjs --check` 检查版本派生文件；经授权修改 VERSION 后使用 `bun scripts/version.mjs --sync` 更新派生值。派生文件随源码提交以支持直接使用 Flutter 和 Bun 的构建命令，不手工修改。
 
 | 位置 | 内容 |
 | --- | --- |
@@ -58,7 +58,7 @@
 | macOS Intel x86_64 | macos-26-intel | `Qingluan-<version>-macos-x64.dmg` |
 | Linux x64 | ubuntu-24.04 | `Qingluan-<version>-linux-x64.tar.gz` |
 
-macOS 使用单架构原生构建，核验 app 与 Node 架构，并验证 DMG 可挂载及包内 Node 可执行。CI 同时核验生成的 macOS 应用 `FLTEnableImpeller` 的布尔类型和值：Apple Silicon 为 true，Intel 为 false，以规避已发现的 Intel 启动卡死。配置核验不能代替旧显卡实机启动复验。Windows 使用官方固定版本及 SHA-256 的 Inno Setup 7.1.1 编译安装器。Linux 归档完整 bundle。首次 Intel 支持以实际通过 CI 及安装验收为准。候选的清单记录完整 SHA、版本、目标、文件大小、SHA-256、Node 版本、运行 ID 和尝试次数；原生构建编号暂沿用 1，不作为唯一构建 ID。仍需补齐第三方分发许可、实际安装与升级、签名及兼容性检查。未获分发授权前不运行正式候选归档或公开发布。
+macOS 使用单架构原生构建，核验 app 与独立 Runtime 架构，并验证 DMG 可挂载及包内 Runtime 可执行。CI 同时核验生成的 macOS 应用 `FLTEnableImpeller` 的布尔类型和值：Apple Silicon 为 true，Intel 为 false，以规避已发现的 Intel 启动卡死。配置核验不能代替旧显卡实机启动复验。Windows 使用官方固定版本及 SHA-256 的 Inno Setup 7.1.1 编译安装器。Linux 归档完整 bundle。首次 Intel 支持以实际通过 CI 及安装验收为准。候选的清单记录完整 SHA、版本、目标、文件大小、SHA-256、Bun 版本（`bun` 字段，旧清单的 `node` 仅供历史追溯）、运行 ID 和尝试次数；原生构建编号暂沿用 1，不作为唯一构建 ID。仍需补齐第三方分发许可、实际安装与升级、签名及兼容性检查。未获分发授权前不运行正式候选归档或公开发布。
 
 1. 用户确定发布范围与目标版本，从最新已验证 main 建立发布 PR，更新 VERSION、派生值及 CHANGELOG。
 2. PR 人工审查，完成综合验收并固定源码 Commit。所有目标平台从同一 Commit 构建。
@@ -67,6 +67,8 @@ macOS 使用单架构原生构建，核验 app 与 Node 架构，并验证 DMG �
 5. 确认远端 Tag、Release、产物与 CHANGELOG 对应；后续修复进入下一版本。
 
 产物命名含完整产品版本、平台和架构。应用内更新第一阶段直接读取公开 GitHub Releases API，不使用 Actions Artifacts；预览版本默认接收预发布及常规版本，常规版本只接收常规版本。按 SemVer 选择高于当前版本的发布，匹配当前操作系统与 CPU 架构，后台下载安装包并要求同名 `.sha256` 侧车文件，校验 SHA-256 后保存到应用缓存。每个 Release 必须同时上传四架构安装包、各自的 `.sha256` 和 `.manifest.json`，名称不得重复。当前实现只负责检查、下载和完整性校验，尚不替换应用或自动安装；安装、退出与重启另行验收。发布审批与版本准备审批分离，维护者核对四份候选清单属于同一版本、同一 Commit、同一成功的候选运行，并使用原始产物发布，不重新构建。
+
+Bun 独立产物须附带匹配版本的许可声明；公开分发前核对静态链接 JavaScriptCore 的 LGPL 义务、可重链接材料和全部内嵌依赖的通知要求。旧版 Node 验收不替代 Bun 三平台验收；迁移期间须保留旧包及独立数据备份验证升级与回退。
 
 ## 更新与兼容性
 

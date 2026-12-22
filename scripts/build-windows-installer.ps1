@@ -28,7 +28,7 @@ if (-not $OutputDir) {
 }
 $ReleaseDir = (Resolve-Path $ReleaseDir).Path
 
-foreach ($required in @('qingluan.exe', 'node.exe', 'runtime\dist\main.js')) {
+foreach ($required in @('qingluan.exe', 'runtime\qingluan-runtime.exe', 'runtime\package.json', 'runtime\photon_rs_bg.wasm', 'runtime\LICENSE.bun.md')) {
   if (-not (Test-Path (Join-Path $ReleaseDir $required))) {
     throw "Release 目录缺少 ${required}：$ReleaseDir"
   }
@@ -41,7 +41,7 @@ if ($exeNativeVersion -ne $nativeVersion) {
 }
 Push-Location $ReleaseDir
 try {
-  $runtimeVersion = & (Join-Path $ReleaseDir 'node.exe') --input-type=module -e "import { APP_VERSION } from './runtime/dist/app-version.js'; console.log(APP_VERSION)"
+  $runtimeVersion = & (Join-Path $ReleaseDir 'runtime\qingluan-runtime.exe') --version
   if ($LASTEXITCODE -ne 0 -or $runtimeVersion -ne $Version) {
     throw 'Release 内置 Runtime 版本与 VERSION 不一致，请重新构建。'
   }
