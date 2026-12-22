@@ -223,6 +223,16 @@ class SettingsBundleNotifier extends Notifier<SettingsBundle> {
     await refreshAll();
   }
 
+  Future<void> setModelManaged(ModelItem model, bool managed) async {
+    final api = ref.read(runtimeApiProvider);
+    if (api == null) throw StateError(runtimeNotConnectedMessage);
+    await api.putJson(
+      '/api/models/${Uri.encodeComponent(model.providerId)}/${Uri.encodeComponent(model.modelId)}/membership',
+      {'managed': managed},
+    );
+    await refreshAll();
+  }
+
   Future<void> setModelEnabled(
     String providerId,
     String modelId,

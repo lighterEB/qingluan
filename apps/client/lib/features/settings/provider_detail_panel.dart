@@ -136,12 +136,14 @@ class _ProviderDetailPanelState extends State<ProviderDetailPanel> {
                 icon: const Icon(LucideIcons.chevronRight, size: 14),
               ),
             ),
-            if (p.isCustom)
+            if (p.isCustom || p.configured)
               SettingRow(
-                title: l.discoverModels,
+                title: p.isCustom ? l.discoverModels : l.catalogModelSource,
                 control: OutlinedButton(
                   onPressed: widget.onModels,
-                  child: Text(l.providerModelList),
+                  child: Text(
+                    p.isCustom ? l.providerModelList : l.addCatalogModel,
+                  ),
                 ),
               ),
           ],

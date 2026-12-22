@@ -12,7 +12,7 @@ import 'add_model_dialog.dart';
 import 'model_defaults_card.dart';
 import 'model_details.dart';
 import 'models_pane.dart';
-import 'provider_brand_icon.dart';
+import 'builtin_model_picker.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 
@@ -50,16 +50,37 @@ class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
     final connected = ref.watch(
       runtimeControllerProvider.select((s) => s.isConnected),
     );
-    final providers = {for (final p in bundle.providers) p.id: p};
+    final managed = bundle.models.where((m) => m.managed);
+    final owners = managed.map((m) => m.providerId).toSet();
+    final providers = {
+      for (final p in bundle.providers)
+        if (p.configured || owners.contains(p.id)) p.id: p,
+    };
+    final models = managed.where((m) => providers.containsKey(m.providerId));
+    final canAdd = bundle.models.any(
+      (m) => !m.managed && providers[m.providerId]?.configured == true,
+    );
+    if (models.isEmpty) {
+      if (!connected) return Center(child: Text(l.connDisconnected));
+      if (canAdd) {
+        return _empty(l.noManagedModels, l.addCatalogModel, _addModels);
+      }
+      final configure = providers.isEmpty;
+      return _empty(
+        configure ? l.modelCatalogNoProviders : l.modelCatalogEmpty,
+        configure ? l.configureProviders : l.manageProviders,
+        widget.onProviders,
+      );
+    }
     final busy = ref
         .watch(sessionsProvider)
         .sessions
         .where((s) => s.status.isBusy)
         .map((s) => s.modelProvider)
         .toSet();
-    final selected = bundle.models
-        .where((m) => m.key == _selectedKey)
-        .firstOrNull;
+    final selected = _selectedKey == null
+        ? null
+        : models.where((m) => m.key == _selectedKey).firstOrNull;
     final owner = providers[selected?.providerId];
     if (selected != null && owner != null) {
       return ModelDetails(
@@ -69,28 +90,84 @@ class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
         onBack: () => setState(() => _selectedKey = null),
       );
     }
+    return _catalog(
+      bundle.settings,
+      models,
+      providers,
+      busy,
+      connected,
+      canAdd,
+    );
+  }
+
+  Future<void> _addModels() async {
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (_) => BuiltinModelPicker(initialOwner: _owner),
+    );
+    if (mounted && added == true) _clearFilters();
+  }
+
+  Widget _empty(String message, String label, VoidCallback action) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(message),
+        TextButton(onPressed: action, child: Text(label)),
+      ],
+    ),
+  );
+
+  void _clearFilters() => setState(() {
+    _search.clear();
+    _owner = null;
+    _filter = _Status.all;
+  });
+
+  List<ModelItem> _matches(
+    Iterable<ModelItem> models,
+    Map<String, ProviderItem> providers,
+    String? filter,
+  ) {
     final query = _search.text.trim().toLowerCase();
-    final filter = providers[_owner]?.id;
-    final matches = bundle.models
+    return models
         .where((m) {
           if (filter != null && filter != m.providerId) return false;
+          final provider = providers[m.providerId]!;
           if (query.isNotEmpty &&
               ![
                 m.name,
                 m.modelId,
                 m.providerId,
-                providers[m.providerId]?.name ?? '',
+                provider.name,
               ].any((s) => s.toLowerCase().contains(query))) {
             return false;
           }
           return switch (_filter) {
             _Status.all => true,
-            _Status.enabled => m.enabled,
-            _Status.disabled => !m.enabled,
-            _Status.unavailable => !m.available,
+            _Status.enabled => provider.enabled && m.enabled,
+            _Status.disabled => !m.enabled && provider.enabled,
+            _Status.unavailable =>
+              !provider.configured ||
+                  !provider.enabled ||
+                  m.directoryMissing ||
+                  (m.enabled && !m.available),
           };
         })
         .toList(growable: false);
+  }
+
+  Widget _catalog(
+    RuntimeSettingsData settings,
+    Iterable<ModelItem> models,
+    Map<String, ProviderItem> providers,
+    Set<String?> busy,
+    bool connected,
+    bool canAdd,
+  ) {
+    final l = AppLocalizations.of(context)!;
+    final filter = providers[_owner]?.id;
+    final matches = _matches(models, providers, filter);
     final compact = MediaQuery.sizeOf(context).width < 1080;
     return Align(
       alignment: Alignment.topCenter,
@@ -124,6 +201,14 @@ class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
                       ],
                     ),
                   ),
+                  if (canAdd) ...[
+                    FilledButton.icon(
+                      onPressed: connected ? _addModels : null,
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: Text(l.addCatalogModel),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   OutlinedButton(
                     onPressed: widget.onProviders,
                     child: Text(l.manageProviders),
@@ -141,14 +226,12 @@ class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
               const SizedBox(height: 14),
               Expanded(
                 child: matches.isEmpty
-                    ? Center(child: Text(l.noMatchingModels))
-                    : _list(
-                        bundle.settings,
-                        matches,
-                        providers,
-                        busy,
-                        connected,
-                      ),
+                    ? _empty(
+                        l.noMatchingModels,
+                        l.modelCatalogClearFilters,
+                        _clearFilters,
+                      )
+                    : _list(settings, matches, providers, busy, connected),
               ),
             ],
           ),
@@ -176,50 +259,32 @@ class _ModelCatalogPaneState extends ConsumerState<ModelCatalogPane> {
         child: ListView.separated(
           key: const PageStorageKey('global-models'),
           shrinkWrap: matches.length < 10,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: EdgeInsets.zero,
           itemCount: matches.length,
-          separatorBuilder: (_, _) =>
-              Divider(height: 1, color: context.surfaces.border),
+          separatorBuilder: (_, _) => Divider(
+            height: 1,
+            indent: 16,
+            endIndent: 16,
+            color: context.surfaces.border,
+          ),
           itemBuilder: (context, index) {
             final model = matches[index];
-            final provider = providers[model.providerId];
-            return Row(
-              children: [
-                ProviderBrandIcon(
-                  providerId: model.providerId,
-                  name: provider?.name ?? model.providerId,
-                  baseUrl: provider?.baseUrl,
-                  size: 23,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: ModelRow(
-                    key: ValueKey(model.key),
-                    model: model,
-                    providerName: provider?.name ?? model.providerId,
-                    isDefault:
-                        settings.defaultModelMode == 'fixed' &&
-                        settings.defaultModelProvider == model.providerId &&
-                        settings.defaultModelId == model.modelId,
-                    onOpen: provider == null
-                        ? null
-                        : () => setState(() => _selectedKey = model.key),
-                    notifier: ref.read(settingsBundleProvider.notifier),
-                    connected: connected,
-                    canEdit:
-                        connected &&
-                        !busy.contains(model.providerId) &&
-                        provider != null,
-                    onEdit: () {
-                      if (provider != null) {
-                        showAddCustomModelDialog(context, ref, [
-                          provider,
-                        ], editing: model);
-                      }
-                    },
-                  ),
-                ),
-              ],
+            final provider = providers[model.providerId]!;
+            return ModelRow(
+              key: ValueKey(model.key),
+              model: model,
+              provider: provider,
+              isDefault:
+                  settings.defaultModelMode == 'fixed' &&
+                  settings.defaultModelProvider == model.providerId &&
+                  settings.defaultModelId == model.modelId,
+              onOpen: () => setState(() => _selectedKey = model.key),
+              notifier: ref.read(settingsBundleProvider.notifier),
+              connected: connected,
+              canEdit: connected && !busy.contains(model.providerId),
+              onEdit: () => showAddCustomModelDialog(context, ref, [
+                provider,
+              ], editing: model),
             );
           },
         ),

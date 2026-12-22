@@ -335,7 +335,7 @@ class _ProvidersPaneState extends ConsumerState<ProvidersPane> {
       key: ValueKey(selected.id),
       provider: selected,
       onModels: _busy ? null : () => _selectTab(0),
-      onGlobalModels: widget.onModels == null || _busy
+      onGlobalModels: !selected.configured || widget.onModels == null || _busy
           ? null
           : () => widget.onModels!(selected.id),
       nameController: _nameController,

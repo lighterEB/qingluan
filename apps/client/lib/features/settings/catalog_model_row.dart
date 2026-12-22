@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'provider_brand_icon.dart';
 import 'settings_models.dart';
 
 class CatalogModelRow extends StatelessWidget {
   const CatalogModelRow({
     super.key,
     required this.model,
-    required this.providerName,
+    required this.provider,
     required this.isDefault,
     required this.onOpen,
     required this.onToggle,
@@ -18,7 +19,7 @@ class CatalogModelRow extends StatelessWidget {
     required this.onCheck,
   });
   final ModelItem model;
-  final String providerName;
+  final ProviderItem provider;
   final bool isDefault;
   final VoidCallback? onOpen, onEdit, onDelete, onCheck;
   final ValueChanged<bool>? onToggle;
@@ -26,39 +27,47 @@ class CatalogModelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 64),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(onTap: onOpen, child: _summary(context, l)),
-          ),
-          const SizedBox(width: 12),
-          Transform.scale(
-            scale: .7,
-            child: Switch(value: model.enabled, onChanged: onToggle),
-          ),
-          PopupMenuButton<VoidCallback>(
-            tooltip: l.providerDetailMore,
-            icon: const Icon(LucideIcons.ellipsis, size: 18),
-            onSelected: (run) => run(),
-            itemBuilder: (_) => [
-              for (final (label, action) in [
-                (l.modelDetails, onOpen),
-                (l.modelCheck, onCheck),
-                if (model.isCustom) ...[
-                  (l.editCustomModel, onEdit),
-                  (l.delete, onDelete),
-                ],
-              ])
-                PopupMenuItem<VoidCallback>(
-                  value: action,
-                  enabled: action != null,
-                  child: Text(label),
-                ),
-            ],
-          ),
-        ],
+    return InkWell(
+      onTap: onOpen,
+      hoverColor: context.surfaces.hover,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Row(
+          children: [
+            ProviderBrandIcon(
+              providerId: provider.id,
+              name: provider.name,
+              baseUrl: provider.baseUrl,
+              size: 23,
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: _summary(context, l)),
+            const SizedBox(width: 12),
+            Transform.scale(
+              scale: .7,
+              child: Switch(value: model.enabled, onChanged: onToggle),
+            ),
+            PopupMenuButton<VoidCallback>(
+              tooltip: l.providerDetailMore,
+              icon: const Icon(LucideIcons.ellipsis, size: 18),
+              onSelected: (run) => run(),
+              itemBuilder: (_) => [
+                for (final (label, action) in [
+                  (l.modelDetails, onOpen),
+                  (l.modelCheck, onCheck),
+                  if (model.isCustom) (l.editCustomModel, onEdit),
+                  (model.isCustom ? l.delete : l.catalogModelRemove, onDelete),
+                ])
+                  PopupMenuItem<VoidCallback>(
+                    value: action,
+                    enabled: action != null,
+                    child: Text(label),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -69,11 +78,15 @@ class CatalogModelRow extends StatelessWidget {
       if (model.supportsImages) l.providerSupportsImages,
       if (model.reasoning) l.providerSupportsThinking,
     ];
-    final info = model.capabilitySource == 'unconfirmed'
-        ? l.capabilitySourceUnconfirmed
-        : caps.isEmpty
-        ? l.settingsTextOnly
-        : caps.join(' · ');
+    final info = switch (model) {
+      _ when !provider.configured => l.apiKeyNotConfigured,
+      _ when !provider.enabled => l.modelProviderDisabled,
+      ModelItem(directoryMissing: true) => l.directoryModelMissing,
+      ModelItem(enabled: true, available: false) => l.settingsUnavailableModels,
+      ModelItem(capabilitySource: 'unconfirmed') =>
+        l.capabilitySourceUnconfirmed,
+      _ => caps.isEmpty ? l.settingsTextOnly : caps.join(' · '),
+    };
     final n = model.contextWindow;
     final limit = n % 1000000 == 0
         ? '${n ~/ 1000000}M'
@@ -99,7 +112,7 @@ class CatalogModelRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '$providerName · ${model.modelId}',
+                  '${provider.name} · ${model.modelId}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
@@ -119,7 +132,7 @@ class CatalogModelRow extends StatelessWidget {
           SizedBox(
             width: 110,
             child: Text(
-              model.directoryMissing ? l.directoryModelMissing : info,
+              info,
               style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
             ),
           ),

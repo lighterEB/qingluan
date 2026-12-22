@@ -313,8 +313,80 @@ abstract class AppLocalizations {
   /// No description provided for @modelPageDescription.
   ///
   /// In zh, this message translates to:
-  /// **'设置默认选项，管理各服务商的模型。'**
+  /// **'设置默认选项，管理已添加的模型。'**
   String get modelPageDescription;
+
+  /// No description provided for @addCatalogModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加模型'**
+  String get addCatalogModel;
+
+  /// No description provided for @catalogModelAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加'**
+  String get catalogModelAdded;
+
+  /// No description provided for @catalogModelRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除模型'**
+  String get catalogModelRemove;
+
+  /// No description provided for @catalogModelRemoveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除模型「{name}」？'**
+  String catalogModelRemoveTitle(String name);
+
+  /// No description provided for @catalogModelRemoveHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留会话历史和已有模型选择。移除后该模型不可用，可从服务商目录重新添加。'**
+  String get catalogModelRemoveHint;
+
+  /// No description provided for @noManagedModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未添加模型'**
+  String get noManagedModels;
+
+  /// No description provided for @catalogModelSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务商目录'**
+  String get catalogModelSource;
+
+  /// No description provided for @modelCatalogNoProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未配置模型服务商'**
+  String get modelCatalogNoProviders;
+
+  /// No description provided for @modelCatalogEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置的服务商暂无模型'**
+  String get modelCatalogEmpty;
+
+  /// No description provided for @modelCatalogClearFilters.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除筛选'**
+  String get modelCatalogClearFilters;
+
+  /// No description provided for @modelProviderDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务商已停用'**
+  String get modelProviderDisabled;
+
+  /// No description provided for @modelNoneAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可用模型'**
+  String get modelNoneAvailable;
 
   /// No description provided for @modelDefaultsHint.
   ///

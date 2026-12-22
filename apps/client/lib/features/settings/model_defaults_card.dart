@@ -63,6 +63,7 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
         ? bundle.models.where((m) => m.key == value).firstOrNull?.name
         : null;
     final canSave = widget.enabled && !_saving;
+    final noChoices = !fixed && available.isEmpty;
     return SettingsGroup(
       title: l.settingsModelDefaults,
       children: [
@@ -75,11 +76,11 @@ class _ModelDefaultsCardState extends ConsumerState<ModelDefaultsCard> {
               key: const Key('default_model_select'),
               inline: true,
               value: value,
-              enabled: canSave,
+              enabled: canSave && !noChoices,
               options: [
                 QingluanSelectOption(
                   value: '__auto__',
-                  label: l.defaultModelAuto,
+                  label: noChoices ? l.modelNoneAvailable : l.defaultModelAuto,
                 ),
                 if (unavailable)
                   QingluanSelectOption(

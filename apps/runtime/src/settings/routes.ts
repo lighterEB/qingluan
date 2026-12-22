@@ -23,6 +23,7 @@ import {
   createProviderBodySchema,
   discoverModelsBodySchema,
   importDirectoryModelsBodySchema,
+  modelMembershipBodySchema,
   setModelEnabledBodySchema,
   setProviderApiKeyBodySchema,
   updateAppSettingsBodySchema,
@@ -195,6 +196,24 @@ function registerModelRoutes(
     models: deps.providerService.listModels(),
   }));
 
+  app.put<{
+    Params: { providerId: string; modelId: string };
+    Body: { managed: boolean };
+  }>(
+    '/api/models/:providerId/:modelId/membership',
+    { schema: { body: modelMembershipBodySchema } },
+    async (request, reply) => {
+      const { providerId, modelId } = request.params;
+      assertProviderNotBusy(providerId, deps);
+      deps.providerService.setModelManaged(
+        providerId,
+        modelId,
+        request.body.managed,
+      );
+      return reply.code(204).send();
+    },
+  );
+
   app.post<{ Params: { providerId: string; modelId: string } }>(
     '/api/models/:providerId/:modelId/check',
     async (request) => {
@@ -300,18 +319,27 @@ function registerAppSettingsRoutes(
         throw new ServiceError(400, 'invalid_policy', '无效的工作区资源策略');
       }
       if (body.defaultModel !== undefined) {
-        if (
-          body.defaultModel.mode === 'fixed' &&
-          !deps.providerService.modelRuntime.getModel(
-            body.defaultModel.providerId,
-            body.defaultModel.modelId,
-          )
-        ) {
-          throw new ServiceError(
-            400,
-            'model_not_found',
-            '指定的默认模型不存在',
-          );
+        const selection = body.defaultModel;
+        if (selection.mode === 'fixed') {
+          const model = deps.providerService
+            .listModels()
+            .find(
+              (m) =>
+                m.providerId === selection.providerId &&
+                m.modelId === selection.modelId,
+            );
+          if (!model)
+            throw new ServiceError(
+              400,
+              'model_not_found',
+              '指定的默认模型不存在',
+            );
+          if (!model.managed)
+            throw new ServiceError(
+              400,
+              'model_not_managed',
+              '请先添加模型再设为默认模型',
+            );
         }
         deps.settingsStore.setJson(
           SETTINGS_KEYS.defaultModel,
@@ -339,7 +367,12 @@ function registerAppSettingsRoutes(
       return { settings: deps.settingsStore.getSnapshot() };
     },
   );
+}
 
+function registerDiagnosticsRoute(
+  app: FastifyInstance,
+  deps: SettingsRouteDeps,
+): void {
   app.get('/api/diagnostics', async () => {
     const availableModels = deps.providerService
       .listModels()
@@ -366,4 +399,5 @@ export function registerSettingsRoutes(
   registerDirectoryRoutes(app, deps);
   registerModelRoutes(app, deps);
   registerAppSettingsRoutes(app, deps);
+  registerDiagnosticsRoute(app, deps);
 }

@@ -19,6 +19,12 @@ class _CatalogSettings extends SettingsBundleNotifier {
       for (var index = 0; index < 30; index++)
         ProviderItem.fromJson({'id': 'provider-$index', 'name': '服务商 $index'}),
       ProviderItem.fromJson({
+        'id': 'beta',
+        'name': 'Beta',
+        'configured': true,
+        'enabled': false,
+      }),
+      ProviderItem.fromJson({
         'id': 'alpha',
         'name': '已配置服务商 Alpha',
         'configured': true,
@@ -29,6 +35,14 @@ class _CatalogSettings extends SettingsBundleNotifier {
         'providerId': 'provider-0',
         'modelId': 'public',
         'name': '内置目录模型',
+        'managed': false,
+        'enabled': false,
+      }),
+      ModelItem.fromJson({
+        'providerId': 'beta',
+        'modelId': 'beta-text',
+        'name': 'Beta 模型',
+        'enabled': false,
       }),
       ModelItem.fromJson({
         'providerId': 'alpha',
@@ -44,6 +58,14 @@ class _CatalogSettings extends SettingsBundleNotifier {
       }),
     ],
   );
+
+  void clearModels({required bool configured}) {
+    state = SettingsBundle(
+      providers: state.providers
+          .where((p) => configured || !p.configured)
+          .toList(),
+    );
+  }
 
   void refreshFixedModel({required bool available}) {
     state = SettingsBundle(
@@ -155,16 +177,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('视觉模型'), findsNothing);
     expect(find.text('暂无匹配的模型'), findsOneWidget);
+    await tester.tap(find.text('清除筛选'));
+    await tester.pumpAndSettle();
+    expect(find.text('视觉模型'), findsOneWidget);
+    expect(find.text('文本模型'), findsOneWidget);
+    expect(find.text('内置目录模型'), findsNothing);
   });
 
   testWidgets('全局模型按服务商和 ID 筛选，清空服务商后恢复跨服务商搜索', (tester) async {
     await _showSettings(tester, 'models');
+    expect(find.text('内置目录模型'), findsNothing);
+    expect(find.text('文本模型'), findsOneWidget);
+    expect(find.text('视觉模型'), findsOneWidget);
+    expect(find.text('服务商已停用'), findsOneWidget);
     final filter = find.byType(QingluanSelect<String?>);
     await tester.tap(filter);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(MenuItemButton, '服务商 0'));
+    expect(find.widgetWithText(MenuItemButton, '服务商 0'), findsNothing);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Beta'));
     await tester.pumpAndSettle();
-    expect(find.text('内置目录模型'), findsOneWidget);
+    expect(find.text('Beta 模型'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     expect(find.text('文本模型'), findsNothing);
     await tester.tap(filter);
     await tester.pumpAndSettle();
@@ -185,6 +218,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('alpha-vision'), findsOneWidget);
     expect(find.text('文本模型'), findsNothing);
+  });
+
+  testWidgets('已停用筛选保留可重新启用的模型，服务商停用归入不可用', (tester) async {
+    await _showSettings(tester, 'models');
+    await tester.tap(find.text('全部模型'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '已停用'));
+    await tester.pumpAndSettle();
+    expect(find.text('视觉模型'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
+    await tester.tap(find.text('已停用'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '不可用'));
+    await tester.pumpAndSettle();
+    expect(find.text('服务商已停用'), findsOneWidget);
+    expect(find.text('视觉模型'), findsNothing);
+    expect(find.text('内置目录模型'), findsNothing);
+  });
+
+  testWidgets('无模型与未配置服务商分别提示，不展示无效的默认选择器', (tester) async {
+    await _showSettings(tester, 'models');
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsScreen)),
+    );
+    final notifier =
+        container.read(settingsBundleProvider.notifier) as _CatalogSettings;
+    notifier.clearModels(configured: true);
+    await tester.pumpAndSettle();
+    expect(find.text('已配置的服务商暂无模型'), findsOneWidget);
+    expect(find.byKey(const Key('default_model_select')), findsNothing);
+    notifier.clearModels(configured: false);
+    await tester.pumpAndSettle();
+    expect(find.text('尚未配置模型服务商'), findsOneWidget);
+    await tester.tap(find.text('配置模型服务商'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProviderCatalogPage), findsOneWidget);
   });
 
   testWidgets('固定默认模型恢复可用时，设置页原位刷新已选标签', (tester) async {
@@ -238,7 +307,10 @@ void main() {
     await _showSettings(tester, 'providers', connected: false);
     final catalog = find.byType(ProviderCatalogPage);
     final toggle = find.descendant(of: catalog, matching: find.byType(Switch));
-    expect(tester.widget<Switch>(toggle).onChanged, isNull);
+    expect(toggle, findsNWidgets(2));
+    for (final item in tester.widgetList<Switch>(toggle)) {
+      expect(item.onChanged, isNull);
+    }
     expect(find.textContaining('已配置 ·'), findsOneWidget);
     await tester.tap(find.text('已配置服务商 Alpha'));
     await tester.pumpAndSettle();

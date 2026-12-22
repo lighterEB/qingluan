@@ -149,7 +149,11 @@ class _ProviderModelsPaneState extends ConsumerState<ProviderModelsPane> {
                     return ModelRow(
                       model: model,
                       notifier: ref.read(settingsBundleProvider.notifier),
-                      connected: widget.connected,
+                      connected:
+                          widget.connected &&
+                          widget.provider.enabled &&
+                          widget.provider.configured,
+                      canAdd: widget.provider.configured && canEdit,
                       canEdit: canEdit,
                       onEdit: () => showAddCustomModelDialog(context, ref, [
                         widget.provider,
@@ -172,15 +176,16 @@ class ModelRow extends StatelessWidget {
     required this.canEdit,
     required this.onEdit,
     this.onOpen,
-    this.providerName,
+    this.provider,
+    this.canAdd = false,
     this.isDefault = false,
   });
   final SettingsBundleNotifier notifier;
   final ModelItem model;
-  final bool connected, canEdit, isDefault;
+  final bool connected, canEdit, isDefault, canAdd;
   final VoidCallback onEdit;
   final VoidCallback? onOpen;
-  final String? providerName;
+  final ProviderItem? provider;
   Future<void> _change(
     BuildContext context,
     Future<void> Function() action,
@@ -200,8 +205,14 @@ class ModelRow extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => QingluanAlertDialog(
-        title: Text(l.deleteCustomModelTitle(model.name)),
-        content: Text(l.deleteCustomModelDesc),
+        title: Text(
+          model.isCustom
+              ? l.deleteCustomModelTitle(model.name)
+              : l.catalogModelRemoveTitle(model.name),
+        ),
+        content: Text(
+          model.isCustom ? l.deleteCustomModelDesc : l.catalogModelRemoveHint,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -209,7 +220,7 @@ class ModelRow extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l.delete),
+            child: Text(model.isCustom ? l.delete : l.catalogModelRemove),
           ),
         ],
       ),
@@ -217,7 +228,9 @@ class ModelRow extends StatelessWidget {
     if (confirmed == true && context.mounted) {
       await _change(
         context,
-        () => notifier.deleteCustomModel(model.providerId, model.modelId),
+        () => model.isCustom
+            ? notifier.deleteCustomModel(model.providerId, model.modelId)
+            : notifier.setModelManaged(model, false),
       );
     }
   }
@@ -231,13 +244,15 @@ class ModelRow extends StatelessWidget {
     );
     void check() => showModelCheckDialog(context, notifier, model);
     void remove() => _confirmDelete(context);
-    if (providerName case final name?) {
+    if (provider case final owner?) {
       return CatalogModelRow(
         model: model,
-        providerName: name,
+        provider: owner,
         isDefault: isDefault,
         onOpen: onOpen,
-        onToggle: connected ? toggle : null,
+        onToggle: connected && owner.enabled && owner.configured
+            ? toggle
+            : null,
         onEdit: canEdit ? onEdit : null,
         onDelete: canEdit ? remove : null,
         onCheck: canEdit && model.available ? check : null,
@@ -281,24 +296,36 @@ class ModelRow extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: l.modelCheck,
-            icon: const Icon(LucideIcons.play, size: 18),
-            onPressed: canEdit && model.available ? check : null,
-          ),
-          if (model.isCustom) ...[
+          if (!model.managed)
+            TextButton(
+              onPressed: canAdd
+                  ? () => _change(
+                      context,
+                      () => notifier.setModelManaged(model, true),
+                    )
+                  : null,
+              child: Text(l.add),
+            )
+          else ...[
             IconButton(
-              tooltip: l.editCustomModel,
-              icon: const Icon(LucideIcons.pencil, size: 18),
-              onPressed: canEdit ? onEdit : null,
+              tooltip: l.modelCheck,
+              icon: const Icon(LucideIcons.play, size: 18),
+              onPressed: canEdit && model.available ? check : null,
             ),
-            IconButton(
-              tooltip: l.delete,
-              icon: const Icon(LucideIcons.trash2, size: 18),
-              onPressed: canEdit ? remove : null,
-            ),
+            if (model.isCustom) ...[
+              IconButton(
+                tooltip: l.editCustomModel,
+                icon: const Icon(LucideIcons.pencil, size: 18),
+                onPressed: canEdit ? onEdit : null,
+              ),
+              IconButton(
+                tooltip: l.delete,
+                icon: const Icon(LucideIcons.trash2, size: 18),
+                onPressed: canEdit ? remove : null,
+              ),
+            ],
+            Switch(value: model.enabled, onChanged: connected ? toggle : null),
           ],
-          Switch(value: model.enabled, onChanged: connected ? toggle : null),
         ],
       ),
     );

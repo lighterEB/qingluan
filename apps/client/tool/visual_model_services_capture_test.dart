@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -167,6 +168,12 @@ void main() {
       await _capture(tester, 'models-1280x800-${theme.name}');
       await _tap(tester, find.widgetWithText(ListTile, '模型'));
       await _capture(tester, 'global-models-1280x800-${theme.name}');
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.text('Model A')));
+      await tester.pumpAndSettle();
+      await _capture(tester, 'global-models-hover-${theme.name}');
+      await mouse.removePointer();
       await _tap(tester, find.text('Model A'));
       expect(find.text('模型规格'), findsOneWidget);
       await _capture(tester, 'model-details-1280x800-${theme.name}');

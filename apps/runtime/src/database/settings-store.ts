@@ -94,6 +94,7 @@ export const SETTINGS_KEYS = {
   projectResourcePolicy: 'project_resource_policy',
   disabledProviders: 'disabled_providers',
   disabledModels: 'disabled_models',
+  managedBuiltinModels: 'managed_builtin_models',
   customProviders: 'custom_providers',
   codemodeSettings: 'codemode_settings',
   advancedSettings: 'advanced_settings',
@@ -228,6 +229,51 @@ export class SettingsStore {
         DEFAULT_SETTINGS.disabledModels,
       ),
     };
+  }
+
+  referencedModelKeys(): Set<string> {
+    const rows = this.db
+      .prepare(
+        `
+      SELECT model_provider AS provider, model_id AS id FROM assistants
+      UNION SELECT model_provider, model_id FROM sessions
+      UNION SELECT model_override_provider, model_override_id FROM sessions
+    `,
+      )
+      .all();
+    const { defaultModel, disabledModels } = this.getSnapshot();
+    const keys = new Set(disabledModels);
+    if (defaultModel.mode === 'fixed')
+      keys.add(modelKey(defaultModel.providerId, defaultModel.modelId));
+    for (const { provider, id } of rows) {
+      if (typeof provider === 'string' && typeof id === 'string')
+        keys.add(modelKey(provider, id));
+    }
+    return keys;
+  }
+
+  setBuiltinMembership(
+    providerId: string,
+    modelId: string,
+    managed: boolean,
+  ): void {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const keys = new Set(
+        this.getJson<string[]>(SETTINGS_KEYS.managedBuiltinModels, []),
+      );
+      const key = modelKey(providerId, modelId);
+      if (managed) keys.add(key);
+      else {
+        keys.delete(key);
+        this.clearDisabledModelState(providerId, modelId);
+      }
+      this.setJson(SETTINGS_KEYS.managedBuiltinModels, [...keys]);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   clearDisabledProviderState(providerId: string): void {

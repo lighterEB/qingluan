@@ -118,7 +118,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLarge => '大';
 
   @override
-  String get modelPageDescription => '设置默认选项，管理各服务商的模型。';
+  String get modelPageDescription => '设置默认选项，管理已添加的模型。';
+
+  @override
+  String get addCatalogModel => '添加模型';
+
+  @override
+  String get catalogModelAdded => '已添加';
+
+  @override
+  String get catalogModelRemove => '移除模型';
+
+  @override
+  String catalogModelRemoveTitle(String name) {
+    return '移除模型「$name」？';
+  }
+
+  @override
+  String get catalogModelRemoveHint => '保留会话历史和已有模型选择。移除后该模型不可用，可从服务商目录重新添加。';
+
+  @override
+  String get noManagedModels => '尚未添加模型';
+
+  @override
+  String get catalogModelSource => '服务商目录';
+
+  @override
+  String get modelCatalogNoProviders => '尚未配置模型服务商';
+
+  @override
+  String get modelCatalogEmpty => '已配置的服务商暂无模型';
+
+  @override
+  String get modelCatalogClearFilters => '清除筛选';
+
+  @override
+  String get modelProviderDisabled => '服务商已停用';
+
+  @override
+  String get modelNoneAvailable => '暂无可用模型';
 
   @override
   String get modelDefaultsHint => '会话和助手未指定模型时使用。';

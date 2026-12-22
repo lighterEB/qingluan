@@ -83,7 +83,7 @@ flutter pub get --enforce-lockfile
 flutter run -d <target>
 ```
 
-No separate server setup is needed on first launch. Open **Settings → Model Providers** (设置 → 模型服务商) to configure a provider or add a compatible endpoint and discover and import models. Open **Settings → Models** (设置 → 模型) to browse models across providers, inspect their limits, and select a default model and thinking level. While a task runs, choose whether to steer it or queue a follow-up after sending text. Preferences can also set a default action. For platform prerequisites, Release bundles, and Windows installer packaging, see the [client build guide (Chinese)](apps/client/README.md).
+No separate server setup is needed on first launch. Open **Settings → Model Providers** (设置 → 模型服务商) to configure a built-in provider and add the models you need, or add a compatible endpoint and import selected models. Open **Settings → Models** (设置 → 模型) to browse models across providers, inspect their limits, and select a default model and thinking level. While a task runs, choose whether to steer it or queue a follow-up after sending text. Preferences can also set a default action. For platform prerequisites, Release bundles, and Windows installer packaging, see the [client build guide (Chinese)](apps/client/README.md).
 
 ## Architecture
 
