@@ -14,7 +14,7 @@ Thumbs.db
 .env.*
 !.env.example
 
-# Node.js / Runtime
+# Bun / Runtime
 node_modules/
 apps/runtime/dist/
 apps/runtime/dist-test/

@@ -4,27 +4,17 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "26.13.1"
+    "bun": "1.5.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.test.json --noEmit",
-    "lint": "eslint .",
-    "format": "prettier --write --single-quote --trailing-comma all src test spikes package.json tsconfig.json tsconfig.test.json tsconfig.spikes.json eslint.config.js",
-    "format:check": "prettier --check --single-quote --trailing-comma all src test spikes package.json tsconfig.json tsconfig.test.json tsconfig.spikes.json eslint.config.js",
-    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
-    "build:spikes": "tsc -p tsconfig.spikes.json",
-    "check:spikes": "tsc -p tsconfig.spikes.json --noEmit",
-    "spike:01": "npm run build:spikes && node --test dist-spikes/spikes/01-basic-session.test.js",
-    "spike:02": "npm run build:spikes && node --test dist-spikes/spikes/02-execution-lifecycle.test.js",
-    "spike:03": "npm run build:spikes && node --test dist-spikes/spikes/03-session-management.test.js",
-    "spike:04": "npm run build:spikes && node --test dist-spikes/spikes/04-session-*.test.js",
-    "spike:05": "npm run build:spikes && node --test dist-spikes/spikes/05-*.test.js",
-    "spike:06": "npm run build:spikes && node --test dist-spikes/spikes/06-models.test.js",
-    "spike:07": "npm run build:spikes && node --test dist-spikes/spikes/07-context.test.js",
-    "spike:08": "npm run build:spikes && node --test dist-spikes/spikes/08-resources.test.js",
-    "spike:09": "npm run build:spikes && node --test dist-spikes/spikes/09-*.test.js",
-    "test:spikes": "npm run build:spikes && node --test dist-spikes/spikes/*.test.js"
+    "build": "bun build.mjs",
+    "typecheck": "bun --bun run tsc -p tsconfig.test.json --noEmit",
+    "lint": "bun --bun run eslint .",
+    "format": "bun --bun run prettier --write --single-quote --trailing-comma all src test spikes package.json tsconfig.json tsconfig.test.json tsconfig.spikes.json eslint.config.js build.mjs entry.mjs",
+    "format:check": "bun --bun run prettier --check --single-quote --trailing-comma all src test spikes package.json tsconfig.json tsconfig.test.json tsconfig.spikes.json eslint.config.js build.mjs entry.mjs",
+    "test": "bun test --isolate --timeout=30000 ./test/",
+    "check:spikes": "bun --bun run tsc -p tsconfig.spikes.json --noEmit",
+    "test:spikes": "bun test --isolate --timeout=30000 ./spikes/"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "1.10.0",

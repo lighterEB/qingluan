@@ -9,6 +9,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 
 import type { AssistantStore } from '../database/assistant-store.js';
+import { configurePackageCommand } from './package-command.js';
 import { packageSkillMatcher, skillStableId } from './skill-identity.js';
 import {
   isDirectResourcePath,
@@ -318,6 +319,7 @@ export class ResourceService {
     cwd: string,
     settings: SettingsManager,
   ): DefaultPackageManager {
+    configurePackageCommand(settings);
     return new DefaultPackageManager({
       cwd,
       agentDir: this.config.agentDir,

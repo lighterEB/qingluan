@@ -21,6 +21,7 @@ import type { WorkspaceStore } from '../database/workspace-store.js';
 import { isDirectory } from '../fs-utils.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import { ServiceError } from '../settings/provider-service.js';
+import { configurePackageCommand } from './package-command.js';
 import {
   packageSkillMatcher,
   skillStableId,
@@ -189,6 +190,7 @@ export class ResourceCatalogService {
   private createLoader(cwd: string, trusted: boolean) {
     const settings = SettingsManager.create(cwd, this.config.agentDir);
     settings.setProjectTrusted(trusted);
+    configurePackageCommand(settings);
     const packages = new DefaultPackageManager({
       cwd,
       agentDir: this.config.agentDir,

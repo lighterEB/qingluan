@@ -6,7 +6,7 @@ import { loadRuntimeConfig } from '../src/config.js';
 
 await test('Runtime reports its compiled product version', () => {
   const version = readFileSync(
-    new URL('../../../../VERSION', import.meta.url),
+    new URL('../../../VERSION', import.meta.url),
     'utf8',
   ).trim();
   const env = { QINGLUAN_RUNTIME_TOKEN: 'fixture' };
