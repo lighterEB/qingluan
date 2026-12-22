@@ -88,8 +88,8 @@ void test('旧库仅首次迁入配置和引用，移除后重启不会自动添
     QINGLUAN_DATA_DIR: rt.dataDir,
     QINGLUAN_RUNTIME_TOKEN: 'test',
   });
-  const db = new DatabaseSync(join(rt.dataDir, 'qingluan.sqlite'));
-  t.after(() => db.close());
+  // 先释放第二个 SQLite 连接，再由 createTestRuntime 的清理钩子删除目录。
+  using db = new DatabaseSync(join(rt.dataDir, 'qingluan.sqlite'));
   const store = new SettingsStore(db);
   await rt.api('/api/providers/openai/api-key', {
     method: 'PUT',
