@@ -50,7 +50,7 @@
 
 青鸾目前处于 **Alpha** 阶段，源码已公开，欢迎体验与反馈（查看[当前开发版本](VERSION)与[变更记录](CHANGELOG.md)）：
 
-- **安装包尚未发布**：当前未提供预编译安装包，需从源码构建运行；后续发布请关注 [Releases](https://github.com/lighterEB/qingluan/releases)。
+- **预发布安装包**：在 [Releases](https://github.com/lighterEB/qingluan/releases) 下载对应架构的安装包、校验文件及第三方许可说明。Alpha 版尚未完成分发签名和公证，升级前请备份数据。维护者参阅[发布流程](docs/release-management.md#发布候选流水线)。
 - **界面语言**：桌面端目前仅提供简体中文界面，其他语言本地化尚未开始。
 - **当前范围**：青鸾长期以 0.x 版本演进，当前聚焦 Windows、macOS 和 Linux 桌面本地模式，不提供移动端、远程访问或扩展市场。详见[产品能力矩阵](docs/feature-matrix.md)和[路线图](docs/roadmap.md)。
 - **开发进度与验收记录**：各平台验证范围与剩余发布门槛见 [开发进度](docs/progress.md)。

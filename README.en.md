@@ -50,7 +50,7 @@ Bring your own model providers (BYOK) so your agent can inspect files, understan
 
 Qingluan is in **Alpha**. The repository is public, and early feedback is welcome (see the [current development version](VERSION) and [changelog (Chinese)](CHANGELOG.md)):
 
-- **No prebuilt installers yet** — Installers have not been published yet; build and run from source for now, and watch [Releases](https://github.com/lighterEB/qingluan/releases) for future downloads.
+- **Pre-release builds** — Download the package for your platform, checksums and third-party notices from [Releases](https://github.com/lighterEB/qingluan/releases). Alpha builds are not distribution-signed or notarized. Back up your data before upgrading. See the [release process (Chinese)](docs/release-management.md#发布候选流水线).
 - **UI language** — The desktop interface is currently in **Simplified Chinese only** (English UI localization is not yet implemented).
 - **Current scope** — Qingluan will continue to evolve through 0.x releases. It runs locally on Windows, macOS, and Linux. Mobile apps, remote access, and an extension marketplace are outside the current scope. See the [capability matrix](docs/feature-matrix.md) and [roadmap](docs/roadmap.md) (Chinese).
 - **Progress & verification** — See [development progress (Chinese)](docs/progress.md) for platform verification details and remaining release gates.
