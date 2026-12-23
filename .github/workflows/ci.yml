@@ -5,7 +5,6 @@ on:
     branches: [main]
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       full:
@@ -23,8 +22,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ inputs.candidate && 'candidate' || 'verify' }}
-  cancel-in-progress: true
+  # 新 PR 提交可取消旧检查；不要让后续 main 推送中断候选归档。
+  group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FLUTTER_VERSION: '3.50.1'
@@ -42,6 +42,7 @@ jobs:
       pull-requests: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      package_mode: ${{ steps.package.outputs.package_mode }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,6 +52,16 @@ jobs:
 
       - name: Test CI scope policy
         run: python3 .github/test-ci-scope.py
+
+      - name: Select packaging mode
+        id: package
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: bash .github/package-mode.sh | tee -a "$GITHUB_OUTPUT"
 
       - name: Select desktop platforms
         id: plan
@@ -66,8 +77,6 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$PRIVATE_REPOSITORY" == false ]]; then
-            macos=true
-          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
             macos=true
           elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             macos="$FULL"
@@ -196,14 +205,15 @@ jobs:
           done
 
       - name: Package Linux release candidate
-        if: inputs.candidate == true || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
+        if: needs.scope.outputs.package_mode == 'archive' || needs.scope.outputs.package_mode == 'rehearse'
         run: bash scripts/package-unix-release.sh linux-x64
 
       - name: Archive verified Linux candidate
-        if: inputs.candidate == true && github.ref == 'refs/heads/main' && github.event.repository.private == false
+        if: needs.scope.outputs.package_mode == 'archive' && github.ref == 'refs/heads/main' && github.event.repository.private == false && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qingluan-linux-x64
+          overwrite: true
           path: release-candidate/*
           if-no-files-found: error
           compression-level: 0
@@ -400,21 +410,22 @@ jobs:
           flutter test --no-pub --reporter expanded test/runtime_e2e_test.dart
 
       - name: Package Windows release candidate
-        if: matrix.platform == 'windows' && (inputs.candidate == true || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/')))
+        if: matrix.platform == 'windows' && (needs.scope.outputs.package_mode == 'archive' || needs.scope.outputs.package_mode == 'rehearse')
         run: ./scripts/package-windows-release.ps1
 
       - name: Package macOS release candidate
-        if: matrix.platform == 'macos' && (inputs.candidate == true || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/')))
+        if: matrix.platform == 'macos' && (needs.scope.outputs.package_mode == 'archive' || needs.scope.outputs.package_mode == 'rehearse')
         shell: bash
         env:
           PACKAGE_TARGET: ${{ matrix.package }}
         run: bash scripts/package-unix-release.sh "$PACKAGE_TARGET"
 
       - name: Archive verified desktop candidate
-        if: inputs.candidate == true && github.ref == 'refs/heads/main' && github.event.repository.private == false
+        if: needs.scope.outputs.package_mode == 'archive' && github.ref == 'refs/heads/main' && github.event.repository.private == false && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qingluan-${{ matrix.package }}
+          overwrite: true
           path: release-candidate/*
           if-no-files-found: error
           compression-level: 0

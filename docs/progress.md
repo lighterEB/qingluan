@@ -1,6 +1,6 @@
 # 开发进度
 
-更新于 2026-12-22。当前目标是 **0.1 基础与可靠性**，当前版本 [`0.1.0-alpha.2`](../VERSION)（首个公开 Alpha 预发布候选，Bun 版重新进入发布准备；尚未打 Tag 或公开发布）。代码已合并、自动化通过、实机验收和可发布是不同状态。
+更新于 2026-12-23。当前目标是 **0.1 基础与可靠性**，当前版本 [0.1.0-alpha.2](https://github.com/lighterEB/qingluan/releases/tag/v0.1.0-alpha.2) 已公开预发布。代码已合并、自动化通过、实机验收和可发布是不同状态。
 
 ## 当前工作
 
@@ -9,7 +9,7 @@
 - [工作台与设置 2.1](handoff/settings-21-implementation.md)：本地 Bun 预研工作树已并入 `feat/settings-21-local` 的原生客户端快照，包含偏好与外观、模型服务商分栏、全局模型列表、发射台和消息队列。macOS Intel 联合测试包已通过客户端 227 项、界面走查 4 项、包内双进程 2 项及独立数据目录启动退出检查。工作台与设置页往返改为 160 毫秒原位淡入，减少动效时直接切换；本次复验 33 项相关测试并抽查转场中间帧。2.1 是设计编号，未合入主干或发布。原生输入法、真实服务和其余设计差异待验。
 - [Bun Runtime 迁移](research/bun-runtime.md)：本地工作树已切换到 Bun 1.5.0、`bun.lock` 与独立编译入口，移除预研源码替换。macOS Intel 在无 Node/npm 的 PATH 下构建，运行时 141 项、Pi 26 项、Flutter 230 项、编译包专项 4 项通过。启动测试改为直接验证独立进程及 CLI，不与旧版测试数相加。仓库外中文路径启动、握手和正常退出已复核；临时数据完成旧 Node 与新 Bun 顺序交替续聊回读。其他架构、真实服务、安装升级回退、许可证和 CI 待验；工作流修改须人工审查。
 - [模型服务商配置](handoff/provider-config-ux.md)：[#73](https://github.com/lighterEB/qingluan/pull/73) 接续 #77 交接快照，已合入 `main`（`4bc2bbc`）。分组目录、详情、断连与忙碌保护、模型目录解析和导入已通过自动化验证，不在此前构建的 Alpha 候选包中。完整连接向导、OAuth、工具与图片能力实测不在本轮范围。
-- 版本准备：沿用 [#76](https://github.com/lighterEB/qingluan/pull/76) 的 `0.1.0-alpha.2`。此前 [Node 四架构候选包](https://github.com/lighterEB/qingluan/actions/runs/50325796544)来自 `699e22f`，不再用于本次分发。发布 PR 先完成四架构打包演练和人工审查；合并后从验证过的 main 重新生成同批候选。分发许可、实机验收与发布审批见 [#52](https://github.com/lighterEB/qingluan/issues/52)。
+- 发布流程第一阶段：[#83](https://github.com/lighterEB/qingluan/pull/83) 合入 `c2d5f9f`，四架构 [Bun 候选](https://github.com/lighterEB/qingluan/actions/runs/51232725708) 已用于公开预发布。相同 SHA 的独立候选和 Tag CI 各耗时约 23 分钟。新方案由版本合入时的主干 CI 归档，不再为 Tag 重建，手动补建保留。已本地核对触发策略，真实版本合并归档待下次获准发布时验证。
 - 桌面本地模式使用 Flutter 客户端和内置 Bun / Pi SDK 1.10.0 Runtime。对话、工作区、模型、审批、助手协作、技能、提示词模板与 MCP 的实现范围见[能力矩阵](feature-matrix.md)。
 - 审计整改：以 `0eca036` 为起点至 `fb27ab1`，原始 CR-001～064 及追加 CR-065 共 65 项中，62 项代码、测试及文案整改已合入；CR-009～011 的协议、架构边界与验收分层已由 [#71](https://github.com/lighterEB/qingluan/pull/71) 同步。跟踪 Issue [#52](https://github.com/lighterEB/qingluan/issues/52) 保持开启，用于跟踪尚未完成的真实服务、实机交互、安装升级、签名和许可验收，不因代码合入而视为通过。
 - 文档治理：长期 0.x 规则与能力矩阵已随 [#72](https://github.com/lighterEB/qingluan/pull/72) 合入；[#74](https://github.com/lighterEB/qingluan/pull/74) 将早期技术预研、交互研究、两版原型、令牌草案和开源切换记录转入[历史归档](archive/README.md)，保留 v5.9 原型、实际图标、QA 清单及未验证的分发条件。现行规范与验收清单独立维护，审计台账保留至 #52 验收完成。

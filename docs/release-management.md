@@ -49,7 +49,9 @@
 
 ## 发布候选流水线
 
-普通 CI 按四个架构执行原生验收；`release/` 同仓库 PR 额外进行打包演练，不上传候选安装包。独立 [Release candidate](../.github/workflows/release.yml) 仅从公开 main 手动触发，复用同一套 CI 的锁定工具链及检查，生成各架构安装包、同名 `.sha256` 校验文件和 `.manifest.json` 构建清单，并归档为 Actions artifacts（14 天）。这些 Artifacts 仅供验收，不是应用内更新源；正式发布时须将同批文件作为 GitHub Release assets，保证名称唯一。工作流不创建 Tag 或 GitHub Release。
+公开仓库 CI 保留四架构原生验收；同仓库 `release/` PR 只演练打包，不上传候选。版本 PR 合并前须取得候选归档授权。公开 `main` 推送前后根 `VERSION` 内容变化时，直接由该次 [CI](../.github/workflows/ci.yml) 打包并归档四个目标的安装包、同名 `.sha256` 和 `.manifest.json`，保留 14 天。普通推送不归档，Tag 推送不再触发全量构建。
+
+只重跑失败的作业；同一运行内重跑的架构替换自己的归档，其他架构沿用成功产物。以同一运行 ID 和源码 SHA 为准，记录各清单的实际尝试次数。因归档过期、修复后版本号未变等原因确需重新生成整批候选时，经授权从公开 `main` 手动触发 [Release candidate](../.github/workflows/release.yml)，不拼接不同运行。候选归档不是更新源，构建工作流无权创建 Tag 或 Release。
 
 | 目标 | 构建环境 | 候选文件 |
 | --- | --- | --- |
@@ -62,7 +64,7 @@ macOS 使用单架构原生构建，核验 app 与独立 Runtime 架构，并验
 
 1. 用户确定发布范围与目标版本，从最新已验证 main 建立发布 PR，更新 VERSION、派生值及 CHANGELOG。
 2. PR 人工审查，完成综合验收并固定源码 Commit。所有目标平台从同一 Commit 构建。
-3. 使用对应锁定工具链生成安装或可迁移包；核对完整版本、原生版本、包内 Runtime、安装启动升级和退出。实际签名和系统兼容性按发布范围验收，生成 SHA-256 和构建清单。
+3. 记录版本合并提交的主干 CI 运行 ID，确认该次全部检查成功，复用原始候选，不另起一轮构建；核对完整版本、原生版本、包内 Runtime、安装启动升级和退出。实际签名和系统兼容性按发布范围验收，生成 SHA-256 和构建清单。
 4. 经用户明确授权后，从已验收 Commit 创建不可变 `v<version>` Tag，使用已验收的同批产物创建 GitHub Release；Alpha/Beta/RC 标记为预发布，无后缀的常规版本不标记。禁止重建未经验证的产物替代已验收产物，禁止移动已发布 Tag 或覆盖发布文件。
 5. 确认远端 Tag、Release、产物与 CHANGELOG 对应；后续修复进入下一版本。
 

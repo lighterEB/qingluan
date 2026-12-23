@@ -2,6 +2,7 @@
 import runpy
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -65,6 +66,43 @@ class CiScopeTests(unittest.TestCase):
             capture_output=True, check=True,
         )
         self.assertEqual(result.stdout, b"true\n")
+
+
+class PackageModeTests(unittest.TestCase):
+    def test_only_authorized_main_builds_archive(self):
+        script = POLICY.with_name('package-mode.sh').resolve()
+        with tempfile.TemporaryDirectory() as cwd:
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=cwd, text=True).strip()
+
+            git('init', '-q')
+            version = Path(cwd) / 'VERSION'
+            version.write_text('0.1.0-alpha.2\n')
+            git('add', 'VERSION')
+            git('-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid',
+                'commit', '-qm', 'baseline')
+            env = dict(GITHUB_EVENT_NAME='push', GITHUB_REF='refs/heads/main',
+                       BEFORE_SHA=git('rev-parse', 'HEAD'), PRIVATE_REPOSITORY='false',
+                       GITHUB_REPOSITORY='owner/project', HEAD_REPO='owner/project',
+                       GITHUB_HEAD_REF='release/test', CANDIDATE='false')
+
+            def check(expected, **override):
+                result = subprocess.check_output(['bash', str(script)], cwd=cwd,
+                                                 env={**env, **override}, text=True)
+                self.assertEqual(result.strip(), 'package_mode=' + expected)
+
+            check('none')
+            version.write_text('0.1.0-alpha.3\n')
+            check('archive')
+            check('none', PRIVATE_REPOSITORY='true')
+            check('none', GITHUB_REF='refs/tags/v0.1.0-alpha.3')
+            check('rehearse', GITHUB_EVENT_NAME='pull_request')
+            check('none', GITHUB_EVENT_NAME='pull_request', HEAD_REPO='fork/project')
+            check('none', GITHUB_EVENT_NAME='pull_request', GITHUB_HEAD_REF='feat/test')
+            check('none', GITHUB_EVENT_NAME='workflow_dispatch')
+            check('archive', GITHUB_EVENT_NAME='workflow_dispatch', CANDIDATE='true')
+            check('none', GITHUB_EVENT_NAME='workflow_dispatch', CANDIDATE='true',
+                  GITHUB_REF='refs/heads/other')
 
 
 if __name__ == "__main__":
