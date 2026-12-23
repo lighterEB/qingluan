@@ -84,6 +84,21 @@ void main() {
     expect(findDevelopmentRuntime(cwd), entry.path);
   });
 
+  // Windows 创建进程和初始化 Bun 需要系统环境。只保留运行所需的变量，
+  // 不继承宿主的 Runtime 凭据、启动参数、模型密钥或代理。
+  final systemEnv = {
+    for (final entry in Platform.environment.entries)
+      if (const {
+        'SYSTEMROOT',
+        'WINDIR',
+        'COMSPEC',
+        'PATH',
+        'PATHEXT',
+        'TEMP',
+        'TMP',
+      }.contains(entry.key.toUpperCase()))
+        entry.key: entry.value,
+  };
   final runtime = Platform.environment['QINGLUAN_RUNTIME_PATH'];
   final skip = runtime == null ? '请设置 QINGLUAN_RUNTIME_PATH' : null;
   test('SP-10: 启动真实子进程、鉴权并在关闭管道后退出', () async {
@@ -94,6 +109,9 @@ void main() {
       runtime!,
       const [],
       environment: {
+        ...systemEnv,
+        'HOME': root.path,
+        if (Platform.isWindows) 'USERPROFILE': root.path,
         'QINGLUAN_RUNTIME_TOKEN': token,
         'QINGLUAN_CLIENT_STDIN': '1',
         'QINGLUAN_DATA_DIR': root.path,
@@ -102,13 +120,20 @@ void main() {
       includeParentEnvironment: false,
     );
     final client = HttpClient();
+    final errors = child.stderr.transform(utf8.decoder).join();
     try {
       final line = await child.stdout
           .transform(utf8.decoder)
           .transform(const LineSplitter())
-          .first
+          .firstWhere((_) => true, orElse: () => '')
           .timeout(const Duration(seconds: 20));
+      if (line.isEmpty) {
+        fail(
+          '未收到 ready：退出码 ${await child.exitCode.timeout(const Duration(seconds: 5))}，${await errors}',
+        );
+      }
       final ready = jsonDecode(line) as Map<String, dynamic>;
+      expect(ready['type'], 'ready');
       expect(ready['pid'], child.pid);
       expect(ready['version'], appVersion);
       final request = await client.getUrl(
@@ -127,9 +152,17 @@ void main() {
     }
   }, skip: skip);
   test('SP-10: 缺少启动凭据时退出，不能返回 ready', () async {
+    final root = await Directory.systemTemp.createTemp('qingluan-no-token-');
+    addTearDown(() => root.delete(recursive: true));
     final result = await Process.run(
       runtime!,
       const [],
+      environment: {
+        ...systemEnv,
+        'HOME': root.path,
+        if (Platform.isWindows) 'USERPROFILE': root.path,
+        'QINGLUAN_DATA_DIR': root.path,
+      },
       includeParentEnvironment: false,
     );
     expect(result.exitCode, isNot(0));
