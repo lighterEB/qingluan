@@ -8,9 +8,10 @@ const _wheelMinDurationMs = 90;
 const _wheelMaxDurationMs = 150;
 const _nearbyMinDurationMs = 130;
 const _nearbyMaxDurationMs = 220;
-const _followOmega = 16.0;
-const _followRestOffset = 0.05;
-const _followRestVelocity = 0.8;
+const _followMinOmega = 14.0;
+const _followMaxOmega = 90.0;
+const _followRestOffset = 0.5;
+const _followRestVelocity = 5.0;
 const _followMaxStepSeconds = 0.05;
 const _followSettleSeconds = 0.3;
 
@@ -97,7 +98,7 @@ class _LinearWheelScrollPosition extends ScrollPositionWithSingleContext {
       return;
     }
     final motion = _FollowEndMotion(this, pixels);
-    beginActivity(_FollowEndActivity(this, motion));
+    beginActivity(_FollowEndActivity(this, motion, vsync: context.vsync));
   }
 
   @override
@@ -142,10 +143,8 @@ class _WheelActivity extends DrivenScrollActivity {
 }
 
 class _FollowEndActivity extends DrivenScrollActivity {
-  _FollowEndActivity(
-    ScrollPositionWithSingleContext position,
-    _FollowEndMotion motion,
-  ) : super.simulation(position, motion, vsync: position.context.vsync);
+  _FollowEndActivity(super.delegate, super.simulation, {required super.vsync})
+    : super.simulation();
 
   // 流式跟随期间仍允许选择文本、打开菜单或拖动滚动。
   @override
@@ -186,10 +185,17 @@ class _FollowEndMotion extends Simulation {
     _restSince = null;
     if (dt <= 0) return _offset;
     final offsetFromTarget = _offset - target;
-    final temp = (_velocity + _followOmega * offsetFromTarget) * dt;
-    final decay = math.exp(-_followOmega * dt);
+    final omega = math.max(
+      _followMinOmega,
+      math.min(
+        _followMaxOmega,
+        _followMaxOmega - offsetFromTarget.abs() * 0.15,
+      ),
+    );
+    final temp = (_velocity + omega * offsetFromTarget) * dt;
+    final decay = math.exp(-omega * dt);
     final next = target + (offsetFromTarget + temp) * decay;
-    final nextVelocity = (_velocity - _followOmega * temp) * decay;
+    final nextVelocity = (_velocity - omega * temp) * decay;
     if ((next - target).abs() <= _followRestOffset &&
         nextVelocity.abs() <= _followRestVelocity) {
       _offset = target;
@@ -208,7 +214,8 @@ class _FollowEndMotion extends Simulation {
   @override
   bool isDone(double time) {
     final restSince = _restSince;
-    return restSince != null && time - restSince >= _followSettleSeconds;
+    final done = restSince != null && time - restSince >= _followSettleSeconds;
+    return done;
   }
 }
 
