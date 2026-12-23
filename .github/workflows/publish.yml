@@ -1,0 +1,56 @@
+name: Publish verified release
+run-name: 'Candidate ${{ inputs.run_id }} · ${{ inputs.confirm_tag || ''verify only'' }}'
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '已验收的 main CI 或 Release candidate 运行编号（不是作业编号）'
+        type: string
+        required: true
+      confirm_tag:
+        description: '留空只核验；已获发布授权并通过许可及安装验收后，填写完整 v 版本号即公开发布'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ inputs.confirm_tag && 'publish' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  GH_REPO: ${{ github.repository }}
+  CANDIDATE_RUN_ID: ${{ inputs.run_id }}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.ref_protected && !github.event.repository.private && !inputs.confirm_tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/publish.py
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.ref_protected && !github.event.repository.private && inputs.confirm_tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - *checkout
+      - name: Verify, stage assets and publish the approved tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM_TAG: ${{ inputs.confirm_tag }}
+        run: python3 -B .github/publish.py

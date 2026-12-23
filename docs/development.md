@@ -277,15 +277,17 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 `bun 
 
 提交 `pubspec.lock` 和 `apps/runtime/bun.lock`；CI 使用 `bun install --frozen-lockfile --ignore-scripts`。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
-使用 [GitHub Actions CI](../.github/workflows/ci.yml) 验收指向 `main` 的 PR、`main` 推送、`v*` 标签和手动触发。公开准备期间按仓库可见性过渡：
+使用 [GitHub Actions CI](../.github/workflows/ci.yml) 验收指向 `main` 的 PR、`main` 推送和手动触发。推送 Tag 不再重复编译相同提交。公开准备期间按仓库可见性过渡：
 
-- 私有仓库：同仓库可信 PR 使用专用 Linux、Windows 自托管 runner（独立非管理员账号 `qingluan-ci`）；不执行 fork PR。CI scope 使用[变更范围规则](../.github/ci-scope.py) 判断是否追加托管 macOS。关键共享代码、原生 macOS、依赖、发布打包及未知路径默认三平台；重命名检查原路径与新路径。`macos-required` 标签强制追加；手动 `full=false` 仅供双平台诊断，标签及默认手动构建均要求三平台。
+- 私有仓库：同仓库可信 PR 使用专用 Linux、Windows 自托管 runner（独立非管理员账号 `qingluan-ci`）；不执行 fork PR。CI scope 使用[变更范围规则](../.github/ci-scope.py) 判断是否追加托管 macOS。关键共享代码、原生 macOS、依赖、发布打包及未知路径默认三平台；重命名检查原路径与新路径。`macos-required` 标签强制追加；手动 `full=false` 仅供双平台诊断，默认手动构建要求三平台。
 - 公开仓库：同仓库及 fork PR 均仅使用 GitHub 标准托管 runner（`ubuntu-24.04`、`windows-2025`、`macos-26`、`macos-26-intel`），始终验收四个架构，不受 `full` 或路径分类影响。公开前必须注销仓库及其他可访问的持久自托管 runner；工作流条件不是安全边界。CI 只读令牌、不持久化 checkout 凭据、不使用发布密钥、不通过 `pull_request_target` 执行 PR 代码。外部贡献者的运行审批由 GitHub 设置控制。
 - 工作流及 CI 策略变更必须人工审查；发布前须对同一候选提交取得四个架构实际成功记录；未调度、取消、失败或不可用均不视为通过。
 - Intel 托管 Runner 原生冷构建耗时较长，`Desktop (macos-intel)` 作业超时上限为 60 分钟；其他作业保持现有上限。不改变测试、打包校验或必需检查范围。
 
 
-实际调度的架构使用与 `mise.toml` 同版的 Bun，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建、包内 Bun 版本及架构和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出。CI 测试只使用本地模型替身，不读取模型密钥。Xvfb 软件渲染不代替实机交互验收。普通 CI 不打包和上传产物；发布准备 PR 演练打包，独立手动 Release candidate 工作流归档已验证候选，不做分发签名或自动发布，见[版本管理与发布规范](release-management.md)。
+实际调度的架构使用与 `mise.toml` 同版的 Bun，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建、包内 Bun 版本及架构和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出。CI 测试只使用本地模型替身，不读取模型密钥。Xvfb 软件渲染不代替实机交互验收。普通 CI 不打包和上传产物；同仓库发布准备 PR 只演练打包。获准的版本变更合入公开 `main` 后，由该次 CI 直接打包归档，不再要求独立重建。手动 Release candidate 仅用于补建。候选构建不做分发签名或自动发布，见[版本管理与发布规范](release-management.md)。
+
+[发布工作流](../.github/workflows/publish.yml)不复用构建作业，不响应 PR 或 Tag，只允许在受保护的公开主干手动运行。默认仅能读取 Actions 和仓库内容。正式发布作业独立授予 `contents: write`，不使用个人令牌。执行发布前必须核实明确授权、安装验收和第三方许可。CI 运行 `python3 -B .github/test-ci-scope.py` 和 `python3 -B .github/test-release.py`，仅使用本地测试数据，不能用真实 Tag 或 Release 做测试。
 
 公开模式在临时托管环境安装 Linux 原生依赖，从 Flutter 官方归档下载对应架构 SDK，校验 SHA-256、Flutter 修订及 Dart 版本；Windows 使用独立临时目录并检查符号链接能力。升级 SDK 时同步工作流版本、修订和四架构归档校验值。私有过渡配置仍保留，禁止将持久 Runner 注册回公开仓库。不得为通过检查而降低系统安全设置。
 
@@ -303,7 +305,7 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 `bun 
 ### PR、自动合并与收尾清理
 
 - 不直接向 main 推送。阶段验收后推送短期分支，并在同一步通过 `gh pr create --base main --fill` 创建或关联 PR（尚在迭代或待验证时使用 `--draft`）；后续提交更新同一个 PR，避免遗留无 PR 追踪的远端分支。
-- 公开仓库启用 GitHub 原生分支保护与 Auto Merge，旧自定义自动合并工作流保持停用。获得合并授权的普通 PR 可使用 `gh pr merge --auto --merge`；版本及工作流变更须人工审查合并。原有四项必需检查 `CI scope`、`Runtime and Client checks`、`Desktop (windows)`、`Desktop (macos)` 必须成功；Intel CI 实测成功并合入 main 后，将 `Desktop (macos-intel)` 增列为第五项必需检查并核验配置。严格要求最新 main 基线并通过 PR 合并，禁止强推、删除 main 或以跳过作业代替真实检查。
+- 公开仓库启用 GitHub 原生分支保护与 Auto Merge，旧自定义自动合并工作流保持停用。获得合并授权的普通 PR 可使用 `gh pr merge --auto --merge`；版本及工作流变更须人工审查合并。五项必需检查 `CI scope`、`Runtime and Client checks`、`Desktop (windows)`、`Desktop (macos)`、`Desktop (macos-intel)` 必须成功。严格要求最新 main 基线并通过 PR 合并，禁止强推、删除 main 或以跳过作业代替真实检查。
 - 增删或重命名必需 Job 时，须同步检查并更新 GitHub 分支保护配置与工程规范；在不降低已有门禁的前提下验证新配置，人工审查合并。
 - CI 失败、PR 变化、main 前进或合并冲突时不合并；由该 PR 的负责方同步最新 main、推送并复验。多个 PR 并行时按最新 main 重新验收。
 - **合并或关闭后的清理**：
