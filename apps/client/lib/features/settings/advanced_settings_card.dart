@@ -90,7 +90,21 @@ class AdvancedSettingsNotifier extends Notifier<AdvancedRuntimeSettingsData> {
   }
 }
 
-/// 上下文压缩、Prompt 缓存、传输模式与代理配置（v4 扁平分组列表 + 外置标签）。
+Future<void> patchAdvanced(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, dynamic> body,
+) async {
+  try {
+    await ref.read(advancedSettingsProvider.notifier).patch(body);
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+}
+
 class AdvancedRuntimeSettingsCard extends ConsumerStatefulWidget {
   const AdvancedRuntimeSettingsCard({super.key});
 
@@ -114,7 +128,9 @@ class _AdvancedRuntimeSettingsCardState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final data = ref.watch(advancedSettingsProvider);
-    final notifier = ref.read(advancedSettingsProvider.notifier);
+    final connected = ref.watch(runtimeApiProvider) != null;
+    Future<void> patch(Map<String, dynamic> values) =>
+        patchAdvanced(context, ref, values);
     if (!_synced && data.httpProxy.isNotEmpty) {
       _proxyCtrl.text = data.httpProxy;
       _synced = true;
@@ -123,22 +139,13 @@ class _AdvancedRuntimeSettingsCardState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        V4SectionTitle(text: l10n.advancedRuntimeTitle),
-        const SizedBox(height: 10),
         V4FlatList(
           children: [
-            V4FlatRow(
-              title: Text(l10n.advancedCompaction),
-              trailing: Switch(
-                value: data.compactionEnabled,
-                onChanged: (v) => notifier.patch({'compactionEnabled': v}),
-              ),
-            ),
             V4FlatRow(
               title: Text(l10n.advancedRetry),
               trailing: Switch(
                 value: data.retryEnabled,
-                onChanged: (v) => notifier.patch({'retryEnabled': v}),
+                onChanged: connected ? (v) => patch({'retryEnabled': v}) : null,
               ),
             ),
             Padding(
@@ -150,6 +157,7 @@ class _AdvancedRuntimeSettingsCardState
                     label: l10n.advancedCacheWarming,
                     child: QingluanSelect<String>(
                       value: data.cacheWarming,
+                      enabled: connected,
                       options: [
                         QingluanSelectOption(
                           value: 'off',
@@ -164,7 +172,7 @@ class _AdvancedRuntimeSettingsCardState
                           label: l10n.advancedCacheIdle,
                         ),
                       ],
-                      onChanged: (v) => notifier.patch({'cacheWarming': v}),
+                      onChanged: (v) => patch({'cacheWarming': v}),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -172,19 +180,26 @@ class _AdvancedRuntimeSettingsCardState
                     label: l10n.advancedTransport,
                     child: QingluanSelect<String>(
                       value: data.transport,
-                      options: const [
-                        QingluanSelectOption(value: 'auto', label: '自动（auto）'),
-                        QingluanSelectOption(value: 'sse', label: 'SSE 流式'),
+                      enabled: connected,
+                      options: [
                         QingluanSelectOption(
+                          value: 'auto',
+                          label: l10n.settingsAutoTransport,
+                        ),
+                        QingluanSelectOption(
+                          value: 'sse',
+                          label: l10n.settingsSse,
+                        ),
+                        const QingluanSelectOption(
                           value: 'websocket',
                           label: 'WebSocket',
                         ),
                         QingluanSelectOption(
                           value: 'websocket-cached',
-                          label: 'WebSocket（缓存会话）',
+                          label: l10n.settingsWebsocketCache,
                         ),
                       ],
-                      onChanged: (v) => notifier.patch({'transport': v}),
+                      onChanged: (v) => patch({'transport': v}),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -195,17 +210,16 @@ class _AdvancedRuntimeSettingsCardState
                         Expanded(
                           child: TextField(
                             controller: _proxyCtrl,
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              hintText: 'http://127.0.0.1:7890',
-                            ),
+                            enabled: connected,
+                            decoration: const InputDecoration(isDense: true),
                           ),
                         ),
                         const SizedBox(width: 8),
                         FilledButton(
-                          onPressed: () => notifier.patch({
-                            'httpProxy': _proxyCtrl.text.trim(),
-                          }),
+                          onPressed: connected
+                              ? () =>
+                                    patch({'httpProxy': _proxyCtrl.text.trim()})
+                              : null,
                           child: Text(l10n.save),
                         ),
                       ],

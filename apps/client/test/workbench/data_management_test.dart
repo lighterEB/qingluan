@@ -116,7 +116,8 @@ void main() {
     final fake = FakeRuntimeState();
     await pumpWorkbench(tester, fake);
     await _tap(tester, find.text('设置'));
-    await _tap(tester, find.widgetWithText(ListTile, '状态与诊断'));
+    await _tap(tester, find.widgetWithText(ListTile, '关于青鸾'));
+    expect(find.text('状态与诊断'), findsOneWidget);
     final priorRequests = fake.diagnosticsRequests;
     fake.activeTasks = 7;
     await _tap(tester, find.text('复制脱敏诊断摘要'));

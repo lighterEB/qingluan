@@ -34,7 +34,7 @@ void main() {
 }
 
 void _registerLaunchControlTests() {
-  testWidgets('900×600 发射台的常用控件同一行并可打开模型菜单', (tester) async {
+  testWidgets('900×600 发射台的模型在输入框内，权限在下方并可打开模型菜单', (tester) async {
     await pumpWorkbench(tester, FakeRuntimeState(), size: const Size(900, 600));
     final permission = find.byTooltip('选择工具权限');
     final thinking = find.byType(ComposerThinkingTrigger);
@@ -42,13 +42,42 @@ void _registerLaunchControlTests() {
     for (final control in [model, thinking]) {
       expect(
         tester.getCenter(control).dy,
-        closeTo(tester.getCenter(permission).dy, 1),
+        lessThan(tester.getCenter(permission).dy),
       );
     }
     await tester.tap(model);
     await tester.pumpAndSettle();
     expect(find.text('GPT-4o mini (openai)').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('滑块只选择当前模型的档位，管理模型往返不清空草稿', (tester) async {
+    final container = await pumpWorkbench(
+      tester,
+      FakeRuntimeState(),
+      size: const Size(900, 600),
+    );
+    await tester.enterText(find.byType(TextField).last, '草稿');
+    await tester.tap(find.byType(ComposerThinkingTrigger));
+    await tester.pumpAndSettle();
+    final slider = find.byType(Slider);
+    expect(tester.widget<Slider>(slider).divisions, 3);
+    await tester.tapAt(
+      tester.getCenter(slider) +
+          Offset(tester.getSize(slider).width / 2 - 10, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(sessionsProvider).draft.thinkingLevel, 'high');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ComposerModelTrigger));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('管理模型'));
+    await tester.pumpAndSettle();
+    expect(find.text('模型规格'), findsOneWidget);
+    await tester.tap(find.text('返回应用'));
+    await tester.pumpAndSettle();
+    expect(find.text('草稿'), findsOneWidget);
   });
 
   testWidgets('可从新建对话添加首个工作区并选中它，保留输入草稿', (tester) async {
@@ -172,16 +201,14 @@ void _registerDraftInputTests() {
 
     await tester.tap(find.text('配置模型服务商'));
     await tester.pumpAndSettle();
-    expect(find.text('返回对话'), findsOneWidget);
+    expect(find.text('返回应用'), findsOneWidget);
     expect(find.text('外观'), findsOneWidget);
-    expect(find.text('模型服务'), findsAtLeastNWidgets(1));
-    await tester.tap(find.text('OpenAI'));
-    await tester.pumpAndSettle();
+    expect(find.text('模型服务商'), findsAtLeastNWidgets(1));
     expect(find.text('连接配置'), findsOneWidget);
     expect(find.text('权限与安全'), findsOneWidget);
-    expect(find.text('状态与诊断'), findsOneWidget);
+    expect(find.text('关于青鸾'), findsOneWidget);
 
-    await tester.tap(find.text('返回对话'));
+    await tester.tap(find.text('返回应用'));
     await tester.pumpAndSettle();
     expect(container.read(sessionsProvider).sidebarCollapsed, isTrue);
     expect(container.read(sessionsProvider).draft.text, '保留中的草稿任务');
@@ -294,14 +321,21 @@ void _registerPromptSuggestionTest() {
   testWidgets('发射台快捷提示点击后填入草稿并同步输入框', (tester) async {
     final container = await pumpWorkbench(tester, FakeRuntimeState());
 
-    expect(find.text('选择工作区或直接开始自由对话'), findsOneWidget);
-    expect(find.text('分析这段报错日志，定位可能原因'), findsOneWidget);
-    expect(find.text('校对一段界面文案，去掉翻译腔'), findsOneWidget);
-    expect(find.text('梳理当前工作区的项目结构与改动'), findsOneWidget);
+    expect(find.text('今天想做什么？'), findsOneWidget);
+    expect(find.text('审查变更'), findsOneWidget);
+    expect(find.text('整理文档'), findsOneWidget);
+    expect(find.text('梳理项目'), findsOneWidget);
 
-    await tester.tap(find.text('分析这段报错日志，定位可能原因'));
+    await tester.tap(find.text('梳理项目'));
     await tester.pumpAndSettle();
-    expect(container.read(sessionsProvider).draft.text, '分析这段报错日志，定位可能原因');
-    expect(find.text('分析这段报错日志，定位可能原因'), findsWidgets);
+    expect(container.read(sessionsProvider).draft.text, '梳理当前工作区的项目结构与改动');
+    await tester.enterText(find.byType(TextField).last, '原有草稿');
+    await tester.pump();
+    await tester.tap(find.text('梳理项目'));
+    await tester.pump();
+    expect(
+      container.read(sessionsProvider).draft.text,
+      '原有草稿\n\n梳理当前工作区的项目结构与改动',
+    );
   });
 }

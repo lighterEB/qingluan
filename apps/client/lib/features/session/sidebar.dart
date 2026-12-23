@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/alert_dialog.dart';
+import '../../app/icons.dart';
+import '../../core/storage/shortcut_settings.dart';
 import '../../app/tokens.dart';
 import '../../app/theme.dart';
 import '../../core/runtime/runtime_providers.dart';
@@ -132,7 +134,14 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
                   s.status == SessionRunStatus.failed),
         )
         .toList(growable: false);
-    final active = visible.where((s) => !s.archived).toList(growable: false);
+    final active = visible
+        .where(
+          (s) =>
+              !s.archived &&
+              s.status != SessionRunStatus.waitingApproval &&
+              s.status != SessionRunStatus.failed,
+        )
+        .toList(growable: false);
     final archived = visible.where((s) => s.archived).toList(growable: false);
     final freeChats = active.where((s) => s.isFreeChat).toList(growable: false);
 
@@ -152,6 +161,40 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
         child: Column(
           children: [
             _buildHeader(context, l10n, surfaces),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: OutlinedButton(
+                onPressed: () =>
+                    ref.read(sessionsProvider.notifier).startNewDraft(),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: surfaces.sheet,
+                  foregroundColor: surfaces.ink,
+                  side: BorderSide(color: surfaces.border),
+                  minimumSize: const Size.fromHeight(36),
+                ),
+                child: Row(
+                  children: [
+                    QingluanIcon(
+                      QingluanIcons.newSession,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(l10n.newChat),
+                    const Spacer(),
+                    Text(
+                      ref
+                          .watch(appearanceProvider.select((s) => s.shortcuts))
+                          .label(
+                            DesktopShortcut.newChat,
+                            Theme.of(context).platform,
+                          ),
+                      style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             _buildTopControls(
               l10n,
               surfaces,
@@ -337,7 +380,7 @@ class _WorkbenchSidebarState extends ConsumerState<WorkbenchSidebar> {
     bool hasQuery,
   ) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
       child: TextField(
         controller: _searchController,
         style: TextStyle(fontSize: 12.5, color: surfaces.ink),

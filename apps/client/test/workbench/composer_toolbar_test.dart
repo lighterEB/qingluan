@@ -14,7 +14,7 @@ void main() {
 }
 
 void _registerFreeChatToolbarTest() {
-  testWidgets('检视器压缩对话区时输入区操作保持单行并保留工作区名称', (tester) async {
+  testWidgets('检视器压缩对话区时模型与发送同排，环境选择位于下方', (tester) async {
     final container = await pumpWorkbench(
       tester,
       FakeRuntimeState(),
@@ -29,7 +29,7 @@ void _registerFreeChatToolbarTest() {
     expect(
       find.descendant(
         of: find.byType(ComposerWorkspaceTrigger),
-        matching: find.text('自由对话'),
+        matching: find.text('选择工作区'),
       ),
       findsOneWidget,
     );
@@ -77,12 +77,18 @@ void _registerBusyToolbarTest() {
     await tester.pump();
 
     final queue = find.widgetWithText(TextButton, '排队');
+    expect(
+      find.byKey(const Key('composer_stop_with_draft')).hitTestable(),
+      findsOneWidget,
+    );
+    _expectSingleRow(tester, _configurationControls());
+    expect(find.byType(ComposerWorkspaceTrigger), findsNothing);
+    expect(queue, findsNothing);
+    await tester.tap(find.byKey(const Key('composer_primary_action')));
+    await tester.pump();
     expect(find.byTooltip('停止执行').hitTestable(), findsOneWidget);
-    _expectSingleRow(tester, [
-      ..._configurationControls(),
-      find.widgetWithText(TextButton, '引导'),
-      queue,
-    ]);
+    expect(find.text('引导').hitTestable(), findsOneWidget);
+    expect(fake.queueRequests, isEmpty);
     await tester.tap(queue);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -92,9 +98,6 @@ void _registerBusyToolbarTest() {
 }
 
 List<Finder> _configurationControls() => [
-  find.byTooltip('选择工具权限'),
-  find.byType(ComposerWorkspaceTrigger),
-  find.byType(ComposerAssistantTrigger),
   find.byType(ComposerModelTrigger),
   find.byType(ComposerThinkingTrigger),
 ];
@@ -102,6 +105,12 @@ List<Finder> _configurationControls() => [
 void _expectSingleRow(WidgetTester tester, List<Finder> controls) {
   final primary = find.byKey(const Key('composer_primary_action'));
   final center = tester.getCenter(primary).dy;
+  final scope = find.byType(ComposerAssistantTrigger);
+  expect(tester.getCenter(scope).dy, greaterThan(center));
+  expect(
+    tester.getCenter(find.byTooltip('选择工具权限')).dy,
+    closeTo(tester.getCenter(scope).dy, 1),
+  );
   for (final control in controls) {
     expect(tester.getCenter(control).dy, closeTo(center, 1));
   }

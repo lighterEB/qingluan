@@ -12,6 +12,11 @@ import { createTestRuntime } from './helpers.js';
 
 const timeout = { timeout: 35_000 };
 const readyTimeoutMs = 25_000;
+const runtimeBinary = join(
+  process.cwd(),
+  'dist',
+  process.platform === 'win32' ? 'qingluan-runtime.exe' : 'qingluan-runtime',
+);
 
 void test('runtime reports the exact pinned and installed Pi SDK version', async () => {
   const manifest = JSON.parse(
@@ -71,8 +76,7 @@ void test(
   async (t) => {
     const dataDir = await mkdtemp(join(tmpdir(), 'qingluan-proc-'));
     const token = 'proc-secret-token-abcdef';
-    const entry = join(process.cwd(), 'dist', 'main.js');
-    const child = spawn(process.execPath, [entry], {
+    const child = spawn(runtimeBinary, [], {
       env: {
         ...process.env,
         QINGLUAN_RUNTIME_TOKEN: token,
@@ -148,20 +152,16 @@ void test(
   timeout,
   async (t) => {
     const dataDir = await mkdtemp(join(tmpdir(), 'qingluan-client-pipe-'));
-    const child = spawn(
-      process.execPath,
-      [join(process.cwd(), 'dist', 'main.js')],
-      {
-        env: {
-          ...process.env,
-          QINGLUAN_RUNTIME_TOKEN: 'test-client-pipe-token',
-          QINGLUAN_CLIENT_STDIN: '1',
-          QINGLUAN_DATA_DIR: dataDir,
-          QINGLUAN_PORT: '0',
-        },
-        stdio: ['pipe', 'pipe', 'pipe'],
+    const child = spawn(runtimeBinary, [], {
+      env: {
+        ...process.env,
+        QINGLUAN_RUNTIME_TOKEN: 'test-client-pipe-token',
+        QINGLUAN_CLIENT_STDIN: '1',
+        QINGLUAN_DATA_DIR: dataDir,
+        QINGLUAN_PORT: '0',
       },
-    );
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
     const exit = once(child, 'exit');
     const lines = createInterface({ input: child.stdout });
     t.after(async () => {

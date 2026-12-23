@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 
 const [target, packagePath] = process.argv.slice(2);
 if (!['linux-x64', 'windows-x64', 'macos-arm64', 'macos-x64'].includes(target) || !packagePath) {
-  throw new Error('Usage: node scripts/release-manifest.mjs <target> <package>');
+  throw new Error('Usage: bun scripts/release-manifest.mjs <target> <package>');
 }
 const sha = createHash('sha256');
 for await (const chunk of createReadStream(packagePath)) sha.update(chunk);
@@ -16,7 +16,7 @@ const source = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).
 const manifest = {
   version, source, target, file, sha256: digest,
   bytes: statSync(packagePath).size,
-  node: process.versions.node,
+  bun: process.versions.bun,
   runId: process.env.GITHUB_RUN_ID ?? null,
   runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
   distributionSigned: false,

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qingluan/core/runtime/runtime_providers.dart';
+import 'package:qingluan/core/storage/appearance_storage.dart';
 import 'package:qingluan/features/chat/chat_detail_merge.dart';
 import 'package:qingluan/features/chat/chat_event_reducer.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
@@ -13,7 +14,7 @@ import 'package:qingluan/features/session/session_provider.dart';
 import 'workbench_test_support.dart';
 
 Finder get _composer => find.byType(TextField).last;
-Finder get _stop => find.byKey(const Key('composer_primary_action'));
+Finder get _primary => find.byKey(const Key('composer_primary_action'));
 Finder get _panel => find.byKey(const Key('composer_queue_panel'));
 
 Map<String, dynamic> _session(String id, String status) => {
@@ -100,6 +101,83 @@ void main() {
     );
   });
 
+  test('旧偏好默认先选择，显式后续消息偏好可以保存', () {
+    final previous = AppearanceSettings.fromJson({'compactMode': true});
+    expect(previous.followUpBehavior, FollowUpBehavior.choose);
+    final changed = AppearanceSettings.fromJson(
+      previous
+          .copyWith(
+            followUpBehavior: FollowUpBehavior.queue,
+            modifiedEnter: true,
+          )
+          .toJson(),
+    );
+    expect(changed.followUpBehavior, FollowUpBehavior.queue);
+    expect(changed.modifiedEnter, isTrue);
+    expect(changed.compactMode, isTrue);
+  });
+
+  testWidgets('直接引导和排队只影响之后发送的文本，待选内容可在结束后取回', (tester) async {
+    final fake = FakeRuntimeState()..sessions.add(_session('run', 'running'));
+    final container = await pumpWorkbench(tester, fake);
+    final sessions = container.read(sessionsProvider.notifier);
+    sessions.selectSession('run');
+    await container.read(chatProvider.notifier).loadSession('run');
+    await _settle(tester);
+    for (final mode in FollowUpBehavior.values) {
+      await container
+          .read(appearanceProvider.notifier)
+          .update(AppearanceSettings(followUpBehavior: mode));
+      await tester.enterText(_composer, mode.name);
+      await _settle(tester);
+      await _tap(tester, _primary);
+    }
+    expect(fake.queueRequests.map((item) => item['mode']), [
+      'steer',
+      'followUp',
+    ]);
+    expect(fake.stopCount, 0);
+    sessions.applyStatusEvent(
+      sessionId: 'run',
+      status: SessionRunStatus.completed,
+    );
+    await _settle(tester);
+    await tester.enterText(_composer, '新草稿');
+    await _tap(tester, find.byTooltip('放回草稿'));
+    expect(
+      tester.widget<TextField>(_composer).controller!.text,
+      'choose\n\n新草稿',
+    );
+  });
+
+  testWidgets('相同内容可分别选择，切换会话后不会混入另一份草稿', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.addAll([
+        _session('a', 'waiting_approval'),
+        _session('b', 'completed'),
+      ]);
+    final container = await pumpWorkbench(tester, fake);
+    final sessions = container.read(sessionsProvider.notifier);
+    sessions.selectSession('a');
+    await _settle(tester);
+    for (var i = 0; i < 2; i++) {
+      await tester.enterText(_composer, '同一条');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await _settle(tester);
+    }
+    expect(find.text('待选择'), findsNWidgets(2));
+    await _tap(tester, find.text('引导').first);
+    expect(find.text('待选择'), findsOneWidget);
+    sessions.selectSession('b');
+    await _settle(tester);
+    expect(find.text('待选择'), findsNothing);
+    sessions.selectSession('a');
+    await _settle(tester);
+    await _tap(tester, find.byTooltip('放回草稿'));
+    expect(tester.widget<TextField>(_composer).controller!.text, '同一条');
+    expect(fake.queueRequests.single['sessionId'], 'a');
+  });
+
   testWidgets(
     'busy composer separates steering and follow-up, retains failed drafts and retrieves stopped queue',
     (tester) async {
@@ -147,9 +225,12 @@ void main() {
       expect(find.text('引导 1 条'), findsOneWidget);
       expect(container.read(chatProvider).forSession('run').messages, isEmpty);
       await tester.enterText(_composer, '后续内容');
+      await _settle(tester);
       fake.rejectQueue = true;
+      await _tap(tester, _primary);
       await _tap(tester, find.text('排队'));
-      expect(tester.widget<TextField>(_composer).controller!.text, '后续内容');
+      expect(find.text('后续内容'), findsOneWidget);
+      expect(find.text('待选择'), findsOneWidget);
       fake.rejectQueue = false;
       await _tap(tester, find.text('排队'));
       expect(fake.queueRequests.last['mode'], 'followUp');
@@ -159,7 +240,8 @@ void main() {
       expect(find.text('引导 · 引导内容'), findsOneWidget);
       expect(find.text('排队 · 后续内容'), findsOneWidget);
       await tester.enterText(_composer, '尚未提交的草稿');
-      await _tap(tester, _stop);
+      await _settle(tester);
+      await _tap(tester, find.byKey(const Key('composer_stop_with_draft')));
       expect(fake.stopCount, 1);
       fake.sessions.first['status'] = 'stopped';
       await emitQueue();

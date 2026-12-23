@@ -3,302 +3,210 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
-import '../../app/v4_surface.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'provider_brand_icon.dart';
 import 'provider_catalog_meta.dart';
 import 'settings_models.dart';
 
-/// 模型服务商目录页：按分组展示图标卡片，点击进入详情，已配置服务商可直接启停。
+class ProviderCatalogHeader extends StatelessWidget {
+  const ProviderCatalogHeader({
+    super.key,
+    required this.onAdd,
+    this.onBackToModels,
+  });
+  final VoidCallback? onAdd;
+  final VoidCallback? onBackToModels;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.providersTitle,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l.providerPageDescription,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (onBackToModels != null) ...[
+            TextButton.icon(
+              onPressed: onBackToModels,
+              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+              label: Text(l.backToModels),
+            ),
+            const SizedBox(width: 8),
+          ],
+          FilledButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(LucideIcons.plus, size: 16),
+            label: Text(l.addCustomProvider),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ProviderCatalogPage extends StatefulWidget {
   const ProviderCatalogPage({
     super.key,
     required this.providers,
+    required this.searchController,
     required this.onOpen,
-    required this.onAdd,
+    required this.selectedId,
+    required this.compact,
     required this.onToggleEnabled,
     required this.busyProviders,
   });
-
   final List<ProviderItem> providers;
+  final TextEditingController searchController;
   final ValueChanged<ProviderItem> onOpen;
-  final VoidCallback? onAdd;
-  final void Function(ProviderItem provider, bool enabled)? onToggleEnabled;
+  final String? selectedId;
+  final bool compact;
+  final void Function(ProviderItem, bool)? onToggleEnabled;
   final Set<String> busyProviders;
-
   @override
   State<ProviderCatalogPage> createState() => _ProviderCatalogPageState();
 }
 
 class _ProviderCatalogPageState extends State<ProviderCatalogPage> {
-  final _searchController = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final configuredCount = widget.providers.where((p) => p.configured).length;
-    final toggle = widget.onToggleEnabled;
-    final query = _query.trim().toLowerCase();
-    final filtered = query.isEmpty
-        ? widget.providers
-        : widget.providers
-              .where(
-                (p) =>
-                    p.name.toLowerCase().contains(query) ||
-                    p.id.toLowerCase().contains(query),
-              )
-              .toList(growable: false);
-    final sections = <(ProviderGroup, List<ProviderItem>)>[];
-    for (final group in providerGroupOrder) {
-      final items = filtered
-          .where((p) => providerGroupOf(p) == group)
-          .toList(growable: false);
-      if (items.isEmpty) continue;
-      sections.add((group, items));
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-      children: [
-        V4PageHeader(
-          title: l10n.providersTitle,
-          actions: [
-            SizedBox(
-              width: 220,
-              child: TextField(
-                controller: _searchController,
-                style: const TextStyle(fontSize: 12.5),
-                onChanged: (value) => setState(() => _query = value),
-                decoration: InputDecoration(
-                  hintText: l10n.searchProviders,
-                  prefixIcon: const Icon(LucideIcons.search, size: 15),
-                  isDense: true,
-                ),
-              ),
-            ),
-            FilledButton.icon(
-              onPressed: widget.onAdd,
-              icon: const Icon(LucideIcons.plus, size: 16),
-              label: Text(l10n.addCustomProvider),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        if (configuredCount == 0 && widget.providers.isNotEmpty) ...[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(QingluanRadius.md),
-            ),
-            child: Text(
-              l10n.providerEmptyHint,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (sections.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 48),
-            child: Center(
-              child: Text(
-                query.isEmpty ? l10n.noProviders : l10n.noMatchingProviders,
-                style: TextStyle(color: surfaces.inkMuted),
-              ),
-            ),
-          ),
-        for (final (group, items) in sections) ...[
-          _SectionHeader(label: _groupLabel(l10n, group), count: items.length),
-          const SizedBox(height: 8),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 760
-                  ? 3
-                  : constraints.maxWidth >= 480
-                  ? 2
-                  : 1;
-              const spacing = 8.0;
-              final cardWidth =
-                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
-              return Wrap(
-                spacing: spacing,
-                runSpacing: spacing,
-                children: [
-                  for (final provider in items)
-                    SizedBox(
-                      width: cardWidth,
-                      child: _ProviderCard(
-                        provider: provider,
-                        onOpen: () => widget.onOpen(provider),
-                        onToggleEnabled:
-                            toggle == null ||
-                                widget.busyProviders.contains(provider.id)
-                            ? null
-                            : (enabled) => toggle(provider, enabled),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-        ],
-      ],
+    final l = AppLocalizations.of(context)!;
+    final query = widget.searchController.text.trim().toLowerCase();
+    final matches = widget.providers.where(
+      (p) =>
+          p.id.toLowerCase().contains(query) ||
+          p.name.toLowerCase().contains(query),
     );
-  }
-
-  String _groupLabel(AppLocalizations l10n, ProviderGroup group) =>
-      switch (group) {
-        ProviderGroup.configured => l10n.providerConfigured,
-        ProviderGroup.vendor => l10n.providerGroupVendor,
-        ProviderGroup.gateway => l10n.providerGroupGateway,
-        ProviderGroup.plan => l10n.providerGroupPlan,
-        ProviderGroup.custom => l10n.providerGroupCustom,
-      };
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.label, required this.count});
-
-  final String label;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final surfaces = context.surfaces;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    final configured = matches.where((p) => p.configured);
+    final others = matches.where((p) => !p.configured);
+    return Column(
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: surfaces.ink,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 6),
+          child: TextField(
+            style: const TextStyle(fontSize: 13),
+            controller: widget.searchController,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: l.searchProviders,
+              prefixIcon: const Icon(LucideIcons.search, size: 15),
+            ),
           ),
         ),
-        const SizedBox(width: 6),
-        Text(
-          '$count',
-          style: TextStyle(fontSize: 11.5, color: surfaces.inkMuted),
-        ),
-      ],
-    );
-  }
-}
-
-class _ProviderCard extends StatelessWidget {
-  const _ProviderCard({
-    required this.provider,
-    required this.onOpen,
-    required this.onToggleEnabled,
-  });
-
-  final ProviderItem provider;
-  final VoidCallback onOpen;
-  final ValueChanged<bool>? onToggleEnabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
-    final status = providerStatus(l10n, provider);
-    final countText = provider.configured
-        ? l10n.providerModelsCountLabel(provider.modelCount)
-        : l10n.providerBuiltinModelsStat(provider.modelCount);
-    return Material(
-      color: surfaces.sheet,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(QingluanRadius.md),
-        side: BorderSide(color: surfaces.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onOpen,
-        hoverColor: surfaces.hover,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Row(
+        Expanded(
+          child: ListView(
+            key: const PageStorageKey('settings-provider-catalog'),
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
             children: [
-              ProviderBrandIcon(
-                providerId: provider.id,
-                name: provider.name,
-                baseUrl: provider.baseUrl,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      provider.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: surfaces.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: switch (status.tone) {
-                              V4PillTone.success => surfaces.success,
-                              V4PillTone.danger => scheme.error,
-                              _ => surfaces.inkDisabled,
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            '${status.label} · $countText',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: surfaces.inkMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (provider.configured) ...[
-                const SizedBox(width: 6),
-                Transform.scale(
-                  scale: 0.85,
-                  child: Switch(
-                    value: provider.enabled,
-                    onChanged: onToggleEnabled,
+              if (matches.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    query.isEmpty ? l.noProviders : l.noMatchingProviders,
                   ),
                 ),
-              ],
+              if (configured.isNotEmpty)
+                ..._group(context, l.providerConfigured, configured),
+              if (others.isNotEmpty)
+                ..._group(context, l.providerOthers, others),
             ],
           ),
         ),
-      ),
+      ],
     );
+  }
+
+  List<Widget> _group(
+    BuildContext context,
+    String label,
+    Iterable<ProviderItem> items,
+  ) {
+    final l = AppLocalizations.of(context)!;
+    final surfaces = context.surfaces;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+        ),
+      ),
+      for (final p in items)
+        Material(
+          color: widget.selectedId == p.id
+              ? surfaces.selected
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(QingluanRadius.sm),
+          child: InkWell(
+            onTap: () => widget.onOpen(p),
+            borderRadius: BorderRadius.circular(QingluanRadius.sm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Row(
+                children: [
+                  ProviderBrandIcon(
+                    providerId: p.id,
+                    name: p.name,
+                    baseUrl: p.baseUrl,
+                    size: 23,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text(
+                      p.name,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: widget.selectedId == p.id
+                            ? Theme.of(context).colorScheme.primary
+                            : surfaces.ink,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (widget.compact) ...[
+                    Text(
+                      p.configured
+                          ? '${providerStatus(l, p)} · ${l.providerModelsCountLabel(p.modelCount)}'
+                          : l.providerConnectionSettings,
+                      style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+                    ),
+                    if (p.configured)
+                      Transform.scale(
+                        scale: .7,
+                        child: Switch(
+                          value: p.enabled,
+                          onChanged:
+                              widget.onToggleEnabled == null ||
+                                  widget.busyProviders.contains(p.id)
+                              ? null
+                              : (v) => widget.onToggleEnabled!(p, v),
+                        ),
+                      ),
+                    const Icon(LucideIcons.chevronRight, size: 14),
+                  ] else if (!p.enabled && p.configured)
+                    Text(
+                      l.providerStatusDisabled,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 }

@@ -21,22 +21,22 @@ void main() {
 
 void _registerWorkbenchLayoutTests() {
   testWidgets('设置外观宽窗居中展开，窄窗可搜索并切换主题', (tester) async {
-    await pumpWorkbench(tester, FakeRuntimeState());
+    final container = await pumpWorkbench(tester, FakeRuntimeState());
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
 
+    expect(find.text('后续消息行为'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, '外观'));
+    await tester.pumpAndSettle();
     final title = find.text('外观').last;
-    final theme = find.byType(SegmentedButton<ThemeMode>);
     final left = tester.getTopLeft(title).dx;
-    final right = tester.getTopRight(theme).dx;
-    // The 224px settings rail splits content from navigation. The 860px
-    // appearance column is centred in the remaining framed surface.
-    expect(right - left, closeTo(860, 1));
-    expect((left + right) / 2, closeTo((8 + 224 + 1280 - 8) / 2, 1));
+    final right = tester.getTopRight(find.byType(ListView).last).dx;
+    expect(right - left, closeTo(916, 1));
+    expect((left + right) / 2, closeTo((1280 * .18 + 1280) / 2, 1));
 
     tester.view.physicalSize = const Size(900, 600);
     await tester.pumpAndSettle();
-    final diagnostics = find.widgetWithText(ListTile, '状态与诊断');
+    final diagnostics = find.widgetWithText(ListTile, '关于青鸾');
     final navigation = find.ancestor(
       of: diagnostics,
       matching: find.byType(ListView),
@@ -47,21 +47,20 @@ void _registerWorkbenchLayoutTests() {
     );
     await tester.tap(diagnostics);
     await tester.pumpAndSettle();
-    expect(find.text('设置 / 状态与诊断'), findsOneWidget);
+    expect(find.text('版本与更新'), findsOneWidget);
+    expect(find.text('状态与诊断'), findsOneWidget);
     await tester.tap(find.widgetWithText(ListTile, '外观'));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: theme, matching: find.text('深色')));
+    await tester.tap(find.text('深色'));
     await tester.pumpAndSettle();
-    expect(tester.widget<SegmentedButton<ThemeMode>>(theme).selected, {
-      ThemeMode.dark,
-    });
+    expect(container.read(appearanceProvider).themeMode, ThemeMode.dark);
     final search = find.widgetWithText(TextField, '搜索设置');
     await tester.enterText(search, '模型服务商');
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListTile, '模型').hitTestable(), findsNothing);
-    await tester.tap(find.widgetWithText(ListTile, '模型服务'));
+    await tester.tap(find.widgetWithText(ListTile, '模型服务商'));
     await tester.pumpAndSettle();
-    expect(find.text('设置 / 模型服务'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '搜索服务商'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -71,9 +70,8 @@ void _registerWorkbenchLayoutTests() {
       FakeRuntimeState(),
       size: const Size(1440, 900),
     );
-    expect(find.text('选择工作区或直接开始自由对话'), findsOneWidget);
-    // 侧栏顶部不再重复大号“新建对话”按钮，由分组右侧 + 就地新建；发射台标题出现一次。
-    expect(find.text('新建对话'), findsOneWidget);
+    expect(find.text('今天想做什么？'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '新建对话'), findsOneWidget);
     expect(find.byTooltip('新建对话'), findsAtLeastNWidgets(2));
     expect(tester.takeException(), isNull);
 
@@ -192,7 +190,7 @@ void _registerSessionSearchTest() {
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('返回对话'));
+    await tester.tap(find.text('返回应用'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(search).controller!.text, '保留');
     expect(find.text('被隐藏对话'), findsNothing);

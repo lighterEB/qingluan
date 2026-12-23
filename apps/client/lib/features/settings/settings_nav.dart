@@ -1,28 +1,126 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../core/app_version.dart';
+import '../../core/runtime/runtime_providers.dart';
+import '../chat/desktop_commands.dart';
+import 'settings_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-class SettingsSectionItem {
-  const SettingsSectionItem({
-    required this.id,
-    required this.group,
-    required this.title,
-    required this.icon,
-    required this.keywords,
-  });
-
-  final String id;
-  final String group;
-  final String title;
-  final IconData icon;
-  final String keywords;
+typedef SettingsSectionItem = ({
+  String id,
+  int group,
+  String title,
+  IconData icon,
+  String keywords,
+});
+List<SettingsSectionItem> settingsSections(AppLocalizations l10n) {
+  SettingsSectionItem item(
+    String id,
+    int group,
+    String title,
+    IconData icon,
+    String keywords,
+  ) => (id: id, group: group, title: title, icon: icon, keywords: keywords);
+  return [
+    item(
+      'preferences',
+      0,
+      l10n.settingsPreferences,
+      LucideIcons.slidersHorizontal,
+      '发送 排队 引导 思考摘要 上下文 压缩 默认工具权限 默认助手 新建对话位置 折叠 跟随',
+    ),
+    item(
+      'appearance',
+      0,
+      l10n.settingsAppearance,
+      LucideIcons.palette,
+      '主题 浅色 深色 紧凑 字号 代码 换行 时间 轮次 导航尺',
+    ),
+    item(
+      'shortcuts',
+      0,
+      l10n.settingsShortcuts,
+      LucideIcons.keyboard,
+      '新建 发送 换行 搜索 键盘 录制 shortcut keybindings',
+    ),
+    item(
+      'providers',
+      1,
+      l10n.settingsProviders,
+      LucideIcons.layers,
+      '模型服务商 provider api key 密钥 连接 自定义模型',
+    ),
+    item(
+      'models',
+      1,
+      l10n.settingsModels,
+      LucideIcons.star,
+      '默认模型 思考深度 模型列表 验证 model',
+    ),
+    item(
+      'assistants',
+      1,
+      l10n.settingsAssistants,
+      LucideIcons.users,
+      'assistant 提示词 角色 技能 头像',
+    ),
+    item(
+      'prompts',
+      1,
+      l10n.settingsPrompts,
+      LucideIcons.fileText,
+      '模板 prompt template agents system',
+    ),
+    item(
+      'skills',
+      2,
+      l10n.settingsSkills,
+      LucideIcons.sparkles,
+      'skill markdown 模板',
+    ),
+    item(
+      'mcp',
+      2,
+      l10n.settingsMcp,
+      LucideIcons.plug,
+      'mcp codemode tool search stdio http 工具 服务',
+    ),
+    item(
+      'resources',
+      2,
+      l10n.settingsResources,
+      LucideIcons.package,
+      '技能 扩展包 资源 重载 reload',
+    ),
+    item(
+      'permissions',
+      3,
+      l10n.settingsPermissions,
+      LucideIcons.shield,
+      '审批 高风险 工具 信任',
+    ),
+    item(
+      'network',
+      3,
+      l10n.advancedRuntimeTitle,
+      LucideIcons.wifi,
+      '缓存 重试 代理 传输 transport proxy',
+    ),
+    item('data', 3, l10n.settingsData, LucideIcons.database, '归档 历史 清理 草稿'),
+    item(
+      'about',
+      4,
+      l10n.settingsAbout,
+      LucideIcons.info,
+      '状态与诊断 连接 运行环境 重启 版本与更新 检查 下载 update release',
+    ),
+  ];
 }
 
-/// 设置工作台左侧 224px 分组导航栏。
 class SettingsNavColumn extends StatelessWidget {
   const SettingsNavColumn({
     super.key,
@@ -32,53 +130,59 @@ class SettingsNavColumn extends StatelessWidget {
     required this.selectedId,
     required this.onQueryChanged,
     required this.onSelect,
+    required this.onBack,
   });
-
   final TextEditingController searchController;
   final FocusNode searchFocus;
   final List<SettingsSectionItem> filtered;
   final String selectedId;
   final ValueChanged<String> onQueryChanged;
   final ValueChanged<String> onSelect;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
-    final groups = <String>[];
-    for (final item in filtered) {
-      if (!groups.contains(item.group)) groups.add(item.group);
-    }
+    final compact = MediaQuery.sizeOf(context).height < 710;
+    final width = MediaQuery.sizeOf(context).width;
     return SizedBox(
-      width: 224,
+      width: (width * .18).clamp(224.0, 240.0),
       child: Material(
         color: surfaces.chrome,
         shape: Border(right: BorderSide(color: surfaces.border)),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+              padding: EdgeInsets.fromLTRB(
+                18,
+                compact ? 7 : 10,
+                18,
+                compact ? 6 : 12,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 4),
-                    child: Text(
-                      l10n.settings,
-                      style: Theme.of(context).textTheme.titleMedium,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: onBack,
+                      icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                      style: TextButton.styleFrom(
+                        foregroundColor: surfaces.inkSecondary,
+                      ),
+                      label: Text(l10n.settingsReturnApp),
                     ),
                   ),
+                  SizedBox(height: compact ? 4 : 14),
                   TextField(
                     controller: searchController,
                     focusNode: searchFocus,
-                    style: TextStyle(fontSize: 12.5, color: surfaces.ink),
+                    style: TextStyle(fontSize: 13, color: surfaces.ink),
                     decoration: InputDecoration(
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      prefixIcon: const Icon(LucideIcons.search, size: 14),
+                      prefixIcon: const Icon(LucideIcons.search, size: 15),
                       prefixIconConstraints: const BoxConstraints(
                         minWidth: 32,
                         minHeight: 30,
@@ -86,65 +190,76 @@ class SettingsNavColumn extends StatelessWidget {
                       hintText: l10n.settingsSearchPlaceholder,
                     ),
                     onChanged: onQueryChanged,
+                    onSubmitted: (_) {
+                      if (filtered.isNotEmpty) onSelect(filtered.first.id);
+                    },
                   ),
                 ],
               ),
             ),
             Expanded(
               child: filtered.isEmpty
-                  ? Center(
-                      child: Text(
-                        l10n.settingsEmptySearch,
-                        style: TextStyle(color: surfaces.inkMuted),
-                      ),
-                    )
+                  ? Center(child: Text(l10n.settingsEmptySearch))
                   : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                       children: [
-                        for (final group in groups) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 3, 10, 1),
-                            child: Text(
-                              group,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: surfaces.inkMuted,
-                              ),
-                            ),
-                          ),
-                          for (final item in filtered.where(
-                            (e) => e.group == group,
-                          ))
-                            _SettingsNavItemTile(
-                              item: item,
-                              selected: item.id == selectedId,
-                              onTap: () => onSelect(item.id),
-                            ),
+                        for (final (index, item) in filtered.indexed) ...[
+                          if (index > 0 &&
+                              item.group != filtered[index - 1].group)
+                            SizedBox(height: compact ? 8 : 14),
+                          _tile(context, item, compact),
                         ],
                       ],
                     ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: surfaces.border)),
-              ),
-              child: DefaultTextStyle.merge(
-                style: TextStyle(color: surfaces.inkMuted, fontSize: 11),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(l10n.appName),
-                    const Text(
-                      appVersion,
-                      style: TextStyle(
-                        fontFamily: QingluanFonts.mono,
-                        fontFamilyFallback: QingluanFonts.monoFallback,
+            Divider(height: 1, color: surfaces.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Consumer(
+                builder: (context, ref, _) {
+                  final state = ref.watch(runtimeControllerProvider);
+                  return Row(
+                    children: [
+                      Image.asset(
+                        'assets/brand/logo.png',
+                        width: 24,
+                        height: 24,
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.appName,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          appVersion,
+                          style: TextStyle(
+                            color: surfaces.inkMuted,
+                            fontSize: 11,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Tooltip(
+                        message: runtimeConnectionLabel(l10n, state.phase),
+                        child: Icon(
+                          LucideIcons.circle,
+                          size: 11,
+                          color: state.isConnected
+                              ? surfaces.success
+                              : Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.paletteTitle,
+                        onPressed: () => DesktopCommands.openPalette(context),
+                        icon: const Icon(LucideIcons.command, size: 16),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -152,68 +267,36 @@ class SettingsNavColumn extends StatelessWidget {
       ),
     );
   }
-}
 
-class _SettingsNavItemTile extends StatelessWidget {
-  const _SettingsNavItemTile({
-    required this.item,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SettingsSectionItem item;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
+  Widget _tile(BuildContext context, SettingsSectionItem item, bool compact) {
+    final selected = item.id == selectedId;
+    final color = selected
+        ? Theme.of(context).colorScheme.primary
+        : context.surfaces.inkSecondary;
     return ListTile(
       dense: true,
-      minTileHeight: 28,
+      minTileHeight: compact ? 30 : 36,
       minVerticalPadding: 0,
-      visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-      contentPadding: const EdgeInsets.only(left: 0, right: 10),
-      horizontalTitleGap: 8,
-      minLeadingWidth: 26,
+      visualDensity: VisualDensity.compact,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      horizontalTitleGap: 12,
+      minLeadingWidth: 18,
       selected: selected,
-      selectedTileColor: surfaces.selected,
-      hoverColor: surfaces.hover,
+      selectedTileColor: context.surfaces.selected,
+      hoverColor: context.surfaces.hover,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(QingluanRadius.sm),
       ),
-      onTap: onTap,
-      leading: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            width: 3,
-            height: selected ? 16 : 0,
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(3),
-              ),
-            ),
-          ),
-          const SizedBox(width: 7),
-          Icon(
-            item.icon,
-            size: 14.5,
-            color: selected ? scheme.primary : surfaces.inkSecondary,
-          ),
-        ],
-      ),
+      onTap: () => onSelect(item.id),
+      leading: Icon(item.icon, size: 17, color: color),
       title: Text(
         item.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 12.5,
+          fontSize: 13,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-          color: selected ? scheme.primary : surfaces.inkSecondary,
+          color: color,
         ),
       ),
     );

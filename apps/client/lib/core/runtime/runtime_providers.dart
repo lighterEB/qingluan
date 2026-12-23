@@ -18,15 +18,16 @@ final appearanceProvider =
     );
 
 class AppearanceNotifier extends Notifier<AppearanceSettings> {
+  late final Future<void> loaded;
   @override
   AppearanceSettings build() {
-    Future.microtask(_load);
+    loaded = Future.microtask(_load);
     return const AppearanceSettings();
   }
 
   Future<void> _load() async {
     final loaded = await ref.read(appearanceStorageProvider).load();
-    state = loaded;
+    if (ref.mounted) state = loaded;
   }
 
   Future<void> update(AppearanceSettings next) async {

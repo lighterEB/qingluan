@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { dirname, join, resolve, relative, isAbsolute, sep } from 'node:path';
+import { join, resolve, relative, isAbsolute, sep } from 'node:path';
 import { test, type TestContext } from 'node:test';
 
 import type {
@@ -284,40 +284,18 @@ void test(
   },
 );
 
-function npmCli(): string {
-  return (
-    process.env.npm_execpath ??
-    join(
-      dirname(process.execPath),
-      process.platform === 'win32'
-        ? 'node_modules/npm/bin/npm-cli.js'
-        : '../lib/node_modules/npm/bin/npm-cli.js',
-    )
-  );
-}
-
 async function localRegistry(
   t: TestContext,
   root: string,
   packageRoot: string,
 ) {
-  const output = execFileSync(
+  const path = join(root, 'fixture.tgz');
+  execFileSync(
     process.execPath,
-    [
-      npmCli(),
-      'pack',
-      '--ignore-scripts',
-      '--json',
-      '--pack-destination',
-      root,
-    ],
-    {
-      cwd: packageRoot,
-      encoding: 'utf8',
-    },
+    ['pm', 'pack', '--ignore-scripts', '--filename', path],
+    { cwd: packageRoot },
   );
-  const packed = JSON.parse(output) as Array<{ filename: string }>;
-  const archive = await readFile(join(root, packed[0].filename));
+  const archive = await readFile(path);
   const server = createServer((req, res) => {
     if (req.url === '/artifact.tgz') {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
@@ -359,11 +337,8 @@ async function localRegistry(
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
   const config = {
-    npm_config_registry: 'http://127.0.0.1:' + address.port + '/',
-    npm_config_cache: join(root, 'npm-cache'),
-    npm_config_fetch_retries: '0',
-    npm_config_audit: 'false',
-    npm_config_fund: 'false',
+    BUN_CONFIG_REGISTRY: 'http://127.0.0.1:' + address.port + '/',
+    BUN_INSTALL_CACHE_DIR: join(root, 'bun-cache'),
   };
   for (const [key, value] of Object.entries(config)) {
     const previous = process.env[key];

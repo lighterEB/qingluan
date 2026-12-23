@@ -1,4 +1,4 @@
-// Opt-in: actual Flutter/Node/Pi/HTTP/WS/Git; only the loopback model is fake.
+// Opt-in: actual Flutter/Bun/Pi/HTTP/WS/Git; only the loopback model is fake.
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,16 +49,14 @@ void _registerRuntimeWorkbenchWalkthrough() {
       isNotEmpty,
       reason: 'Use an isolated Pi directory',
     );
-    expect(env['QINGLUAN_NODE_PATH'], isNotEmpty);
-    expect(env['QINGLUAN_RUNTIME_ENTRY'], isNotEmpty);
+    expect(env['QINGLUAN_RUNTIME_PATH'], isNotEmpty);
     final root = Directory.systemTemp.createTempSync('qingluan-workbench-qa-');
     final workspace = Directory(
       '${root.path}${Platform.pathSeparator}workspace',
     )..createSync();
     final model = LocalModelFixture()..holdTool = true;
     final manager = RuntimeProcessManager(
-      nodeExecutableOverride: env['QINGLUAN_NODE_PATH'],
-      runtimeEntryOverride: env['QINGLUAN_RUNTIME_ENTRY'],
+      runtimeExecutableOverride: env['QINGLUAN_RUNTIME_PATH'],
       dataDirOverride: '${root.path}${Platform.pathSeparator}data',
     );
     final container = ProviderContainer(

@@ -160,9 +160,9 @@ rules: {
 
 由 dart format 管理缩进、换行与尾随逗号；采用官方默认格式（2 空格、目标行宽 80），字符串优先单引号，需插值或减少转义时按可读性选择。不手工对齐、不使用强制换行绕过格式化器。使用 flutter_lints、flutter analyze；按实际问题启用必要的官方 lint，不把全部可选 lint 打开。
 
-## TypeScript / Node.js
+## TypeScript / Bun
 
-以 TypeScript Handbook、Node.js API 文档为语言和运行时依据，Google TypeScript Style Guide 作为风格参考，不照搬 Google 内部工程约定。ESM，package.json 使用 type: module。
+以 TypeScript Handbook、Bun 对应版本官方文档及其支持的 Node.js API 为依据，Google TypeScript Style Guide 作为风格参考，不照搬 Google 内部工程约定。ESM，package.json 使用 type: module。
 
 ### 命名、类型与函数
 
@@ -177,7 +177,7 @@ rules: {
 
 - Node.js 内置模块使用 node: 前缀；导入按内置、第三方、项目模块分组，组内保持清晰一致。优先命名导入和导出，仅在框架、第三方契约或工具配置需要时使用默认导出；纯类型使用 import type / export type。
 - 使用 ESM，不混用 require、module.exports 或 TypeScript namespace。不要为每个目录建立统一导出文件或深层路径别名。
-- 正式 Runtime 使用 tsc 编译为 JavaScript 再由 Node.js 运行；NodeNext 下自有相对 ESM 导入使用编译产物对应的 .js 扩展名，不依赖隐式目录索引、开发加载器或打包器解析规则。不要仅依赖 Node.js 的 TypeScript 类型擦除作为类型检查。
+- 正式 Runtime 由 `bun build --compile` 构建。保留 NodeNext 下相对 ESM 导入的 `.js` 扩展名与可兼容的 `node:` API，使用 `tsc --noEmit` 检查类型。构建、检查、脚本及测试均由锁定的 Bun 执行，不依赖系统 Node 或 npm。
 - 基础 tsconfig：
 
 ```json
@@ -200,10 +200,10 @@ rules: {
 
 ### 异步、运行时与资源
 
-- Runtime 请求及事件处理避免同步文件 I/O、同步子进程及长时间 CPU 操作，使用 Node.js 的异步 API；启动初始化等不影响交互的短操作可按实际情况使用同步 API。
+- Runtime 请求及事件处理避免同步文件 I/O、同步子进程及长时间 CPU 操作，使用 Bun 及其兼容的异步 API；启动初始化等不影响交互的短操作可按实际情况使用同步 API。
 - 需要支持取消的操作优先复用 Pi 的取消能力以及底层支持的 AbortSignal / AbortController；取消必须传递给实际任务，不能只改变客户端显示。使用 Promise.all 仅在任务独立、并发量可控且失败语义匹配时；不要使用 async forEach 误以为会等待所有操作完成。
 - 对事件监听、定时器、WebSocket、文件句柄和子进程明确生命周期，在完成、失败、取消或 Runtime 关闭时按实际所有权释放。不要每层都重复清理同一资源。
-- 桌面 Client 使用 Dart 与平台已有的进程能力管理内置 Runtime，负责自动启动、就绪检查、连接、异常状态反馈与进程退出管理。不要求用户手动安装、启动或配置本地 Node.js、Pi 服务。具体窗口关闭、应用退出和后台任务策略按已确认需求实现；不得默认将断连当作取消任务，也不提前引入复杂守护进程。
+- 桌面 Client 使用 Dart 与平台已有的进程能力管理内置 Runtime，负责自动启动、就绪检查、连接、异常状态反馈与进程退出管理。不要求用户手动安装、启动或配置本地 Bun、Node.js、Pi 服务。具体窗口关闭、应用退出和后台任务策略按已确认需求实现；不得默认将断连当作取消任务，也不提前引入复杂守护进程。
 - node:sqlite 的同步调用会占用事件循环：短小、范围明确的索引查询和短事务可直接执行；避免在实时事件处理路径运行大批量同步查询、扫描、迁移或长事务。确有可测瓶颈时再考虑分批、迁移时机或 worker，不提前设计数据库线程池。
 - 使用 Fastify 现有生命周期、统一异常处理及 Pino 日志能力，不为每个模块创建一套日志、异常或请求上下文框架。
 
@@ -241,7 +241,7 @@ rules: {
 
 通常不测试 getter/setter、普通 DTO 构造、简单参数转发、静态 UI、标准库/第三方已有行为、Mock 预设返回值。避免绑定内部调用顺序、无实际风险的边缘枚举和大量脆弱快照测试。测试应观察业务结果。
 
-Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:test、node:assert/strict。默认使用可控模型替身，不依赖付费模型；实际 Pi 和模型连接按需单独集成验证。界面修改需要实际运行检查布局和交互，不以编译通过代替视觉验证。
+Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 `bun test --isolate`，保留现有 `node:test` 与 `node:assert/strict` 兼容接口。默认使用可控模型替身，不依赖付费模型；实际 Pi 和模型连接按需单独集成验证。界面修改需要实际运行检查布局和交互，不以编译通过代替视觉验证。
 
 ## 文档与实现同步
 
@@ -273,9 +273,9 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 
 ## 依赖、Git 与交付
 
-产品版本与日常开发分离，根目录 VERSION 为唯一版本来源。构建前可运行 `node scripts/version.mjs --check`；普通 PR 不递增版本。版本准备、CHANGELOG、人工合并、正式发布审批与验收规则见[版本管理与发布规范](release-management.md)。
+产品版本与日常开发分离，根目录 VERSION 为唯一版本来源。构建前可运行 `bun scripts/version.mjs --check`；普通 PR 不递增版本。版本准备、CHANGELOG、人工合并、正式发布审批与验收规则见[版本管理与发布规范](release-management.md)。
 
-提交 pubspec.lock 和 package-lock.json；CI 使用 npm ci。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
+提交 `pubspec.lock` 和 `apps/runtime/bun.lock`；CI 使用 `bun install --frozen-lockfile --ignore-scripts`。锁定经过验证的 SDK 与核心依赖版本，新增依赖先检查功能价值、维护状态、许可、性能和标准库替代方案。不提前建立复杂构建工具链。核心技术变更记录原因，必要时建立 ADR；普通依赖更新不要求 ADR。
 
 使用 [GitHub Actions CI](../.github/workflows/ci.yml) 验收指向 `main` 的 PR、`main` 推送、`v*` 标签和手动触发。公开准备期间按仓库可见性过渡：
 
@@ -285,11 +285,11 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 node:
 - Intel 托管 Runner 原生冷构建耗时较长，`Desktop (macos-intel)` 作业超时上限为 60 分钟；其他作业保持现有上限。不改变测试、打包校验或必需检查范围。
 
 
-实际调度的架构按 `mise.toml` 锁定 Node.js，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建、包内 Node.js 版本及架构和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出。CI 测试只使用本地模型替身，不读取模型密钥。Xvfb 软件渲染不代替实机交互验收。普通 CI 不打包和上传产物；发布准备 PR 演练打包，独立手动 Release candidate 工作流归档已验证候选，不做分发签名或自动发布，见[版本管理与发布规范](release-management.md)。
+实际调度的架构使用与 `mise.toml` 同版的 Bun，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建、包内 Bun 版本及架构和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出。CI 测试只使用本地模型替身，不读取模型密钥。Xvfb 软件渲染不代替实机交互验收。普通 CI 不打包和上传产物；发布准备 PR 演练打包，独立手动 Release candidate 工作流归档已验证候选，不做分发签名或自动发布，见[版本管理与发布规范](release-management.md)。
 
 公开模式在临时托管环境安装 Linux 原生依赖，从 Flutter 官方归档下载对应架构 SDK，校验 SHA-256、Flutter 修订及 Dart 版本；Windows 使用独立临时目录并检查符号链接能力。升级 SDK 时同步工作流版本、修订和四架构归档校验值。私有过渡配置仍保留，禁止将持久 Runner 注册回公开仓库。不得为通过检查而降低系统安全设置。
 
-Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口（不是公开子路径），只调整暂存副本的包根导出。升级 Pi 时检查上游归档、运行发布产物的会话、工具审批和项目扩展回归，并在 Defender 开启时复测首次启动；不得用开发态或热启动结果代替。
+升级 Pi 时核对 Bun 入口、Worker 路径、WASM、静态扩展加载与包命令，复验编译产物的会话、工具审批和扩展安装。Windows 在 Defender 开启时复测首次启动，不得以开发态或热启动替代。
 
 采用 main 主干和短期 `feat/`、`fix/`、`refactor/`、`docs/` 分支，不使用复杂 Git Flow。提交采用 Conventional Commits，如 `feat(agent): add session support`。单次提交保持明确意图；不提交凭据、用户数据、构建产物或无权公开的源码。
 
@@ -332,7 +332,7 @@ Windows Profile／Release 复用锁定版本 Pi SDK 随包发布的合并入口�
 - [typescript-eslint：no-floating-promises](https://typescript-eslint.io/rules/no-floating-promises/)
 - [Flutter 性能建议](https://docs.flutter.dev/perf/best-practices)
 - [TypeScript TSConfig](https://www.typescriptlang.org/tsconfig/)
-- [Node.js 测试运行器](https://nodejs.org/api/test.html)
+- [Bun 测试运行器](https://bun.com/docs/test)
 - [Fastify 验证与序列化](https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/)
 - [The Practical Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html)
 - [YAGNI](https://martinfowler.com/bliki/Yagni.html)

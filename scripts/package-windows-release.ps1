@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Join-Path $PSScriptRoot '..')
-node scripts/version.mjs --check
+bun scripts/version.mjs --check
 $version = (Get-Content VERSION -Raw).Trim()
 $installer = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
 $inno = Join-Path $env:RUNNER_TEMP 'inno-7.1.1'
@@ -16,4 +16,4 @@ if ($process.ExitCode -ne 0 -or -not (Test-Path (Join-Path $inno 'ISCC.exe'))) {
 $env:PATH = "$inno;$env:PATH"
 $output = Join-Path (Get-Location).Path 'release-candidate'
 & ./scripts/build-windows-installer.ps1 -OutputDir $output
-node scripts/release-manifest.mjs windows-x64 (Join-Path $output "Qingluan-$version-x64-setup.exe")
+bun scripts/release-manifest.mjs windows-x64 (Join-Path $output "Qingluan-$version-x64-setup.exe")

@@ -4,9 +4,8 @@
 
 ## 进程连接与生命周期握手
 
-- 桌面 Client 自动拉起内置 Node.js 26 Runtime 子进程（`apps/runtime/dist/main.js`），不要求用户单独安装 Node.js 或手动启动服务。
-- macOS Release 构建通过 `scripts/bundle-macos-runtime.sh` 将对应主程序架构的 Node.js 26 与生产 Runtime 打包至 `.app/Contents/Resources/node/node` 与 `.app/Contents/Resources/runtime/dist/main.js`，最低系统为 macOS 13.5。Client 优先从包内加载，开发态回退仓库路径，并补齐 GUI 进程的 `PATH`。
-- Windows Profile／Release 构建将 Node.js 26 放在 `qingluan.exe` 同目录、生产 Runtime 放在同级的 `runtime/`；Client 可直接启动 `node.exe` 并加载 `runtime/dist/main.js`。Linux Profile／Release 将 `node` 和生产 `runtime/` 放在 `qingluan` 同目录，沿用同一握手与关闭协议。Windows 和 Linux 的 Debug 使用开发环境的 Node.js 和仓库构建产物。
+- 桌面 Client 直接启动内置 Bun 独立编译的 Runtime，不传 JS 入口，不依赖系统解释器。macOS 路径为 `.app/Contents/Resources/runtime/qingluan-runtime`，Windows／Linux 为主程序旁的 `runtime/qingluan-runtime.exe` 或 `runtime/qingluan-runtime`。缺少包内二进制时发布构建报错，不从工作目录搜索。
+- Debug 和测试可通过 `QINGLUAN_RUNTIME_PATH` 指定可执行文件；Debug 还可查找仓库的 `apps/runtime/dist/qingluan-runtime[.exe]`。Client 清除继承的 `BUN_BE_BUN`、`PI_PACKAGE_DIR`，不向 PATH 注入解释器；macOS 保留 GUI 的常用工具路径。`--version` 输出产品版本，`--package-manager bun` 仅供独立包管理子进程使用，不参与握手。
 - 启动时 Client 通过环境变量传递随机生成的一次性凭据与配置：
   - `QINGLUAN_RUNTIME_TOKEN`：32 字节十六进制 Bearer token（仅限当前子进程会话有效）。
   - `QINGLUAN_PORT`：默认 `0`（由内核自动分配本机空闲端口，仅监听 `127.0.0.1`）。
@@ -68,7 +67,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `POST /api/sessions/:id/messages`（`{ text, modelProvider?, modelId?, thinkingLevel?, approvalPolicy?: "always" | "high_risk" | "lead_auto" | "full_access", attachments?: IncomingAttachment[], fileRefs?: string[] }`）→ `202 { accepted: true }`（已归档返回 `409 session_archived`，忙碌返回 `409 session_busy`，工作区缺失返回 `409 workspace_missing`；输入校验同首条消息。所有校验和模型/附件准备通过后，才在单一 SQLite 事务中写入本轮审批策略与模型选择，失败请求不改变会话原审批策略。每轮接受时确定有效工具权限；与本轮同时发生的设置变更不影响已接受任务。分叉或延续产生的新会话不继承 `full_access`。）
 - 首轮与续聊的模型、思考深度遵循会话显式覆盖 → 助手默认 → 应用默认。续聊省略字段保留原覆盖，`modelProvider`、`modelId` 同时传 `null` 清除模型覆盖，`thinkingLevel: null` 清除思考深度覆盖；模型覆盖必须为完整的服务商与模型组合，否则返回 `400 invalid_model_selection`。会话切换助手不清除显式覆盖。
 - `POST /api/sessions/:id/stop` → `{ stopped: true }`（调用 `session.abort()` 并释放等待中的审批拦截，不自动回滚已完成文件写入）
-- `POST /api/sessions/:id/queue`（`{ mode: "steer" | "followUp", text: string }`）→ `202 { disposition: "queued" | "handled" }`。仅执行中或等待审批且 Pi 原生运行仍活跃时接受非空普通文本，沿用当前执行配置；`handled` 表示输入已由扩展处理。在 JSON Schema 裁剪前显式拒绝除 `mode`/`text` 外的附加字段（如附件、文件引用、模型或权限覆盖，返回 `400 unsupported_queue_fields`）；同时拒绝归档（`409 session_archived`）、无可排队执行或重复提交处理中（`409 queue_unavailable`），以及空消息或以 `/` 开头的消息（`400 invalid_queue_message`）。队列顺序由 Pi 决定，不绕过工具审批。
+- `POST /api/sessions/:id/queue`（`{ mode: "steer" | "followUp", text: string }`）→ `202 { disposition: "queued" | "handled" }`。仅执行中或等待审批且 Pi 原生运行仍活跃时接受非空普通文本，沿用当前执行配置；`handled` 表示输入已由扩展处理。在 JSON Schema 裁剪前显式拒绝除 `mode`/`text` 外的附加字段（如附件、文件引用、模型或权限覆盖，返回 `400 unsupported_queue_fields`）；同时拒绝归档（`409 session_archived`）、无可排队执行或重复提交处理中（`409 queue_unavailable`），以及空消息或以 `/` 开头的消息（`400 invalid_queue_message`）。队列顺序由 Pi 决定，不绕过工具审批。客户端「发送后选择」的待选文字不属于队列，仅在明确选择后或按用户已选的直接发送偏好调用此接口。
 - `POST /api/sessions/:id/queue/retrieve` → `{ messages: string[] }`。取回本会话已返回的文本和 Pi 尚未消费的引导/后续队列文本，清空这些待处理项，不停止当前执行、不自动提交；归档返回 `409 session_archived`，队列处理中或停止中返回 `409 queue_busy`。停止或执行结算时将尚未消费的原生队列清除并放入 `returned`；已消费的消息仍以真实消息事件和历史为准。`returned` 仅存在于当前 Runtime 进程内，不承诺重启恢复或请求丢失后的重复取回。
 - `POST /api/sessions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny", reason?, addToWhitelist?: boolean }`）→ `{ resolved: true }`（当 `decision: "allow"` 且 `addToWhitelist: true` 时，仅允许将非红线、无管道串接的可安全前缀规则写入自动审批白名单；红线或不安全规则返回 `400 redline_not_whitelistable`，无法提取安全规则返回 `400 not_whitelistable`；审批不存在或已处理返回 `404 approval_not_found`）
 - `GET /api/auto-approval/rules` → `{ rules: AutoApprovalRuleRecord[], redlines: Array<{ id, label }> }`（获取自动审批白名单规则与不可绕过的强制拦截红线列表）
@@ -112,10 +111,12 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 - `PUT /api/providers/:id/api-key` / `DELETE /api/providers/:id/api-key`（存在使用该服务商的任务时返回 `409 provider_busy`）
 - `POST /api/providers/:id/check` → `{ result: { ok, statusCode, latencyMs, message, checkedAt } }`（使用非推理探针请求检查连通性与凭据，不暴露密钥，错误消息中的 URL 内嵌凭据自动脱敏；写回结果前校验配置版本与凭据状态，过期结果不覆盖新配置）
 - `POST /api/models/:providerId/:modelId/check` → `{ result: { ok, latencyMs, message, checkedAt } }`。显式触发、使用 Pi 当前模型及认证，固定短文本输入、请求输出预算最多 32 Token、12 秒取消信号；不传工具、不创建会话、不保存响应正文或更改配置。模型不可用时返回 400，服务商忙碌时返回 409，实际推理失败返回 `ok: false` 与脱敏提示。此检查仅验证本次文本推理，不证明全部能力；结果不影响 `available`。
+- `GET /api/models` 仍返回完整目录，`managed` 表示是否已添加。内置模型按服务商 ID 与模型 ID 保存添加关系；手动创建和明确导入的自定义模型直接视为已添加。未添加时 `enabled`、`available` 均为 false；已添加模型仍受服务商启停、模型启停、凭据和目录缺失状态约束。`GET /api/providers` 的 `modelCount` 为已添加数量，包含停用项。停用模型或移除密钥不取消添加关系。
+- `PUT /api/models/:providerId/:modelId/membership`，请求 `{ managed: boolean }`，成功返回 204。添加内置模型需要服务商已配置；重复添加不重置启停。移除时同步清除该模型停用项，不改历史、固定默认值和助手绑定。拒绝不存在的模型（404 `model_not_found`）、自定义模型（400 `custom_model_membership`）、未配置时新增（400 `provider_not_configured`）和服务商忙碌（409 `provider_busy`）。未添加模型不能通过启停接口或设为固定默认模型绕过添加（400 `model_not_managed`）。
 - `GET /api/models` / `POST /api/providers/:id/models` / `PUT /api/models/:providerId/:modelId` / `PATCH /api/models/:providerId/:modelId` / `DELETE /api/models/:providerId/:modelId`（批量创建、单模型、目录导入与默认设置共用统一参数校验：非法思考档位返回 `400 invalid_thinking_level`，非法上下文/输出上限返回 `400 invalid_model_limits`；模型摘要返回 `supportsImages: boolean`，源自 Pi `model.input` 是否包含 `'image'`；新增自定义模型支持 `supportsImages?: boolean`；`PATCH /api/models/:providerId/:modelId` 支持 `{ enabled: boolean }` 启停模型；PUT 使用新增自定义模型的参数结构，编辑名称、输入能力、思考档位、上下文与输出上限，不改变服务商和模型 ID（改 ID 返回 `400 model_id_immutable`），保留启停状态；忙碌服务商的编辑和删除返回 `409 provider_busy`）
 - 模型摘要新增 `capabilitySource`（`pi`、`directory`、`manual`、`unconfirmed`；`directory` 仅表示存在目录解析字段，不代表推理验证通过），可选 `catalogReference`（唯一匹配模型 ID 与 API 的内置目录参考，包含来源服务商、输入能力、思考档位、上下文及输出上限和档位映射）、`thinkingLevelMap` 与 `compat`。自定义模型编辑保存后为手动配置；目录刷新不覆盖能力。模型写入支持 `thinkingLevelMap`（档位到非空服务商值的映射）及 `compat`（协议相关字段：Completions 支持 `supportsDeveloperRole`、`supportsStore`、`supportsReasoningEffort`、`supportsUsageInStreaming`、`maxTokensField`；Responses 支持 `supportsDeveloperRole`、`supportsMaxOutputTokens`），未设置项沿用 Pi 默认行为；与当前 API 无关的兼容项不投影。上下文与输出上限为正整数，编辑时输出上限不得超过上下文。思考档位包含 `off/minimal/low/medium/high/xhigh/max`，可用档位由 Pi 原生逻辑决定。
 - `GET /api/settings` / `PATCH /api/settings`（`defaultModel`, `defaultThinkingLevel`, `approvalPolicy: "always" | "high_risk" | "lead_auto"`, `projectResourcePolicy: "ask" | "deny"`；默认 `approvalPolicy` 为 `"always"`，设置为 `full_access` 返回 `400 invalid_policy`，非法思考档位返回 `400 invalid_thinking_level`。）
-- `GET /api/settings/advanced` / `PATCH /api/settings/advanced` 管理 Pi 运行与网络高级设置（`compactionEnabled`、`compactionReserveTokens`、`compactionKeepRecentTokens`、`cacheWarming: "off" | "streaming" | "idle"`、`transport: "auto" | "sse" | "websocket" | "websocket-cached"`、`retryEnabled`、`retryMaxRetries`、`httpProxy`）；`httpProxy` 校验仅允许 `http://` / `https://` URL（非法返回 `400 invalid_proxy_url`），保存后同步更新进程代理环境变量与 `undici` 全局 `EnvHttpProxyAgent` dispatcher，清空时准确还原进程继承的系统代理；空闲会话立即释放，忙碌会话标记结算后重建。
+- `GET /api/settings/advanced` / `PATCH /api/settings/advanced` 管理 Pi 运行与网络高级设置（`compactionEnabled`、`compactionReserveTokens`、`compactionKeepRecentTokens`、`cacheWarming: "off" | "streaming" | "idle"`、`transport: "auto" | "sse" | "websocket" | "websocket-cached"`、`retryEnabled`、`retryMaxRetries`、`httpProxy`）；`httpProxy` 校验仅允许 `http://` / `https://` URL（非法返回 `400 invalid_proxy_url`），保存后同步更新 Bun `fetch` 读取的大小写 HTTP/HTTPS 代理变量及 `no_proxy`/`NO_PROXY` 回环例外，清空时恢复继承的代理设置，仍有代理时保留回环直连；空闲会话立即释放，忙碌会话标记结算后重建。
 - `POST /api/workspaces/git/clone`（`{ repoUrl, targetDir, name?, branch?, depth? }`）与 `POST /api/workspaces/git/worktree`（`{ repoPath, targetDir, branch, createBranch?, name? }`）支持从 Git 仓库克隆或派生 Worktree 创建工作区（数据库迁移 v9 记录 `sourceType` / `gitUrl` / `gitBranch` / `gitParentPath`）；在执行任何 Git 副作用前先规范化路径并检查是否已存在注册工作区（冲突返回 `409 workspace_exists`），目标目录非空返回 `409 target_dir_not_empty`，拒绝 `-` 前缀参数注入（`400 invalid_git_arg`），拒绝带内嵌用户名/密码/令牌凭据的仓库地址（`400 git_credentials_in_url`）并对 Git 报错文本脱敏。SSH 远程工作区留待下个工程阶段。
 - `GET /api/diagnostics` → `{ diagnostics: { connected, runMode: "local", activeTasks, availableModels, appVersion, piVersion, pid } }`。脱敏复制由 Client 使用当前连接状态、版本、平台及本次实际查询的计数生成白名单摘要，不复制 PID、地址、端口、凭据、路径、原始错误、日志或会话；查询失败计数为未知，不自动上传。
 
@@ -151,7 +152,7 @@ HTTP 路由使用 JSON Schema 校验请求体。缺少必填字段或字段类�
 
 ### 重连与状态再同步
 
-- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅并提供「重新连接」入口（「重启运行环境」位于设置「状态与诊断」面板）。 Client 保留消息、草稿和最后已知会话状态，清除仅由实时事件得知的活动阶段、重试和压缩进行中提示；重新连接后不从缺失字段推断具体阶段，直到新的事件或实际工具状态可用。
+- WebSocket 断开时，Client 进入 `reconnecting` 状态并以定时重连恢复；如进程已异常退出则显示错误横幅并提供「重新连接」入口（「重启运行环境」位于设置 → 关于青鸾 → 状态与诊断）。 Client 保留消息、草稿和最后已知会话状态，清除仅由实时事件得知的活动阶段、重试和压缩进行中提示；重新连接后不从缺失字段推断具体阶段，直到新的事件或实际工具状态可用。
 - 每次重连成功后，Client 重新拉取当前连接下的真实状态：工作区、会话列表、服务商、模型、应用设置、诊断、助手与技能候选、资源目录、MCP 服务、提示词与模板、自动审批规则、高级设置及当前选中会话详情等，以 Runtime 真实状态为准，不丢失本地未发送草稿，也不重复启动已运行任务。
 
 ## 契约同步约束

@@ -64,7 +64,7 @@ void main() {
     final fake = _DirectoryRuntime();
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await _tap(tester, find.text('设置'));
-    await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+    await _tap(tester, find.widgetWithText(ListTile, '模型服务商'));
     await _tap(tester, find.text('添加自定义服务商'));
     final dialog = find.byType(AlertDialog);
     Finder field(String label) => find.descendant(

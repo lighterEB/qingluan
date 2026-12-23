@@ -10,59 +10,35 @@ import 'package:qingluan/core/runtime/runtime_ws_client.dart';
 import 'support/local_model_fixture.dart';
 
 void main() {
-  final nodePath =
-      Platform.environment['QINGLUAN_NODE_PATH'] ??
-      Platform.environment['QINGLUAN_SPIKE_NODE'];
-  final runtimeEntry = File(
-    Platform.environment['QINGLUAN_RUNTIME_ENTRY'] ?? '../runtime/dist/main.js',
-  );
-  final skipReason = (nodePath == null || nodePath.isEmpty)
-      ? '需要设置 QINGLUAN_NODE_PATH (Node >= 26) 运行双进程 E2E 测试'
-      : (!runtimeEntry.existsSync()
-            ? '未找到 apps/runtime/dist/main.js，请先构建 Runtime'
-            : null);
-
-  final bundleRoot = runtimeEntry.absolute.parent.parent.parent;
-  final expectedBundledNode = File.fromUri(
-    bundleRoot.uri.resolve(
-      Platform.isWindows
-          ? 'node.exe'
-          : Platform.isMacOS
-          ? 'node/node'
-          : 'node',
-    ),
-  );
-  if (nodePath != null &&
-      File(nodePath).absolute.path == expectedBundledNode.path) {
-    test('Release 内置 npm CLI 可由包内 Node 独立启动', () async {
-      final npm = File.fromUri(
-        expectedBundledNode.parent.uri.resolve(
-          'node_modules/npm/bin/npm-cli.js',
-        ),
-      );
-      expect(npm.existsSync(), isTrue);
-      final version = await Process.run(nodePath, [npm.path, '--version']);
-      expect(version.exitCode, 0, reason: version.stderr.toString());
-      expect(
-        version.stdout.toString().trim(),
-        matches(RegExp(r'^\d+\.\d+\.\d+')),
-      );
-    });
-  }
+  final executable = Platform.environment['QINGLUAN_RUNTIME_PATH'];
+  final skipReason = executable == null
+      ? '请设置 QINGLUAN_RUNTIME_PATH 指向已构建的 Runtime'
+      : null;
+  test('内置 Bun 包管理器可独立启动', () async {
+    final result = await Process.run(executable!, [
+      '--package-manager',
+      'bun',
+      '--version',
+    ]);
+    expect(result.exitCode, 0, reason: result.stderr.toString());
+    expect(
+      result.stdout.toString().trim(),
+      matches(RegExp(r'^\d+\.\d+\.\d+$')),
+    );
+  }, skip: skipReason);
 
   test(
     '双进程 Client <-> Runtime 全闭环 E2E',
     skip: skipReason,
     timeout: const Timeout(Duration(seconds: 45)),
-    () => _runE2eScenario(nodePath!, runtimeEntry.absolute.path),
+    () => _runE2eScenario(executable!),
   );
 
   test('启动和退出重叠时 Runtime 不会留在后台', skip: skipReason, () async {
     final dataDir = await Directory.systemTemp.createTemp('qingluan-exit-');
     addTearDown(() => dataDir.delete(recursive: true));
     final manager = RuntimeProcessManager(
-      nodeExecutableOverride: nodePath,
-      runtimeEntryOverride: runtimeEntry.absolute.path,
+      runtimeExecutableOverride: executable,
       dataDirOverride: dataDir.path,
     );
     addTearDown(manager.dispose);
@@ -74,7 +50,7 @@ void main() {
   });
 }
 
-Future<void> _runE2eScenario(String nodePath, String entryPath) async {
+Future<void> _runE2eScenario(String executable) async {
   final tempRoot = await Directory.systemTemp.createTemp('qingluan-e2e-');
   final dataDir = Directory('${tempRoot.path}/data')..createSync();
   final wsDir = Directory('${tempRoot.path}/workspace')..createSync();
@@ -82,8 +58,7 @@ Future<void> _runE2eScenario(String nodePath, String entryPath) async {
   await sseServer.start();
 
   final manager = RuntimeProcessManager(
-    nodeExecutableOverride: nodePath,
-    runtimeEntryOverride: entryPath,
+    runtimeExecutableOverride: executable,
     dataDirOverride: dataDir.path,
   );
   try {

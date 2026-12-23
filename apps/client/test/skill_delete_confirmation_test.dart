@@ -67,7 +67,7 @@ void main() {
     await pumpWorkbench(tester, fake, size: const Size(1280, 800));
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('技能管理'));
+    await tester.tap(find.text('技能'));
     await tester.pumpAndSettle();
     expect(find.text('release-check'), findsWidgets);
 

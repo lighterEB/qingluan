@@ -55,7 +55,7 @@ class AssistantTurn extends ConsumerStatefulWidget {
 }
 
 class _AssistantTurnState extends ConsumerState<AssistantTurn> {
-  bool _expanded = false;
+  bool? _expandedOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +65,10 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
       appearanceProvider.select((appearance) => appearance.showThinking),
     );
     final calls = [for (final message in widget.messages) ...message.toolCalls];
+    final fold = ref.watch(
+      appearanceProvider.select((value) => value.foldTools),
+    );
+    final expanded = _expandedOverride ?? (!fold && calls.isNotEmpty);
     final hasThinking =
         showThinking &&
         widget.messages.any(
@@ -87,7 +91,7 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
               message.attachments.isNotEmpty ||
               message.isAborted ||
               message.hasError ||
-              (_expanded &&
+              (expanded &&
                   (message.toolCalls.isNotEmpty ||
                       (showThinking &&
                           (message.thinking?.trim().isNotEmpty ?? false)))) ||
@@ -111,14 +115,14 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
             hoverColor: surfaces.hover,
             onTap: () => toggleTimelineFold(
               context,
-              () => setState(() => _expanded = !_expanded),
+              () => setState(() => _expandedOverride = !expanded),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
               child: Row(
                 children: [
                   Icon(
-                    _expanded
+                    expanded
                         ? LucideIcons.chevronDown
                         : LucideIcons.chevronRight,
                     size: 15,
@@ -146,7 +150,7 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
             padding: const EdgeInsets.only(top: 4),
             child: widget.buildMessage(
               message,
-              _expanded,
+              expanded,
               showMeta: message.id == lastTextMessageId,
             ),
           ),

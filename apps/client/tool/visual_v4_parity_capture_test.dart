@@ -208,7 +208,7 @@ void main() {
     await container
         .read(appearanceProvider.notifier)
         .update(const AppearanceSettings(themeMode: ThemeMode.light));
-    await tester.tap(find.widgetWithText(ListTile, '模型服务'));
+    await tester.tap(find.widgetWithText(ListTile, '模型服务商'));
     await _capture(tester, '04-settings-providers-light');
 
     // 5. Settings -> Assistants Light (3-col cards + right permanent drawer)

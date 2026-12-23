@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons.dart';
 import '../../app/theme.dart';
-import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
@@ -15,10 +14,8 @@ import '../settings/assistants_provider.dart';
 import '../settings/settings_models.dart';
 import '../settings/settings_provider.dart';
 import '../workspace/workspace_provider.dart';
-import 'chat_provider.dart';
 import 'composer_attachments.dart';
 import 'composer_permission_menu.dart';
-import 'composer_queue_panel.dart';
 import 'composer_triggers.dart';
 
 class ComposerActions extends ConsumerWidget {
@@ -31,13 +28,10 @@ class ComposerActions extends ConsumerWidget {
     required this.activeModel,
     required this.unavailableModelLabel,
     required this.onUpdateSessionInput,
-    required this.onRunInputAction,
     required this.onPick,
     required this.onSubmit,
-    this.onSteer,
-    this.onFollowUp,
+    required this.onStop,
   });
-
   final SessionSummary? session;
   final DraftState input;
   final bool enabled;
@@ -45,205 +39,77 @@ class ComposerActions extends ConsumerWidget {
   final ModelItem? activeModel;
   final String? unavailableModelLabel;
   final void Function(DraftState Function(DraftState)) onUpdateSessionInput;
-  final Future<void> Function(Future<void> Function()) onRunInputAction;
   final VoidCallback? onPick;
   final VoidCallback? onSubmit;
-  final VoidCallback? onSteer;
-  final VoidCallback? onFollowUp;
+  final VoidCallback? onStop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = this.session;
-    final isBusy = session?.status.isBusy ?? false;
-    final isStopping = session?.status == SessionRunStatus.stopping;
-    return Row(
-      children: [
-        Expanded(
-          child: _ComposerOptions(
-            session: session,
-            input: input,
-            enabled: enabled,
-            canChangePolicy:
-                enabled && !isBusy && (session == null || connected),
-            activeModel: activeModel,
-            unavailableModelLabel: unavailableModelLabel,
-            onUpdateSessionInput: onUpdateSessionInput,
-            onRunInputAction: onRunInputAction,
-            onPick: onPick,
-          ),
-        ),
-        const SizedBox(width: QingluanSpacing.sm),
-        if (isBusy && !isStopping)
-          ComposerQueueActions(onSteer: onSteer, onFollowUp: onFollowUp),
-        _ComposerPrimaryAction(
-          isBusy: isBusy,
-          isStopping: isStopping,
-          connected: connected,
-          onSubmit: onSubmit,
-          onStop: session == null
-              ? null
-              : () => unawaited(
-                  onRunInputAction(
-                    () =>
-                        ref.read(chatProvider.notifier).stopSession(session.id),
-                  ),
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ComposerOptions extends ConsumerWidget {
-  const _ComposerOptions({
-    required this.session,
-    required this.input,
-    required this.enabled,
-    required this.canChangePolicy,
-    required this.activeModel,
-    required this.unavailableModelLabel,
-    required this.onUpdateSessionInput,
-    required this.onRunInputAction,
-    required this.onPick,
-  });
-
-  static const _fullLabelWidth = 600.0;
-  static const _maxLabelControlWidth = 180.0;
-
-  final SessionSummary? session;
-  final DraftState input;
-  final bool enabled;
-  final bool canChangePolicy;
-  final ModelItem? activeModel;
-  final String? unavailableModelLabel;
-  final void Function(DraftState Function(DraftState)) onUpdateSessionInput;
-  final Future<void> Function(Future<void> Function()) onRunInputAction;
-  final VoidCallback? onPick;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final session = this.session;
-    final activeModel = this.activeModel;
-    final draft = ref.watch(
-      sessionsProvider.select(
-        (s) => session == null ? s.draft : DraftState.empty,
-      ),
-    );
-    final workspaces = ref.watch(workspacesProvider);
+    final current = session;
+    final model = activeModel;
+    final busy = current?.status.isBusy ?? false;
+    final stopping = current?.status == SessionRunStatus.stopping;
     final bundle = ref.watch(settingsBundleProvider);
-    final settings = bundle.settings;
-    final sessions = ref.read(sessionsProvider.notifier);
-    final approvalPolicy = session == null
-        ? input.approvalPolicy ?? settings.approvalPolicy
-        : session.approvalPolicy ?? settings.approvalPolicy;
-    final assistantId = session == null
-        ? draft.assistantId
-        : session.assistantId;
-    final assistant = ref.watch(assistantsProvider).assistantFor(assistantId);
-    final requestedThinking =
+    final assistant = ref
+        .watch(assistantsProvider)
+        .assistantFor(
+          current == null ? input.assistantId : current.assistantId,
+        );
+    final requested =
         input.thinkingLevel ??
         assistant?.thinkingLevel ??
-        settings.defaultThinkingLevel;
-    final thinkingLevel = activeModel == null
-        ? requestedThinking
-        : effectiveComposerThinkingLevel(activeModel, requestedThinking);
-
-    void selectPolicy(String policy) {
-      if (policy == approvalPolicy) return;
-      if (session == null) {
-        sessions.updateDraftApprovalPolicy(policy);
-      } else {
-        unawaited(
-          onRunInputAction(
-            () => sessions.updateSessionApprovalPolicy(session.id, policy),
-          ),
-        );
-      }
-    }
-
-    void selectAssistant(String? id) {
-      if (id == (assistant?.id ?? assistantId)) return;
-      if (session == null) {
-        sessions.updateDraftAssistant(id);
-      } else {
-        unawaited(
-          onRunInputAction(
-            () => sessions.updateSessionAssistant(session.id, id),
-          ),
-        );
-      }
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < _fullLabelWidth;
-        return Row(
-          spacing: QingluanSpacing.xs,
-          children: [
-            ComposerAttachmentButton(onPick: onPick),
-            ComposerPermissionTrigger(
-              key: ValueKey((session?.id, draft.workspaceId)),
-              selected: approvalPolicy,
-              enabled: canChangePolicy,
-              roleRestrictionNote: assistant == null
-                  ? null
-                  : assistant.isReadOnlyTools
-                  ? '当前角色「${assistant.name}」仅配置只读工具，开启完全访问也不会授予写入或命令工具。'
-                  : assistant.hasRestrictedTools
-                  ? '当前角色「${assistant.name}」已配置工具白名单（${assistant.allowedTools!.length} 项），开启完全访问仅跳过白名单内工具的确认。'
-                  : null,
-              onSelected: selectPolicy,
-            ),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: _maxLabelControlWidth,
+        bundle.settings.defaultThinkingLevel;
+    final sessions = ref.read(sessionsProvider.notifier);
+    return Row(
+      spacing: 4,
+      children: [
+        ComposerAttachmentButton(onPick: onPick),
+        SizedBox(
+          height: 14,
+          child: VerticalDivider(width: 8, color: context.surfaces.border),
+        ),
+        Expanded(
+          child: Row(
+            spacing: 4,
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 180),
+                  child: ComposerModelTrigger(
+                    available: enabled ? bundle.availableModels : const [],
+                    active: model,
+                    followsAssistantDefault:
+                        input.modelProvider == null && input.modelId == null,
+                    unavailableLabel: unavailableModelLabel,
+                    compact: true,
+                    onSelected: (next) => _selectModel(sessions, next),
+                  ),
                 ),
-                child: ComposerWorkspaceTrigger(
-                  session: session,
+              ),
+              if (model != null &&
+                  model.reasoning &&
+                  model.thinkingLevels.length > 1)
+                ComposerThinkingTrigger(
+                  activeModel: model,
                   enabled: enabled,
-                  draft: draft,
-                  workspaces: workspaces,
-                  compact: compact,
+                  currentLevel: effectiveComposerThinkingLevel(
+                    model,
+                    requested,
+                  ),
+                  followsAssistantDefault: input.thinkingLevel == null,
+                  onSelected: (level) => _selectThinking(sessions, level),
                 ),
-              ),
-            ),
-            ComposerAssistantTrigger(
-              assistantId: assistantId,
-              enabled: canChangePolicy,
-              compact: compact,
-              onSelected: selectAssistant,
-            ),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: _maxLabelControlWidth,
-                ),
-                child: ComposerModelTrigger(
-                  available: enabled ? bundle.availableModels : const [],
-                  active: activeModel,
-                  followsAssistantDefault:
-                      input.modelProvider == null && input.modelId == null,
-                  unavailableLabel: unavailableModelLabel,
-                  compact: compact,
-                  onSelected: (model) => _selectModel(sessions, model),
-                ),
-              ),
-            ),
-            if (activeModel != null &&
-                activeModel.reasoning &&
-                activeModel.thinkingLevels.length > 1)
-              ComposerThinkingTrigger(
-                activeModel: activeModel,
-                enabled: enabled,
-                compact: compact,
-                currentLevel: thinkingLevel,
-                followsAssistantDefault: input.thinkingLevel == null,
-                onSelected: (level) => _selectThinking(sessions, level),
-              ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+        _ComposerPrimaryAction(
+          isBusy: stopping || (busy && input.text.trim().isEmpty),
+          isStopping: stopping,
+          connected: connected,
+          onSubmit: onSubmit,
+          onStop: onStop,
+        ),
+      ],
     );
   }
 
@@ -273,6 +139,107 @@ class _ComposerOptions extends ConsumerWidget {
   }
 }
 
+class ComposerScope extends ConsumerWidget {
+  const ComposerScope({
+    super.key,
+    required this.session,
+    required this.input,
+    required this.enabled,
+    required this.runAction,
+  });
+  final SessionSummary? session;
+  final DraftState input;
+  final bool enabled;
+  final Future<void> Function(Future<void> Function()) runAction;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = session;
+    final sessions = ref.read(sessionsProvider.notifier);
+    final fallback = ref.watch(
+      settingsBundleProvider.select((s) => s.settings.approvalPolicy),
+    );
+    final policy =
+        (current == null ? input.approvalPolicy : current.approvalPolicy) ??
+        fallback;
+    final assistantId = current == null
+        ? input.assistantId
+        : current.assistantId;
+    final assistant = ref.watch(assistantsProvider).assistantFor(assistantId);
+    final l = AppLocalizations.of(context)!;
+    final workspaces = ref.watch(workspacesProvider);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 460;
+        return Row(
+          spacing: 4,
+          children: [
+            if (current == null)
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 180),
+                  child: ComposerWorkspaceTrigger(
+                    session: null,
+                    enabled: enabled,
+                    draft: input,
+                    workspaces: workspaces,
+                    compact: false,
+                  ),
+                ),
+              ),
+            ComposerAssistantTrigger(
+              assistantId: assistantId,
+              enabled: enabled,
+              compact: compact,
+              onSelected: (id) {
+                if (id == (assistant?.id ?? assistantId)) return;
+                if (current == null) {
+                  sessions.updateDraftAssistant(id);
+                } else {
+                  unawaited(
+                    runAction(
+                      () => sessions.updateSessionAssistant(current.id, id),
+                    ),
+                  );
+                }
+              },
+            ),
+            ComposerPermissionTrigger(
+              key: ValueKey((current?.id, input.workspaceId)),
+              selected: policy,
+              enabled: enabled,
+              roleRestrictionNote: assistant == null
+                  ? null
+                  : assistant.isReadOnlyTools
+                  ? l.composerReadOnlyNote(assistant.name)
+                  : assistant.hasRestrictedTools
+                  ? l.composerRestrictedNote(
+                      assistant.name,
+                      assistant.allowedTools!.length,
+                    )
+                  : null,
+              onSelected: (next) {
+                if (next == policy) return;
+                if (current == null) {
+                  sessions.updateDraftApprovalPolicy(next);
+                } else {
+                  unawaited(
+                    runAction(
+                      () => sessions.updateSessionApprovalPolicy(
+                        current.id,
+                        next,
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _ComposerPrimaryAction extends StatelessWidget {
   const _ComposerPrimaryAction({
     required this.isBusy,
@@ -281,37 +248,31 @@ class _ComposerPrimaryAction extends StatelessWidget {
     required this.onSubmit,
     required this.onStop,
   });
-
-  final bool isBusy;
-  final bool isStopping;
-  final bool connected;
-  final VoidCallback? onSubmit;
-  final VoidCallback? onStop;
-
+  final bool isBusy, isStopping, connected;
+  final VoidCallback? onSubmit, onStop;
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final surfaces = context.surfaces;
     return IconButton.filled(
       key: const Key('composer_primary_action'),
       onPressed: isBusy ? (isStopping || !connected ? null : onStop) : onSubmit,
-      tooltip: isBusy
-          ? (isStopping ? l10n.stopping : l10n.stopExecution)
-          : l10n.send,
+      tooltip: isBusy ? (isStopping ? l.stopping : l.stopExecution) : l.send,
       style: IconButton.styleFrom(
         minimumSize: const Size.square(32),
         maximumSize: const Size.square(32),
+        shape: const CircleBorder(),
         padding: EdgeInsets.zero,
         visualDensity: VisualDensity.standard,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundColor: isBusy ? surfaces.ink : scheme.primary,
         foregroundColor: isBusy ? surfaces.sheet : scheme.onPrimary,
-        disabledBackgroundColor: surfaces.border,
+        disabledBackgroundColor: surfaces.subtle,
         disabledForegroundColor: surfaces.inkDisabled,
       ),
       icon: isBusy
-          ? const Icon(LucideIcons.circleStop, size: 18)
+          ? const Icon(LucideIcons.square, size: 14)
           : QingluanIcon(
               QingluanIcons.send,
               size: 18,
@@ -337,26 +298,25 @@ String? unavailableComposerModelLabel(
   List<ModelItem> available,
   RuntimeSettingsData settings,
 ) {
-  final hasExplicitSelection =
-      input.modelProvider != null && input.modelId != null;
-  final providerId = hasExplicitSelection
+  final explicit = input.modelProvider != null && input.modelId != null;
+  final providerId = explicit
       ? input.modelProvider
       : settings.defaultModelMode == 'fixed'
       ? settings.defaultModelProvider
       : null;
-  final modelId = hasExplicitSelection
+  final modelId = explicit
       ? input.modelId
       : settings.defaultModelMode == 'fixed'
       ? settings.defaultModelId
       : null;
   if (providerId == null || modelId == null) return null;
   if (available.any(
-    (model) => model.providerId == providerId && model.modelId == modelId,
+    (m) => m.providerId == providerId && m.modelId == modelId,
   )) {
     return null;
   }
   final model = models
-      .where((item) => item.providerId == providerId && item.modelId == modelId)
+      .where((m) => m.providerId == providerId && m.modelId == modelId)
       .firstOrNull;
   return '${model?.name ?? modelId} ($providerId)';
 }
@@ -369,18 +329,17 @@ ModelItem? resolveComposerModel(
   if (input.modelProvider != null && input.modelId != null) {
     return available
         .where(
-          (model) =>
-              model.providerId == input.modelProvider &&
-              model.modelId == input.modelId,
+          (m) =>
+              m.providerId == input.modelProvider && m.modelId == input.modelId,
         )
         .firstOrNull;
   }
   if (settings.defaultModelMode == 'fixed') {
     return available
         .where(
-          (model) =>
-              model.providerId == settings.defaultModelProvider &&
-              model.modelId == settings.defaultModelId,
+          (m) =>
+              m.providerId == settings.defaultModelProvider &&
+              m.modelId == settings.defaultModelId,
         )
         .firstOrNull;
   }

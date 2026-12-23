@@ -78,7 +78,7 @@ class DesktopCommands extends ConsumerWidget {
       return;
     }
     final section = switch (command) {
-      DesktopCommand.settings => 'appearance',
+      DesktopCommand.settings => 'preferences',
       DesktopCommand.assistants => 'assistants',
       DesktopCommand.resources => 'resources',
       DesktopCommand.shortcuts => 'shortcuts',

@@ -10,22 +10,22 @@
 
 | 能力与旧编号 | 实现 | 当前边界 | 验证依据与缺口 |
 | --- | --- | --- | --- |
-| 桌面应用与本地运行时 Q01-01、P08-09/14 | 已实现 | Client 管理内置 Node.js 与 Runtime，只监听本机；退出前核对活跃任务 | [启动及退出契约](protocol.md)；多平台实机退出待验 |
+| 桌面应用与本地运行时 Q01-01、P08-09/14 | 已实现 | Client 管理 Bun 独立编译的内置 Runtime，只监听本机；退出前核对活跃任务 | [启动及退出契约](protocol.md)；多平台实机退出待验 |
 | 发射台、草稿与切换 Q01-02/03/13/19 | 已实现 | 可直接输入或选择已有助手；首条消息前复用临时会话，未绑定工作区也能对话 | [交互规则](design.md)；窄窗、输入法与跨会话操作待实机复验 |
-| 执行、停止与消息队列 P01-01～06 | 已实现 | 支持流式事件、停止、运行中引导和后续消息，未消费文本可取回；不是跨重启任务队列 | `session-queue.test.ts`、`workbench/composer_queue_test.dart` |
+| 执行、停止与消息队列 P01-01～06 | 已实现 | 支持流式事件、停止、发送后选择或按偏好直接引导与排队；未选择文本留在本机草稿，未消费队列可取回；不是跨重启任务队列 | `session-queue.test.ts`、`workbench/composer_queue_test.dart` |
 | 内容、输入与阅读 P01-07～13/16、Q01-17 | 已实现 | Markdown、代码、工具与思考折叠、复制引用、附件、文件引用、命令补全、导航尺和会话内查找；图片能力受模型限制 | [客户端工作台测试](../apps/client/test/workbench/)；物理滚轮、拖放与剪贴板待验 |
 | 历史、归档与分叉 P02-01～05/08/09/12/13/17、Q01-05/06 | 部分 | 可恢复、命名、搜索、归档、删除、从最后回复分叉或在目标工作区继续；不原地改写历史，不提供完整会话树和任意排序 | `session-history-consistency.test.ts`、`session-storage-recovery.test.ts` |
 | 上下文、压缩与用量 P02-11、P03-01～06/09/10、Q02-07 | 部分 | 上下文占用、压缩、缓存和累计用量；未知费用不补零，不是跨项目分析平台 | `closure-workspace.test.ts`；真实模型超限与计费待验 |
 | 工作区、文件与 Git Q01-04/11/12、Q02-11 | 部分 | 本地目录、克隆、Worktree 创建、文件树、只读预览和 Git 变更；不提供完整 Git 写操作工作台 | `workspace-git-and-advanced.test.ts`；真实远端认证环境待验 |
 | HTML 产物 Q02-02 | 部分 | 可查看源码及受限静态预览，不等于执行任意网页或提供独立成果库 | [预览边界](design.md)；系统浏览器交互待验 |
-| 设置、外观、键盘与诊断 P08-05/07/10、Q01-14～16/18/20 | 已实现 | 分组设置、浅色与深色主题、命令面板、快捷键、归档管理和脱敏诊断 | [客户端测试](../apps/client/test/)；系统缩放、焦点及无障碍待验 |
+| 设置、外观、键盘与诊断 P08-05/07/10、Q01-14～16/18/20 | 已实现 | 分组设置、主题预览、新建默认项、消息显示与跟随偏好、命令面板、快捷键、归档管理和脱敏诊断 | [客户端测试](../apps/client/test/)；系统缩放、焦点及无障碍待验 |
 | 分发与应用内更新 P08-11、Q01-21 | 部分 | 按版本与架构检查、下载、校验 SHA-256；尚不自动替换应用或重启 | `update/semantic_version_test.dart`、`update/update_service_test.dart`；真实安装升级和签名待验 |
 
 ## 模型、工具与协作
 
 | 能力与旧编号 | 实现 | 当前边界 | 验证依据与缺口 |
 | --- | --- | --- | --- |
-| 模型服务与凭据 P04-01/02/04～10 | 部分 | 分组服务商目录与详情、兼容端点、API Key、短文本验证、模型与思考档位选择；兼容目录支持读取部分 OpenRouter 和 Gemini 格式的能力字段；密钥在本地 `agent/auth.json`，未接入系统凭据库 | `provider-directory.test.ts`、`workbench/provider_discovery_test.dart`；真实外部网关待验 |
+| 模型服务与凭据 P04-01/02/04～10 | 部分 | 分组服务商目录、内置模型按需添加与移除、已添加模型列表与详情、兼容端点、API Key、短文本验证、规格预设与离散思考档位；兼容目录支持读取部分 OpenRouter 和 Gemini 格式的能力字段；密钥在本地 `agent/auth.json`，未接入系统凭据库 | `provider-directory.test.ts`、`workbench/provider_discovery_test.dart`；真实外部网关待验 |
 | 高级设置与代理 P08-01～04 | 部分 | 网络代理、超时、重试及传输等设置；不表示全部 Pi 配置均有图形入口 | `proxy-environment.test.ts`、`workspace-git-and-advanced.test.ts`；实网代理待验 |
 | 工具审批与项目可信 P05-01～07/10、Q01-10 | 已实现 | 会话有每次询问、自动审批、主代理自动审批、完全访问四档。工具白名单、调用审批和工作区资源信任是不同约束，不提供系统沙箱 | `session-and-approval.test.ts`、`stage2_permissions_ui_test.dart` |
 | 助手与技能选择 Q01-07～09 | 已实现 | 助手配置、模型继承、角色资格、工具范围与技能来源；全部可用技能和显式空列表不同 | `session-assistant-lifecycle.test.ts`、`stage4_skills_scope_test.dart` |

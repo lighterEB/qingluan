@@ -176,8 +176,9 @@ void main() {
     final fake = _ClosureRuntime();
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await _tap(tester, find.text('设置'));
-    await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+    await _tap(tester, find.widgetWithText(ListTile, '模型服务商'));
     await _tap(tester, find.text('Custom Provider'));
+    await _tap(tester, find.text('模型列表'));
     await _tap(tester, find.byTooltip('验证模型'));
     expect(fake.modelChecks, 0);
     await _tap(tester, find.widgetWithText(FilledButton, '发送测试请求'));
@@ -196,8 +197,9 @@ void main() {
     final fake = _ClosureRuntime();
     await pumpWorkbench(tester, fake, size: const Size(900, 600));
     await _tap(tester, find.text('设置'));
-    await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
+    await _tap(tester, find.widgetWithText(ListTile, '模型服务商'));
     await _tap(tester, find.text('Custom Provider'));
+    await _tap(tester, find.text('模型列表'));
     final edit = find.byTooltip('编辑自定义模型');
     await _tap(tester, edit);
     final dialog = find.byType(AlertDialog);
@@ -212,6 +214,11 @@ void main() {
     expect(tester.widget<TextField>(id).readOnly, true);
     expect(tester.widget<TextField>(id).controller!.text, 'fixed-id');
     expect(tester.widget<TextField>(name).controller!.text, 'Original model');
+    await _tap(tester, find.byTooltip('选择上下文上限预设'));
+    await _tap(tester, find.text('128000'));
+    final limit = find.widgetWithText(TextField, '上下文上限');
+    expect(tester.widget<TextField>(limit).controller!.text, '128000');
+    await tester.enterText(limit, '16384');
     await tester.enterText(name, 'Edited model');
     await _tap(tester, find.widgetWithText(FilledButton, '保存'));
     expect(fake.modelChanges.single['id'], 'fixed-id');

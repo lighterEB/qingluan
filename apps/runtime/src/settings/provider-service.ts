@@ -102,11 +102,37 @@ export class ProviderService {
       refreshOnCreate: false,
     });
     await modelRuntime.refresh({ allowNetwork: false });
+    if (
+      settingsStore.getJson(SETTINGS_KEYS.managedBuiltinModels, null) === null
+    ) {
+      // 旧库没有添加记录。仅迁入当时已配置的内置目录和已有引用，不随目录扩张。
+      const refs = settingsStore.referencedModelKeys();
+      const custom = settingsStore.getCustomProviders();
+      const keys = modelRuntime.getModels().flatMap(({ provider, id }) => {
+        if (custom[provider]?.models.some((model) => model.id === id))
+          return [];
+        const key = modelKey(provider, id);
+        return refs.has(key) ||
+          modelRuntime.getProviderAuthStatus(provider).configured
+          ? [key]
+          : [];
+      });
+      settingsStore.setJson(SETTINGS_KEYS.managedBuiltinModels, keys);
+    }
     return new ProviderService(
       modelRuntime,
       authPath,
       modelsPath,
       settingsStore,
+    );
+  }
+
+  private managedBuiltin(): Set<string> {
+    return new Set(
+      this.settingsStore.getJson<string[]>(
+        SETTINGS_KEYS.managedBuiltinModels,
+        [],
+      ),
     );
   }
 
@@ -116,6 +142,7 @@ export class ProviderService {
       this.settingsStore.getSnapshot().disabledProviders,
       this.settingsStore.getCustomProviders(),
       this.checkResults,
+      this.managedBuiltin(),
     );
   }
 
@@ -124,6 +151,7 @@ export class ProviderService {
       this.modelRuntime,
       this.settingsStore.getSnapshot(),
       this.settingsStore.getCustomProviders(),
+      this.managedBuiltin(),
     );
   }
 
@@ -261,25 +289,51 @@ export class ProviderService {
     return deleteCustomModelRecord(this.customDeps, providerId, modelId);
   }
 
+  private catalogModel(providerId: string, modelId: string): ModelSummary {
+    const model = this.listModels().find(
+      (m) => m.providerId === providerId && m.modelId === modelId,
+    );
+    if (!model)
+      throw new ServiceError(404, 'model_not_found', '未找到指定模型');
+    return model;
+  }
+
+  setModelManaged(providerId: string, modelId: string, managed: boolean): void {
+    const model = this.catalogModel(providerId, modelId);
+    if (model.isCustom)
+      throw new ServiceError(
+        400,
+        'custom_model_membership',
+        '请通过自定义模型管理添加或删除模型',
+      );
+    if (model.managed === managed) return;
+    if (
+      managed &&
+      !this.modelRuntime.getProviderAuthStatus(providerId).configured
+    ) {
+      throw new ServiceError(
+        400,
+        'provider_not_configured',
+        '请先配置模型服务商',
+      );
+    }
+    this.settingsStore.setBuiltinMembership(providerId, modelId, managed);
+  }
+
   setModelEnabled(
     providerId: string,
     modelId: string,
     enabled: boolean,
   ): ModelSummary {
-    if (!this.modelRuntime.getModel(providerId, modelId)) {
-      throw new ServiceError(404, 'model_not_found', '未找到指定模型');
+    if (!this.catalogModel(providerId, modelId).managed) {
+      throw new ServiceError(400, 'model_not_managed', '请先添加模型');
     }
     const disabled = new Set(this.settingsStore.getSnapshot().disabledModels);
     const key = modelKey(providerId, modelId);
     if (enabled) disabled.delete(key);
     else disabled.add(key);
     this.settingsStore.setJson(SETTINGS_KEYS.disabledModels, [...disabled]);
-    const updated = this.listModels().find(
-      (m) => m.providerId === providerId && m.modelId === modelId,
-    );
-    if (!updated)
-      throw new ServiceError(404, 'model_not_found', '未找到指定模型');
-    return updated;
+    return this.catalogModel(providerId, modelId);
   }
 
   resolveEffectiveModel(override?: {

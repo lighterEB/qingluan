@@ -146,6 +146,12 @@ class InspectorNotifier extends Notifier<InspectorState> {
         final workspaceId = next.$1;
         final sessionId = next.$2;
         final workspaceMissing = next.$3;
+        if (sessionId != null &&
+            !workspaceMissing &&
+            ref.read(appearanceProvider).showUsage &&
+            (!inspectorOpen || state.tab != InspectorTab.context)) {
+          unawaited(loadContext(sessionId, silent: true));
+        }
         if (workspaceId != null &&
             sessionId != null &&
             !workspaceMissing &&
@@ -341,7 +347,7 @@ class InspectorNotifier extends Notifier<InspectorState> {
     );
   }
 
-  Future<void> loadContext(String? sessionId) async {
+  Future<void> loadContext(String? sessionId, {bool silent = false}) async {
     if (sessionId == null) return;
     await _read(_InspectorRead.context, '/api/sessions/$sessionId/context', (
       data,
@@ -353,7 +359,7 @@ class InspectorNotifier extends Notifier<InspectorState> {
         ),
         clearContextFilePreview: true,
       );
-    });
+    }, silentError: silent);
   }
 
   Future<void> loadContextFilePreview(String sessionId, String path) async {

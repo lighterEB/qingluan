@@ -105,7 +105,13 @@ class ShortcutsPane extends ConsumerWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.shortcutSend),
-          trailing: const Text('Enter'),
+          trailing: Text(
+            !ref.watch(appearanceProvider).modifiedEnter
+                ? 'Enter'
+                : platform == TargetPlatform.macOS
+                ? l10n.settingsCmdEnter
+                : l10n.settingsCtrlEnter,
+          ),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,

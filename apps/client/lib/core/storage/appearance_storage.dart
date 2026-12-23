@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import 'shortcut_settings.dart';
 
+enum FollowUpBehavior { choose, steer, queue }
+
 @immutable
 class AppearanceSettings {
   const AppearanceSettings({
@@ -13,6 +15,17 @@ class AppearanceSettings {
     this.compactMode = false,
     this.chatFontSize = 14.0,
     this.showThinking = true,
+    this.defaultWorkspaceId = '',
+    this.defaultAssistantId = '',
+    this.foldTools = true,
+    this.followLatest = true,
+    this.showUsage = true,
+    this.showTime = true,
+    this.showRuler = true,
+    this.wrapCode = false,
+    this.codeFontSize = 13,
+    this.modifiedEnter = false,
+    this.followUpBehavior = FollowUpBehavior.choose,
     this.shortcuts = const ShortcutSettings(),
   });
 
@@ -20,6 +33,17 @@ class AppearanceSettings {
   final bool compactMode;
   final double chatFontSize;
   final bool showThinking;
+  final String defaultWorkspaceId;
+  final String defaultAssistantId;
+  final bool foldTools;
+  final bool followLatest;
+  final bool showUsage;
+  final bool showTime;
+  final bool showRuler;
+  final bool wrapCode;
+  final double codeFontSize;
+  final bool modifiedEnter;
+  final FollowUpBehavior followUpBehavior;
   final ShortcutSettings shortcuts;
 
   AppearanceSettings copyWith({
@@ -27,6 +51,17 @@ class AppearanceSettings {
     bool? compactMode,
     double? chatFontSize,
     bool? showThinking,
+    String? defaultWorkspaceId,
+    String? defaultAssistantId,
+    bool? foldTools,
+    bool? followLatest,
+    bool? showUsage,
+    bool? showTime,
+    bool? showRuler,
+    bool? wrapCode,
+    double? codeFontSize,
+    bool? modifiedEnter,
+    FollowUpBehavior? followUpBehavior,
     ShortcutSettings? shortcuts,
   }) {
     return AppearanceSettings(
@@ -34,6 +69,17 @@ class AppearanceSettings {
       compactMode: compactMode ?? this.compactMode,
       chatFontSize: chatFontSize ?? this.chatFontSize,
       showThinking: showThinking ?? this.showThinking,
+      defaultWorkspaceId: defaultWorkspaceId ?? this.defaultWorkspaceId,
+      defaultAssistantId: defaultAssistantId ?? this.defaultAssistantId,
+      foldTools: foldTools ?? this.foldTools,
+      followLatest: followLatest ?? this.followLatest,
+      showUsage: showUsage ?? this.showUsage,
+      showTime: showTime ?? this.showTime,
+      showRuler: showRuler ?? this.showRuler,
+      wrapCode: wrapCode ?? this.wrapCode,
+      codeFontSize: codeFontSize ?? this.codeFontSize,
+      modifiedEnter: modifiedEnter ?? this.modifiedEnter,
+      followUpBehavior: followUpBehavior ?? this.followUpBehavior,
       shortcuts: shortcuts ?? this.shortcuts,
     );
   }
@@ -43,6 +89,17 @@ class AppearanceSettings {
     'compactMode': compactMode,
     'chatFontSize': chatFontSize,
     'showThinking': showThinking,
+    'defaultWorkspaceId': defaultWorkspaceId,
+    'defaultAssistantId': defaultAssistantId,
+    'foldTools': foldTools,
+    'followLatest': followLatest,
+    'showUsage': showUsage,
+    'showTime': showTime,
+    'showRuler': showRuler,
+    'wrapCode': wrapCode,
+    'codeFontSize': codeFontSize,
+    'modifiedEnter': modifiedEnter,
+    'followUpBehavior': followUpBehavior.name,
     'shortcuts': shortcuts.toJson(),
   };
 
@@ -60,6 +117,24 @@ class AppearanceSettings {
       compactMode: json['compactMode'] as bool? ?? false,
       chatFontSize: clampedSize,
       showThinking: json['showThinking'] as bool? ?? true,
+      defaultWorkspaceId: json['defaultWorkspaceId'] as String? ?? '',
+      defaultAssistantId: json['defaultAssistantId'] as String? ?? '',
+      foldTools: json['foldTools'] != false,
+      followLatest: json['followLatest'] != false,
+      showUsage: json['showUsage'] != false,
+      showTime: json['showTime'] != false,
+      showRuler: json['showRuler'] != false,
+      wrapCode: json['wrapCode'] == true,
+      codeFontSize: ((json['codeFontSize'] as num?)?.toDouble() ?? 13.0).clamp(
+        12.0,
+        14.0,
+      ),
+      modifiedEnter: json['modifiedEnter'] == true,
+      followUpBehavior:
+          FollowUpBehavior.values
+              .where((v) => v.name == json['followUpBehavior'])
+              .firstOrNull ??
+          FollowUpBehavior.choose,
       shortcuts: ShortcutSettings.fromJson(json['shortcuts']),
     );
   }

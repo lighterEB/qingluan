@@ -1,20 +1,12 @@
 import { mkdir } from 'node:fs/promises';
-import { createRequire, findPackageJSON } from 'node:module';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { VERSION as PI_SDK_VERSION } from '@earendil-works/pi-coding-agent';
+
 import { APP_VERSION } from './app-version.js';
 
-const piPackagePath = findPackageJSON(
-  '@earendil-works/pi-coding-agent',
-  import.meta.url,
-);
-if (!piPackagePath) throw new Error('Pi SDK package.json not found');
-const piPackageJson = createRequire(import.meta.url)(piPackagePath) as {
-  version: string;
-};
-
-export const PI_SDK_VERSION = piPackageJson.version;
+export { PI_SDK_VERSION };
 
 export interface RuntimeConfig {
   readonly token: string;

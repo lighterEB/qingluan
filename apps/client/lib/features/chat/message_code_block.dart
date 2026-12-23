@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_highlight/languages/all.dart';
@@ -8,6 +9,7 @@ import 'package:re_highlight/styles/github.dart';
 import '../../app/copy_feedback_button.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
+import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../inspector/html_artifact.dart';
 import 'timeline_fold.dart';
@@ -41,7 +43,15 @@ TextSpan highlightCode(
 
 /// Shared selectable code body for conversation and artifact source views.
 class NumberedCodeSource extends StatefulWidget {
-  const NumberedCodeSource({super.key, required this.lines, this.language});
+  const NumberedCodeSource({
+    super.key,
+    required this.lines,
+    this.language,
+    this.wrap = false,
+    this.fontSize,
+  });
+  final bool wrap;
+  final double? fontSize;
 
   final List<String> lines;
   final String? language;
@@ -88,6 +98,7 @@ class _NumberedCodeSourceState extends State<NumberedCodeSource> {
     final theme = Theme.of(context);
     final style = (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
       color: surfaces.ink,
+      fontSize: widget.fontSize,
       fontFamily: QingluanFonts.mono,
       fontFamilyFallback: QingluanFonts.monoFallback,
       height: 1.5,
@@ -100,6 +111,15 @@ class _NumberedCodeSourceState extends State<NumberedCodeSource> {
       style,
       theme.brightness == Brightness.dark,
     );
+    final body = SelectableText.rich(
+      span,
+      key: const Key('code_source'),
+      style: style,
+      strutStyle: strut,
+    );
+    if (widget.wrap) {
+      return Padding(padding: const EdgeInsets.all(12), child: body);
+    }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.all(12),
@@ -118,19 +138,14 @@ class _NumberedCodeSourceState extends State<NumberedCodeSource> {
             strutStyle: strut,
           ),
           const SizedBox(width: 14),
-          SelectableText.rich(
-            span,
-            key: const Key('code_source'),
-            style: style,
-            strutStyle: strut,
-          ),
+          body,
         ],
       ),
     );
   }
 }
 
-class MessageCodeBlock extends StatefulWidget {
+class MessageCodeBlock extends ConsumerStatefulWidget {
   const MessageCodeBlock({
     super.key,
     required this.code,
@@ -143,10 +158,10 @@ class MessageCodeBlock extends StatefulWidget {
   final ValueChanged<String>? onOpenHtml;
 
   @override
-  State<MessageCodeBlock> createState() => _MessageCodeBlockState();
+  ConsumerState<MessageCodeBlock> createState() => _MessageCodeBlockState();
 }
 
-class _MessageCodeBlockState extends State<MessageCodeBlock> {
+class _MessageCodeBlockState extends ConsumerState<MessageCodeBlock> {
   bool _expanded = false;
 
   @override
@@ -200,7 +215,12 @@ class _MessageCodeBlockState extends State<MessageCodeBlock> {
           ],
         ),
         Divider(height: 1, color: surfaces.border),
-        NumberedCodeSource(lines: visible, language: widget.language),
+        NumberedCodeSource(
+          lines: visible,
+          language: widget.language,
+          wrap: ref.watch(appearanceProvider.select((p) => p.wrapCode)),
+          fontSize: ref.watch(appearanceProvider.select((p) => p.codeFontSize)),
+        ),
         if (foldable) ...[
           Divider(height: 1, color: surfaces.border),
           TimelineFoldButton(

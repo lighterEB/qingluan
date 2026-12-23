@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
 import { MIGRATIONS } from './migrations.js';
+import { SETTINGS_KEYS, SettingsStore } from './settings-store.js';
 
 export function openRuntimeDatabase(dbPath: string): DatabaseSync {
   const db = new DatabaseSync(dbPath);
@@ -30,6 +31,10 @@ export function openRuntimeDatabase(dbPath: string): DatabaseSync {
     db.exec('BEGIN IMMEDIATE;');
     try {
       db.exec(migration.upSql);
+      // 仅新建库从空列表开始；旧库在 Pi 目录就绪后迁入原有选择。
+      if (migration.version === 1) {
+        new SettingsStore(db).setJson(SETTINGS_KEYS.managedBuiltinModels, []);
+      }
       insertApplied.run(
         migration.version,
         migration.name,

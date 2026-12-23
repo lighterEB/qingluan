@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import 'settings_models.dart';
 import 'settings_provider.dart';
 import 'model_advanced_options.dart';
+import 'model_limit_field.dart';
 
 const allModelThinkingLevels = <String>[
   'off',
@@ -237,18 +238,17 @@ class _AddCustomModelDialogState extends ConsumerState<_AddCustomModelDialog> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: ModelLimitField(
                 controller: _contextController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l10n.contextWindowLabel),
+                enabled: !_saving,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: TextField(
+              child: ModelLimitField(
                 controller: _maxTokensController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l10n.maxTokensLabel),
+                enabled: !_saving,
+                output: true,
               ),
             ),
           ],

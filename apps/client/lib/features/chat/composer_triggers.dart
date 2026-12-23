@@ -11,6 +11,7 @@ import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../settings/assistants_provider.dart';
 import '../settings/settings_models.dart';
+import '../settings/thinking_slider.dart';
 import '../workspace/add_workspace_dialog.dart';
 import '../workspace/workspace_models.dart';
 
@@ -62,7 +63,8 @@ class ComposerWorkspaceTrigger extends ConsumerWidget {
         .where((w) => w.id == targetWsId)
         .map((w) => w.name)
         .firstOrNull;
-    final label = wsName ?? l10n.freeChat;
+    final label =
+        wsName ?? (session == null ? l10n.launchWorkspace : l10n.freeChat);
 
     final icon = targetWsId == null
         ? LucideIcons.messageSquare
@@ -337,6 +339,17 @@ class _ComposerModelTriggerState extends State<ComposerModelTrigger> {
             },
             child: Text(l10n.followAssistantDefault),
           ),
+        if (normalized.isEmpty)
+          MenuItemButton(
+            leadingIcon: const Icon(LucideIcons.settings2, size: 16),
+            onPressed: () => context.go(
+              Uri(
+                path: '/settings',
+                queryParameters: {'section': 'models', 'model': ?active?.key},
+              ).toString(),
+            ),
+            child: Text(l10n.settingsManageModels),
+          ),
         if (normalized.isEmpty && unavailableLabel != null)
           MenuItemButton(
             onPressed: null,
@@ -439,14 +452,17 @@ class ComposerThinkingTrigger extends StatelessWidget {
           onPressed: () => onSelected(null),
           child: Text(l10n.followAssistantDefault),
         ),
-        for (final level in activeModel.thinkingLevels)
-          MenuItemButton(
-            trailingIcon: !followsAssistantDefault && effective == level
-                ? const Icon(LucideIcons.check, size: 16)
-                : null,
-            onPressed: () => onSelected(level),
-            child: Text(thinkingLevelLabel(l10n, level)),
+        SizedBox(
+          width: 260,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: ThinkingSlider(
+              levels: activeModel.thinkingLevels,
+              value: effective,
+              onSelected: enabled ? onSelected : null,
+            ),
           ),
+        ),
       ],
     );
   }

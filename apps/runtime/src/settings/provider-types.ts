@@ -64,6 +64,7 @@ export interface ModelSummary {
   readonly name: string;
   readonly api: string;
   readonly isCustom: boolean;
+  readonly managed: boolean;
   readonly enabled: boolean;
   readonly available: boolean;
   readonly reasoning: boolean;
@@ -264,6 +265,7 @@ export function mapProviderSummary(params: {
 export function mapModelSummary(params: {
   readonly model: Model<Api>;
   readonly isCustom: boolean;
+  readonly managed: boolean;
   readonly enabled: boolean;
   readonly configured: boolean;
   readonly discovered?: boolean;
@@ -278,6 +280,7 @@ export function mapModelSummary(params: {
     name: model.name,
     api: model.api,
     isCustom,
+    managed: params.managed,
     enabled,
     available: enabled && configured && !params.directoryMissing,
     discovered: params.discovered ?? false,
@@ -306,6 +309,7 @@ export function buildProviderSummaries(
   disabledProviders: readonly string[],
   customMap: Record<string, CustomProviderInput>,
   checkResults: ReadonlyMap<string, ProviderCheckResult>,
+  managedBuiltin: ReadonlySet<string>,
 ): ProviderSummary[] {
   const disabled = new Set(disabledProviders);
   return modelRuntime.getProviders().map((provider) => {
@@ -320,7 +324,10 @@ export function buildProviderSummaries(
       baseUrl: models[0]?.baseUrl ?? null,
       configured: authStatus.configured,
       authSource: authStatus.source ?? null,
-      modelCount: models.length,
+      modelCount:
+        customMap[provider.id]?.models.length ??
+        models.filter((m) => managedBuiltin.has(modelKey(provider.id, m.id)))
+          .length,
       lastCheck: checkResults.get(provider.id) ?? null,
     });
   });
@@ -330,21 +337,26 @@ export function buildModelSummaries(
   modelRuntime: ModelRuntime,
   settings: AppSettingsSnapshot,
   customMap: Record<string, CustomProviderInput>,
+  managedBuiltin: ReadonlySet<string>,
 ): ModelSummary[] {
   const disabledProviders = new Set(settings.disabledProviders);
   const disabledModels = new Set(settings.disabledModels);
   const models = modelRuntime.getModels();
   const references = buildCatalogReferences(models, customMap);
   return models.map((model) => {
-    const enabled =
-      !disabledProviders.has(model.provider) &&
-      !disabledModels.has(modelKey(model.provider, model.id));
     const auth = modelRuntime.getProviderAuthStatus(model.provider);
     const custom = customMap[model.provider];
     const record = custom?.models.find((m) => m.id === model.id);
+    const key = modelKey(model.provider, model.id);
+    const managed = Boolean(record) || managedBuiltin.has(key);
+    const enabled =
+      managed &&
+      !disabledProviders.has(model.provider) &&
+      !disabledModels.has(key);
     return mapModelSummary({
       model,
       isCustom: Boolean(record),
+      managed,
       discovered: record?.discovered,
       directoryMissing: record?.directoryMissing,
       record,

@@ -257,6 +257,7 @@ class ModelItem {
     required this.isCustom,
     required this.enabled,
     required this.available,
+    this.managed = true,
     required this.reasoning,
     this.supportsImages = false,
     this.discovered = false,
@@ -277,6 +278,7 @@ class ModelItem {
   final bool isCustom;
   final bool enabled;
   final bool available;
+  final bool managed;
   final bool reasoning;
   final bool supportsImages;
   final bool discovered;
@@ -303,6 +305,7 @@ class ModelItem {
       isCustom: json['isCustom'] as bool? ?? false,
       enabled: json['enabled'] as bool? ?? true,
       available: json['available'] as bool? ?? false,
+      managed: json['managed'] as bool? ?? true,
       reasoning: json['reasoning'] as bool? ?? false,
       supportsImages: json['supportsImages'] as bool? ?? false,
       discovered: json['discovered'] as bool? ?? false,

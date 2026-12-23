@@ -90,8 +90,8 @@ void main() {
     final panel = find.byKey(const Key('inspector_overlay'));
     expect(panel, findsOneWidget);
     expect(find.text('青鸾'), findsOneWidget);
-    final prompt = find.text('分析这段报错日志，定位可能原因');
-    final subtitle = find.text('选择工作区或直接开始自由对话');
+    final prompt = find.text('审查变更');
+    final subtitle = find.text('今天想做什么？');
     expect(
       tester.getRect(prompt).right,
       lessThanOrEqualTo(tester.getRect(panel).left),
@@ -103,7 +103,10 @@ void main() {
     expect(prompt.hitTestable(), findsOneWidget);
     await tester.tap(prompt);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, '分析这段报错日志，定位可能原因'), findsOneWidget);
+    expect(
+      find.widgetWithText(TextField, '请审查当前工作区的变更，按风险排序并列出回归测试建议。'),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const Key('composer_primary_action')).hitTestable(),
       findsOneWidget,

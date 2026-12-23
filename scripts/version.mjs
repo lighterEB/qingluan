@@ -10,7 +10,7 @@ if (!match || match.slice(1, 4).some((part) => Number(part) > 65535)) {
 const nativeVersion = match.slice(1, 4).join('.');
 const mode = process.argv[2] ?? '--check';
 if (!['--check', '--sync'].includes(mode)) {
-  throw new Error('Usage: node scripts/version.mjs [--check|--sync]');
+  throw new Error('Usage: bun scripts/version.mjs [--check|--sync]');
 }
 
 const pubspecPath = 'apps/client/pubspec.yaml';
@@ -40,7 +40,7 @@ for (const [path, expected] of files) {
   }
 }
 if (stale) {
-  console.error('Run node scripts/version.mjs --sync in an authorized version change.');
+  console.error('Run bun scripts/version.mjs --sync in an authorized version change.');
   process.exitCode = 1;
 } else {
   console.log('Qingluan ' + version + ' (native ' + nativeVersion + ')');

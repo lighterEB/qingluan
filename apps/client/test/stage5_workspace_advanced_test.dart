@@ -27,17 +27,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('设置-数据管理页展示上下文压缩、缓存预热、传输模式与代理配置', (tester) async {
+  testWidgets('偏好设置提供上下文压缩，网络与运行展示缓存、传输和代理配置', (tester) async {
     final fake = FakeRuntimeState();
     await pumpWorkbench(tester, fake, size: const Size(1280, 800));
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('数据管理'));
+    await tester.scrollUntilVisible(
+      find.text('自动压缩上下文'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('自动压缩上下文'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, '网络与运行'));
     await tester.pumpAndSettle();
-
-    expect(find.text('上下文、缓存与网络'), findsOneWidget);
-    expect(find.text('自动上下文压缩'), findsOneWidget);
+    expect(find.text('自动压缩上下文'), findsNothing);
     expect(find.text('Prompt 缓存预热'), findsOneWidget);
     expect(find.text('模型传输方式'), findsOneWidget);
     expect(find.text('HTTP/HTTPS 代理地址（留空直连）'), findsOneWidget);

@@ -89,6 +89,12 @@ export const setProviderApiKeyBodySchema = {
 
 export const addCustomModelBodySchema = customModelSchema;
 
+export const modelMembershipBodySchema = {
+  type: 'object',
+  required: ['managed'],
+  properties: { managed: { type: 'boolean' } },
+} as const;
+
 export const setModelEnabledBodySchema = {
   type: 'object',
   required: ['enabled'],

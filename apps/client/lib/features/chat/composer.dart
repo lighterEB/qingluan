@@ -6,28 +6,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
+import '../../core/storage/appearance_storage.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_composer_drafts.dart';
 import '../session/session_models.dart';
 import '../session/session_provider.dart';
 import '../session/sidebar_dialogs.dart';
-import '../settings/assistants_provider.dart';
-import '../settings/settings_models.dart';
-import '../settings/settings_provider.dart';
 import '../workspace/workspace_provider.dart';
 import 'chat_models.dart';
 import 'chat_provider.dart';
-import 'composer_queue_panel.dart';
-import 'session_queue.dart';
-import 'composer_actions.dart';
-import 'composer_attachments.dart';
 import 'composer_commands.dart';
 import 'composer_draft_editor.dart';
+import 'composer_input.dart';
 import 'composer_status_bars.dart';
 import 'composer_submit.dart';
-import 'composer_surface.dart';
 import 'composer_suggestions.dart';
 import 'composer_triggers.dart';
+import 'session_queue.dart';
 
 class ChatComposer extends ConsumerStatefulWidget {
   const ChatComposer({super.key, this.selectedSession});
@@ -135,6 +130,12 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
         !_textController.value.composing.isCollapsed) {
       return KeyEventResult.ignored;
     }
+    if (ref.read(appearanceProvider).modifiedEnter &&
+        !(Theme.of(context).platform == TargetPlatform.macOS
+            ? HardwareKeyboard.instance.isMetaPressed
+            : HardwareKeyboard.instance.isControlPressed)) {
+      return KeyEventResult.ignored;
+    }
     unawaited(_submit());
     return KeyEventResult.handled;
   }
@@ -172,6 +173,32 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
 
   Future<void> _submit() async {
     final input = _input;
+    if (widget.selectedSession?.status.isBusy ?? false) {
+      if (!canQueueComposerInput(
+        canEdit: _canEdit,
+        connected: ref.read(runtimeControllerProvider).isConnected,
+        session: widget.selectedSession,
+        input: input,
+      )) {
+        return;
+      }
+      switch (ref.read(appearanceProvider).followUpBehavior) {
+        case FollowUpBehavior.choose:
+          _changeInput(
+            (draft) => draft.copyWith(
+              text: '',
+              pending: [...draft.pending, PendingMessage(input.text)],
+            ),
+          );
+          _restoreText();
+          _focusNode.requestFocus();
+          return;
+        case FollowUpBehavior.steer:
+          return _queueMessage(QueueDelivery.steering);
+        case FollowUpBehavior.queue:
+          return _queueMessage(QueueDelivery.followUp);
+      }
+    }
     if (parseComposerCommand(input.text) case (
       final command,
       final arguments,
@@ -196,7 +223,11 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     );
   }
 
-  Future<void> _queueMessage(QueueDelivery delivery) => enqueueComposerMessage(
+  Future<void> _queueMessage(
+    QueueDelivery delivery, [
+    PendingMessage? pending,
+  ]) => enqueueComposerMessage(
+    pending: pending,
     ref: ref,
     session: widget.selectedSession,
     input: _input,
@@ -239,6 +270,25 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     }
   }
 
+  void _stop() {
+    final id = _sessionId;
+    if (id == null || _submitting) return;
+    unawaited(
+      _runInputAction(() => ref.read(chatProvider.notifier).stopSession(id)),
+    );
+  }
+
+  void _restorePending(PendingMessage item) {
+    _changeInput(
+      (draft) => draft.copyWith(
+        text: [item.text, if (draft.text.isNotEmpty) draft.text].join('\n\n'),
+        pending: draft.pending.where((p) => p != item),
+      ),
+    );
+    _restoreText();
+    _focusNode.requestFocus();
+  }
+
   void _showNotice(String message) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -262,7 +312,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       ),
     );
     final workspaces = ref.watch(workspacesProvider);
-    final bundle = ref.watch(settingsBundleProvider);
     final sessions = ref.read(sessionsProvider.notifier);
     final draftEditor = ComposerDraftEditor(
       sessionId: _sessionId,
@@ -279,36 +328,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
             : null,
       );
     }
-    final input = _input;
-    final assistant = ref
-        .watch(assistantsProvider)
-        .assistantFor(
-          session == null ? draft.assistantId : session.assistantId,
-        );
-    final effectiveInput = withAssistantDefaults(input, assistant);
-    final model = resolveComposerModel(
-      effectiveInput,
-      bundle.availableModels,
-      bundle.settings,
-    );
-    final unavailableModelLabel = unavailableComposerModelLabel(
-      effectiveInput,
-      bundle.models,
-      bundle.availableModels,
-      bundle.settings,
-    );
-    final queue = ref.watch(
-      chatProvider.select((state) => state.forSession(session?.id).queue),
-    );
-    final queueEnabled = canQueueComposerInput(
-      canEdit: _canEdit,
-      connected: connected,
-      session: session,
-      input: input,
-    );
-    final approvalPolicy = session == null
-        ? input.approvalPolicy ?? bundle.settings.approvalPolicy
-        : session.approvalPolicy ?? bundle.settings.approvalPolicy;
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: session == null
@@ -339,92 +358,22 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
           );
         },
         onUnhandledKey: _handleKey,
-        child: _buildAttachmentSurface(
+        child: ComposerInput(
           session: session,
-          input: input,
+          input: _input,
+          editor: draftEditor,
+          controller: _textController,
+          focusNode: _focusNode,
+          editable: _canEdit,
           connected: connected,
-          isFullAccess: approvalPolicy == 'full_access',
-          queue: queue,
-          queueEnabled: queueEnabled,
-          draftEditor: draftEditor,
-          model: model,
-          hasAvailableModels: bundle.availableModels.isNotEmpty,
-          unavailableModelLabel: unavailableModelLabel,
+          onRetrieve: _retrieveQueue,
+          onStop: _stop,
+          onChoose: _queueMessage,
+          onRestore: _restorePending,
+          onSubmit: _submit,
+          runAction: _runInputAction,
         ),
       ),
     );
   }
-
-  Widget _buildAttachmentSurface({
-    required SessionSummary? session,
-    required DraftState input,
-    required bool connected,
-    required bool isFullAccess,
-    required SessionQueueSnapshot queue,
-    required bool queueEnabled,
-    required ComposerDraftEditor draftEditor,
-    required ModelItem? model,
-    required bool hasAvailableModels,
-    required String? unavailableModelLabel,
-  }) => ComposerAttachmentInput(
-    scopeId: _sessionId,
-    enabled: _canEdit,
-    focusNode: _focusNode,
-    attachments: () => _input.attachments,
-    onAdd: draftEditor.addAttachment,
-    builder: (onPick) => ComposerSurface(
-      controller: _textController,
-      focusNode: _focusNode,
-      editable: _canEdit,
-      isBusy: session?.status.isBusy ?? false,
-      isFullAccess: isFullAccess,
-      queuePanel: queue.isEmpty
-          ? null
-          : ComposerQueuePanel(
-              key: ValueKey(session?.id),
-              queue: queue,
-              onRetrieve:
-                  connected &&
-                      _canEdit &&
-                      session?.status != SessionRunStatus.stopping
-                  ? _retrieveQueue
-                  : null,
-            ),
-      input: input,
-      onRemoveReference: draftEditor.removeReference,
-      onRemoveAttachment: draftEditor.removeAttachment,
-      activeModel: model,
-      showNoModel:
-          !hasAvailableModels && connected && unavailableModelLabel == null,
-      showUnavailableModel: connected && unavailableModelLabel != null,
-      actions: ComposerActions(
-        session: session,
-        input: input,
-        enabled: _canEdit,
-        connected: connected,
-        activeModel: model,
-        unavailableModelLabel: unavailableModelLabel,
-        onUpdateSessionInput: _changeInput,
-        onRunInputAction: _runInputAction,
-        onPick: onPick,
-        onSteer: queueEnabled
-            ? () => _queueMessage(QueueDelivery.steering)
-            : null,
-        onFollowUp: queueEnabled
-            ? () => _queueMessage(QueueDelivery.followUp)
-            : null,
-        onSubmit:
-            canSubmitComposerInput(
-              canEdit: _canEdit,
-              connected: connected,
-              session: session,
-              model: model,
-              text: _textController.text,
-              input: input,
-            )
-            ? _submit
-            : null,
-      ),
-    ),
-  );
 }
