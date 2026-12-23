@@ -129,7 +129,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || widget.sessionId != sessionId) return;
         if (follow && _followBottom && !widget.findOpen) {
-          _scrollToBottom();
+          _followToLatest();
         } else if (!_followBottom) {
           ref.read(timelineNewContentProvider.notifier).setNewContent(true);
         }
@@ -252,7 +252,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   void _onScroll() {
     if (!_scrollController.hasClients || _restoring || _locating) return;
     final pos = _scrollController.position;
-    if (!_jumpingToEnd) {
+    if (!_jumpingToEnd && !_scrollController.isFollowingEnd) {
       _followBottom =
           !widget.findOpen &&
           pos.userScrollDirection != ScrollDirection.forward &&
@@ -279,12 +279,10 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   void _syncReadingPosition() {
     final pos = _scrollController.position;
-    final atBottom = pos.extentAfter == 0;
     // Layout changes can move the end, but must not change whether we follow it.
-    if (_followBottom && !atBottom) {
-      _scrollToBottom();
-      return;
-    }
+    if (_followBottom && pos.extentAfter > 0) _followToLatest();
+    final following = _followBottom && _scrollController.isFollowingEnd;
+    final atBottom = pos.extentAfter == 0 || following;
     final visible = timelineReadingRow(_sliverKey, pos, _rows.length);
     final row = atBottom ? _rows.length - 1 : visible?.row ?? _rows.length - 1;
     _readingAnchor = visible == null
@@ -311,6 +309,22 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     if (atBottom) {
       ref.read(timelineNewContentProvider.notifier).setNewContent(false);
     }
+  }
+
+  void _followToLatest() {
+    if (!_scrollController.hasClients || _locating) return;
+    final position = _scrollController.position;
+    if (position.extentAfter <= 0) return;
+    final count = _listController.isAttached
+        ? _listController.numberOfItems
+        : 0;
+    final tailLaidOut =
+        count == 0 || laidOutTimelineRow(_sliverKey, (count - 1) ~/ 2) != null;
+    if (!tailLaidOut) {
+      _scrollToBottom();
+      return;
+    }
+    _scrollController.followToEnd();
   }
 
   void _scrollToBottom({bool smooth = false}) {
@@ -370,7 +384,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _restoring || _locating) return;
       if (_followBottom) {
-        _scrollToBottom();
+        _followToLatest();
       } else {
         preserveTimelineReadingAnchor(
           _sliverKey,
@@ -393,6 +407,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
       _cancelNavigationForUserInput();
       if (notification.direction == ScrollDirection.forward) {
         _followBottom = false;
+        _scrollController.cancelFollow();
       }
     }
     return false;
@@ -400,7 +415,10 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
 
   void _onWheelDelta(double delta) {
     _cancelNavigationForUserInput();
-    if (delta < 0) _followBottom = false;
+    if (delta < 0) {
+      _followBottom = false;
+      _scrollController.cancelFollow();
+    }
   }
 
   void _cancelNavigationForUserInput() {
