@@ -287,6 +287,8 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 `bun 
 
 实际调度的架构使用与 `mise.toml` 同版的 Bun，执行 Runtime 集成与预研测试、Flutter 测试、原生 Release 构建、包内 Bun 版本及架构和双进程检查。Linux 额外检查两端格式与静态分析，并在 Xvfb 下连续三次检查窗口最小尺寸、普通关窗及 Runtime 子进程退出。CI 测试只使用本地模型替身，不读取模型密钥。Xvfb 软件渲染不代替实机交互验收。普通 CI 不打包和上传产物；同仓库发布准备 PR 只演练打包。获准的版本变更合入公开 `main` 后，由该次 CI 直接打包归档，不再要求独立重建。手动 Release candidate 仅用于补建。候选构建不做分发签名或自动发布，见[版本管理与发布规范](release-management.md)。
 
+[发布工作流](../.github/workflows/publish.yml)不复用构建作业，不响应 PR 或 Tag，只允许在受保护的公开主干手动运行。默认仅能读取 Actions 和仓库内容。正式发布作业独立授予 `contents: write`，不使用个人令牌。执行发布前必须核实明确授权、安装验收和第三方许可。CI 运行 `python3 -B .github/test-ci-scope.py` 和 `python3 -B .github/test-release.py`，仅使用本地测试数据，不能用真实 Tag 或 Release 做测试。
+
 公开模式在临时托管环境安装 Linux 原生依赖，从 Flutter 官方归档下载对应架构 SDK，校验 SHA-256、Flutter 修订及 Dart 版本；Windows 使用独立临时目录并检查符号链接能力。升级 SDK 时同步工作流版本、修订和四架构归档校验值。私有过渡配置仍保留，禁止将持久 Runner 注册回公开仓库。不得为通过检查而降低系统安全设置。
 
 升级 Pi 时核对 Bun 入口、Worker 路径、WASM、静态扩展加载与包命令，复验编译产物的会话、工具审批和扩展安装。Windows 在 Defender 开启时复测首次启动，不得以开发态或热启动替代。

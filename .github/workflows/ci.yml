@@ -50,8 +50,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Test CI scope policy
-        run: python3 .github/test-ci-scope.py
+      - name: Test CI and release policies offline
+        run: |
+          python3 -B .github/test-ci-scope.py
+          python3 -B .github/test-release.py
 
       - name: Select packaging mode
         id: package
@@ -60,8 +62,14 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           CANDIDATE: ${{ inputs.candidate }}
         run: bash .github/package-mode.sh | tee -a "$GITHUB_OUTPUT"
+
+      - name: Check release notes and notices before building
+        if: steps.package.outputs.package_mode == 'archive' || steps.package.outputs.package_mode == 'rehearse'
+        run: python3 -B .github/publish.py --check-inputs
 
       - name: Select desktop platforms
         id: plan

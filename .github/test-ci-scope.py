@@ -81,8 +81,9 @@ class PackageModeTests(unittest.TestCase):
             git('add', 'VERSION')
             git('-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid',
                 'commit', '-qm', 'baseline')
+            base = git('rev-parse', 'HEAD')
             env = dict(GITHUB_EVENT_NAME='push', GITHUB_REF='refs/heads/main',
-                       BEFORE_SHA=git('rev-parse', 'HEAD'), PRIVATE_REPOSITORY='false',
+                       BEFORE_SHA=base, BASE_SHA=base, HEAD_SHA=base, PRIVATE_REPOSITORY='false',
                        GITHUB_REPOSITORY='owner/project', HEAD_REPO='owner/project',
                        GITHUB_HEAD_REF='release/test', CANDIDATE='false')
 
@@ -103,6 +104,11 @@ class PackageModeTests(unittest.TestCase):
             check('archive', GITHUB_EVENT_NAME='workflow_dispatch', CANDIDATE='true')
             check('none', GITHUB_EVENT_NAME='workflow_dispatch', CANDIDATE='true',
                   GITHUB_REF='refs/heads/other')
+            git('-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid',
+                'commit', '-qam', 'version change')
+            with self.assertRaises(subprocess.CalledProcessError):
+                check('none', GITHUB_EVENT_NAME='pull_request', GITHUB_HEAD_REF='feat/test',
+                      HEAD_SHA=git('rev-parse', 'HEAD'))
 
 
 if __name__ == "__main__":
