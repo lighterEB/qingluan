@@ -4,12 +4,13 @@
 
 ## 当前工作
 
+- 日常 CI 提速：[#84 的 CI](https://github.com/lighterEB/qingluan/actions/runs/51253123031) 中，macOS Intel 准备 SDK 用时 206 秒，Runtime 安装与检查用时 102 秒。两项改为并行，Flutter 依赖、客户端测试和原生构建分步计时。主干最近一次 Intel 作业从客户端测试结束到构建完成约 26 分钟，新增 Flutter 构建目标耗时记录，待托管环境复测。保留五项必需检查及发布校验。本机三轮各 235 项客户端测试均通过，耗时波动较大，暂不提高并发。Intel Release 构建已生成 9 项 Flutter 目标耗时，包内 Runtime 4 项、双进程 3 项通过。
 - 设置页返回：服务商查看模型后可回原连接配置，反向管理服务商后恢复模型筛选。窄窗的模型目录、连接配置、服务商列表逐层返回，空状态和未保存保护已覆盖。相关 Widget 回归及截图走查 44 项、macOS Intel Release 包内双进程 3 项通过，未替换已安装应用。
 - 模型管理第二阶段：内置目录按需添加、停用和移除，旧库首次保留当前已配置目录及可匹配的既有引用。全局模型行整行悬停，深浅主题截图已检查。客户端 232 项、Node 和 Bun 各 141 项通过；拆出诊断路由后两端各复验 8 项。Bun 2.1 本地包已验证启动退出及临时目录重启保留所选模型。未迁移真实用户数据，能力确认入口尚未调整。
 - [工作台与设置 2.1](handoff/settings-21-implementation.md)：本地 Bun 预研工作树已并入 `feat/settings-21-local` 的原生客户端快照，包含偏好与外观、模型服务商分栏、全局模型列表、发射台和消息队列。macOS Intel 联合测试包已通过客户端 227 项、界面走查 4 项、包内双进程 2 项及独立数据目录启动退出检查。工作台与设置页往返改为 160 毫秒原位淡入，减少动效时直接切换；本次复验 33 项相关测试并抽查转场中间帧。2.1 是设计编号，已随 #83 合入并进入 Alpha 预发布。原生输入法、真实服务和其余设计差异待验。
 - [Bun Runtime 迁移](research/bun-runtime.md)：本地工作树已切换到 Bun 1.5.0、`bun.lock` 与独立编译入口，移除预研源码替换。macOS Intel 在无 Node/npm 的 PATH 下构建，运行时 141 项、Pi 26 项、Flutter 230 项、编译包专项 4 项通过。启动测试改为直接验证独立进程及 CLI，不与旧版测试数相加。仓库外中文路径启动、握手和正常退出已复核；临时数据完成旧 Node 与新 Bun 顺序交替续聊回读。四架构主干 CI 和候选归档已通过。真实服务、安装升级回退和完整分发许可仍需持续核验。
 - [模型服务商配置](handoff/provider-config-ux.md)：[#73](https://github.com/lighterEB/qingluan/pull/73) 接续 #77 交接快照，已合入 `main`（`4bc2bbc`）。分组目录、详情、断连与忙碌保护、模型目录解析和导入已通过自动化验证，不在此前构建的 Alpha 候选包中。完整连接向导、OAuth、工具与图片能力实测不在本轮范围。
-- 发布流程第一阶段：[#83](https://github.com/lighterEB/qingluan/pull/83) 合入 `c2d5f9f`，四架构 [Bun 候选](https://github.com/lighterEB/qingluan/actions/runs/51232725708) 已用于公开预发布。相同 SHA 的独立候选和 Tag CI 各耗时约 23 分钟。新方案由版本合入时的主干 CI 归档，不再为 Tag 重建，手动补建保留。已本地核对触发策略，真实版本合并归档待下次获准发布时验证。
+- 发布流程第一阶段：[#83](https://github.com/lighterEB/qingluan/pull/83) 合入 `c2d5f9f`，四架构 [Bun 候选](https://github.com/lighterEB/qingluan/actions/runs/51232725708) 已用于公开预发布。相同 SHA 的独立候选和 Tag CI 各耗时约 23 分钟。[#84](https://github.com/lighterEB/qingluan/pull/84) 已合入，主干 [CI](https://github.com/lighterEB/qingluan/actions/runs/51269919952) 五项通过。版本合入时由主干 CI 归档，不再为 Tag 重建，保留手动补建。真实版本归档待下次获准发布时验证。
 - 发布流程第二阶段：[候选核验与发布](../.github/workflows/publish.yml)默认只读，正式授权后使用同一运行的原始文件发布。已用上版四份归档复核 12 个文件，并离线模拟失败、补传和禁止覆盖。尚未用新工作流写入真实 Tag 或 Release，也未削减五项分支保护检查。
 - 桌面本地模式使用 Flutter 客户端和内置 Bun / Pi SDK 1.10.0 Runtime。对话、工作区、模型、审批、助手协作、技能、提示词模板与 MCP 的实现范围见[能力矩阵](feature-matrix.md)。
 - 审计整改：以 `0eca036` 为起点至 `fb27ab1`，原始 CR-001～064 及追加 CR-065 共 65 项中，62 项代码、测试及文案整改已合入；CR-009～011 的协议、架构边界与验收分层已由 [#71](https://github.com/lighterEB/qingluan/pull/71) 同步。跟踪 Issue [#52](https://github.com/lighterEB/qingluan/issues/52) 保持开启，用于跟踪尚未完成的真实服务、实机交互、安装升级、签名和许可验收，不因代码合入而视为通过。

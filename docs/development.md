@@ -289,7 +289,7 @@ Flutter 使用 flutter_test 与必要的 integration_test；Runtime 使用 `bun 
 
 [发布工作流](../.github/workflows/publish.yml)不复用构建作业，不响应 PR 或 Tag，只允许在受保护的公开主干手动运行。默认仅能读取 Actions 和仓库内容。正式发布作业独立授予 `contents: write`，不使用个人令牌。执行发布前必须核实明确授权、安装验收和第三方许可。CI 运行 `python3 -B .github/test-ci-scope.py` 和 `python3 -B .github/test-release.py`，仅使用本地测试数据，不能用真实 Tag 或 Release 做测试。
 
-公开模式在临时托管环境安装 Linux 原生依赖，从 Flutter 官方归档下载对应架构 SDK，校验 SHA-256、Flutter 修订及 Dart 版本；Windows 使用独立临时目录并检查符号链接能力。升级 SDK 时同步工作流版本、修订和四架构归档校验值。私有过渡配置仍保留，禁止将持久 Runner 注册回公开仓库。不得为通过检查而降低系统安全设置。
+公开模式在临时托管环境安装 Linux 原生依赖；Windows 使用独立临时目录并检查符号链接能力。[CI 准备脚本](../.github/prepare-ci.mjs)并行执行 Runtime 检查与 Flutter 官方 SDK 下载、摘要校验和解包。先比对归档 SHA-256，再解包并核对 Git 修订；两项均成功后才检查 Flutter/Dart 版本和解析锁定依赖。自托管环境仍使用预装 SDK。公开 Linux 作业通过 `python3 -B .github/test-prepare-ci.py` 离线验证准备流程和失败处理。客户端测试和原生 Release 构建分步计时，不并发写同一构建目录。macOS 作业将 Flutter 各构建目标的耗时写入日志，测量文件不进入候选包。保留四架构原生构建、测试及包内验收，不跨提交复用应用二进制。升级 SDK 时同步工作流版本、修订和四架构归档校验值。私有过渡配置仍保留，禁止将持久 Runner 注册回公开仓库。不得为通过检查而降低系统安全设置。
 
 升级 Pi 时核对 Bun 入口、Worker 路径、WASM、静态扩展加载与包命令，复验编译产物的会话、工具审批和扩展安装。Windows 在 Defender 开启时复测首次启动，不得以开发态或热启动替代。
 
