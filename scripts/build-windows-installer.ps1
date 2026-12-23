@@ -41,9 +41,10 @@ if ($exeNativeVersion -ne $nativeVersion) {
 }
 Push-Location $ReleaseDir
 try {
-  $runtimeVersion = & (Join-Path $ReleaseDir 'runtime\qingluan-runtime.exe') --version
-  if ($LASTEXITCODE -ne 0 -or $runtimeVersion -ne $Version) {
-    throw 'Release 内置 Runtime 版本与 VERSION 不一致，请重新构建。'
+  # Runtime 使用 Windows 图形子系统；接入管道后 PowerShell 才会等待其退出。
+  $runtimeVersion = (& (Join-Path $ReleaseDir 'runtime\qingluan-runtime.exe') --version | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0 -or $runtimeVersion -cne $Version) {
+    throw "Release 内置 Runtime 版本校验失败：期望 '$Version'，实际 '$runtimeVersion'，退出码 $LASTEXITCODE。"
   }
 } finally {
   Pop-Location

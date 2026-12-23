@@ -383,9 +383,15 @@ jobs:
             }
           }
           $expected = (Get-Content ../runtime/package.json -Raw | ConvertFrom-Json).engines.bun
-          if ((& $runtime --version) -ne $version) { throw 'Packaged Runtime version mismatch' }
-          if ((& $runtime --package-manager bun --version) -ne $expected) { throw 'Packaged Bun version mismatch' }
-          if ((& $runtime --package-manager bun -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Packaged Bun architecture mismatch' }
+          # A Windows GUI executable at the end of a pipeline can run in the background.
+          # Pipe to Out-String so PowerShell waits and captures its output before comparing.
+          $product = (& $runtime --version | Out-String).Trim()
+          if ($product -cne $version) { throw "Packaged Runtime version: expected '$version', got '$product'" }
+          $engine = (& $runtime --package-manager bun --version | Out-String).Trim()
+          if ($engine -cne $expected) { throw "Packaged Bun version: expected '$expected', got '$engine'" }
+          $arch = (& $runtime --package-manager bun -p 'process.arch' | Out-String).Trim()
+          if ($arch -cne $env:TARGET_ARCH) { throw "Packaged Bun architecture: expected '$env:TARGET_ARCH', got '$arch'" }
+          Write-Host "Verified Runtime $product, Bun $engine, $arch"
           $env:QINGLUAN_RUNTIME_PATH = (Resolve-Path $runtime).Path
           if ($IsMacOS) {
             Push-Location ../runtime
