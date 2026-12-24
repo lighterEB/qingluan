@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -65,6 +66,9 @@ class LinearWheelScrollController extends ScrollController {
   );
 }
 
+bool isReadingTimeline(ScrollPosition? position) =>
+    position is _LinearWheelScrollPosition && position.isReading;
+
 class _LinearWheelScrollPosition extends ScrollPositionWithSingleContext {
   _LinearWheelScrollPosition({
     required super.physics,
@@ -77,6 +81,18 @@ class _LinearWheelScrollPosition extends ScrollPositionWithSingleContext {
   final ValueChanged<double>? onWheelDelta;
 
   bool get isFollowingEnd => activity is _FollowEndActivity;
+
+  // 精密触控板的 pointerScroll 在单次事件内就会回到 idle。
+  Timer? _wheelQuietPeriod;
+  bool get isReading =>
+      !isFollowingEnd &&
+      (isScrollingNotifier.value || _wheelQuietPeriod != null);
+
+  @override
+  void dispose() {
+    _wheelQuietPeriod?.cancel();
+    super.dispose();
+  }
 
   void cancelWheel() {
     if (activity is _WheelActivity) goIdle();
@@ -104,6 +120,10 @@ class _LinearWheelScrollPosition extends ScrollPositionWithSingleContext {
   void pointerScroll(double delta) {
     if (delta == 0 || !hasPixels) return;
     onWheelDelta?.call(delta);
+    _wheelQuietPeriod?.cancel();
+    _wheelQuietPeriod = Timer(const Duration(milliseconds: 96), () {
+      _wheelQuietPeriod = null;
+    });
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context.storageContext) ?? false;
     final keyboard = HardwareKeyboard.instance;

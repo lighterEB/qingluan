@@ -61,13 +61,17 @@ class ComposerSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tint = Theme.of(context).colorScheme.primaryContainer;
     final glass = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
       colors: [
+        Color.lerp(surfaces.raised, tint, 0.65)!,
+        Color.lerp(surfaces.raised, Colors.white, isDark ? 0.055 : 0)!,
         surfaces.raised,
-        Color.lerp(surfaces.sheet, surfaces.subtle, 0.4)!,
+        Color.lerp(surfaces.subtle, tint, 0.55)!,
       ],
+      stops: const [0, 0.32, 0.48, 1],
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -83,6 +87,18 @@ class ComposerSurface extends StatelessWidget {
             boxShadow: isDark
                 ? QingluanElevation.composerDark
                 : QingluanElevation.composer,
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(QingluanRadius.input),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: isDark ? 0.15 : 0.85),
+                Colors.white.withValues(alpha: 0),
+              ],
+              stops: const [0, 0.022],
+            ),
           ),
           padding: const EdgeInsets.fromLTRB(14, 10, 12, 8),
           child: Column(
