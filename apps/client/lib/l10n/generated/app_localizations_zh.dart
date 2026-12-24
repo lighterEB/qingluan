@@ -1509,6 +1509,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openLinkFailed => '无法打开链接';
 
   @override
+  String get unsupportedMessageLink => '不支持此链接，仅可打开网页或定位本机文件。';
+
+  @override
+  String get localLinkUnavailable => '找不到此文件或文件夹，或没有访问权限。';
+
+  @override
+  String get localMessageLinkTitle => '定位本地文件？';
+
+  @override
+  String get localDirectoryLinkTitle => '定位本地文件夹？';
+
+  @override
+  String get localHtmlLinkWarning => '用系统应用打开 HTML 时，页面可能执行脚本。请只打开你信任的文件。';
+
+  @override
+  String get revealLocalLink => '在文件夹中显示';
+
+  @override
+  String get openLocalDocument => '打开文件';
+
+  @override
   String get connStatusLabel => '连接状态';
 
   @override

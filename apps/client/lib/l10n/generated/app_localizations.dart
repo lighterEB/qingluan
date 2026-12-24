@@ -2956,6 +2956,48 @@ abstract class AppLocalizations {
   /// **'无法打开链接'**
   String get openLinkFailed;
 
+  /// No description provided for @unsupportedMessageLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'不支持此链接，仅可打开网页或定位本机文件。'**
+  String get unsupportedMessageLink;
+
+  /// No description provided for @localLinkUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到此文件或文件夹，或没有访问权限。'**
+  String get localLinkUnavailable;
+
+  /// No description provided for @localMessageLinkTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位本地文件？'**
+  String get localMessageLinkTitle;
+
+  /// No description provided for @localDirectoryLinkTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位本地文件夹？'**
+  String get localDirectoryLinkTitle;
+
+  /// No description provided for @localHtmlLinkWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'用系统应用打开 HTML 时，页面可能执行脚本。请只打开你信任的文件。'**
+  String get localHtmlLinkWarning;
+
+  /// No description provided for @revealLocalLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'在文件夹中显示'**
+  String get revealLocalLink;
+
+  /// No description provided for @openLocalDocument.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开文件'**
+  String get openLocalDocument;
+
   /// No description provided for @connStatusLabel.
   ///
   /// In zh, this message translates to:

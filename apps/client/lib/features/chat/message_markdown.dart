@@ -2,13 +2,13 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'message_code_block.dart';
 import 'message_image.dart';
+import 'message_links.dart';
 
 class MessageMarkdown extends StatelessWidget {
   const MessageMarkdown({super.key, required this.text, this.onOpenHtml});
@@ -39,7 +39,7 @@ class MessageMarkdown extends StatelessWidget {
       ),
       imageBuilder: (uri, _, alt) {
         final label = alt ?? '';
-        return _isWebUri(uri)
+        return isMessageWebUri(uri)
             ? ExternalMessageImage(key: ValueKey(uri), uri: uri, alt: label)
             : Text(
                 label.isEmpty
@@ -48,7 +48,7 @@ class MessageMarkdown extends StatelessWidget {
                 style: body.copyWith(color: surfaces.inkSecondary),
               );
       },
-      onTapLink: (_, href, _) => _openLink(context, href),
+      onTapLink: (_, href, _) => openMessageLink(context, href),
       // 显式指定全部文本与列表样式：应用使用独立 material_ui Theme，
       // flutter_markdown_plus 默认回退会读取 flutter/material.dart 的浅色默认主题。
       styleSheet: MarkdownStyleSheet(
@@ -110,21 +110,6 @@ class MessageMarkdown extends StatelessWidget {
           border: Border(top: BorderSide(color: surfaces.border)),
         ),
       ),
-    );
-  }
-
-  static bool _isWebUri(Uri uri) =>
-      (uri.scheme == 'https' || uri.scheme == 'http') &&
-      uri.host.isNotEmpty &&
-      uri.userInfo.isEmpty;
-
-  Future<void> _openLink(BuildContext context, String? href) async {
-    final uri = href == null ? null : Uri.tryParse(href);
-    if (uri == null || !_isWebUri(uri)) return;
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (opened || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context)!.openLinkFailed)),
     );
   }
 }
