@@ -44,7 +44,7 @@ class CiScopeTests(unittest.TestCase):
             "apps/runtime/src/agent/tool-risk.ts",
             "apps/runtime/src/fs-utils.ts",
             "scripts/bundle-macos-runtime.sh",
-            ".github/workflows/release.yml",
+            ".github/workflows/release.yml", ".github/prepare-ci.mjs",
             "new-platform/config",
         ):
             with self.subTest(path=path):
