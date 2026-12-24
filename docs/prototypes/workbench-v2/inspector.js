@@ -106,7 +106,7 @@ actions.spec = () => {
   dialog(
     '上下文预算',
     `<p>${esc(entry.name)} · 最大输出 ${units(entry.output)} Token</p>
-    <label>会话上下文预算<select id="budget"><option value="0">自动 · ${units(limit)}</option>${choices.map((n) => `<option value="${n}" ${n === current.limit ? 'selected' : ''}>${units(n)}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>自定义</option></select></label>
+    <label>会话上下文预算<select id="budget"><option value="inherit">跟随默认 · ${units(entry.preferBudget || limit)}</option><option value="0" ${current.limit === 0 ? 'selected' : ''}>最大 · ${units(limit)}</option>${choices.map((n) => `<option value="${n}" ${n === current.limit ? 'selected' : ''}>${units(n)}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>自定义</option></select></label>
     <input id="tokens" type="number" step="1" min="1" max="${limit}" aria-label="自定义 Token 数" value="${budget()}" ${custom ? '' : 'hidden'}>
     <small>模型窗口上限 ${limit.toLocaleString()} Token，不改写模型规格。</small><p id="invalid" role="alert"></p>
     <footer><button data-action="close">取消</button><button class="primary" data-action="applyBudget">应用</button></footer>`,
@@ -116,7 +116,10 @@ actions.spec = () => {
 };
 actions.applyBudget = () => {
   const custom = $('budget').value === 'custom';
-  const value = Number(custom ? $('tokens').value : $('budget').value);
+  const value =
+    $('budget').value === 'inherit'
+      ? null
+      : Number(custom ? $('tokens').value : $('budget').value);
   if (
     custom &&
     (!Number.isSafeInteger(value) ||
@@ -126,7 +129,11 @@ actions.applyBudget = () => {
     $('invalid').textContent = '请输入模型窗口范围内的正整数。';
     return;
   }
-  if (value && current.usage > value) {
+  if (
+    current.usage >
+    ((value ?? selectedModel(current).preferBudget) ||
+      selectedModel(current).context)
+  ) {
     $('invalid').textContent = '预算低于当前占用，请先压缩上下文。';
     return;
   }

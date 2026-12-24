@@ -28,9 +28,9 @@ function resolveConfig() {
     model: entry,
     role: current.role,
     level: depthFor(entry, current.level),
-    fast: !!entry?.fast && current.fast,
+    fast: !!entry?.fast && (current.fast ?? entry.preferFast ?? false),
     policy: current.policy ?? prefs.policy,
-    limit: current.limit,
+    limit: current.limit ?? entry?.preferBudget ?? 0,
   };
 }
 function turnConfig() {
@@ -43,8 +43,8 @@ function budget() {
 }
 function resetOptions(session) {
   session.level = null;
-  session.fast = false;
-  session.limit = 0;
+  session.fast = null;
+  session.limit = null;
 }
 function refreshSelection() {
   renderComposer();
@@ -100,6 +100,11 @@ actions.model = (value) => {
 function syncAppearance() {
   const dark = document.documentElement.dataset.theme === 'dark';
   document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.toggle('wrapCode', prefs.wrapCode);
+  document.documentElement.style.setProperty(
+    '--code-size',
+    { 小: 12, 标准: 13, 大: 14 }[prefs.codeFont] + 'px',
+  );
   document.querySelector('#rail [data-action=toggleTheme]').innerHTML = icon(
     dark ? 'sun' : 'moon',
   );
@@ -127,20 +132,15 @@ function openSettings(manage) {
   switchView(true);
   $('navSearch').value = '';
   const selected = selectedModel(current);
+  detailOpen = false;
+  editingModel = null;
   if (manage) {
-    page = 'providers';
-    provider =
-      providers.find((p) => p.models.includes(selected)) ?? providers[0];
-    providerTab = provider.configured ? 0 : 1;
-    modelFilter = '全部模型';
-    modelQuery = '';
-    providerQuery = '';
-    detailOpen = true;
-  }
+    page = 'models';
+    resetCatalog();
+    editingModel = catalog().find(({ m }) => m === selected) ?? null;
+  } else if (page === 'models') resetCatalog();
   draw();
   $('back').focus();
-  if (manage && provider.models.includes(selected) && provider.configured)
-    editModel(selected);
 }
 actions.settings = () => openSettings(false);
 actions.manage = () => openSettings(true);
@@ -149,11 +149,12 @@ function returnToWorkbench() {
   for (const [session, previous] of savedSelection) {
     const entry = selectedModel(session);
     if (entry !== previous) resetOptions(session);
-    if (!entry?.fast) session.fast = false;
+    if (!entry?.fast) session.fast = null;
     if (!entry?.levels.includes(session.level)) session.level = null;
-    if (!entry || session.limit > entry.context) session.limit = 0;
+    if (!entry || session.limit > entry.context) session.limit = null;
   }
   savedSelection = null;
+  editingModel = null;
   switchView(false);
   syncAppearance();
   render();

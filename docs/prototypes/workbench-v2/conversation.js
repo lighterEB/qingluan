@@ -42,6 +42,7 @@ function process(turn) {
     : turn.tools;
   if (!tools) return '';
   return `<details class="process"><summary>${icon('right')}执行过程 · ${tools.length} 次工具调用</summary>
+    ${prefs.thinking && turn.sample ? '<div>思考摘要 · 对比显示尺寸和原图解码开销。</div>' : ''}
     ${tools.map((text) => `<div>${icon('check')}${text}</div>`).join('')}</details>`;
 }
 function stepLabel() {
@@ -74,7 +75,7 @@ function turnView(turn, index) {
     esc(turn.config.model.name),
     turn.config.level,
     turn.config.fast ? '快速' : '',
-    turn.time,
+    prefs.showTime ? turn.time : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -94,7 +95,7 @@ function renderFlow(follow) {
   const expanded = current.turns.map((turn) => turn.expanded);
   $('timeline').innerHTML = current.turns.map(turnView).join('');
   $('ruler').innerHTML =
-    current.turns.length >= 3
+    prefs.ruler && current.turns.length >= 3
       ? current.turns
           .map(
             (turn, i) =>
@@ -107,7 +108,7 @@ function renderFlow(follow) {
     .forEach((details) => {
       const index = Number(details.closest('article').id.split('-')[1]);
       const turn = current.turns[index];
-      details.open = Boolean(expanded[index]);
+      details.open = expanded[index] ?? !prefs.foldTools;
       details.ontoggle = () => {
         turn.expanded = details.open;
         trackFlow();
@@ -133,7 +134,7 @@ function trackFlow() {
 $('flow').addEventListener('scroll', trackFlow);
 new ResizeObserver(() => {
   if (current === blank || $('workbench').hidden) return;
-  if ($('latest').hidden) actions.bottom();
+  if (prefs.followLatest && $('latest').hidden) actions.bottom();
   trackFlow();
 }).observe($('flow'));
 actions.jump = (value) => $(`turn-${value}`).scrollIntoView({ block: 'start' });

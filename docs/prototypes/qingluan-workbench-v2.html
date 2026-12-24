@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
     />
-    <title>青鸾 2.0 · 工作台与设置</title>
+    <title>青鸾 · 设置 2.1 交互原型</title>
     <style>
       #workbench:not([hidden]),
       #settingsView:not([hidden]) {
@@ -29,7 +29,6 @@
       <aside id="sidebar">
         <div class="nav-top">
           <button id="back" class="plain">返回对话</button>
-          <h2>设置</h2>
           <div id="searchSlot"></div>
         </div>
         <nav aria-label="设置分类" id="sections"></nav>
@@ -40,7 +39,7 @@
             width="24"
             height="24"
           />
-          <strong>青鸾</strong><small>2.0 演示</small>
+          <strong>青鸾</strong><small>2.1 演示</small>
           <button
             id="theme"
             class="icon"
@@ -153,6 +152,8 @@
     <script src="settings-v2/wizard.js"></script>
     <script src="settings-v2/resources.js"></script>
     <script src="settings-v2/preferences.js"></script>
+    <script src="settings-v2/personal.js"></script>
+    <script src="settings-v2/catalog.js"></script>
     <script src="settings-v2/model.js"></script>
     <script src="workbench-v2/shell.js"></script>
     <script src="workbench-v2/examples.js"></script>

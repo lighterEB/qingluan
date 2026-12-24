@@ -50,7 +50,9 @@ function renderBar() {
       : '';
   const right = home
     ? ''
-    : changes + context + tool('side', '检视器', 'panel', 'data-value="文件"');
+    : changes +
+      (prefs.showUsage ? context : '') +
+      tool('side', '检视器', 'panel', 'data-value="文件"');
   $('bar').innerHTML =
     `${prefix}${crumb}<strong>${escapeText(current.title)}</strong>${state}<span class="grow"></span>${right}${collapsed ? tool('settings', '设置', 'settings') : ''}${menuButton('demo', '演示场景', icon('play'))}`;
 }
@@ -95,7 +97,7 @@ actions.connection = () => {
   scene = offline() ? '正常' : '断连';
   render();
 };
-menus.demo = () => `<h4>工作台 2.0 · 示例数据</h4>
+menus.demo = () => `<h4>青鸾 · 示例数据</h4>
  ${current.status === 'running' && !offline() ? option(icon('play') + '推进一次执行', 'advance') : ''}
  ${option(icon('new') + '发射台', 'launch')}
  ${option(icon('steer') + '发送后选择', 'scene', 'decision')}
@@ -135,6 +137,6 @@ document.addEventListener('pointerdown', () =>
 );
 startSettings();
 render(true);
-if (mode === 'settings' || params.has('page')) actions.settings();
+if (!mode || mode === 'settings' || params.has('page')) actions.settings();
 if (mode === 'context') actions.panel('上下文');
 if (mode === 'depth') toggleMenu(document.querySelector('[data-menu=depth]'));

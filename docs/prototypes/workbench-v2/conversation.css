@@ -127,6 +127,13 @@ code,
 .fileLink .icon {
   width: 14px;
 }
+.snippet pre {
+  font-size: var(--code-size);
+}
+.wrapCode .snippet pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .snippet {
   border: 1px solid var(--line);
   background: var(--code);

@@ -1,4 +1,4 @@
-// 示例目录只用于比较布局、状态及切换行为，不代表在线模型清单。
+// 示例目录仅用于评审，不是服务商的实时清单。
 function model(name, id, context, cap = '文本', on = true, output = 8192) {
   const levels = cap.includes('思考') ? ['关闭', '标准', '高'] : [];
   const inputType = cap.includes('图片') ? '文本和图片' : cap === '待确认' ? '待确认' : '仅文本';
@@ -77,12 +77,10 @@ const providers = [
 providers[0].check = '连接正常 · 412 ms';
 let defaultModel = providers[0].models[0];
 let provider = providers[0],
-  providerQuery = '',
-  modelQuery = '',
-  modelFilter = '全部模型',
-  providerTab = 0;
+  providerQuery = '';
 const apiTypes = ['OpenAI Completions', 'OpenAI Responses', 'Anthropic Messages', 'Google Generative AI'];
 const directories = ['OpenAI', 'Anthropic'];
+const available = (p, m) => p.on && p.configured && m.on && !m.missing;
 function brand(p) {
   if (!p.brand) return `<span class="mark custom">${esc([...p.name][0])}</span>`;
   const style = ['openai', 'anthropic', 'groq', 'github-copilot', 'xai'].includes(p.brand)
@@ -100,25 +98,26 @@ function showProviders() {
   providerDetail();
 }
 function providerList() {
-  const filtered = providers.filter((p) =>
+  const matches = providers.filter((p) =>
     p.name.toLowerCase().includes(providerQuery.trim().toLowerCase()),
   );
   $('objects').innerHTML =
     [true, false]
       .map((configured) => {
-        const list = filtered.filter((p) => p.configured === configured);
+        const list = matches.filter((p) => p.configured === configured);
         if (!list.length) return '';
         return (
           `<div class="label">${configured ? '已配置' : '其他服务商'}</div>` +
           list
             .map((p) => {
-              const state =
-                p.configured && !p.on
-                  ? '<small>已停用</small>'
-                  : p.failed
-                    ? '<small class="bad">检查失败</small>'
-                    : '';
-              return `<button data-act="provider:${providers.indexOf(p)}" class="item ${p === provider ? 'active' : ''}" aria-pressed="${p === provider}">${brand(p)}<span class="clip">${esc(p.name)}</span>${state || `<span class="entryInfo">${configured ? `${p.models.filter((m) => m.on).length} 个模型已启用` : '配置连接'}</span>`}${entryArrow()}</button>`;
+              const state = p.failed
+                ? '检查失败'
+                : !p.configured
+                  ? '配置连接'
+                  : !p.on
+                    ? '已停用'
+                    : `${p.models.filter((m) => m.on).length} 个模型已启用`;
+              return `<button data-act="provider:${providers.indexOf(p)}" class="item ${p === provider ? 'active' : ''}" aria-pressed="${p === provider}">${brand(p)}<span class="clip">${esc(p.name)}</span><small class="${p.failed ? 'bad' : p.on || !configured ? 'entryInfo' : ''}">${state}</small>${entryArrow()}</button>`;
             })
             .join('')
         );
@@ -126,50 +125,72 @@ function providerList() {
       .join('') || empty('没有匹配的服务商');
 }
 function chooseProvider(p) {
-  if (p !== provider) {
-    provider = p;
-    providerTab = p.configured ? 0 : 1;
-    modelQuery = '';
-    modelFilter = '全部模型';
-  }
+  provider = p;
   providerList();
   providerDetail();
   openDetail();
 }
-actions.provider = (i) => {
-  if (providers[i] === provider) {
-    openDetail();
-    return;
-  }
-  guard(() => chooseProvider(providers[i]));
-};
-actions.providerTab = (i) => {
-  if (Number(i) !== providerTab)
-    guard(() => {
-      providerTab = Number(i);
-      providerDetail();
-    });
-};
+actions.provider = (i) =>
+  providers[i] === provider ? openDetail() : guard(() => chooseProvider(providers[i]));
 function providerStatus() {
   if (!provider.configured) return '未配置凭据';
   if (!provider.on) return '已停用';
   if (provider.failed) return '<span class="bad">上次连接检查失败</span>';
-  return provider.check ? `<span class="ok">●　${provider.check}</span>` : '已配置 · 尚未检查';
+  return provider.check ? `<span class="ok">${provider.check}</span>` : '已配置 · 尚未检查';
 }
 function providerDetail() {
-  $('detail').innerHTML =
-    detailTitle(
-      brand(provider),
-      provider.name,
-      providerStatus(),
-      sw('启用服务商', provider.on, 'toggleProvider', blocked() || !provider.configured) +
-        more('providerMenu', '服务商操作'),
+  const p = provider,
+    off = blocked();
+  const head = detailTitle(
+    brand(p),
+    p.name,
+    providerStatus(),
+    sw('启用服务商', p.on, 'toggleProvider', off || !p.configured) + more('providerMenu', '服务商操作'),
+  );
+  const account =
+    (p.custom
+      ? field('服务地址', input('providerUrl', p.url, 'https://example.com/v1', disabled(off)))
+      : '') +
+    row(
+      'API Key',
+      btn(p.configured ? '更换密钥' : '配置密钥', 'key', '', off),
+      p.configured ? '已配置，密钥不会回显。' : '尚未配置密钥。',
     ) +
-    tabs(['模型', '连接配置'], providerTab, 'providerTab') +
-    '<div class="scroller" id="providerBody"></div>';
-  if (providerTab === 0) showModels();
-  else showConnection();
+    `<label class="choice" id="credential" hidden><input id="demoKey" type="checkbox" ${disabled(off)}>使用示例密钥</label>` +
+    row(
+      '连接检查',
+      `<button id="probe" data-act="probe" ${disabled(off || !p.configured)}>检查连接</button>`,
+      `<span id="probeStatus">${p.check || '尚未检查'}</span>`,
+    );
+  const catalog = group(
+    '模型目录',
+    row(
+      '管理模型',
+      btn('查看模型' + icon('next'), 'vendorModels', 'link', !p.configured),
+      p.configured
+        ? `共 ${p.models.length} 个模型，已启用 ${p.models.filter((m) => m.on).length} 个。`
+        : '请先配置连接。',
+    ) +
+      (p.custom
+        ? row(
+            '获取模型',
+            `<div class="flex">${btn('刷新目录', 'refresh', '', off || !p.configured)}${btn('手动添加', 'addModel', '', off || !p.configured)}</div>`,
+          )
+        : ''),
+  );
+  const advanced = p.custom
+    ? group(
+        '高级配置',
+        row('接口类型', select('providerApi', '接口类型', apiTypes, p.api, off)) +
+          row('目录协议', select('directory', '目录协议', directories, p.directory, off)),
+      )
+    : '';
+  $('detail').innerHTML =
+    `${head}<div class="scroller" id="connection">${group('连接配置', account)}${catalog}${advanced}</div>
+    <div id="connectionSave" hidden class="actions savebar"><small id="connectionError" role="alert"></small>${btn('取消', 'cancelConnection', 'plain')}${btn('保存修改', 'saveConnection', 'primary', off)}</div>`;
+  $('connection').oninput = connectionChanged;
 }
+actions.vendorModels = () => guard(() => openCatalog(provider));
 actions.toggleProvider = () =>
   guard(() => {
     provider.on = !provider.on;
@@ -178,7 +199,7 @@ actions.toggleProvider = () =>
   });
 actions.providerMenu = (_, source) => {
   const p = provider;
-  const items = [['默认模型设置', () => go('defaults')]];
+  const items = [['管理模型', actions.vendorModels, '', !p.configured]];
   if (p.configured)
     items.push(
       [],
@@ -187,11 +208,8 @@ actions.providerMenu = (_, source) => {
         () =>
           guard(() =>
             ask('移除密钥？', `移除后，${p.name} 的模型将不可用。`, '移除密钥', () => {
-              p.configured = false;
-              p.on = false;
-              p.check = '';
-              p.failed = false;
-              providerTab = 1;
+              Object.assign(p, { configured: false, on: false, check: '', failed: false });
+              for (const entry of p.models) entry.checks = {};
               providerList();
               providerDetail();
             }),
@@ -215,117 +233,6 @@ actions.providerMenu = (_, source) => {
       'bad',
       blocked(),
     ]);
-  menu(source, items);
-};
-const available = (p, m) => p.on && p.configured && m.on && !m.missing;
-function showModels() {
-  $('providerBody').innerHTML = `<div class="tool">${search('modelSearch', '搜索模型名称或 ID', modelQuery)}
-    ${select('modelFilter', '筛选模型', ['全部模型', '已启用', '已停用', '不可用'], modelFilter)}
-    ${provider.custom ? btn(icon('refresh') + '刷新目录', 'refresh', '', blocked()) + btn('手动添加', 'addModel', '', blocked()) : ''}</div>
-    <div id="modelRows"></div>`;
-  $('modelSearch').oninput = (e) => {
-    modelQuery = e.target.value;
-    modelRows();
-  };
-  $('modelFilter').onchange = (e) => {
-    modelFilter = e.target.value;
-    modelRows();
-  };
-  modelRows();
-}
-function limitText(n) {
-  return n % 1000000 === 0
-    ? n / 1000000 + 'M'
-    : n % 1000 === 0
-      ? n / 1000 + 'K'
-      : n.toLocaleString('en-US');
-}
-function modelRows() {
-  const p = provider,
-    query = modelQuery.trim().toLowerCase();
-  const matches = p.models.filter(
-    (m) =>
-      (m.name + ' ' + m.id).toLowerCase().includes(query) &&
-      (modelFilter === '全部模型' ||
-        (modelFilter === '已启用' && m.on) ||
-        (modelFilter === '已停用' && !m.on) ||
-        (modelFilter === '不可用' && !available(p, m))),
-  );
-  const area = $('modelRows');
-  if (!p.configured) {
-    area.innerHTML = empty('配置服务商后即可启用模型', btn('配置连接', 'providerTab:1'));
-    return;
-  }
-  if (scene === '空目录' || !p.models.length) {
-    area.innerHTML = empty('暂无模型', p.custom ? btn('手动添加模型', 'addModel', '', blocked()) : '');
-    return;
-  }
-  if (!matches.length) {
-    area.innerHTML = empty('没有匹配的模型', btn('清除筛选', 'clearModels', 'link'));
-    return;
-  }
-  area.innerHTML =
-    '<div class="model thead"><span>模型名称</span><span>能力</span><span>上下文</span><span>启用</span><span></span></div>' +
-    matches
-      .map((m) => {
-        const i = p.models.indexOf(m);
-        return `<div class="model"><div><span class="flex"><button class="modelName clip" data-act="specs:${i}" title="配置 ${esc(m.name)}">${esc(m.name)}</button>${m === defaultModel ? '<span class="defaultMark">默认</span>' : ''}</span>
-      <span class="mono clip" title="${esc(m.id)}">${esc(m.id)}</span></div><span class="cap">${m.cap}${m.fast ? ' · 快速' : ''}</span>
-      <span title="${m.context} Token">${limitText(m.context)}</span>${sw('启用 ' + m.name, m.on, 'enableModel:' + i, blocked() || !p.on)}${more('modelMenu:' + i, m.name + ' 的操作')}</div>`;
-      })
-      .join('');
-}
-actions.clearModels = () => {
-  modelQuery = '';
-  modelFilter = '全部模型';
-  showModels();
-};
-actions.enableModel = (i) => {
-  const m = provider.models[i];
-  m.on = !m.on;
-  providerList();
-  modelRows();
-};
-actions.modelMenu = (i, source) => {
-  const m = provider.models[i];
-  const items = [
-    [
-      '设为默认模型',
-      () => {
-        defaultModel = m;
-        modelRows();
-        message('已设为默认模型');
-      },
-      '',
-      blocked() || !available(provider, m) || m === defaultModel,
-    ],
-    ['模型配置与检测', () => editModel(m)],
-    [
-      '复制模型 ID',
-      async () => {
-        try {
-          await navigator.clipboard.writeText(m.id);
-          message('已复制模型 ID');
-        } catch {
-          showModal('模型 ID', `<pre>${esc(m.id)}</pre>`, btn('关闭', 'cancel'));
-        }
-      },
-    ],
-  ];
-  if (provider.custom)
-    items.push(
-      [],
-      [
-        '删除模型',
-        () =>
-          ask('删除模型？', `删除 ${m.name} 的配置，保留历史消息。`, '删除', () => {
-            provider.models.splice(i, 1);
-            modelRows();
-          }),
-        'bad',
-        blocked(),
-      ],
-    );
   menu(source, items);
 };
 function validAddress(url) {
@@ -356,29 +263,13 @@ function restoreConnection(draft) {
 }
 function connectionChanged() {
   const draft = connectionDraft();
-  $('probe').textContent = '检查连接';
   dirty = draft.key || ['url', 'api', 'directory'].some((key) => provider[key] !== draft[key]);
-  $('connectionSave').hidden = !dirty;
+  $('probe').textContent = '检查连接';
   $('probe').disabled = dirty || blocked() || !provider.configured;
-  $('connectionError').textContent = '';
+  $('connectionSave').hidden = !dirty;
+  $('connectionError').textContent = '有未保存的修改';
   $('detail').querySelector('.detailTitle small').innerHTML = dirty ? '有未保存的修改' : providerStatus();
   $('probeStatus').textContent = dirty ? '请先保存修改。' : provider.check || '尚未检查';
-}
-function showConnection() {
-  const p = provider,
-    off = blocked();
-  $('providerBody').innerHTML = `<div class="form" id="connection">
-    ${p.custom ? field('服务地址', input('providerUrl', p.url, 'https://example.com/v1', disabled(off))) : ''}
-    ${row('API Key', btn(p.configured ? '更换密钥' : '配置密钥', 'key', '', off), p.configured ? '已配置，密钥不会回显。' : '尚未配置密钥。')}
-    <label class="choice" id="credential" hidden><input id="demoKey" type="checkbox" ${disabled(off)}>使用示例密钥，不输入真实凭据</label>
-    ${row('连接检查', `<button id="probe" data-act="probe" ${disabled(off || !p.configured)}>检查连接</button>`, `<span id="probeStatus">${p.check || '尚未检查'}</span>`)}
-    ${p.custom ? `<details><summary>高级配置</summary>${field('接口类型', select('providerApi', '接口类型', apiTypes, p.api, off))}${field('目录协议', select('directory', '目录协议', directories, p.directory, off))}</details>` : ''}
-    <div role="alert" class="error" id="connectionError"></div></div>`;
-  $('detail').insertAdjacentHTML(
-    'beforeend',
-    `<div id="connectionSave" hidden class="actions savebar"><small>有未保存的修改</small>${btn('取消', 'cancelConnection', 'plain')}${btn('保存修改', 'saveConnection', 'primary', off)}</div>`,
-  );
-  $('connection').oninput = connectionChanged;
 }
 actions.key = () => {
   $('credential').hidden = false;
@@ -391,14 +282,11 @@ actions.cancelConnection = () => {
 actions.saveConnection = () => {
   const draft = connectionDraft();
   if (provider.custom && !validAddress(draft.url)) {
-    $('connectionError').textContent = '请输入有效的 HTTP 或 HTTPS 地址，不包含凭据、查询参数或片段。';
+    $('connectionError').textContent = '请填写有效的 HTTP 或 HTTPS 地址。';
     $('providerUrl').focus();
     return;
   }
-  if (scene === '保存失败') {
-    $('connectionError').textContent = '保存失败，修改已保留。请稍后重试。';
-    return;
-  }
+  if (scene === '保存失败') return ($('connectionError').textContent = '保存失败，修改已保留。');
   if (draft.key && !provider.configured) {
     provider.configured = true;
     provider.on = true;

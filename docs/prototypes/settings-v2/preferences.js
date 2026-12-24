@@ -1,4 +1,15 @@
 const prefs = {
+  assistant: assistants[0],
+  startSpace: '2',
+  sendKey: 'Enter',
+  followUp: '发送后选择',
+  foldTools: true,
+  followLatest: true,
+  showUsage: true,
+  ruler: true,
+  wrapCode: false,
+  codeFont: '标准',
+  showTime: true,
   compact: false,
   thinking: true,
   font: '标准',
@@ -18,21 +29,30 @@ const preferencePicker = (key, title, items, desc = '') =>
   row(title, select(key, title, items, prefs[key], page !== 'appearance' && offline()), desc);
 actions.pref = (key) => {
   prefs[key] = !prefs[key];
+  if (key === 'foldTools')
+    for (const session of sessions) for (const turn of session.turns) delete turn.expanded;
   document.documentElement.classList.toggle('compact', prefs.compact);
   document.querySelector(`[data-act="pref:${key}"]`).setAttribute('aria-checked', prefs[key]);
 };
 $('page').addEventListener('change', (e) => {
-  if (e.target.tagName === 'SELECT' && Object.hasOwn(prefs, e.target.id))
-    prefs[e.target.id] = e.target.value;
+  if (e.target.tagName !== 'SELECT' || !Object.hasOwn(prefs, e.target.id)) return;
+  prefs[e.target.id] = e.target.value;
+  if (e.target.id === 'startSpace' && !blank.draft && !blank.ref) blank.group = Number(prefs.startSpace);
+  if (e.target.id === 'sendKey') keys[3] = prefs.sendKey;
+  if (e.target.id === 'followUp') $('behaviorHint').textContent = followUpHints[prefs.followUp];
 });
 function showPreference() {
-  const views = { appearance, shortcuts, defaults, permissions, network, data, diagnostics, updates };
+  const views = { personal, appearance, shortcuts, permissions, network, data, about };
   $('page').innerHTML = `<div class="content">${views[page]()}</div>`;
   if (page === 'shortcuts') $('shortcutFilter').oninput = shortcutRows;
-  if (page === 'defaults')
-    $('defaultPicker').onchange = (e) => {
-      defaultModel = availableModels()[+e.target.value]?.m || null;
-      draw();
+  if (page === 'personal')
+    $('initialRole').onchange = (e) => {
+      const previous = prefs.assistant;
+      prefs.assistant = assistants[Number(e.target.value)];
+      if (blank.role === previous) {
+        blank.role = prefs.assistant;
+        resetOptions(blank);
+      }
     };
 }
 function appearance() {
@@ -47,7 +67,10 @@ function appearance() {
     group(
       '对话',
       preferencePicker('font', '对话字号', ['小', '标准', '大'], '仅调整对话正文。') +
-        preferenceSwitch('thinking', '显示思考过程', '仅展示模型实际返回的思考内容或摘要。'),
+        preferencePicker('codeFont', '代码字号', ['小', '标准', '大']) +
+        preferenceSwitch('wrapCode', '代码自动换行') +
+        preferenceSwitch('showTime', '显示消息时间') +
+        preferenceSwitch('ruler', '显示轮次导航尺', '在长对话右侧快速跳转。'),
     )
   );
 }
@@ -60,7 +83,7 @@ function shortcuts() {
   $('actions').innerHTML = btn('恢复默认', 'resetKeys');
   return (
     search('shortcutFilter', '搜索操作') +
-    '<div id="keyRows" style="margin-top:20px">' +
+    '<div id="keyRows" class="cluster" style="margin-top:20px">' +
     keyList('') +
     '</div>'
   );
@@ -89,6 +112,7 @@ actions.resetKeys = () =>
     '恢复默认',
     () => {
       keys = [...initialKeys];
+      prefs.sendKey = 'Enter';
       shortcutRows();
     },
     false,
@@ -127,57 +151,6 @@ actions.record = (i) => {
     shortcutRows();
   };
 };
-const availableModels = () =>
-  providers.flatMap((p) =>
-    p.models.filter((m) => available(p, m)).map((m) => ({ m, p, label: m.name + ' · ' + p.name })),
-  );
-function defaults() {
-  const models = availableModels(),
-    index = models.findIndex((x) => x.m === defaultModel),
-    missing = !!defaultModel && index === -1;
-  const levels = (defaultModel ?? models[0]?.m)?.levels ?? [];
-  const values = [['-1', '自动选择可用模型'], ...models.map((x, i) => [String(i), x.label])];
-  if (missing) values.unshift(['missing', defaultModel.name + ' · 不可用']);
-  const picker = select(
-    'defaultPicker',
-    '默认模型',
-    values,
-    missing ? 'missing' : String(index),
-    offline(),
-  );
-  return (
-    group(
-      '应用默认',
-      row(
-        '默认模型',
-        picker,
-        missing
-          ? '<span class="bad">指定的模型不可用，请重新选择。</span>'
-          : '用于没有单独指定模型的助手与会话。',
-      ) +
-        (!levels.length || missing
-          ? row('思考深度', '<small>当前模型未提供可选档位</small>')
-          : row(
-              '默认思考深度',
-              select(
-                'depth',
-                '默认思考深度',
-                levels,
-                levels.includes(prefs.depth) ? prefs.depth : levels[0],
-                offline(),
-              ),
-            )),
-    ) +
-    group(
-      '配置优先级',
-      row(
-        '会话指定 → 助手默认 → 应用默认',
-        btn('管理模型服务', 'nav:providers', 'link'),
-        '切换默认模型不会改变正在执行的任务。',
-      ),
-    )
-  );
-}
 function permissions() {
   const policies = [
     ['每次询问', '每次调用工具前请求确认。'],
@@ -242,11 +215,7 @@ function network() {
         preferencePicker('transport', '传输方式', ['自动', 'SSE', 'WebSocket', 'WebSocket（缓存会话）']),
     ) +
     group('请求', preferenceSwitch('retry', '失败后自动重试')) +
-    group(
-      '上下文',
-      preferenceSwitch('compress', '自动压缩', '达到压缩阈值时整理上下文，保留原始对话历史。') +
-        preferencePicker('warm', '缓存预热', ['关闭', '流式期间', '空闲期间']),
-    )
+    group('上下文', preferencePicker('warm', '缓存预热', ['关闭', '流式期间', '空闲期间']))
   );
 }
 actions.proxy = () =>
@@ -276,12 +245,12 @@ function data() {
   return (
     group(
       '对话数据',
-      row('对话数量', 22 + archives.length) +
+      row('对话数量', sessions.length + archives.length) +
         row(
           '已归档对话',
           `<div class="flex">${archives.length}${btn('查看归档', 'archives', 'link', !archives.length)}</div>`,
         ) +
-        row('未发送草稿', 2),
+        row('未发送草稿', [...sessions, blank].filter((s) => s.draft || s.ref).length),
     ) +
     group(
       '清理数据',
@@ -310,7 +279,7 @@ actions.clearArchive = () =>
     },
   );
 function diagnostics() {
-  const active = offline() ? '未知' : scene === '任务中' ? '1' : '0';
+  const active = activeCount();
   const status = offline() ? '连接断开' : '正常';
   return (
     group(
@@ -333,7 +302,7 @@ function diagnostics() {
 actions.summary = () =>
   showModal(
     '诊断摘要',
-    `<pre>青鸾 · 设计预览\n模式：桌面本地\n连接：${offline() ? '断开' : '正常'}\n活动任务：${offline() ? '未知' : scene === '任务中' ? 1 : 0}</pre>`,
+    `<pre>青鸾 · 设计预览\n模式：桌面本地\n连接：${offline() ? '断开' : '正常'}\n活动任务：${activeCount()}</pre>`,
     btn('关闭', 'cancel') + btn('复制摘要', 'copySummary', 'primary'),
   );
 actions.copySummary = async () => {
@@ -348,7 +317,7 @@ actions.copySummary = async () => {
 actions.restart = () =>
   ask(
     '重启运行环境？',
-    scene === '任务中' ? '正在执行的示例任务将停止。' : '此操作只模拟重启，不会中断真实任务。',
+    '仅演示重启操作，不会中断当前任务。',
     '模拟重启',
     () => {
       scene = '正常';
@@ -364,10 +333,6 @@ function updates() {
     group(
       '版本信息',
       row('更新渠道', '预览版') + row('更新状态', btn('检查更新', 'checkUpdate', 'primary'), updateResult),
-    ) +
-    group(
-      '版本说明',
-      '<p>模型服务可按名称搜索，连接状态与模型验证结果分别显示。</p><p class="hint">此处仅演示检查过程，不会下载或安装应用。</p>',
     )
   );
 }

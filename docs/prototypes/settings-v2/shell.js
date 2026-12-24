@@ -6,12 +6,18 @@ const esc = (value) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 const groups = [
-  ['个人偏好', 'appearance', 'shortcuts'],
-  ['模型与助手', 'providers', 'defaults', 'assistants', 'prompts'],
-  ['工具与扩展', 'skills', 'mcp', 'extensions', 'permissions'],
-  ['系统', 'network', 'data', 'diagnostics', 'updates'],
+  ['personal', 'appearance', 'shortcuts'],
+  ['providers', 'models', 'assistants', 'prompts'],
+  ['skills', 'mcp', 'extensions'],
+  ['permissions', 'network', 'data'],
+  ['about'],
 ];
 const pages = {
+  personal: [
+    '偏好设置',
+    'M3 7h5m4 0h9M3 17h10m4 0h4M8 4h4v6H8zM13 14h4v6h-4z',
+    '默认助手 新建对话 工作区 工具权限 发送 后续消息 引导 排队 折叠 上下文 自动压缩 思考',
+  ],
   appearance: [
     '外观',
     'M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4 3 3 0 0 1 0-6h4a3 3 0 0 0 3-3 9 9 0 0 0-9-5 M7 9h.2 M11 6h.2 M16 7h.2 M6 14h.2',
@@ -19,11 +25,15 @@ const pages = {
   ],
   shortcuts: ['快捷键', 'M3 5h18v14H3z M6 9h.1 M10 9h.1 M14 9h.1 M18 9h.1 M7 14h10', '键盘 录制 命令面板'],
   providers: [
-    '模型服务',
+    '模型服务商',
     'm12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
     '服务商 API Key 密钥 连接 端点 OpenAI',
   ],
-  defaults: ['默认模型', 'm12 2 3 7 7 .5-5.5 5L18 22l-6-4-6 4 1.5-7.5L2 9.5 9 9Z', '思考深度 继承'],
+  models: [
+    '模型',
+    'm12 2 3 7 7 .5-5.5 5L18 22l-6-4-6 4 1.5-7.5L2 9.5 9 9Z',
+    '默认模型 思考深度 快速 Fast 继承 上下文 预算 能力 检测',
+  ],
   assistants: [
     '助手',
     'M4 7h16v13H4z M12 3v4 M9 12h.1 M15 12h.1 M9 16h6 M2 12v3 M22 12v3',
@@ -44,8 +54,11 @@ const pages = {
     'M4 5c0-4 16-4 16 0v14c0 4-16 4-16 0z M4 5c0 4 16 4 16 0 M4 12c0 4 16 4 16 0',
     '归档 历史 草稿 清理',
   ],
-  diagnostics: ['状态与诊断', 'M2 12h5l3-8 4 16 3-8h5', '重启 运行环境 连接 脱敏'],
-  updates: ['版本与更新', 'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5', '下载 渠道'],
+  about: [
+    '关于青鸾',
+    'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.5',
+    '状态 诊断 重启 运行环境 连接 脱敏 版本 更新 反馈 许可',
+  ],
 };
 const paths = {
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-2 6 6 6',
@@ -82,14 +95,15 @@ const input = (id, value = '', hint = '', extra = '') =>
   `<input autocomplete="off" id="${id}" value="${esc(value)}" placeholder="${esc(hint)}" ${extra}>`;
 const row = (title, control, desc = '') =>
   `<div class="row"><div><strong>${title}</strong>${desc ? `<small>${desc}</small>` : ''}</div>${control}</div>`;
-const group = (title, html) => `<section class="group"><h3>${title}</h3>${html}</section>`;
+const group = (title, html) =>
+  `<section class="group"><h3>${title}</h3><div class="cluster">${html}</div></section>`;
 const tabs = (names, index, act) =>
   `<div class="tabs">${names.map((name, i) => `<button aria-pressed="${i === index}" class="tab ${i === index ? 'active' : ''}" data-act="${act}:${i}">${name}</button>`).join('')}</div>`;
 const empty = (text, action = '') => `<div class="empty">${text}${action}</div>`;
 const actions = {};
 const systemDark = matchMedia('(prefers-color-scheme:dark)');
 const narrow = matchMedia('(max-width:1079px)');
-let page = 'providers',
+let page = 'personal',
   scene = '正常',
   theme = '跟随系统',
   detailOpen = false,
@@ -184,23 +198,26 @@ function navigation() {
   const q = $('navSearch').value.trim().toLowerCase();
   $('sections').innerHTML =
     groups
-      .map(([name, ...ids]) => {
-        const matches = ids.filter((id) => (name + pages[id][0] + pages[id][2]).toLowerCase().includes(q));
+      .map((ids) => {
+        const matches = ids.filter((id) => (pages[id][0] + pages[id][2]).toLowerCase().includes(q));
         return matches.length
-          ? `<div class="label">${name}</div>` +
+          ? '<div class="navGroup">' +
               matches
                 .map(
                   (id) =>
                     `<button class="navButton ${id === page ? 'active' : ''}" ${id === page ? 'aria-current="page"' : ''} data-act="nav:${id}">${icon(id)}${pages[id][0]}</button>`,
                 )
-                .join('')
+                .join('') +
+              '</div>'
           : '';
       })
       .join('') || empty('没有匹配的设置');
 }
 function go(id) {
-  if (page === id) return;
+  if (page === id && !editingModel) return;
   guard(() => {
+    editingModel = null;
+    if (id === 'models') resetCatalog();
     page = id;
     detailOpen = false;
     draw();
@@ -212,14 +229,23 @@ function draw() {
   $('toast').hidden = true;
   hideMenu();
   navigation();
-  $('heading').innerHTML = `<h1>${pages[page][0]}</h1><div class="actions" id="actions"></div>`;
-  const local = ['shortcuts', 'appearance', 'updates'].includes(page);
+  const captions = {
+    personal: '设置新对话的默认选项和任务执行时的消息处理方式。',
+    appearance: '调整工作台和对话的显示方式。',
+    providers: '管理连接、凭据和模型目录。',
+    models: '设置默认选项，管理各服务商的模型。',
+  };
+  $('heading').classList.toggle('fullWidth', !!libraries[page] || page === 'providers');
+  $('heading').innerHTML =
+    `<div><h1>${pages[page][0]}</h1>${captions[page] ? `<small>${captions[page]}</small>` : ''}</div><div class="actions" id="actions"></div>`;
+  const local = ['shortcuts', 'appearance'].includes(page);
   const showScene =
     scene !== '正常' &&
     !local &&
     (offline() ||
       page === 'providers' ||
-      page === 'diagnostics' ||
+      page === 'models' ||
+      page === 'about' ||
       (scene === '检查失败' && page === 'mcp'));
   const hints = {
     断连: '运行环境已断开，暂时无法保存设置。',
@@ -233,7 +259,10 @@ function draw() {
     $('banner').innerHTML =
       `<div class="between"><span>${hints[scene]}</span>${btn(offline() ? '重新连接' : '恢复正常', 'resetScene', 'link')}</div>`;
   $('page').replaceChildren();
-  if (page === 'providers') showProviders();
+  if (page === 'models') {
+    if (editingModel) showModelDetail();
+    else showCatalog();
+  } else if (page === 'providers') showProviders();
   else if (libraries[page]) showLibrary();
   else if (page === 'prompts') showPrompts();
   else showPreference();
@@ -270,7 +299,7 @@ function applyTheme(value) {
   if (page === 'appearance' && !$('settingsView').hidden) draw();
 }
 function startSettings() {
-  $('back').innerHTML = icon('back') + '返回对话';
+  $('back').innerHTML = icon('back') + '返回应用';
   $('back').onclick = () => guard(returnToWorkbench);
   $('searchSlot').innerHTML = search('navSearch', '搜索设置');
   $('navSearch').oninput = navigation;
@@ -338,7 +367,8 @@ function startSettings() {
     if (e.key === 'Escape') {
       if (!$('menu').hidden) hideMenu();
       else if (e.target.type === 'search' && e.target.value) return;
-      else if (narrow.matches && detailOpen) actions.list();
+      else if (editingModel) actions.modelList();
+      else if (narrow.matches && detailOpen && $('split')) actions.list();
     }
     if ((e.metaKey || e.ctrlKey) && e.key === ',') {
       e.preventDefault();
@@ -368,7 +398,11 @@ function startSettings() {
 }
 function changeScene() {
   $('scenes').classList.toggle('accent', scene !== '正常');
-  if (page === 'providers' && dirty) {
+  if (editingModel && dirty) {
+    const draft = readSpecs();
+    draw();
+    restoreSpecs(draft);
+  } else if (page === 'providers' && dirty) {
     const draft = connectionDraft();
     draw();
     restoreConnection(draft);

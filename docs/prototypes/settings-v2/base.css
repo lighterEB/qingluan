@@ -8,7 +8,7 @@
   --text: #484850;
   --muted: #64646e;
   --line: #e5e6ea;
-  --rule: #eeeff2;
+  --rule: #e1e3e7;
   --outline: #ced1d7;
   --hover: #18181b0c;
   --press: #18181b16;
@@ -19,10 +19,10 @@
   --bad: #b4243c;
   --warn: #865316;
   --shadow: 0 8px 28px #1619261a, 0 2px 6px #1619260b;
-  --navWidth: 224px;
+  --navWidth: clamp(224px, 18vw, 240px);
   --gutter: 32px;
   --list: 234px;
-  --row: 58px;
+  --row: 52px;
   --item: 43px;
   --mono: 'SF Mono', 'Menlo', 'Cascadia Code', monospace;
 }
@@ -36,7 +36,7 @@
   --text: #c4c4cc;
   --muted: #a2a2ad;
   --line: #303037;
-  --rule: #2b2b31;
+  --rule: #34343b;
   --outline: #484852;
   --hover: #ffffff0f;
   --press: #ffffff19;

@@ -45,8 +45,8 @@ function thread(title, group, status = 'done', turns = []) {
     turns,
     override: null,
     level: null,
-    fast: false,
-    limit: 0,
+    fast: null,
+    limit: null,
     role: assistants[0],
     policy: null,
     draft: '',
@@ -120,7 +120,10 @@ const chat = thread('整理周末出行清单', 2, 'done', [
   ),
 ]);
 const sessions = [gallery, approval, sources, failure, chat];
-const launch = () => thread('新建对话', 2, 'idle');
+const launch = () => ({
+  ...thread('新建对话', Number(prefs.startSpace), 'idle'),
+  role: prefs.assistant,
+});
 let blank = launch();
 let current = gallery;
 const busy = () => ['running', 'approval', 'stopping'].includes(current.status);

@@ -55,7 +55,7 @@ function renderComposer() {
       fixed,
     ) +
     (busy()
-      ? '<span class="grow"></span><small>发送后选择引导或排队</small>'
+      ? `<span class="grow"></span><small>${prefs.followUp === '发送后选择' ? '发送后选择引导或排队' : '发送后' + prefs.followUp}</small>`
       : '');
   composerField.placeholder = home
     ? '描述任务，输入 / 选择提示，@ 引用工作区文件'
@@ -239,7 +239,7 @@ popup.addEventListener('input', (event) => {
   if (event.target.type === 'range') actions.level(event.target.value);
 });
 actions.fast = () => {
-  if (current.fast) {
+  if (resolveConfig().fast) {
     current.fast = false;
     renderComposer();
     return;
@@ -273,7 +273,8 @@ composerField.addEventListener('keydown', (event) => {
     event.key !== 'Enter' ||
     event.isComposing ||
     event.keyCode === 229 ||
-    event.shiftKey
+    event.shiftKey ||
+    (prefs.sendKey !== 'Enter' && !event.metaKey && !event.ctrlKey)
   )
     return;
   event.preventDefault();

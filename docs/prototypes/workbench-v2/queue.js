@@ -80,7 +80,12 @@ actions.send = () => {
   if (busy()) {
     if (current.ref || /^\s*[/@]/.test(text))
       return notify('执行中只能补充普通文本，草稿已保留。');
-    current.pending.push(text);
+    if (prefs.followUp === '发送后选择') current.pending.push(text);
+    else
+      current.queue.push({
+        kind: prefs.followUp === '引导当前任务' ? 'steer' : 'later',
+        text,
+      });
     current.draft = '';
     renderTray();
     renderComposer();
@@ -148,7 +153,7 @@ actions.advance = () => {
       returnUnsent(current);
     }
   }
-  render(true);
+  render(prefs.followLatest && $('latest').hidden);
 };
 actions.retry = () => {
   if (!offline() && canSubmit()) {

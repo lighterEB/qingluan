@@ -121,20 +121,21 @@ function loadDirectory(source, refresh) {
 actions.discover = (_, source) => {
   if (readWizard()) loadDirectory(source, false);
 };
-actions.refresh = () => {
-  wizard = { target: provider, refresh: true, chosen: new Set() };
-  showModal(
-    '刷新模型目录',
-    `<p>从 ${esc(provider.name)} 查找新模型，不会覆盖已有模型。</p>`,
-    cancelButton() + btn('刷新目录', 'loadNew', 'primary'),
-  );
-};
+actions.refresh = () =>
+  guard(() => {
+    wizard = { target: provider, refresh: true, chosen: new Set() };
+    showModal(
+      '刷新模型目录',
+      `<p>从 ${esc(provider.name)} 查找新模型，不会覆盖已有模型。</p>`,
+      cancelButton() + btn('刷新目录', 'loadNew', 'primary'),
+    );
+  });
 actions.loadNew = (_, source) => loadDirectory(source, true);
 actions.manualWizard = () => {
   wizard.entries = [];
   wizard.chosen.clear();
   wizard.query = '';
-  editModel(null, true);
+  addModel(true);
 };
 function chooseModels() {
   const w = wizard;
@@ -232,11 +233,8 @@ function finishWizard(added) {
   closeModal();
   providerQuery = '';
   $('objectSearch').value = '';
-  modelQuery = '';
-  modelFilter = '全部模型';
-  providerTab = 0;
   if (scene === '空目录') scene = '正常';
-  chooseProvider(p);
-  changeScene();
+  provider = p;
+  openCatalog(p);
   message(`已添加 ${added.length} 个模型`);
 }
