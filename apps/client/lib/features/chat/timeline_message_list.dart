@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
 
@@ -58,7 +59,10 @@ class TimelineMessageList extends ConsumerWidget {
     );
     final activeSession = session?.id == sessionId ? session : null;
     final approvals = chatState.pendingApprovals;
-    final notices = _buildNotices(l10n, surfaces, activeSession, approvals);
+    final activityRow = activeSession?.status.isBusy == true
+        ? _activeAssistantRow()
+        : -1;
+    final notices = _buildNotices(l10n, surfaces, activeSession, activityRow);
     final itemCount = rows.length + approvals.length + notices.length;
     if (chatState.loading && itemCount == 0) {
       return Center(
@@ -93,8 +97,14 @@ class TimelineMessageList extends ConsumerWidget {
             initialScrollPosition: InitialScrollPosition.end,
             itemCount: itemCount,
             separatorBuilder: (_, _) => SizedBox(height: compact ? 16 : 18),
-            itemBuilder: (context, index) =>
-                _buildItem(context, index, activeSession, approvals, notices),
+            itemBuilder: (context, index) => _buildItem(
+              context,
+              index,
+              activeSession,
+              approvals,
+              notices,
+              activityRow,
+            ),
           ),
         ),
       ],
@@ -106,35 +116,51 @@ class TimelineMessageList extends ConsumerWidget {
     );
   }
 
+  int _activeAssistantRow() {
+    for (var index = rows.length - 1; index >= 0; index--) {
+      final tail = rows[index].last;
+      if (tail.role == 'compaction') continue;
+      if (tail.role != 'assistant' || tail.isAborted || tail.hasError) {
+        return -1;
+      }
+      return tail.stopReason == null || tail.stopReason == 'toolUse'
+          ? index
+          : -1;
+    }
+    return -1;
+  }
+
   List<Widget> _buildNotices(
     AppLocalizations l10n,
     QingluanSurfaceColors surfaces,
     SessionSummary? activeSession,
-    List<PendingApprovalItem> approvals,
+    int activityRow,
   ) {
     final showActivity =
-        activeSession != null &&
-        activeSession.status.isBusy &&
-        approvals.isEmpty;
+        activeSession?.status.isBusy == true &&
+        chatState.pendingApprovals.isEmpty;
     return [
-      if (showActivity)
-        TurnActivityBar(
-          status: activeSession.status,
-          chatState: chatState,
-          messages: rows.isNotEmpty && rows.last.first.role == 'assistant'
-              ? rows.last
-              : const [],
-          fallbackModelId: activeSession.modelId,
+      if (showActivity && activityRow < 0)
+        TurnActivityBar(status: activeSession?.status, chatState: chatState),
+      if (activeSession?.status.isBusy != true &&
+          chatState.retryAttempt != null)
+        Row(
+          key: const Key('timeline_retry_notice'),
+          children: [
+            Icon(LucideIcons.rotateCw, size: 13, color: surfaces.inkMuted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l10n.retryAttemptNotice(
+                  chatState.retryAttempt!.attempt,
+                  chatState.retryAttempt!.maxAttempts,
+                ),
+                style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+              ),
+            ),
+          ],
         ),
-      if (!showActivity && chatState.retryAttempt != null)
-        Text(
-          l10n.retryAttemptNotice(
-            chatState.retryAttempt!.attempt,
-            chatState.retryAttempt!.maxAttempts,
-          ),
-          style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
-        ),
-      if (!showActivity && chatState.compacting)
+      if (activeSession?.status.isBusy != true && chatState.compacting)
         CompactionStatusLine(text: l10n.compactingContextNotice),
       if (activeSession != null &&
           (chatState.contextOverflow || chatState.compactionError != null))
@@ -154,6 +180,7 @@ class TimelineMessageList extends ConsumerWidget {
     SessionSummary? activeSession,
     List<PendingApprovalItem> approvals,
     List<Widget> notices,
+    int activityRow,
   ) {
     Widget constrain(Widget child, {Key? key}) => Center(
       key: key,
@@ -191,9 +218,15 @@ class TimelineMessageList extends ConsumerWidget {
           searchSelected: message.id == selectedMatchId,
         ),
       );
+      final active = index == activityRow && approvals.isEmpty;
       return constrain(
         row.first.role == 'assistant'
-            ? AssistantTurn(messages: row, buildMessage: buildMessage)
+            ? AssistantTurn(
+                messages: row,
+                buildMessage: buildMessage,
+                status: active ? activeSession?.status : null,
+                chatState: active ? chatState : null,
+              )
             : buildMessage(row.first, false),
         key: ValueKey((sessionId, row.first.id)),
       );

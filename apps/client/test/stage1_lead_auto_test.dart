@@ -90,7 +90,16 @@ void main() {
     });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('git status'), findsNothing);
+    expect(find.text('自动放行'), findsNothing);
+    final toggle = find.byKey(const Key('assistant_turn_toggle'));
+    await tester.tap(toggle);
+    await tester.pump();
     expect(find.text('自动放行'), findsOneWidget);
+    expect(find.text('git status'), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(find.text('git status'), findsNothing);
 
     runtime.emitEventForTest({
       'type': 'approval.requested',

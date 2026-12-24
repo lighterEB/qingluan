@@ -295,7 +295,10 @@ void _registerPermissionPolicyTest() {
     final trigger = find.byKey(const Key('composer_permission_menu'));
     final button = tester.widget<TextButton>(trigger);
     final scheme = Theme.of(tester.element(trigger)).colorScheme;
-    expect(button.style?.foregroundColor?.resolve({}), scheme.error);
+    expect(
+      button.style?.foregroundColor?.resolve({}),
+      scheme.onTertiaryContainer,
+    );
     await selectComposerPolicy(tester, '每次询问');
     expect(fake.sessionPolicyPatchCount, 2);
     expect(fake.lastSessionPolicy, 'always');

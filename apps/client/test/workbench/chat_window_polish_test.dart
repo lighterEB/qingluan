@@ -395,7 +395,12 @@ void main() {
     // 展开工具过程可看到真实工具耗时
     await tester.tap(find.byKey(const Key('assistant_turn_toggle')));
     await tester.pumpAndSettle();
-    expect(find.text('310ms'), findsOneWidget);
+    final readTool = find.text('读取文件');
+    await tester.tap(readTool);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('310ms'), findsOneWidget);
+    await tester.tap(readTool);
+    await tester.pumpAndSettle();
 
     // 点击用户复制按钮：就地切对勾 + tooltip 变已复制，无 SnackBar，1.5s 后恢复
     final copyButtons = find.byTooltip('复制');
@@ -438,7 +443,8 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.text('正在思考…'), findsOneWidget);
-    expect(find.text('gpt-5 · 深度思考'), findsOneWidget);
+    expect(find.text('gpt-5 · 深度思考'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
 
     runtime.emitEventForTest({
       'type': 'session.activity',
@@ -446,7 +452,23 @@ void main() {
       'phase': 'preparing_tool',
       'toolName': 'read_file',
     });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 32));
+    double phaseOffset(String label) => tester
+        .widget<FractionalTranslation>(
+          find
+              .ancestor(
+                of: find.text(label),
+                matching: find.byType(FractionalTranslation),
+              )
+              .first,
+        )
+        .translation
+        .dy;
+    expect(phaseOffset('正在思考…'), greaterThanOrEqualTo(0));
+    expect(phaseOffset('正在准备调用 read_file…'), lessThan(0));
     await tester.pump(const Duration(milliseconds: 220));
+    expect(find.text('正在思考…'), findsNothing);
     expect(find.text('正在准备调用 read_file…'), findsOneWidget);
 
     tester.view.physicalSize = const Size(1080, 768);
@@ -461,11 +483,8 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.text('正在思考…'), findsOneWidget);
-    expect(find.byTooltip(longModel), findsOneWidget);
-    expect(
-      tester.getRect(find.text(longModel)).right,
-      lessThanOrEqualTo(tester.getRect(bar).right),
-    );
+    expect(find.byTooltip(longModel), findsNothing);
+    expect(bar, findsOneWidget);
     expect(tester.takeException(), isNull);
     // 无思考无工具的助手轮次不渲染空执行过程行
     fake.sessions.add({'id': 'plain', 'title': '纯文本会话', 'status': 'completed'});

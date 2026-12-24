@@ -49,7 +49,7 @@ Widget _message(
 );
 
 String _shown(WidgetTester tester) =>
-    tester.widget<MarkdownBody>(find.byType(MarkdownBody)).data;
+    tester.widget<MarkdownBody>(find.bySubtype<MarkdownBody>()).data;
 
 void main() {
   _testStreamBoundaries();

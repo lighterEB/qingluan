@@ -12,6 +12,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../inspector/inspector_models.dart';
 import '../inspector/inspector_provider.dart';
 import '../session/session_models.dart';
+import '../inspector/context_usage_card.dart';
 import '../session/session_provider.dart';
 import '../workspace/workspace_models.dart';
 import '../workspace/workspace_provider.dart';
@@ -159,6 +160,10 @@ class _ContextButton extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     final data = ref.watch(inspectorProvider.select((s) => s.contextData));
     final percent = data?.sessionId == session.id ? data?.percent : null;
+    final ratio = percent == null ? null : (percent / 100).clamp(0.0, 1.0);
+    final usageColor = ratio == null
+        ? context.surfaces.inkMuted
+        : contextUsageColor(Theme.of(context).colorScheme, ratio);
     return Tooltip(
       message: l.contextUsageTitle,
       child: TextButton.icon(
@@ -171,8 +176,9 @@ class _ContextButton extends ConsumerWidget {
         icon: SizedBox.square(
           dimension: 15,
           child: CircularProgressIndicator(
-            value: ((percent ?? 0) / 100).clamp(0.0, 1.0),
+            value: ratio ?? 0,
             strokeWidth: 2.5,
+            color: usageColor,
             backgroundColor: context.surfaces.borderStrong,
           ),
         ),

@@ -32,7 +32,7 @@ abstract final class QingluanRadius {
   static const double lg = 10;
   static const double xl = 12;
 
-  static const double input = 22;
+  static const double input = 18;
   static const double bubble = 16;
 }
 
@@ -52,35 +52,12 @@ abstract final class QingluanElevation {
     BoxShadow(offset: Offset(0, 2), blurRadius: 6, color: Color(0x47000000)),
   ];
 
-  /// 悬浮输入区专属阴影：对齐 v5.9 原型（柔和外圈过渡环 + 克制低透明度投影）。
   static const List<BoxShadow> composer = [
-    BoxShadow(
-      offset: Offset.zero,
-      blurRadius: 0,
-      spreadRadius: 3,
-      color: Color(0x59E1E6E8),
-    ),
-    BoxShadow(
-      offset: Offset(0, 6),
-      blurRadius: 18,
-      spreadRadius: -2,
-      color: Color(0x120F191C),
-    ),
+    BoxShadow(offset: Offset(0, 4), blurRadius: 12, color: Color(0x0C0F191C)),
   ];
 
   static const List<BoxShadow> composerDark = [
-    BoxShadow(
-      offset: Offset.zero,
-      blurRadius: 0,
-      spreadRadius: 3,
-      color: Color(0x66273033),
-    ),
-    BoxShadow(
-      offset: Offset(0, 8),
-      blurRadius: 22,
-      spreadRadius: -2,
-      color: Color(0x3D000000),
-    ),
+    BoxShadow(offset: Offset(0, 5), blurRadius: 14, color: Color(0x29000000)),
   ];
 
   static const List<BoxShadow> popover = [

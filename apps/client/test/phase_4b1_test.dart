@@ -273,10 +273,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('执行过程'), findsOneWidget);
+    expect(find.text('思考'), findsOneWidget);
     expect(find.text('内部推理步骤'), findsNothing);
 
-    await tester.tap(find.text('执行过程'));
+    await tester.tap(find.text('思考'));
     await tester.pumpAndSettle();
     expect(find.text('内部推理步骤'), findsOneWidget);
 
@@ -284,7 +284,7 @@ void main() {
         .read(appearanceProvider.notifier)
         .update(const AppearanceSettings(showThinking: false));
     await tester.pumpAndSettle();
-    expect(find.text('执行过程'), findsNothing);
+    expect(find.text('思考'), findsNothing);
     expect(find.text('内部推理步骤'), findsNothing);
   });
 
@@ -374,6 +374,17 @@ void main() {
 
     await tester.pumpWidget(_wrapApp(container, const InspectorPanel()));
     await tester.pumpAndSettle();
+    expect(find.text('AGENTS.md'), findsNothing);
+    await tester.tap(find.textContaining('本会话可用工具'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('已加载上下文文件'));
+    await tester.pumpAndSettle();
+    final contextScroll = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.text('AGENTS.md'),
+      180,
+      scrollable: contextScroll,
+    );
     expect(find.text('AGENTS.md'), findsOneWidget);
     expect(find.text('APPEND_SYSTEM.md'), findsOneWidget);
     expect(find.text('当前会话未启用本地文件与命令工具。'), findsOneWidget);
@@ -385,6 +396,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Workspace guidance content.'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('手动压缩上下文'),
+      -180,
+      scrollable: contextScroll,
+    );
     await tester.tap(find.text('手动压缩上下文'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '保留接口契约');

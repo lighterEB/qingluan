@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
@@ -64,10 +63,6 @@ class ComposerActions extends ConsumerWidget {
       spacing: 4,
       children: [
         ComposerAttachmentButton(onPick: onPick),
-        SizedBox(
-          height: 14,
-          child: VerticalDivider(width: 8, color: context.surfaces.border),
-        ),
         Expanded(
           child: Row(
             spacing: 4,
@@ -273,11 +268,7 @@ class _ComposerPrimaryAction extends StatelessWidget {
       ),
       icon: isBusy
           ? const Icon(LucideIcons.square, size: 14)
-          : QingluanIcon(
-              QingluanIcons.send,
-              size: 18,
-              color: onSubmit == null ? surfaces.inkDisabled : scheme.onPrimary,
-            ),
+          : const Icon(LucideIcons.arrowUp, size: 18),
     );
   }
 }
