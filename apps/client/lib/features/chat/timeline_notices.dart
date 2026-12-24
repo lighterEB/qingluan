@@ -27,7 +27,6 @@ class _MessageOutcomeBannerState extends State<MessageOutcomeBanner> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
     final msg = widget.message;
     final diagnostic = msg.errorMessage?.trim();
     final hasDiagnostic = diagnostic != null && diagnostic.isNotEmpty;
@@ -97,6 +96,18 @@ class _MessageOutcomeBannerState extends State<MessageOutcomeBanner> {
       );
     }
 
+    return _failure(context, l10n, diagnostic);
+  }
+
+  Widget _failure(
+    BuildContext context,
+    AppLocalizations l10n,
+    String? diagnostic,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final hasDiagnostic = diagnostic != null && diagnostic.isNotEmpty;
+    final connectionError = _isConnectionError(diagnostic);
+
     return Container(
       key: const Key('message_error_banner'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -105,24 +116,95 @@ class _MessageOutcomeBannerState extends State<MessageOutcomeBanner> {
         borderRadius: BorderRadius.circular(QingluanRadius.md),
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(
-              LucideIcons.circleAlert,
-              size: 14,
-              color: scheme.onErrorContainer,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  connectionError
+                      ? LucideIcons.wifiOff
+                      : LucideIcons.circleAlert,
+                  size: 14,
+                  color: scheme.onErrorContainer,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      connectionError
+                          ? l10n.connectionErrorTitle
+                          : l10n.statusFailed,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onErrorContainer,
+                      ),
+                    ),
+                    if (connectionError) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.connectionErrorSummary,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                    ] else if (hasDiagnostic)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: SelectableText(
+                          diagnostic,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onErrorContainer,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (connectionError && hasDiagnostic)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: scheme.onErrorContainer,
+                  ),
+                  onPressed: () =>
+                      setState(() => _showDiagnostics = !_showDiagnostics),
+                  child: Text(
+                    _showDiagnostics
+                        ? l10n.hideDiagnosticDetails
+                        : l10n.diagnosticDetails,
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: SelectableText(
-              hasDiagnostic ? diagnostic : l10n.statusFailed,
-              style: TextStyle(fontSize: 12.5, color: scheme.onErrorContainer),
+          if (connectionError && hasDiagnostic && _showDiagnostics) ...[
+            const SizedBox(height: 6),
+            SelectableText(
+              diagnostic,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontFamily: QingluanFonts.mono,
+                fontFamilyFallback: QingluanFonts.monoFallback,
+                color: scheme.onErrorContainer,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -238,4 +320,21 @@ class ContextRecoveryCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+bool _isConnectionError(String? message) {
+  if (message == null || message.trim().isEmpty) return false;
+  final lower = message.toLowerCase();
+  return lower.contains('econnreset') ||
+      lower.contains('econnrefused') ||
+      lower.contains('etimedout') ||
+      lower.contains('enotfound') ||
+      lower.contains('eai_again') ||
+      lower.contains('connection error') ||
+      lower.contains('connection reset') ||
+      lower.contains('connection closed') ||
+      lower.contains('socket connection') ||
+      lower.contains('fetch failed') ||
+      lower.contains('network error') ||
+      lower.contains('und_err');
 }

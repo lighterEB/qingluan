@@ -75,6 +75,54 @@ export interface CompactionResultDto {
   readonly tokensBefore: number;
 }
 
+export type ContextBreakdownCategoryId =
+  | 'terminal'
+  | 'thinking'
+  | 'messages'
+  | 'files'
+  | 'tools'
+  | 'system'
+  | 'skills'
+  | 'mcp'
+  | 'code'
+  | 'otherTools'
+  | 'notices'
+  | 'unclassified';
+
+export interface SessionContextBreakdownItemDto {
+  readonly id: ContextBreakdownCategoryId;
+  readonly group: 'session' | 'config';
+  readonly count: number;
+  readonly details: readonly {
+    label: string;
+    tokens: number;
+    source: number;
+    messageId?: string;
+    toolCallId?: string;
+  }[];
+  readonly tokens: number;
+}
+
+export interface SessionContextTimelinePointDto {
+  readonly index: number;
+  readonly cache: number;
+  readonly reset: boolean;
+  readonly tokens: number | null;
+  readonly cumulative: number;
+  readonly category: ContextBreakdownCategoryId;
+  readonly categories: readonly ContextBreakdownCategoryId[];
+  readonly input: number;
+}
+
+export interface SessionContextBreakdownDto {
+  readonly total: number;
+  readonly estimated: number;
+  readonly accuracy: 'estimate' | 'adjusted' | 'mismatch';
+  readonly compactAt: number | null;
+  readonly items: readonly SessionContextBreakdownItemDto[];
+  readonly timeline: readonly SessionContextTimelinePointDto[];
+}
+
 export interface SessionContextDto {
   readonly sessionId: string;
   readonly contextUsage: {
@@ -82,6 +130,7 @@ export interface SessionContextDto {
     readonly contextWindow: number;
     readonly percent: number | null;
   } | null;
+  readonly contextBreakdown: SessionContextBreakdownDto | null;
   readonly stats: {
     readonly userMessages: number;
     readonly assistantMessages: number;

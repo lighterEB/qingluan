@@ -40,9 +40,11 @@ class AssistantTurn extends ConsumerStatefulWidget {
     super.key,
     required this.messages,
     required this.buildMessage,
+    this.active = false,
   });
 
   final List<TimelineMessageItem> messages;
+  final bool active;
   final Widget Function(
     TimelineMessageItem message,
     bool expanded, {
@@ -56,6 +58,35 @@ class AssistantTurn extends ConsumerStatefulWidget {
 
 class _AssistantTurnState extends ConsumerState<AssistantTurn> {
   bool? _expandedOverride;
+  bool _hovered = false;
+  bool _focused = false;
+
+  String _summary(AppLocalizations l, List<ToolCallItem> calls) {
+    final counts = <String, int>{};
+    for (final call in calls) {
+      final category = switch (call.name) {
+        'bash' || 'powershell' => 'shell',
+        'read' => 'read',
+        'edit' || 'write' => 'edit',
+        'grep' || 'find' || 'ls' => 'search',
+        'web_search' || 'websearch' => 'web',
+        _ => 'other',
+      };
+      counts[category] = (counts[category] ?? 0) + 1;
+    }
+    return counts.entries
+        .map(
+          (e) => switch (e.key) {
+            'shell' => l.summaryShell(e.value),
+            'read' => l.summaryRead(e.value),
+            'edit' => l.summaryEdit(e.value),
+            'search' => l.summarySearch(e.value),
+            'web' => l.summaryWeb(e.value),
+            _ => l.summaryOther(e.value),
+          },
+        )
+        .join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,16 +105,28 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
         widget.messages.any(
           (message) => message.thinking?.trim().isNotEmpty ?? false,
         );
-    final hasDetails = hasThinking || calls.isNotEmpty;
-    final successful = calls.where((call) => call.isSuccessful).length;
-    final failed = calls.where((call) => call.status == 'failed').length;
-    final summary = [
-      l10n.executionProcessLabel,
-      if (calls.isNotEmpty) l10n.executionToolCount(calls.length),
-      if (successful > 0) l10n.executionToolSuccessCount(successful),
-      if (failed > 0) l10n.executionToolFailureCount(failed),
-    ].join(' · ');
-    final visibleMessages = widget.messages
+    final hasDetails = calls.isNotEmpty;
+    // 首次工具调用前也遵守折叠偏好，不先插入思考行再移除。
+    final showNodes =
+        expanded || (!hasDetails && hasThinking && (!widget.active || !fold));
+    final summary = _summary(l10n, calls);
+    final visibleMessages = widget.messages.indexed
+        .where((entry) {
+          final (index, msg) = entry;
+          if (msg.role != 'assistant' ||
+              !msg.hasError ||
+              msg.text.isNotEmpty ||
+              msg.attachments.isNotEmpty ||
+              msg.toolCalls.isNotEmpty ||
+              (msg.thinking?.isNotEmpty ?? false) ||
+              index + 1 == widget.messages.length) {
+            return true;
+          }
+          final next = widget.messages[index + 1];
+          return next.role != 'assistant' ||
+              (next.hasError && next.errorMessage != msg.errorMessage);
+        })
+        .map((entry) => entry.$2)
         .where(
           (message) =>
               message.role != 'assistant' ||
@@ -91,11 +134,10 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
               message.attachments.isNotEmpty ||
               message.isAborted ||
               message.hasError ||
-              (expanded &&
+              (showNodes &&
                   (message.toolCalls.isNotEmpty ||
                       (showThinking &&
-                          (message.thinking?.trim().isNotEmpty ?? false)))) ||
-              message.toolCalls.any((call) => !call.isSuccessful),
+                          (message.thinking?.trim().isNotEmpty ?? false)))),
         )
         .toList(growable: false);
     String? lastTextMessageId;
@@ -113,6 +155,8 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
             key: const Key('assistant_turn_toggle'),
             borderRadius: BorderRadius.circular(QingluanRadius.sm),
             hoverColor: surfaces.hover,
+            onHover: (v) => setState(() => _hovered = v),
+            onFocusChange: (v) => setState(() => _focused = v),
             onTap: () => toggleTimelineFold(
               context,
               () => setState(() => _expandedOverride = !expanded),
@@ -121,15 +165,7 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
               child: Row(
                 children: [
-                  Icon(
-                    expanded
-                        ? LucideIcons.chevronDown
-                        : LucideIcons.chevronRight,
-                    size: 15,
-                    color: surfaces.inkMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
+                  Flexible(
                     child: Text(
                       summary,
                       maxLines: 1,
@@ -139,6 +175,18 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
                         color: surfaces.inkSecondary,
                       ),
                     ),
+                  ),
+                  SizedBox(
+                    width: 20,
+                    child: expanded || _hovered || _focused
+                        ? Icon(
+                            expanded
+                                ? LucideIcons.chevronDown
+                                : LucideIcons.chevronRight,
+                            size: 13,
+                            color: surfaces.inkMuted,
+                          )
+                        : null,
                   ),
                 ],
               ),
@@ -150,7 +198,7 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
             padding: const EdgeInsets.only(top: 4),
             child: widget.buildMessage(
               message,
-              expanded,
+              showNodes,
               showMeta: message.id == lastTextMessageId,
             ),
           ),

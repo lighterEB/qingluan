@@ -122,19 +122,11 @@ class _TurnActivityBarState extends State<TurnActivityBar>
           const SizedBox(width: 6),
           Flexible(
             flex: 2,
-            child: AnimatedSwitcher(
-              duration: reduced ? Duration.zero : QingluanMotion.fast,
-              layoutBuilder: (currentChild, previousChildren) => Stack(
-                alignment: Alignment.centerLeft,
-                children: [...previousChildren, ?currentChild],
-              ),
-              child: Text(
-                info.label,
-                key: ValueKey(info.label),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-              ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: reduced ? Text(info.label) : _RollingPhase(info.label),
             ),
           ),
           if (meta.isNotEmpty) ...[
@@ -215,4 +207,66 @@ class _TurnActivityBarState extends State<TurnActivityBar>
       _ => (label: l10n.statusRunning, color: scheme.primary),
     };
   }
+}
+
+class _RollingPhase extends StatefulWidget {
+  const _RollingPhase(this.label);
+  final String label;
+  @override
+  State<_RollingPhase> createState() => _RollingPhaseState();
+}
+
+class _RollingPhaseState extends State<_RollingPhase>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    duration: QingluanMotion.standard,
+    value: 1,
+  );
+  String? _previous;
+
+  @override
+  void didUpdateWidget(_RollingPhase oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.label == oldWidget.label) return;
+    // 连续事件只保留当前主要可见的一行，避免叠加过期阶段。
+    if (_previous == null ||
+        QingluanMotion.easing.transform(_motion.value) >= 0.5) {
+      _previous = oldWidget.label;
+    }
+    _motion.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedBuilder(
+      animation: _motion,
+      child: Text(widget.label),
+      builder: (context, child) {
+        final progress = QingluanMotion.easing.transform(_motion.value);
+        return Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            if (progress < 1 && _previous != null)
+              ExcludeSemantics(
+                child: FractionalTranslation(
+                  translation: Offset(0, -progress),
+                  child: Text(_previous!),
+                ),
+              ),
+            FractionalTranslation(
+              translation: Offset(0, 1 - progress),
+              child: child,
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

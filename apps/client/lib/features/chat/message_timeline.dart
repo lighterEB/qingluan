@@ -136,6 +136,9 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
       });
     }
     if (widget.findOpen && !oldWidget.findOpen) _followBottom = false;
+    if (!_followBottom || widget.sessionId != oldWidget.sessionId) {
+      _scrollController.cancelFollow();
+    }
     if (widget.findTarget != oldWidget.findTarget) {
       final target = widget.findTarget;
       if (target != null) {
@@ -168,6 +171,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   }) async {
     final generation = ++_findGeneration;
     _scrollController.cancelWheel();
+    _scrollController.cancelFollow();
     _listController.cancelPositioning();
     _locating = true;
     _followBottom = false;
@@ -312,24 +316,17 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
   }
 
   void _followToLatest() {
-    if (!_scrollController.hasClients || _locating) return;
-    final position = _scrollController.position;
-    if (position.extentAfter <= 0) return;
-    final count = _listController.isAttached
-        ? _listController.numberOfItems
-        : 0;
-    final tailLaidOut =
-        count == 0 || laidOutTimelineRow(_sliverKey, (count - 1) ~/ 2) != null;
-    if (!tailLaidOut) {
-      _scrollToBottom();
-      return;
-    }
-    _scrollController.followToEnd();
+    if (!_scrollController.isFollowingEnd) _scrollToBottom(smooth: true);
   }
 
   void _scrollToBottom({bool smooth = false}) {
     if (!_scrollController.hasClients || _locating) return;
     final position = _scrollController.position;
+    // 新增行可能还没布局；平滑跟随只在跨越多屏时走索引定位。
+    if (smooth && position.extentAfter <= 2 * position.viewportDimension) {
+      _scrollController.followToEnd();
+      return;
+    }
     final count = _listController.isAttached
         ? _listController.numberOfItems
         : 0;
@@ -337,43 +334,21 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     // maps to logical item index (count - 1) ~/ 2 (the final row).
     final tailLaidOut =
         count == 0 || laidOutTimelineRow(_sliverKey, (count - 1) ~/ 2) != null;
-    if (!tailLaidOut) {
-      _jumpingToEnd = true;
-      try {
+    _jumpingToEnd = true;
+    try {
+      if (!tailLaidOut) {
         _listController.jumpToItem(
           index: count - 1,
           scrollController: _scrollController,
           alignment: 1,
         );
-      } finally {
-        _jumpingToEnd = false;
-      }
-      return;
-    }
-    if (smooth) {
-      final generation = ++_findGeneration;
-      _jumpingToEnd = true;
-      unawaited(
-        animateOrJumpTimeline(
-          _scrollController,
-          position.maxScrollExtent,
-          disableAnimations: false,
-        ).whenComplete(() {
-          if (mounted && generation == _findGeneration) {
-            _jumpingToEnd = false;
-            _scheduleSync();
-          }
-        }),
-      );
-      return;
-    }
-    if (position.pixels != position.maxScrollExtent) {
-      _jumpingToEnd = true;
-      try {
+      } else if (smooth) {
+        _scrollController.followToEnd();
+      } else if (position.pixels != position.maxScrollExtent) {
         position.jumpTo(position.maxScrollExtent);
-      } finally {
-        _jumpingToEnd = false;
       }
+    } finally {
+      _jumpingToEnd = false;
     }
   }
 
@@ -442,6 +417,7 @@ class _MessageTimelineState extends ConsumerState<MessageTimeline> {
     onMetricsChanged: _onMetricsChanged,
     onUserScroll: _onUserScroll,
     onFold: (_) {
+      _scrollController.cancelFollow();
       _followBottom = false;
       return true;
     },

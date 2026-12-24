@@ -166,7 +166,7 @@ void main() {
       );
       await tester.pumpWidget(_app(call, brightness));
       await tester.pumpAndSettle();
-      await _tap(tester, find.text('bash'));
+      await _tap(tester, find.text('Shell'));
       expect(find.text('命令'), findsOneWidget);
       expect(find.text('输入参数'), findsNothing);
       expect(_sectionText(tester, 'tool_primary'), command);

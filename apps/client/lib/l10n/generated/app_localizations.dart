@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_zh.dart';
@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1381,8 +1378,188 @@ abstract class AppLocalizations {
   /// No description provided for @thinkingContentLabel.
   ///
   /// In zh, this message translates to:
-  /// **'思考过程'**
+  /// **'思考'**
   String get thinkingContentLabel;
+
+  /// No description provided for @summaryShell.
+  ///
+  /// In zh, this message translates to:
+  /// **'已运行 {count} 条命令'**
+  String summaryShell(Object count);
+
+  /// No description provided for @summaryRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'已读取文件 {count} 次'**
+  String summaryRead(Object count);
+
+  /// No description provided for @summaryEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'已编辑文件 {count} 次'**
+  String summaryEdit(Object count);
+
+  /// No description provided for @summarySearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'已搜索 {count} 次'**
+  String summarySearch(Object count);
+
+  /// No description provided for @summaryWeb.
+  ///
+  /// In zh, this message translates to:
+  /// **'已搜索网页 {count} 次'**
+  String summaryWeb(Object count);
+
+  /// No description provided for @summaryOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'已调用工具 {count} 次'**
+  String summaryOther(Object count);
+
+  /// No description provided for @chartDelta.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增'**
+  String get chartDelta;
+
+  /// No description provided for @chartTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'总计'**
+  String get chartTotal;
+
+  /// No description provided for @chartCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存'**
+  String get chartCache;
+
+  /// No description provided for @chartHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求用量'**
+  String get chartHistory;
+
+  /// No description provided for @chartPeak.
+  ///
+  /// In zh, this message translates to:
+  /// **'峰值 {tokens}'**
+  String chartPeak(Object tokens);
+
+  /// No description provided for @chartBaseline.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次记录'**
+  String get chartBaseline;
+
+  /// No description provided for @contextCacheRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存命中率'**
+  String get contextCacheRate;
+
+  /// No description provided for @chartReset.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文变更后首条记录'**
+  String get chartReset;
+
+  /// No description provided for @contextNotices.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知'**
+  String get contextNotices;
+
+  /// No description provided for @contextDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'用量与权限'**
+  String get contextDetails;
+
+  /// No description provided for @contextMoreParts.
+  ///
+  /// In zh, this message translates to:
+  /// **'再显示 {count} 项'**
+  String contextMoreParts(Object count);
+
+  /// No description provided for @contextLargestParts.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅列出 {total} 项中占用最大的 {shown} 项'**
+  String contextLargestParts(Object shown, Object total);
+
+  /// No description provided for @contextUnattributed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这部分用量无法从当前上下文内容中确定来源。'**
+  String get contextUnattributed;
+
+  /// No description provided for @contextMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类估算与上下文用量差异较大，暂不显示占比。'**
+  String get contextMismatch;
+
+  /// No description provided for @contextAdjusted.
+  ///
+  /// In zh, this message translates to:
+  /// **'估算已按总量调整'**
+  String get contextAdjusted;
+
+  /// No description provided for @contextCompactAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动压缩阈值：{tokens} Token'**
+  String contextCompactAt(Object tokens);
+
+  /// No description provided for @contextNoRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可显示的记录'**
+  String get contextNoRecords;
+
+  /// No description provided for @contextThinkingHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'已在偏好设置中关闭思考摘要'**
+  String get contextThinkingHidden;
+
+  /// No description provided for @contextConfigHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅提供用量估算，不展示内部指令。'**
+  String get contextConfigHint;
+
+  /// No description provided for @contextUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户'**
+  String get contextUser;
+
+  /// No description provided for @contextAssistant.
+  ///
+  /// In zh, this message translates to:
+  /// **'助手'**
+  String get contextAssistant;
+
+  /// No description provided for @contextRaw.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始'**
+  String get contextRaw;
+
+  /// No description provided for @contextSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存用量数据'**
+  String get contextSave;
+
+  /// No description provided for @contextSavedError.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法保存用量数据'**
+  String get contextSavedError;
 
   /// No description provided for @executionProcessLabel.
   ///
@@ -4800,6 +4977,240 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'更多操作'**
   String get providerDetailMore;
+
+  /// No description provided for @contextUsageNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'正常'**
+  String get contextUsageNormal;
+
+  /// No description provided for @contextUsageHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'用量较高'**
+  String get contextUsageHigh;
+
+  /// No description provided for @contextUsageCritical.
+  ///
+  /// In zh, this message translates to:
+  /// **'接近上限'**
+  String get contextUsageCritical;
+
+  /// No description provided for @contextUsageExhausted.
+  ///
+  /// In zh, this message translates to:
+  /// **'即将耗尽'**
+  String get contextUsageExhausted;
+
+  /// No description provided for @contextUsageUsed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已使用'**
+  String get contextUsageUsed;
+
+  /// No description provided for @contextUsageRemaining.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩余'**
+  String get contextUsageRemaining;
+
+  /// No description provided for @contextWindowTokens.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下文窗口'**
+  String get contextWindowTokens;
+
+  /// No description provided for @contextUsageChartTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Token 分布'**
+  String get contextUsageChartTitle;
+
+  /// No description provided for @contextUsageNoData.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无用量数据'**
+  String get contextUsageNoData;
+
+  /// No description provided for @tokenInput.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入'**
+  String get tokenInput;
+
+  /// No description provided for @tokenOutput.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出'**
+  String get tokenOutput;
+
+  /// No description provided for @tokenCacheRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存读取'**
+  String get tokenCacheRead;
+
+  /// No description provided for @tokenCacheWrite.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存写入'**
+  String get tokenCacheWrite;
+
+  /// No description provided for @tokenTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计 Token'**
+  String get tokenTotal;
+
+  /// No description provided for @connectionErrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接已中断'**
+  String get connectionErrorTitle;
+
+  /// No description provided for @connectionErrorSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法连接到模型服务，请检查网络后重试。'**
+  String get connectionErrorSummary;
+
+  /// No description provided for @thinkingInProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在思考…'**
+  String get thinkingInProgress;
+
+  /// No description provided for @toolActionRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取文件'**
+  String get toolActionRead;
+
+  /// No description provided for @toolActionEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改文件'**
+  String get toolActionEdit;
+
+  /// No description provided for @toolActionWrite.
+  ///
+  /// In zh, this message translates to:
+  /// **'写入文件'**
+  String get toolActionWrite;
+
+  /// No description provided for @toolActionSearchContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索内容'**
+  String get toolActionSearchContent;
+
+  /// No description provided for @toolActionSearchFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索文件'**
+  String get toolActionSearchFiles;
+
+  /// No description provided for @toolActionList.
+  ///
+  /// In zh, this message translates to:
+  /// **'列出目录'**
+  String get toolActionList;
+
+  /// No description provided for @toolActionCommand.
+  ///
+  /// In zh, this message translates to:
+  /// **'Shell'**
+  String get toolActionCommand;
+
+  /// No description provided for @toolActionGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具'**
+  String get toolActionGeneric;
+
+  /// No description provided for @contextUsedBlockTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已用上下文'**
+  String get contextUsedBlockTitle;
+
+  /// No description provided for @contextTimelineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'随时间新增'**
+  String get contextTimelineTitle;
+
+  /// No description provided for @contextTimelinePeak.
+  ///
+  /// In zh, this message translates to:
+  /// **'峰值 +{tokens}'**
+  String contextTimelinePeak(String tokens);
+
+  /// No description provided for @contextGroupSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话'**
+  String get contextGroupSession;
+
+  /// No description provided for @contextGroupConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置与规则'**
+  String get contextGroupConfig;
+
+  /// No description provided for @contextBreakdownEstimated.
+  ///
+  /// In zh, this message translates to:
+  /// **'按内容估算'**
+  String get contextBreakdownEstimated;
+
+  /// No description provided for @contextCacheHit.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存命中 {percent}'**
+  String contextCacheHit(String percent);
+
+  /// No description provided for @contextCategoryTerminal.
+  ///
+  /// In zh, this message translates to:
+  /// **'终端'**
+  String get contextCategoryTerminal;
+
+  /// No description provided for @contextCategoryThinking.
+  ///
+  /// In zh, this message translates to:
+  /// **'思考'**
+  String get contextCategoryThinking;
+
+  /// No description provided for @contextCategoryMessages.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息'**
+  String get contextCategoryMessages;
+
+  /// No description provided for @contextCategoryFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件'**
+  String get contextCategoryFiles;
+
+  /// No description provided for @contextCategoryTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具目录'**
+  String get contextCategoryTools;
+
+  /// No description provided for @contextCategorySystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统'**
+  String get contextCategorySystem;
+
+  /// No description provided for @contextCategoryUnclassified.
+  ///
+  /// In zh, this message translates to:
+  /// **'未归类'**
+  String get contextCategoryUnclassified;
 }
 
 class _AppLocalizationsDelegate

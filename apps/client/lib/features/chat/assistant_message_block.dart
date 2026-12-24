@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -12,10 +13,11 @@ import 'chat_models.dart';
 import 'message_bubble.dart';
 import 'message_timestamp.dart';
 import 'streaming_markdown.dart';
+import 'timeline_fold.dart';
 import 'timeline_notices.dart';
 import 'tool_call_card.dart';
 
-class AssistantMessageBlock extends ConsumerWidget {
+class AssistantMessageBlock extends ConsumerStatefulWidget {
   const AssistantMessageBlock({
     super.key,
     required this.message,
@@ -31,6 +33,15 @@ class AssistantMessageBlock extends ConsumerWidget {
   final bool showMeta;
   final bool streaming;
 
+  @override
+  ConsumerState<AssistantMessageBlock> createState() => _AssistantBlockState();
+}
+
+class _AssistantBlockState extends ConsumerState<AssistantMessageBlock> {
+  bool open = false;
+  bool get streaming => widget.streaming;
+  bool get executionExpanded => widget.executionExpanded;
+  VoidCallback? get onQuote => widget.onQuote;
   String? _buildMetaTooltip(
     AppLocalizations l10n,
     TimelineMessageItem msg,
@@ -59,45 +70,45 @@ class AssistantMessageBlock extends ConsumerWidget {
     AppLocalizations l10n,
     QingluanSurfaceColors surfaces,
     String thinking,
-    bool reduced,
-  ) => AnimatedSize(
-    duration: reduced ? Duration.zero : QingluanMotion.standard,
-    curve: QingluanMotion.easing,
-    alignment: Alignment.topLeft,
-    child: executionExpanded
-        ? Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: surfaces.subtle.withValues(alpha: 0.7),
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(QingluanRadius.sm),
-              ),
-              border: Border(
-                left: BorderSide(color: surfaces.borderStrong, width: 2),
+    bool reduced, {
+    required bool inProgress,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            key: const Key('assistant_thinking_block'),
+            onTap: () =>
+                toggleTimelineFold(context, () => setState(() => open = !open)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                inProgress
+                    ? l10n.thinkingInProgress
+                    : l10n.thinkingContentLabel,
+                style: TextStyle(fontSize: 13, color: surfaces.inkMuted),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.thinkingContentLabel,
-                  style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
-                ),
-                const SizedBox(height: 4),
-                SelectableText(
-                  thinking,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.45,
-                    color: surfaces.inkSecondary,
-                  ),
-                ),
-              ],
-            ),
-          )
-        : const SizedBox.shrink(),
-  );
+          ),
+          AnimatedSize(
+            duration: reduced ? Duration.zero : QingluanMotion.standard,
+            child: open
+                ? SelectableText(
+                    thinking,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.45,
+                      color: surfaces.inkSecondary,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildFooter(
     AppLocalizations l10n,
@@ -144,14 +155,14 @@ class AssistantMessageBlock extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final allowThinking = ref.watch(
       appearanceProvider.select((a) => a.showThinking),
     );
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final msg = message;
+    final msg = widget.message;
     final hasThinking =
         allowThinking &&
         msg.thinking != null &&
@@ -160,7 +171,19 @@ class AssistantMessageBlock extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasThinking) _buildThinking(l10n, surfaces, msg.thinking!, reduced),
+        if (hasThinking && executionExpanded)
+          _buildThinking(
+            l10n,
+            surfaces,
+            msg.thinking!,
+            reduced,
+            inProgress:
+                streaming &&
+                msg.text.isEmpty &&
+                msg.toolCalls.isEmpty &&
+                msg.stopReason == null &&
+                !msg.hasError,
+          ),
         if (msg.text.isNotEmpty)
           StreamingMarkdown(
             text: msg.text,
@@ -177,14 +200,14 @@ class AssistantMessageBlock extends ConsumerWidget {
           ),
         for (final attachment in msg.attachments)
           TimelineAttachmentDisplay(attachment: attachment),
-        for (final call in msg.toolCalls)
-          if (executionExpanded || !call.isSuccessful)
+        if (executionExpanded)
+          for (final call in msg.toolCalls)
             ToolCallAccordion(key: ValueKey(call.id), call: call),
         if (msg.isAborted || msg.hasError) ...[
           const SizedBox(height: 6),
           MessageOutcomeBanner(message: msg),
         ],
-        if (showMeta && msg.text.isNotEmpty && msg.stopReason != null)
+        if (widget.showMeta && msg.text.isNotEmpty && msg.stopReason != null)
           _buildFooter(
             l10n,
             surfaces,

@@ -277,12 +277,136 @@ class ContextFilePreviewData {
   }
 }
 
+class ContextPart {
+  const ContextPart({
+    required this.source,
+    required this.label,
+    required this.tokens,
+    this.messageId,
+    this.toolCallId,
+  });
+  final int source, tokens;
+  final String label;
+  final String? messageId, toolCallId;
+}
+
+class SessionContextBreakdownItem {
+  const SessionContextBreakdownItem({
+    required this.id,
+    required this.group,
+    this.details = const [],
+    this.count = 0,
+    required this.tokens,
+  });
+
+  final String id;
+  final String group;
+  final int tokens, count;
+  final List<ContextPart> details;
+  bool get canOpen => details.isNotEmpty || id == 'unclassified';
+
+  factory SessionContextBreakdownItem.fromJson(Map<String, dynamic> json) =>
+      SessionContextBreakdownItem(
+        id: json['id'] as String? ?? '',
+        group: json['group'] as String? ?? 'session',
+        count: json['count'] as int? ?? 0,
+        details: [
+          for (final p
+              in (json['details'] as List? ?? const [])
+                  .cast<Map<String, dynamic>>())
+            ContextPart(
+              messageId: p['messageId'] as String?,
+              toolCallId: p['toolCallId'] as String?,
+              source: p['source'] as int,
+              label: p['label'] as String,
+              tokens: p['tokens'] as int,
+            ),
+        ],
+        tokens: json['tokens'] as int? ?? 0,
+      );
+}
+
+class SessionContextTimelinePoint {
+  const SessionContextTimelinePoint({
+    required this.tokens,
+    required this.cumulative,
+    required this.category,
+    this.categories = const {},
+    this.input = 0,
+    required this.index,
+    required this.cache,
+    this.reset = false,
+  });
+
+  final int? tokens;
+  final int index, cache, input;
+  final Set<String> categories;
+  final bool reset;
+  final int cumulative;
+  final String category;
+
+  factory SessionContextTimelinePoint.fromJson(Map<String, dynamic> json) =>
+      SessionContextTimelinePoint(
+        tokens: json['tokens'] as int?,
+        index: json['index'] as int,
+        input: json['input'] as int? ?? 0,
+        categories: (json['categories'] as List? ?? const [])
+            .cast<String>()
+            .toSet(),
+        cache: json['cache'] as int,
+        reset: json['reset'] == true,
+        cumulative: json['cumulative'] as int? ?? 0,
+        category: json['category'] as String? ?? '',
+      );
+}
+
+class SessionContextBreakdown {
+  const SessionContextBreakdown({
+    required this.total,
+    required this.items,
+    required this.timeline,
+    this.accuracy = 'estimate',
+    this.compactAt,
+    this.estimated,
+  });
+  final String accuracy;
+  final int? compactAt, estimated;
+
+  final int total;
+  final List<SessionContextBreakdownItem> items;
+  final List<SessionContextTimelinePoint> timeline;
+
+  factory SessionContextBreakdown.fromJson(Map<String, dynamic> json) {
+    final items = (json['items'] as List<dynamic>? ?? const [])
+        .map(
+          (e) =>
+              SessionContextBreakdownItem.fromJson(e as Map<String, dynamic>),
+        )
+        .toList(growable: false);
+    final timeline = (json['timeline'] as List<dynamic>? ?? const [])
+        .map(
+          (e) =>
+              SessionContextTimelinePoint.fromJson(e as Map<String, dynamic>),
+        )
+        .toList(growable: false);
+    return SessionContextBreakdown(
+      total: json['total'] as int? ?? 0,
+      items: items,
+      timeline: timeline,
+      accuracy: json['accuracy'] as String? ?? 'estimate',
+      compactAt: json['compactAt'] as int?,
+      estimated: json['estimated'] as int?,
+    );
+  }
+}
+
 class SessionContextData {
   const SessionContextData({
     required this.sessionId,
     this.tokens,
     this.contextWindow,
     this.percent,
+    this.contextBreakdown,
     required this.userMessages,
     required this.assistantMessages,
     required this.totalTokens,
@@ -299,6 +423,7 @@ class SessionContextData {
   final int? tokens;
   final int? contextWindow;
   final double? percent;
+  final SessionContextBreakdown? contextBreakdown;
   final int userMessages;
   final int assistantMessages;
   final int totalTokens;
@@ -330,6 +455,11 @@ class SessionContextData {
       tokens: usage?['tokens'] as int?,
       contextWindow: usage?['contextWindow'] as int?,
       percent: (usage?['percent'] as num?)?.toDouble(),
+      contextBreakdown: json['contextBreakdown'] is Map<String, dynamic>
+          ? SessionContextBreakdown.fromJson(
+              json['contextBreakdown'] as Map<String, dynamic>,
+            )
+          : null,
       userMessages: stats['userMessages'] as int? ?? 0,
       assistantMessages: stats['assistantMessages'] as int? ?? 0,
       totalTokens: stats['totalTokens'] as int? ?? 0,

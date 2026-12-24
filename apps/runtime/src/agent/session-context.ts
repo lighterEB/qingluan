@@ -8,6 +8,7 @@ import type { SessionRecord, SessionStore } from '../database/session-store.js';
 import type { WorkspaceStore } from '../database/workspace-store.js';
 import { ServiceError } from '../settings/provider-service.js';
 import type { WsHub } from '../transport/ws-hub.js';
+import { buildContextBreakdown } from './session-context-breakdown.js';
 import { openConsistentSessionManager } from './session-history.js';
 import type { WorkspaceTrustService } from '../workspace/trust-service.js';
 import type {
@@ -161,6 +162,7 @@ export async function buildReadonlySessionContext(
   return {
     sessionId: record.id,
     contextUsage: null,
+    contextBreakdown: null,
     stats: historyStats(reader),
     availableTools: [],
     contextFiles: [],
@@ -170,10 +172,17 @@ export async function buildReadonlySessionContext(
 export function buildManagedSessionContext(
   managed: ManagedSession,
   agentDir: string,
+  messageIdForEntry: (id: string) => string,
 ): SessionContextDto {
   const session = managed.runtime.session;
   const usage = session.getContextUsage();
+  const compaction = session.settingsManager.getCompactionSettings(
+    session.model,
+  );
   const stats = historyStats(session.sessionManager);
+  const projection = usage?.tokens
+    ? session.sessionManager.buildSessionProjection()
+    : null;
   const activeNames = new Set(session.getActiveToolNames());
   const availableTools = session
     .getAllTools()
@@ -193,6 +202,27 @@ export function buildManagedSessionContext(
           percent: usage.percent,
         }
       : null,
+    contextBreakdown:
+      projection && usage
+        ? buildContextBreakdown(
+            projection.messages,
+            session.sessionManager.getBranch(),
+            usage.tokens,
+            compaction.enabled && usage.contextWindow > compaction.reserveTokens
+              ? usage.contextWindow - compaction.reserveTokens
+              : null,
+            projection.entries.flatMap(({ sourceEntry, messages }) =>
+              messages.map(() =>
+                sourceEntry.type === 'message'
+                  ? {
+                      entryId: sourceEntry.id,
+                      messageId: messageIdForEntry(sourceEntry.id),
+                    }
+                  : undefined,
+              ),
+            ),
+          )
+        : null,
     stats,
     availableTools,
     contextFiles,

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list_fork/super_sliver_list_fork.dart';
 
@@ -127,12 +128,21 @@ class TimelineMessageList extends ConsumerWidget {
           fallbackModelId: activeSession.modelId,
         ),
       if (!showActivity && chatState.retryAttempt != null)
-        Text(
-          l10n.retryAttemptNotice(
-            chatState.retryAttempt!.attempt,
-            chatState.retryAttempt!.maxAttempts,
-          ),
-          style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+        Row(
+          key: const Key('timeline_retry_notice'),
+          children: [
+            Icon(LucideIcons.rotateCw, size: 13, color: surfaces.inkMuted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l10n.retryAttemptNotice(
+                  chatState.retryAttempt!.attempt,
+                  chatState.retryAttempt!.maxAttempts,
+                ),
+                style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+              ),
+            ),
+          ],
         ),
       if (!showActivity && chatState.compacting)
         CompactionStatusLine(text: l10n.compactingContextNotice),
@@ -193,7 +203,13 @@ class TimelineMessageList extends ConsumerWidget {
       );
       return constrain(
         row.first.role == 'assistant'
-            ? AssistantTurn(messages: row, buildMessage: buildMessage)
+            ? AssistantTurn(
+                messages: row,
+                buildMessage: buildMessage,
+                active:
+                    index == rows.length - 1 &&
+                    activeSession?.status.isBusy == true,
+              )
             : buildMessage(row.first, false),
         key: ValueKey((sessionId, row.first.id)),
       );

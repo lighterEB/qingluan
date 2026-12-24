@@ -8,11 +8,10 @@ const _wheelMinDurationMs = 90;
 const _wheelMaxDurationMs = 150;
 const _nearbyMinDurationMs = 130;
 const _nearbyMaxDurationMs = 220;
-const _followMinOmega = 14.0;
-const _followMaxOmega = 90.0;
+// 普通换行也应经历多帧；按实际帧间隔计算，不因低帧率累计滞后。
+const _followOmega = 46.0;
 const _followRestOffset = 0.5;
 const _followRestVelocity = 5.0;
-const _followMaxStepSeconds = 0.05;
 const _followSettleSeconds = 0.3;
 
 /// 桌面离散滚轮线性平滑滚动控制器：
@@ -169,7 +168,7 @@ class _FollowEndMotion extends Simulation {
   double x(double time) {
     final target = _target;
     final elapsed = time - _lastTime;
-    final dt = elapsed <= 0 ? 0.0 : math.min(elapsed, _followMaxStepSeconds);
+    final dt = math.max(0.0, elapsed);
     _lastTime = time;
     if (target < _offset) {
       _offset = target;
@@ -185,13 +184,7 @@ class _FollowEndMotion extends Simulation {
     _restSince = null;
     if (dt <= 0) return _offset;
     final offsetFromTarget = _offset - target;
-    final omega = math.max(
-      _followMinOmega,
-      math.min(
-        _followMaxOmega,
-        _followMaxOmega - offsetFromTarget.abs() * 0.15,
-      ),
-    );
+    const omega = _followOmega;
     final temp = (_velocity + omega * offsetFromTarget) * dt;
     final decay = math.exp(-omega * dt);
     final next = target + (offsetFromTarget + temp) * decay;

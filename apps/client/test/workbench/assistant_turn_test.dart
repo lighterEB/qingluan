@@ -64,18 +64,20 @@ void main() {
     expect(find.byType(AssistantTurn), findsOneWidget);
     final toggle = find.byKey(const Key('assistant_turn_toggle'));
     expect(toggle, findsOneWidget);
-    expect(find.textContaining('3 次工具调用'), findsOneWidget);
-    expect(find.textContaining('成功 2 次'), findsOneWidget);
-    expect(find.textContaining('失败 1 次'), findsOneWidget);
+    expect(find.text('已调用工具 3 次'), findsOneWidget);
+    expect(find.textContaining('失败 1 次'), findsNothing);
     expect(find.text('read_config'), findsNothing);
     expect(find.text('find_files'), findsNothing);
-    expect(find.text('write_file'), findsOneWidget);
+    expect(find.text('write_file'), findsNothing);
     expect(find.text('检查配置步骤'), findsNothing);
     expect(find.text('先读取配置', findRichText: true), findsOneWidget);
     expect(find.text('最后回答', findRichText: true), findsOneWidget);
 
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('检查配置步骤'), findsNothing);
+    await tester.tap(find.text('思考').first);
     await tester.pumpAndSettle();
     expect(find.text('检查配置步骤'), findsOneWidget);
     expect(find.text('read_config'), findsOneWidget);
@@ -92,7 +94,7 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(find.text('read_config'), findsNothing);
-    expect(find.text('write_file'), findsOneWidget);
+    expect(find.text('write_file'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
