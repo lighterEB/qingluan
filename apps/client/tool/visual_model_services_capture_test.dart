@@ -127,9 +127,7 @@ void main() {
           .update(AppearanceSettings(themeMode: theme));
       await _tap(tester, find.text('设置'));
       await _tap(tester, find.widgetWithText(ListTile, '模型服务'));
-      expect(find.text('Model A'), findsOneWidget);
-      expect(find.text('Model B'), findsNothing);
-      final picker = find.widgetWithText(QingluanSelect<String>, '默认模型');
+      final picker = find.byType(QingluanSelect<String>).first;
       expect(
         tester
             .widget<QingluanSelect<String>>(picker)
@@ -151,15 +149,16 @@ void main() {
         tester.widget<QingluanSelect<String>>(picker).value,
         'gateway-b::shared-model',
       );
+      await _capture(tester, 'catalog-1280x800-${theme.name}');
+      await _tap(tester, find.text('Gateway A'));
+      expect(find.text('Model A'), findsOneWidget);
+      expect(find.text('Model B'), findsNothing);
       await _capture(tester, 'models-1280x800-${theme.name}');
       tester.view.physicalSize = const Size(900, 600);
-      await _tap(tester, find.widgetWithText(ListTile, 'Gateway B'));
+      await _tap(tester, find.widgetWithText(TextButton, '模型服务'));
+      await _tap(tester, find.text('Gateway B'));
       expect(find.text('Model A'), findsNothing);
       expect(find.text('Model B'), findsOneWidget);
-      expect(
-        tester.widget<QingluanSelect<String>>(picker).value,
-        'gateway-b::shared-model',
-      );
       await _capture(tester, 'models-900x600-${theme.name}');
       await _tap(tester, find.text('连接配置'));
       expect(find.widgetWithText(TextField, 'API Key'), findsOneWidget);
