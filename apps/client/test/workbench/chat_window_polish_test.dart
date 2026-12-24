@@ -443,9 +443,8 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.text('正在思考…'), findsOneWidget);
-    expect(find.text('gpt-5 · 深度思考'), findsOneWidget);
+    expect(find.text('gpt-5 · 深度思考'), findsNothing);
     await tester.pump(const Duration(milliseconds: 200));
-    final restingY = tester.getCenter(find.text('正在思考…')).dy;
 
     runtime.emitEventForTest({
       'type': 'session.activity',
@@ -455,11 +454,19 @@ void main() {
     });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 32));
-    expect(tester.getCenter(find.text('正在思考…')).dy, lessThan(restingY));
-    expect(
-      tester.getCenter(find.text('正在准备调用 read_file…')).dy,
-      greaterThan(restingY),
-    );
+    double phaseOffset(String label) => tester
+        .widget<FractionalTranslation>(
+          find
+              .ancestor(
+                of: find.text(label),
+                matching: find.byType(FractionalTranslation),
+              )
+              .first,
+        )
+        .translation
+        .dy;
+    expect(phaseOffset('正在思考…'), greaterThanOrEqualTo(0));
+    expect(phaseOffset('正在准备调用 read_file…'), lessThan(0));
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.text('正在思考…'), findsNothing);
     expect(find.text('正在准备调用 read_file…'), findsOneWidget);
@@ -476,11 +483,8 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.text('正在思考…'), findsOneWidget);
-    expect(find.byTooltip(longModel), findsOneWidget);
-    expect(
-      tester.getRect(find.text(longModel)).right,
-      lessThanOrEqualTo(tester.getRect(bar).right),
-    );
+    expect(find.byTooltip(longModel), findsNothing);
+    expect(bar, findsOneWidget);
     expect(tester.takeException(), isNull);
     // 无思考无工具的助手轮次不渲染空执行过程行
     fake.sessions.add({'id': 'plain', 'title': '纯文本会话', 'status': 'completed'});

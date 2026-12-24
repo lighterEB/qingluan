@@ -14,7 +14,7 @@ import 'qa_frames.dart';
 void main() {
   QaScreenshotBinding();
   setUpAll(loadQaFonts);
-  testWidgets('单行状态从思考上滚到工具阶段', (tester) async {
+  testWidgets('单行状态从思考向下切换到工具阶段', (tester) async {
     final key = GlobalKey();
     Widget host(String phase) => MaterialApp(
       theme: buildQingluanTheme(Brightness.dark),

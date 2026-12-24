@@ -79,6 +79,9 @@ class _StreamingMarkdownState extends State<StreamingMarkdown> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      MessageMarkdown(text: _visible, onOpenHtml: widget.onOpenHtml);
+  Widget build(BuildContext context) => MessageMarkdown(
+    text: _visible,
+    onOpenHtml: widget.onOpenHtml,
+    animateNewBlocks: widget.animate,
+  );
 }

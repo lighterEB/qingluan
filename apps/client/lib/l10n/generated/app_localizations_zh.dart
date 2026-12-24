@@ -303,11 +303,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsCmdEnter => '⌘+Enter';
 
   @override
-  String settingsSendModifiedHint(String shortcut) {
-    return '输入问题或任务，$shortcut 发送';
-  }
-
-  @override
   String get settingsAutoTransport => '自动（auto）';
 
   @override
@@ -575,7 +570,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingSuggestions => '正在查找…';
 
   @override
-  String get composerPlaceholder => '输入问题或任务，Enter 发送，Shift+Enter 换行';
+  String get composerPlaceholder => '输入问题或任务…';
 
   @override
   String get composerBusyPlaceholder => '输入补充要求，发送后选择引导或排队';
@@ -2660,9 +2655,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get connectionErrorSummary => '无法连接到模型服务，请检查网络后重试。';
-
-  @override
-  String get thinkingInProgress => '正在思考…';
 
   @override
   String get toolActionRead => '读取文件';

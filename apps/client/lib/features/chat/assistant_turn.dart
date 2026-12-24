@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme.dart';
-import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../session/session_models.dart';
+import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 import 'timeline_fold.dart';
+import 'turn_activity_bar.dart';
 
 /// Presentation-only rows. Preserve the original message identities and order.
 List<List<TimelineMessageItem>> groupTimelineMessages(
@@ -40,11 +40,13 @@ class AssistantTurn extends ConsumerStatefulWidget {
     super.key,
     required this.messages,
     required this.buildMessage,
-    this.active = false,
+    this.status,
+    this.chatState,
   });
 
   final List<TimelineMessageItem> messages;
-  final bool active;
+  final SessionRunStatus? status;
+  final SessionChatState? chatState;
   final Widget Function(
     TimelineMessageItem message,
     bool expanded, {
@@ -58,8 +60,6 @@ class AssistantTurn extends ConsumerStatefulWidget {
 
 class _AssistantTurnState extends ConsumerState<AssistantTurn> {
   bool? _expandedOverride;
-  bool _hovered = false;
-  bool _focused = false;
 
   String _summary(AppLocalizations l, List<ToolCallItem> calls) {
     final counts = <String, int>{};
@@ -91,7 +91,6 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
     final showThinking = ref.watch(
       appearanceProvider.select((appearance) => appearance.showThinking),
     );
@@ -99,17 +98,14 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
     final fold = ref.watch(
       appearanceProvider.select((value) => value.foldTools),
     );
-    final expanded = _expandedOverride ?? (!fold && calls.isNotEmpty);
     final hasThinking =
         showThinking &&
-        widget.messages.any(
-          (message) => message.thinking?.trim().isNotEmpty ?? false,
-        );
-    final hasDetails = calls.isNotEmpty;
-    // 首次工具调用前也遵守折叠偏好，不先插入思考行再移除。
-    final showNodes =
-        expanded || (!hasDetails && hasThinking && (!widget.active || !fold));
-    final summary = _summary(l10n, calls);
+        widget.messages.any((m) => m.thinking?.trim().isNotEmpty ?? false);
+    final hasDetails = calls.isNotEmpty || hasThinking;
+    final showNodes = hasDetails && (_expandedOverride ?? !fold);
+    final summary = calls.isNotEmpty
+        ? _summary(l10n, calls)
+        : l10n.thinkingContentLabel;
     final visibleMessages = widget.messages.indexed
         .where((entry) {
           final (index, msg) = entry;
@@ -150,47 +146,19 @@ class _AssistantTurnState extends ConsumerState<AssistantTurn> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasDetails)
-          InkWell(
-            key: const Key('assistant_turn_toggle'),
-            borderRadius: BorderRadius.circular(QingluanRadius.sm),
-            hoverColor: surfaces.hover,
-            onHover: (v) => setState(() => _hovered = v),
-            onFocusChange: (v) => setState(() => _focused = v),
-            onTap: () => toggleTimelineFold(
-              context,
-              () => setState(() => _expandedOverride = !expanded),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      summary,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: surfaces.inkSecondary,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 20,
-                    child: expanded || _hovered || _focused
-                        ? Icon(
-                            expanded
-                                ? LucideIcons.chevronDown
-                                : LucideIcons.chevronRight,
-                            size: 13,
-                            color: surfaces.inkMuted,
-                          )
-                        : null,
-                  ),
-                ],
-              ),
-            ),
+        if (hasDetails || widget.status != null)
+          TurnActivityBar(
+            status: widget.status,
+            chatState: widget.chatState,
+            messages: widget.messages,
+            summary: summary,
+            expanded: showNodes,
+            onToggle: hasDetails
+                ? () => toggleTimelineFold(
+                    context,
+                    () => setState(() => _expandedOverride = !showNodes),
+                  )
+                : null,
           ),
         for (final message in visibleMessages)
           Padding(

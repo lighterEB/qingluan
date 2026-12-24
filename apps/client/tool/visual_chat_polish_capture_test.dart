@@ -173,7 +173,7 @@ void main() {
     await tester.enterText(input, '');
     await tester.pumpAndSettle();
 
-    // 3. 1280x800 深色：实时过程动画行 + full_access 警示红框
+    // 3. 1280×800：记录深浅主题的统一执行行和完全访问标记。
     await container
         .read(appearanceProvider.notifier)
         .update(const AppearanceSettings(themeMode: ThemeMode.dark));
@@ -193,6 +193,19 @@ void main() {
       out,
       '03-dark-1280x800-live-full-access',
     );
+    await container
+        .read(appearanceProvider.notifier)
+        .update(const AppearanceSettings(themeMode: ThemeMode.light));
+    await tester.pumpAndSettle();
+    await saveQaFrame(
+      tester,
+      find.byKey(_frame),
+      out,
+      '03-light-1280x800-live-full-access',
+    );
+    await container
+        .read(appearanceProvider.notifier)
+        .update(const AppearanceSettings(themeMode: ThemeMode.dark));
 
     // 4. 1080x768 深色：停靠检视器 + 已归位会话（顶栏无 idle 芯片）
     tester.view.physicalSize = const Size(1080, 768);

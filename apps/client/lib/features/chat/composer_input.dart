@@ -63,9 +63,6 @@ class ComposerInput extends ConsumerWidget {
       available,
       bundle.settings,
     );
-    final policy = current == null
-        ? input.approvalPolicy
-        : current.approvalPolicy;
     final preferences = ref.watch(appearanceProvider);
     final canSubmit =
         canQueueComposerInput(
@@ -104,8 +101,6 @@ class ComposerInput extends ConsumerWidget {
         focusNode: focusNode,
         editable: editable,
         isBusy: current?.status.isBusy ?? false,
-        isFullAccess:
-            (policy ?? bundle.settings.approvalPolicy) == 'full_access',
         queuePanel: current == null
             ? null
             : ComposerDelivery(

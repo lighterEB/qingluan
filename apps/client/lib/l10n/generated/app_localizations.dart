@@ -661,12 +661,6 @@ abstract class AppLocalizations {
   /// **'⌘+Enter'**
   String get settingsCmdEnter;
 
-  /// No description provided for @settingsSendModifiedHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'输入问题或任务，{shortcut} 发送'**
-  String settingsSendModifiedHint(String shortcut);
-
   /// No description provided for @settingsAutoTransport.
   ///
   /// In zh, this message translates to:
@@ -1192,7 +1186,7 @@ abstract class AppLocalizations {
   /// No description provided for @composerPlaceholder.
   ///
   /// In zh, this message translates to:
-  /// **'输入问题或任务，Enter 发送，Shift+Enter 换行'**
+  /// **'输入问题或任务…'**
   String get composerPlaceholder;
 
   /// No description provided for @composerBusyPlaceholder.
@@ -5073,12 +5067,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无法连接到模型服务，请检查网络后重试。'**
   String get connectionErrorSummary;
-
-  /// No description provided for @thinkingInProgress.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在思考…'**
-  String get thinkingInProgress;
 
   /// No description provided for @toolActionRead.
   ///
