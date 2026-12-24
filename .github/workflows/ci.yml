@@ -144,49 +144,39 @@ jobs:
           pkg-config --modversion gtk+-3.0 liblzma
           sdk="$HOME/.cache/qingluan-ci/flutter-$FLUTTER_VERSION"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
-          "$sdk/bin/flutter" --version --machine | bun scripts/check-flutter.mjs
           printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
 
-      - name: Install hosted Linux build dependencies and locked Flutter SDK
+      - name: Install hosted Linux build dependencies
         if: github.event.repository.private == false
-        env:
-          FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb openbox wmctrl x11-utils xauth
-          archive="$RUNNER_TEMP/flutter.tar.xz"
-          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
-          printf '%s  %s\n' "$FLUTTER_SHA256" "$archive" | sha256sum --check
-          tar -xJf "$archive" -C "$RUNNER_TEMP"
-          sdk="$RUNNER_TEMP/flutter"
-          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
-          "$sdk/bin/flutter" --version --machine | bun scripts/check-flutter.mjs
-          printf '%s\n' "$sdk/bin" >> "$GITHUB_PATH"
 
       - name: Check product version consistency
         run: bun scripts/version.mjs --check
 
-      - name: Check Runtime and prepare integration tests
-        working-directory: apps/runtime
-        run: |
-          bun install --frozen-lockfile --ignore-scripts
-          bun run format:check
-          bun run lint
-          bun run typecheck
-          bun run check:spikes
-          bun run build
-          bun run test
-          bun run test:spikes
+      - name: Test CI setup failure handling offline
+        if: github.event.repository.private == false
+        run: python3 -B .github/test-prepare-ci.py
 
-      - name: Check Client and run Dart–Bun integration tests
+      - name: Prepare Flutter and check Runtime in parallel
+        env:
+          FLUTTER_ARCHIVE: stable/linux/flutter_linux_${{ env.FLUTTER_VERSION }}-stable.tar.xz
+          FLUTTER_SHA256: 4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+        run: bun .github/prepare-ci.mjs
+
+      - name: Check Flutter SDK, Client dependencies and analysis
         working-directory: apps/client
         run: |
-          flutter --version
+          flutter --version --machine | bun ../../scripts/check-flutter.mjs
           flutter pub get --enforce-lockfile
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
+
+      - name: Test Client and Dart–Bun integration
+        working-directory: apps/client
+        run: |
           export QINGLUAN_RUNTIME_PATH="$(realpath ../runtime/dist/qingluan-runtime)"
           test -x "$QINGLUAN_RUNTIME_PATH"
           flutter test --no-pub --reporter expanded --concurrency=2
@@ -272,10 +262,6 @@ jobs:
           $sdk = Join-Path $runnerRoot 'toolchains/flutter'
           $revision = git -C $sdk rev-parse HEAD
           if ($revision -ne $env:FLUTTER_REVISION) { throw 'Flutter revision mismatch' }
-          $version = & (Join-Path $sdk 'bin/flutter.bat') --version --machine | Out-String | ConvertFrom-Json
-          if ($version.frameworkVersion -ne $env:FLUTTER_VERSION -or $version.dartSdkVersion -ne $env:DART_VERSION) {
-            throw 'Flutter/Dart version mismatch'
-          }
           (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
 
       - name: Prepare Windows test environment
@@ -302,39 +288,28 @@ jobs:
       - name: Check product version consistency
         run: bun scripts/version.mjs --check
 
-      - name: Build and test Runtime
-        working-directory: apps/runtime
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          bun install --frozen-lockfile --ignore-scripts
-          bun run build
-          bun run test
-          bun run test:spikes
-
-      - name: Install locked hosted desktop Flutter SDK
-        if: matrix.platform == 'macos' || github.event.repository.private == false
+      - name: Prepare Flutter and check Runtime in parallel
         env:
           FLUTTER_ARCHIVE: ${{ matrix.archive }}
           FLUTTER_SHA256: ${{ matrix.sha256 }}
+        run: bun .github/prepare-ci.mjs
+
+      - name: Check Flutter SDK and resolve locked dependencies
+        working-directory: apps/client
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $archive = Join-Path $env:RUNNER_TEMP 'flutter.zip'
-          Invoke-WebRequest -Uri "https://storage.googleapis.com/flutter_infra_release/releases/$env:FLUTTER_ARCHIVE" -OutFile $archive
-          if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant() -ne $env:FLUTTER_SHA256) {
-            throw 'Flutter archive checksum mismatch'
-          }
-          tar -xf $archive -C $env:RUNNER_TEMP
-          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
-          $revision = git -C $sdk rev-parse HEAD
-          if ($revision -ne $env:FLUTTER_REVISION) { throw 'Flutter revision mismatch' }
-          $flutter = if ($IsWindows) { Join-Path $sdk 'bin/flutter.bat' } else { Join-Path $sdk 'bin/flutter' }
-          $version = & $flutter --version --machine | Out-String | ConvertFrom-Json
-          if ($version.frameworkVersion -ne $env:FLUTTER_VERSION -or $version.dartSdkVersion -ne $env:DART_VERSION) {
-            throw 'Flutter/Dart version mismatch'
-          }
-          (Join-Path $env:RUNNER_TEMP 'flutter/bin') >> $env:GITHUB_PATH
+          flutter --version --machine | bun ../../scripts/check-flutter.mjs
+          flutter pub get --enforce-lockfile
 
-      - name: Test Client and build native Release
+      - name: Test Client and Dart–Bun integration
+        working-directory: apps/client
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $runtimeName = if ($IsWindows) { 'qingluan-runtime.exe' } else { 'qingluan-runtime' }
+          $env:QINGLUAN_RUNTIME_PATH = (Resolve-Path "../runtime/dist/$runtimeName").Path
+          flutter test --no-pub --reporter expanded --concurrency=2
+
+      - name: Build native desktop Release
         working-directory: apps/client
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -342,11 +317,6 @@ jobs:
           NATIVE_ARCH: ${{ matrix.native }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $runtimeName = if ($IsWindows) { 'qingluan-runtime.exe' } else { 'qingluan-runtime' }
-          $env:QINGLUAN_RUNTIME_PATH = (Resolve-Path "../runtime/dist/$runtimeName").Path
-          flutter --version
-          flutter pub get --enforce-lockfile
-          flutter test --no-pub --reporter expanded --concurrency=2
           if ((bun -p 'process.arch') -ne $env:TARGET_ARCH) { throw 'Build Bun architecture mismatch' }
           if ($env:PLATFORM -eq 'macos') {
             if ((uname -m) -ne $env:NATIVE_ARCH) { throw 'macOS runner architecture mismatch' }
@@ -354,8 +324,15 @@ jobs:
             $env:FLUTTER_XCODE_ONLY_ACTIVE_ARCH = 'NO'
             $env:FLUTTER_XCODE_EXCLUDED_ARCHS = if ($env:NATIVE_ARCH -eq 'arm64') { 'x86_64' } else { 'arm64' }
             flutter config --no-enable-macos-arm64-only
+            $timings = Join-Path $env:RUNNER_TEMP 'macos-targets.json'
+            flutter build macos --release --no-pub "--performance-measurement-file=$timings"
+            if (Test-Path $timings) {
+              (Get-Content $timings -Raw | ConvertFrom-Json).targets |
+                Sort-Object elapsedMilliseconds -Descending | Format-Table name, elapsedMilliseconds, skipped
+            }
+          } else {
+            flutter build windows --release --no-pub
           }
-          flutter build $env:PLATFORM --release --no-pub
 
       - name: Verify packaged Runtime
         working-directory: apps/client
