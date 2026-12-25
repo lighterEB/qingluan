@@ -238,6 +238,8 @@ void main() {
 
       await tester.pumpWidget(_wrap(container, const ContextTab()));
       await tester.pump();
+      await tester.tap(find.text('用量与权限'));
+      await tester.pumpAndSettle();
 
       expect(
         find.byKey(const Key('context_role_policy_overview')),

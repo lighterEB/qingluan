@@ -303,11 +303,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsCmdEnter => '⌘+Enter';
 
   @override
-  String settingsSendModifiedHint(String shortcut) {
-    return '输入问题或任务，$shortcut 发送';
-  }
-
-  @override
   String get settingsAutoTransport => '自动（auto）';
 
   @override
@@ -575,7 +570,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingSuggestions => '正在查找…';
 
   @override
-  String get composerPlaceholder => '输入问题或任务，Enter 发送，Shift+Enter 换行';
+  String get composerPlaceholder => '输入问题或任务…';
 
   @override
   String get composerBusyPlaceholder => '输入补充要求，发送后选择引导或排队';
@@ -674,7 +669,117 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thinkingXHigh => '极致思考';
 
   @override
-  String get thinkingContentLabel => '思考过程';
+  String get thinkingContentLabel => '思考';
+
+  @override
+  String summaryShell(Object count) {
+    return '已运行 $count 条命令';
+  }
+
+  @override
+  String summaryRead(Object count) {
+    return '已读取文件 $count 次';
+  }
+
+  @override
+  String summaryEdit(Object count) {
+    return '已编辑文件 $count 次';
+  }
+
+  @override
+  String summarySearch(Object count) {
+    return '已搜索 $count 次';
+  }
+
+  @override
+  String summaryWeb(Object count) {
+    return '已搜索网页 $count 次';
+  }
+
+  @override
+  String summaryOther(Object count) {
+    return '已调用工具 $count 次';
+  }
+
+  @override
+  String get chartDelta => '新增';
+
+  @override
+  String get chartTotal => '总计';
+
+  @override
+  String get chartCache => '缓存';
+
+  @override
+  String get chartHistory => '请求用量';
+
+  @override
+  String chartPeak(Object tokens) {
+    return '峰值 $tokens';
+  }
+
+  @override
+  String get chartBaseline => '首次记录';
+
+  @override
+  String get contextCacheRate => '缓存命中率';
+
+  @override
+  String get chartReset => '上下文变更后首条记录';
+
+  @override
+  String get contextNotices => '通知';
+
+  @override
+  String get contextDetails => '用量与权限';
+
+  @override
+  String contextMoreParts(Object count) {
+    return '再显示 $count 项';
+  }
+
+  @override
+  String contextLargestParts(Object shown, Object total) {
+    return '仅列出 $total 项中占用最大的 $shown 项';
+  }
+
+  @override
+  String get contextUnattributed => '这部分用量无法从当前上下文内容中确定来源。';
+
+  @override
+  String get contextMismatch => '分类估算与上下文用量差异较大，暂不显示占比。';
+
+  @override
+  String get contextAdjusted => '估算已按总量调整';
+
+  @override
+  String contextCompactAt(Object tokens) {
+    return '自动压缩阈值：$tokens Token';
+  }
+
+  @override
+  String get contextNoRecords => '没有可显示的记录';
+
+  @override
+  String get contextThinkingHidden => '已在偏好设置中关闭思考摘要';
+
+  @override
+  String get contextConfigHint => '仅提供用量估算，不展示内部指令。';
+
+  @override
+  String get contextUser => '用户';
+
+  @override
+  String get contextAssistant => '助手';
+
+  @override
+  String get contextRaw => '原始';
+
+  @override
+  String get contextSave => '保存用量数据';
+
+  @override
+  String get contextSavedError => '无法保存用量数据';
 
   @override
   String get executionProcessLabel => '执行过程';
@@ -2523,4 +2628,122 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get providerDetailMore => '更多操作';
+
+  @override
+  String get contextUsageNormal => '正常';
+
+  @override
+  String get contextUsageHigh => '用量较高';
+
+  @override
+  String get contextUsageCritical => '接近上限';
+
+  @override
+  String get contextUsageExhausted => '即将耗尽';
+
+  @override
+  String get contextUsageUsed => '已使用';
+
+  @override
+  String get contextUsageRemaining => '剩余';
+
+  @override
+  String get contextWindowTokens => '上下文窗口';
+
+  @override
+  String get contextUsageChartTitle => 'Token 分布';
+
+  @override
+  String get contextUsageNoData => '暂无用量数据';
+
+  @override
+  String get tokenInput => '输入';
+
+  @override
+  String get tokenOutput => '输出';
+
+  @override
+  String get tokenCacheRead => '缓存读取';
+
+  @override
+  String get tokenCacheWrite => '缓存写入';
+
+  @override
+  String get tokenTotal => '累计 Token';
+
+  @override
+  String get connectionErrorTitle => '连接已中断';
+
+  @override
+  String get connectionErrorSummary => '无法连接到模型服务，请检查网络后重试。';
+
+  @override
+  String get toolActionRead => '读取文件';
+
+  @override
+  String get toolActionEdit => '修改文件';
+
+  @override
+  String get toolActionWrite => '写入文件';
+
+  @override
+  String get toolActionSearchContent => '搜索内容';
+
+  @override
+  String get toolActionSearchFiles => '搜索文件';
+
+  @override
+  String get toolActionList => '列出目录';
+
+  @override
+  String get toolActionCommand => 'Shell';
+
+  @override
+  String get toolActionGeneric => '工具';
+
+  @override
+  String get contextUsedBlockTitle => '已用上下文';
+
+  @override
+  String get contextTimelineTitle => '随时间新增';
+
+  @override
+  String contextTimelinePeak(String tokens) {
+    return '峰值 +$tokens';
+  }
+
+  @override
+  String get contextGroupSession => '会话';
+
+  @override
+  String get contextGroupConfig => '配置与规则';
+
+  @override
+  String get contextBreakdownEstimated => '按内容估算';
+
+  @override
+  String contextCacheHit(String percent) {
+    return '缓存命中 $percent';
+  }
+
+  @override
+  String get contextCategoryTerminal => '终端';
+
+  @override
+  String get contextCategoryThinking => '思考';
+
+  @override
+  String get contextCategoryMessages => '消息';
+
+  @override
+  String get contextCategoryFiles => '文件';
+
+  @override
+  String get contextCategoryTools => '工具目录';
+
+  @override
+  String get contextCategorySystem => '系统';
+
+  @override
+  String get contextCategoryUnclassified => '未归类';
 }

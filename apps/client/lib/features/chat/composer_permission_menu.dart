@@ -99,16 +99,22 @@ class ComposerPermissionTrigger extends StatelessWidget {
               : null,
           style: TextButton.styleFrom(
             foregroundColor: isFullAccess
-                ? scheme.error
+                ? scheme.onTertiaryContainer
                 : scheme.onSurfaceVariant,
-            disabledForegroundColor: isFullAccess ? scheme.error : null,
+            disabledForegroundColor: isFullAccess
+                ? scheme.onTertiaryContainer
+                : null,
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(current.icon, size: 15),
+              Icon(
+                current.icon,
+                size: 15,
+                color: isFullAccess ? scheme.tertiary : null,
+              ),
               const SizedBox(width: 5),
               Text(current.label, style: const TextStyle(fontSize: 12)),
               const SizedBox(width: 4),

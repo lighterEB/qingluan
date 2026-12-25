@@ -163,6 +163,9 @@ void main() {
     expect(find.byKey(const Key('message_error_banner')), findsNothing);
     expect(find.text('已停止生成'), findsOneWidget);
     expect(find.textContaining('已生成的半截正文', findRichText: true), findsOneWidget);
+    expect(find.text('已取消'), findsNothing);
+    await tester.tap(find.byKey(const Key('assistant_turn_toggle')));
+    await tester.pumpAndSettle();
     expect(find.text('已取消'), findsOneWidget);
     expect(find.text('upstream transport closed with code 499'), findsNothing);
 

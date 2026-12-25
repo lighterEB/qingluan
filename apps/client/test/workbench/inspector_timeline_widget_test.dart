@@ -344,8 +344,16 @@ void _registerContinueAndFollowTest() {
       });
       await tester.pump(const Duration(milliseconds: 16));
     }
-    await tester.pumpAndSettle();
     final position = _timelineScrollController(tester).position;
+    final intermediate = <double>{};
+    for (var frame = 0; frame < 24; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (position.pixels > 0 && position.extentAfter > 1) {
+        intermediate.add(position.pixels);
+      }
+    }
+    expect(intermediate.length, greaterThanOrEqualTo(3));
+    await tester.pumpAndSettle();
     expect(position.maxScrollExtent, greaterThan(36));
     expect(position.pixels, closeTo(position.maxScrollExtent, 2));
     expect(container.read(timelineAwayFromBottomProvider), isFalse);

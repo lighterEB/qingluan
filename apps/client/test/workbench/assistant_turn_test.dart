@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/core/runtime/runtime_providers.dart';
 import 'package:qingluan/features/chat/assistant_turn.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
 import 'package:qingluan/features/session/session_provider.dart';
@@ -64,12 +65,11 @@ void main() {
     expect(find.byType(AssistantTurn), findsOneWidget);
     final toggle = find.byKey(const Key('assistant_turn_toggle'));
     expect(toggle, findsOneWidget);
-    expect(find.textContaining('3 次工具调用'), findsOneWidget);
-    expect(find.textContaining('成功 2 次'), findsOneWidget);
-    expect(find.textContaining('失败 1 次'), findsOneWidget);
+    expect(find.text('已调用工具 3 次'), findsOneWidget);
+    expect(find.textContaining('失败 1 次'), findsNothing);
     expect(find.text('read_config'), findsNothing);
     expect(find.text('find_files'), findsNothing);
-    expect(find.text('write_file'), findsOneWidget);
+    expect(find.text('write_file'), findsNothing);
     expect(find.text('检查配置步骤'), findsNothing);
     expect(find.text('先读取配置', findRichText: true), findsOneWidget);
     expect(find.text('最后回答', findRichText: true), findsOneWidget);
@@ -92,8 +92,53 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(find.text('read_config'), findsNothing);
-    expect(find.text('write_file'), findsOneWidget);
+    expect(find.text('write_file'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('运行阶段复用轮次折叠入口，压缩与审批不重复显示阶段', (tester) async {
+    final fake = FakeRuntimeState()
+      ..sessions.add({'id': 'live', 'title': '当前任务', 'status': 'running'})
+      ..messagesBySession['live'] = [
+        _message('u', 'user', '检查项目'),
+        _message(
+          'a',
+          'assistant',
+          '',
+          thinking: '检查配置',
+          stopReason: 'toolUse',
+          calls: [_call('read_config', 'running')],
+        ),
+        _message('c', 'compaction', ''),
+      ];
+    final container = await pumpWorkbench(tester, fake);
+    container.read(sessionsProvider.notifier).selectSession('live');
+    await container.read(chatProvider.notifier).loadSession('live');
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const Key('assistant_turn_toggle'));
+    final bar = find.byKey(const Key('turn_activity_bar'));
+    expect(bar, findsOneWidget);
+    expect(find.descendant(of: toggle, matching: bar), findsOneWidget);
+    expect(find.text('检查配置'), findsNothing);
+    expect(find.text('已调用工具 1 次'), findsNothing);
+
+    container.read(runtimeControllerProvider.notifier).emitEventForTest({
+      'type': 'approval.requested',
+      'sessionId': 'live',
+      'approval': {
+        'approvalId': 'approval',
+        'sessionId': 'live',
+        'toolCallId': 'read_config',
+        'toolName': 'read_config',
+        'input': {'path': 'a.txt'},
+        'summary': '读取 a.txt',
+      },
+    });
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    expect(toggle, findsOneWidget);
+    expect(find.text('工具审批 · read_config'), findsOneWidget);
+    expect(find.text('允许'), findsOneWidget);
   });
 
   testWidgets('查找可定位同一执行轮次中的不同正文', (tester) async {

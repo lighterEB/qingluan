@@ -11,10 +11,16 @@ import 'message_image.dart';
 import 'message_links.dart';
 
 class MessageMarkdown extends StatelessWidget {
-  const MessageMarkdown({super.key, required this.text, this.onOpenHtml});
+  const MessageMarkdown({
+    super.key,
+    required this.text,
+    this.onOpenHtml,
+    this.animateNewBlocks = false,
+  });
 
   final String text;
   final ValueChanged<String>? onOpenHtml;
+  final bool animateNewBlocks;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +28,9 @@ class MessageMarkdown extends StatelessWidget {
     final surfaces = context.surfaces;
     final body = theme.textTheme.bodyMedium!.copyWith(color: surfaces.ink);
     final code = _codeStyle(body);
-    return MarkdownBody(
+    return _MessageMarkdownBody(
+      animateNewBlocks:
+          animateNewBlocks && !MediaQuery.disableAnimationsOf(context),
       data: text,
       selectable: true,
       // 插件默认菜单依赖 flutter/material.dart 的本地化，与应用的 material_ui 不通用。
@@ -112,6 +120,89 @@ class MessageMarkdown extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MessageMarkdownBody extends MarkdownBody {
+  const _MessageMarkdownBody({
+    required super.data,
+    required super.styleSheet,
+    required super.builders,
+    super.selectable,
+    super.fitContent,
+    super.softLineBreak,
+    super.contextMenuBuilder,
+    super.extensionSet,
+    super.checkboxBuilder,
+    super.imageBuilder,
+    super.onTapLink,
+    required this.animateNewBlocks,
+  });
+
+  final bool animateNewBlocks;
+
+  @override
+  Widget build(BuildContext context, List<Widget>? children) =>
+      _MessageBlocks(text: data, blocks: children!, animate: animateNewBlocks);
+}
+
+class _MessageBlocks extends StatefulWidget {
+  const _MessageBlocks({
+    required this.text,
+    required this.blocks,
+    required this.animate,
+  });
+
+  final String text;
+  final List<Widget> blocks;
+  final bool animate;
+
+  @override
+  State<_MessageBlocks> createState() => _MessageBlocksState();
+}
+
+class _MessageBlocksState extends State<_MessageBlocks> {
+  final _animatedBlocks = <int>{};
+
+  @override
+  void didUpdateWidget(_MessageBlocks oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final blockCount = widget.blocks.length;
+    _animatedBlocks.removeWhere((index) => index >= blockCount);
+    if (!widget.animate ||
+        widget.text == oldWidget.text ||
+        !widget.text.startsWith(oldWidget.text)) {
+      return;
+    }
+    for (var index = oldWidget.blocks.length; index < blockCount; index++) {
+      // 插件把段间距作为独立的 SizedBox 返回，不为它创建动效。
+      if (widget.blocks[index] is! SizedBox) _animatedBlocks.add(index);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (index, block) in widget.blocks.indexed)
+        if (_animatedBlocks.contains(index))
+          TweenAnimationBuilder<double>(
+            duration: widget.animate ? QingluanMotion.standard : Duration.zero,
+            curve: QingluanMotion.easing,
+            tween: Tween(begin: 0, end: 1),
+            child: block,
+            builder: (context, progress, child) {
+              final remaining = widget.animate ? 1 - progress : 0.0;
+              return Transform.translate(
+                offset: Offset(0, -4 * remaining),
+                child: Opacity(opacity: 1 - 0.35 * remaining, child: child),
+              );
+            },
+          )
+        else
+          block,
+    ],
+  );
 }
 
 TextStyle _codeStyle(TextStyle? body) => (body ?? const TextStyle()).copyWith(

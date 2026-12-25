@@ -11,195 +11,149 @@ import 'tool_call_details.dart';
 
 class ToolCallAccordion extends StatefulWidget {
   const ToolCallAccordion({super.key, required this.call});
-
   final ToolCallItem call;
-
   @override
   State<ToolCallAccordion> createState() => _ToolCallAccordionState();
 }
 
 class _ToolCallAccordionState extends State<ToolCallAccordion> {
-  bool _expanded = false;
+  bool expanded = false;
+  bool hovered = false;
+  bool focused = false;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
     final call = widget.call;
-    final (statusColor, statusLabel) = switch (call.status) {
-      'pending_approval' => (scheme.tertiary, l10n.statusWaitingApproval),
-      'denied' => (scheme.tertiary, l10n.toolStatusDenied),
-      'cancelled' => (surfaces.inkMuted, l10n.toolStatusCancelled),
-      'failed' => (scheme.error, l10n.toolStatusFailed),
-      'completed' => (surfaces.success, l10n.toolStatusCompleted),
-      _ => (scheme.primary, l10n.toolStatusRunning),
+    final l = AppLocalizations.of(context)!;
+    final s = context.surfaces;
+    final preview = toolCallPreview(call, l);
+    final label = switch (call.name) {
+      'bash' || 'powershell' => l.toolActionCommand,
+      'read' => l.toolActionRead,
+      'write' => l.toolActionWrite,
+      'edit' => l.toolActionEdit,
+      'grep' => l.toolActionSearchContent,
+      'find' => l.toolActionSearchFiles,
+      'ls' => l.toolActionList,
+      _ => call.name,
     };
-    final preview = toolCallPreview(call, l10n);
-
+    final status = switch (call.status) {
+      'failed' => l.toolStatusFailed,
+      'denied' => l.toolStatusDenied,
+      'cancelled' => l.toolStatusCancelled,
+      'completed' => l.toolStatusCompleted,
+      'pending_approval' => l.statusWaitingApproval,
+      _ => l.toolStatusRunning,
+    };
     return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Material(
-        color: surfaces.subtle,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(QingluanRadius.md),
-          side: BorderSide(color: surfaces.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _ToolCallHeaderRow(
-              call: call,
-              preview: preview,
-              expanded: _expanded,
-              statusColor: statusColor,
-              statusLabel: statusLabel,
-              onToggle: () => toggleTimelineFold(
-                context,
-                () => setState(() => _expanded = !_expanded),
-              ),
+      padding: const EdgeInsets.only(left: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onHover: (v) => setState(() => hovered = v),
+            onFocusChange: (v) => setState(() => focused = v),
+            onTap: () => toggleTimelineFold(
+              context,
+              () => setState(() => expanded = !expanded),
             ),
-            AnimatedSize(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : QingluanMotion.standard,
-              curve: QingluanMotion.easing,
-              alignment: Alignment.topCenter,
-              child: _expanded
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Divider(height: 1, color: surfaces.borderSubtle),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                          child: ToolCallDetails(call: call, preview: preview),
-                        ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ToolCallHeaderRow extends StatelessWidget {
-  const _ToolCallHeaderRow({
-    required this.call,
-    required this.preview,
-    required this.expanded,
-    required this.statusColor,
-    required this.statusLabel,
-    required this.onToggle,
-  });
-
-  final ToolCallItem call;
-  final ToolCallPreview preview;
-  final bool expanded;
-  final Color statusColor;
-  final String statusLabel;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(QingluanRadius.md),
-      hoverColor: surfaces.hover,
-      splashColor: surfaces.pressed,
-      highlightColor: surfaces.pressed,
-      onTap: onToggle,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        child: Row(
-          children: [
-            Icon(
-              expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
-              size: 16,
-              color: surfaces.inkMuted,
-            ),
-            const SizedBox(width: 6),
-            Icon(preview.icon, size: 14, color: surfaces.inkMuted),
-            const SizedBox(width: 6),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 112),
-              child: Text(
-                call.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: surfaces.ink,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              statusLabel,
-              style: TextStyle(fontSize: 11, color: statusColor),
-            ),
-            if (call.autoApproved) ...[
-              const SizedBox(width: 6),
-              Tooltip(
-                message: call.autoApprovalReason ?? l10n.toolAutoApprovedBadge,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(QingluanRadius.xs),
-                  ),
-                  child: Text(
-                    l10n.toolAutoApprovedBadge,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.onPrimaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Flexible(
+                    flex: 2,
+                    fit: FlexFit.loose,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: s.inkMuted),
                     ),
                   ),
-                ),
-              ),
-            ],
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                preview.summary,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    flex: 5,
+                    child: Text(
+                      preview.summary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: s.inkSecondary,
+                        fontFamily: QingluanFonts.mono,
+                        fontFamilyFallback: QingluanFonts.monoFallback,
+                      ),
+                    ),
+                  ),
+                  if (call.autoApproved)
+                    Tooltip(
+                      message:
+                          call.autoApprovalReason ?? l.toolAutoApprovedBadge,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Text(
+                          l.toolAutoApprovedBadge,
+                          style: TextStyle(fontSize: 11, color: s.inkMuted),
+                        ),
+                      ),
+                    ),
+                  if (!call.isSuccessful)
+                    Text(
+                      status,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: call.status == 'failed'
+                            ? Theme.of(context).colorScheme.error
+                            : s.inkMuted,
+                      ),
+                    ),
+                  SizedBox(
+                    width: 16,
+                    child: hovered || focused || expanded
+                        ? Icon(
+                            expanded
+                                ? LucideIcons.chevronDown
+                                : LucideIcons.chevronRight,
+                            size: 13,
+                            color: s.inkMuted,
+                          )
+                        : null,
+                  ),
+                ],
               ),
             ),
-            if (call.durationMs != null) ...[
-              const SizedBox(width: 8),
-              Text(
-                formatDurationMs(call.durationMs!),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontFamily: QingluanFonts.mono,
-                  fontFamilyFallback: QingluanFonts.monoFallback,
-                  color: surfaces.inkMuted,
-                ),
-              ),
-            ],
-            const SizedBox(width: 8),
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: statusColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ],
-        ),
+          ),
+          AnimatedSize(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : QingluanMotion.standard,
+            alignment: Alignment.topLeft,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 4, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          [
+                            call.name,
+                            if (call.isSuccessful) status,
+                            if (call.durationMs case final ms?)
+                              formatDurationMs(ms),
+                            if (call.autoApproved)
+                              call.autoApprovalReason ??
+                                  l.toolAutoApprovedBadge,
+                          ].join(' · '),
+                          style: TextStyle(fontSize: 11, color: s.inkMuted),
+                        ),
+                        ToolCallDetails(call: call, preview: preview),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }

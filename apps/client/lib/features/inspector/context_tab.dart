@@ -13,6 +13,7 @@ import '../session/session_provider.dart';
 import '../settings/assistant_models.dart';
 import '../settings/assistants_provider.dart';
 import '../settings/settings_provider.dart';
+import 'context_usage_card.dart';
 import 'inspector_models.dart';
 import 'inspector_provider.dart';
 
@@ -47,99 +48,97 @@ class ContextTab extends ConsumerWidget {
       );
     }
 
-    final tokens = data.tokens;
-    final window = data.contextWindow;
-    final ratio = (tokens != null && window != null && window > 0)
-        ? (tokens / window).clamp(0.0, 1.0)
-        : null;
-
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        Text(
-          l10n.contextUsageTitle,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: surfaces.ink,
-          ),
-        ),
+        ContextUsageCard(data: data),
         const SizedBox(height: 8),
-        if (ratio != null) ...[
-          LinearProgressIndicator(value: ratio),
-          const SizedBox(height: 6),
-          Text(
-            '$tokens / $window Tokens (${(ratio * 100).toStringAsFixed(1)}%)',
+        _ManualCompactButton(session: session),
+        Divider(height: 1, color: surfaces.borderSubtle),
+        ExpansionTile(
+          key: ValueKey('usage_${session.id}'),
+          dense: true,
+          tilePadding: EdgeInsets.zero,
+          leading: const Icon(LucideIcons.chartColumn, size: 15),
+          title: Text(
+            l10n.contextDetails,
             style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
           ),
-        ] else
-          Text(
-            l10n.contextUsageUnknown,
-            style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
-          ),
-        const SizedBox(height: 10),
-        _ManualCompactButton(session: session),
-        const SizedBox(height: 16),
-        Text(
-          l10n.sessionStatsTitle,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: surfaces.ink,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          l10n.sessionStatsSummary(
-            data.userMessages,
-            data.assistantMessages,
-            data.totalTokens,
-            data.inputTokens,
-            data.outputTokens,
-            data.cacheReadTokens,
-            data.cacheWriteTokens,
-            data.cost == null
-                ? l10n.usageCostUnknown
-                : l10n.usageCostEstimate(data.cost!.toStringAsFixed(6)),
-          ),
-          style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-        ),
-        const SizedBox(height: 16),
-        _SessionToolPolicyOverview(session: session),
-        const SizedBox(height: 10),
-        Text(
-          l10n.availableToolsTitle,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: surfaces.ink,
-          ),
-        ),
-        const SizedBox(height: 6),
-        if (data.availableTools.isEmpty)
-          Text(
-            l10n.noToolsEnabled,
-            style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
-          )
-        else
-          for (final tool in data.availableTools)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Text(
-                '• ${tool.name}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontFamily: QingluanFonts.mono,
-                  fontFamilyFallback: QingluanFonts.monoFallback,
-                  color: surfaces.ink,
-                ),
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.sessionStatsSummary(
+                data.userMessages,
+                data.assistantMessages,
+                data.totalTokens,
+                data.inputTokens,
+                data.outputTokens,
+                data.cacheReadTokens,
+                data.cacheWriteTokens,
+                data.cost == null
+                    ? l10n.usageCostUnknown
+                    : l10n.usageCostEstimate(data.cost!.toStringAsFixed(6)),
               ),
+              style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
             ),
-        const SizedBox(height: 16),
-        _ContextFilesSection(
-          sessionId: session.id,
-          files: data.contextFiles,
-          preview: state.selectedContextFilePreview,
+            const SizedBox(height: 8),
+            _SessionToolPolicyOverview(session: session),
+          ],
+        ),
+        ExpansionTile(
+          key: ValueKey('tools_${session.id}'),
+          dense: true,
+          tilePadding: EdgeInsets.zero,
+          leading: const Icon(LucideIcons.wrench, size: 15),
+          title: Text(
+            '${l10n.availableToolsTitle} · ${data.availableTools.length}',
+            style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
+          ),
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          children: [
+            if (data.availableTools.isEmpty)
+              Text(
+                l10n.noToolsEnabled,
+                style: TextStyle(fontSize: 12, color: surfaces.inkMuted),
+              )
+            else
+              Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                children: [
+                  for (final tool in data.availableTools)
+                    Tooltip(
+                      message: tool.description,
+                      child: Text(
+                        tool.name,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: surfaces.inkSecondary,
+                          fontFamily: QingluanFonts.mono,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+        ExpansionTile(
+          key: ValueKey('files_${session.id}'),
+          dense: true,
+          tilePadding: EdgeInsets.zero,
+          leading: const Icon(LucideIcons.fileText, size: 15),
+          title: Text(
+            '${l10n.contextFilesTitle} · ${data.contextFiles.length}',
+            style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
+          ),
+          children: [
+            _ContextFilesSection(
+              sessionId: session.id,
+              files: data.contextFiles,
+              preview: state.selectedContextFilePreview,
+            ),
+          ],
         ),
       ],
     );
@@ -235,7 +234,7 @@ class _ManualCompactButton extends ConsumerWidget {
 
     return Align(
       alignment: Alignment.centerLeft,
-      child: OutlinedButton.icon(
+      child: TextButton.icon(
         onPressed: enabled ? () => _openCompactDialog(context, ref) : null,
         icon: const Icon(LucideIcons.minimize2, size: 16),
         label: Text(
@@ -273,15 +272,6 @@ class _ContextFilesSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.contextFilesTitle,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: surfaces.ink,
-          ),
-        ),
-        const SizedBox(height: 4),
         Text(
           l10n.contextFilesNotice,
           style: TextStyle(fontSize: 11.5, color: surfaces.inkMuted),

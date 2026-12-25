@@ -5,214 +5,189 @@ import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../session/session_models.dart';
-import '../settings/settings_models.dart';
 import 'chat_event_reducer.dart';
 import 'chat_models.dart';
 
-/// 展示最新活跃轮次的真实执行阶段（请求模型、思考、生成、准备/执行工具、等待审批、重试、压缩、停止）。
-class TurnActivityBar extends StatefulWidget {
+/// 同一个入口显示实时阶段，结束后保留可展开的操作摘要。
+class TurnActivityBar extends StatelessWidget {
   const TurnActivityBar({
     super.key,
-    required this.status,
-    required this.chatState,
-    required this.messages,
-    this.fallbackModelId,
+    this.status,
+    this.chatState,
+    this.messages = const [],
+    this.summary = '',
+    this.expanded = false,
+    this.onToggle,
   });
 
-  final SessionRunStatus status;
-  final SessionChatState chatState;
+  final SessionRunStatus? status;
+  final SessionChatState? chatState;
   final List<TimelineMessageItem> messages;
-  final String? fallbackModelId;
-
-  @override
-  State<TurnActivityBar> createState() => _TurnActivityBarState();
-}
-
-class _TurnActivityBarState extends State<TurnActivityBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-    lowerBound: 0.35,
-    upperBound: 1.0,
-  );
-
-  bool _animated = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncAnimation();
-  }
-
-  @override
-  void didUpdateWidget(covariant TurnActivityBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncAnimation();
-  }
-
-  void _syncAnimation() {
-    final shouldAnimate =
-        !MediaQuery.disableAnimationsOf(context) &&
-        widget.status != SessionRunStatus.waitingApproval;
-    if (shouldAnimate == _animated) return;
-    _animated = shouldAnimate;
-    if (shouldAnimate) {
-      _pulse.repeat(reverse: true);
-    } else {
-      _pulse.stop();
-      _pulse.value = 1.0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
+  final String summary;
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final surfaces = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
-    final info = _resolveActivity(l10n, scheme);
-    final activity = widget.chatState.activity;
-    final lastAssistant = widget.messages.lastWhere(
-      (item) => item.role == 'assistant',
-      orElse: () => const TimelineMessageItem(
-        id: '',
-        role: 'assistant',
-        text: '',
-        timestamp: '',
-      ),
-    );
-    final modelId =
-        activity?.modelId ?? lastAssistant.modelId ?? widget.fallbackModelId;
-    final thinkingLevel =
-        activity?.thinkingLevel ?? lastAssistant.thinkingLevel;
-    final meta = [
-      if (modelId != null && modelId.isNotEmpty) modelId,
-      if (thinkingLevel != null &&
-          thinkingLevel.isNotEmpty &&
-          thinkingLevel != 'off')
-        thinkingLevelLabel(l10n, thinkingLevel),
-    ].join(' · ');
+    final isActive = status != null;
+    final waiting = status == SessionRunStatus.waitingApproval;
+    final attention = waiting || chatState?.retryAttempt != null;
+    final label = isActive ? _activityLabel(l10n) : summary;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final indicator = widget.status == SessionRunStatus.waitingApproval
-        ? Icon(LucideIcons.bellRing, size: 12.5, color: info.color)
-        : FadeTransition(
-            opacity: _pulse,
-            child: Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: info.color,
-                shape: BoxShape.circle,
-              ),
-            ),
-          );
-
-    return Padding(
-      key: const Key('turn_activity_bar'),
-      padding: const EdgeInsets.only(top: 6, bottom: 2),
+    final row = Padding(
+      key: isActive ? const Key('turn_activity_bar') : null,
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
       child: Row(
         children: [
-          SizedBox(width: 14, child: Center(child: indicator)),
-          const SizedBox(width: 6),
+          if (isActive) ...[
+            SizedBox(
+              width: 14,
+              child: waiting
+                  ? Icon(LucideIcons.bellRing, size: 13, color: scheme.tertiary)
+                  : Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: attention ? scheme.tertiary : scheme.primary,
+                        ),
+                        child: const SizedBox.square(dimension: 6),
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 6),
+          ],
           Flexible(
-            flex: 2,
-            child: AnimatedSwitcher(
-              duration: reduced ? Duration.zero : QingluanMotion.fast,
-              layoutBuilder: (currentChild, previousChildren) => Stack(
-                alignment: Alignment.centerLeft,
-                children: [...previousChildren, ?currentChild],
-              ),
-              child: Text(
-                info.label,
-                key: ValueKey(info.label),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
-              ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 12, color: surfaces.inkSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: reduced || !isActive ? Text(label) : _RollingPhase(label),
             ),
           ),
-          if (meta.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            Flexible(
-              child: Tooltip(
-                message: meta,
-                child: Text(
-                  meta,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
-                ),
-              ),
+          if (onToggle != null) ...[
+            const SizedBox(width: 6),
+            Icon(
+              expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
+              size: 13,
+              color: surfaces.inkMuted,
             ),
           ],
         ],
       ),
     );
+    return Semantics(
+      expanded: onToggle == null ? null : expanded,
+      child: InkWell(
+        key: const Key('assistant_turn_toggle'),
+        borderRadius: BorderRadius.circular(QingluanRadius.sm),
+        hoverColor: surfaces.hover,
+        onTap: onToggle,
+        child: row,
+      ),
+    );
   }
 
-  ({String label, Color color}) _resolveActivity(
-    AppLocalizations l10n,
-    ColorScheme scheme,
-  ) {
-    if (widget.status == SessionRunStatus.stopping) {
-      return (label: l10n.activityStopping, color: scheme.primary);
+  String _activityLabel(AppLocalizations l10n) {
+    if (status == SessionRunStatus.stopping) return l10n.activityStopping;
+    final approval = chatState?.pendingApprovals.firstOrNull;
+    if (status == SessionRunStatus.waitingApproval || approval != null) {
+      return approval != null && approval.toolName.isNotEmpty
+          ? l10n.activityWaitingApproval(approval.toolName)
+          : l10n.statusWaitingApproval;
     }
-    if (widget.chatState.compacting) {
-      return (label: l10n.compactingContextNotice, color: scheme.primary);
-    }
-    final retry = widget.chatState.retryAttempt;
-    if (retry != null) {
-      return (
-        label: l10n.retryAttemptNotice(retry.attempt, retry.maxAttempts),
-        color: scheme.tertiary,
-      );
-    }
-    final pendingApproval = widget.chatState.pendingApprovals.firstOrNull;
-    if (widget.status == SessionRunStatus.waitingApproval ||
-        pendingApproval != null) {
-      final name = pendingApproval?.toolName;
-      return (
-        label: name != null && name.isNotEmpty
-            ? l10n.activityWaitingApproval(name)
-            : l10n.statusWaitingApproval,
-        color: scheme.tertiary,
-      );
+    if (chatState?.compacting == true) return l10n.compactingContextNotice;
+    if (chatState?.retryAttempt case final retry?) {
+      return l10n.retryAttemptNotice(retry.attempt, retry.maxAttempts);
     }
     final runningTools = [
-      for (final message in widget.messages)
+      for (final message in messages)
         for (final call in message.toolCalls)
           if (call.status == 'running') call.name,
     ];
     if (runningTools.length == 1) {
-      return (
-        label: l10n.activityRunningTool(runningTools.first),
-        color: scheme.primary,
-      );
+      return l10n.activityRunningTool(runningTools.single);
     }
     if (runningTools.length > 1) {
-      return (
-        label: l10n.activityRunningTools(runningTools.length),
-        color: scheme.primary,
-      );
+      return l10n.activityRunningTools(runningTools.length);
     }
-    final activity = widget.chatState.activity;
+    final activity = chatState?.activity;
+    final toolName = activity?.toolName;
     return switch (activity?.phase) {
-      'requesting' => (label: l10n.activityRequesting, color: scheme.primary),
-      'thinking' => (label: l10n.activityThinking, color: scheme.primary),
-      'responding' => (label: l10n.activityResponding, color: scheme.primary),
-      'preparing_tool' => (
-        label: activity?.toolName != null && activity!.toolName!.isNotEmpty
-            ? l10n.activityPreparingTool(activity.toolName!)
-            : l10n.statusRunning,
-        color: scheme.primary,
-      ),
-      _ => (label: l10n.statusRunning, color: scheme.primary),
+      'requesting' => l10n.activityRequesting,
+      'thinking' => l10n.activityThinking,
+      'responding' => l10n.activityResponding,
+      'preparing_tool' when toolName != null && toolName.isNotEmpty =>
+        l10n.activityPreparingTool(toolName),
+      _ => l10n.statusRunning,
     };
   }
+}
+
+class _RollingPhase extends StatefulWidget {
+  const _RollingPhase(this.label);
+  final String label;
+
+  @override
+  State<_RollingPhase> createState() => _RollingPhaseState();
+}
+
+class _RollingPhaseState extends State<_RollingPhase>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    duration: QingluanMotion.standard,
+    value: 1,
+  );
+  String? _previous;
+
+  @override
+  void didUpdateWidget(_RollingPhase oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.label == oldWidget.label) return;
+    // 快速切换时只保留目前最清晰的一行，不堆叠过期阶段。
+    if (_previous == null ||
+        QingluanMotion.easing.transform(_motion.value) >= 0.5) {
+      _previous = oldWidget.label;
+    }
+    _motion.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedBuilder(
+      animation: _motion,
+      child: Text(widget.label),
+      builder: (context, child) {
+        final progress = QingluanMotion.easing.transform(_motion.value);
+        return Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            if (progress < 1 && _previous != null)
+              ExcludeSemantics(
+                child: FractionalTranslation(
+                  translation: Offset(0, progress),
+                  child: Opacity(
+                    opacity: 1 - progress,
+                    child: Text(_previous!),
+                  ),
+                ),
+              ),
+            FractionalTranslation(
+              translation: Offset(0, progress - 1),
+              child: Opacity(opacity: progress, child: child),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

@@ -282,6 +282,7 @@ SessionChatState _reduceApprovalAndRetryEvent(
         final attempt = event['attempt'] as int? ?? 1;
         final max = event['maxAttempts'] as int? ?? 1;
         return current.copyWith(
+          messages: _withoutRetryErrors(current.messages),
           retryAttempt: (attempt: attempt, maxAttempts: max),
         );
       }
@@ -428,4 +429,25 @@ SessionChatState _updateToolCall(
       })
       .toList(growable: false);
   return current.copyWith(messages: messages);
+}
+
+/// 自动重试会把每次失败的瞬时消息留在流中，重试开始时清理末尾的纯错误消息，
+/// 只保留最终结果；包含正文或工具记录的消息不在此清理。
+List<TimelineMessageItem> _withoutRetryErrors(
+  List<TimelineMessageItem> messages,
+) {
+  var end = messages.length;
+  while (end > 0) {
+    final msg = messages[end - 1];
+    final transient =
+        msg.role == 'assistant' &&
+        msg.hasError &&
+        msg.text.trim().isEmpty &&
+        (msg.thinking?.trim().isEmpty ?? true) &&
+        msg.toolCalls.isEmpty &&
+        msg.attachments.isEmpty;
+    if (!transient) break;
+    end--;
+  }
+  return end == messages.length ? messages : messages.sublist(0, end);
 }

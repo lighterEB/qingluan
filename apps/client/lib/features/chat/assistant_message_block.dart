@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
-import '../../app/tokens.dart';
 import '../../core/runtime/runtime_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../inspector/html_artifact.dart';
@@ -54,50 +54,6 @@ class AssistantMessageBlock extends ConsumerWidget {
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }
-
-  Widget _buildThinking(
-    AppLocalizations l10n,
-    QingluanSurfaceColors surfaces,
-    String thinking,
-    bool reduced,
-  ) => AnimatedSize(
-    duration: reduced ? Duration.zero : QingluanMotion.standard,
-    curve: QingluanMotion.easing,
-    alignment: Alignment.topLeft,
-    child: executionExpanded
-        ? Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: surfaces.subtle.withValues(alpha: 0.7),
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(QingluanRadius.sm),
-              ),
-              border: Border(
-                left: BorderSide(color: surfaces.borderStrong, width: 2),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.thinkingContentLabel,
-                  style: TextStyle(fontSize: 11, color: surfaces.inkMuted),
-                ),
-                const SizedBox(height: 4),
-                SelectableText(
-                  thinking,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.45,
-                    color: surfaces.inkSecondary,
-                  ),
-                ),
-              ],
-            ),
-          )
-        : const SizedBox.shrink(),
-  );
 
   Widget _buildFooter(
     AppLocalizations l10n,
@@ -160,7 +116,18 @@ class AssistantMessageBlock extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasThinking) _buildThinking(l10n, surfaces, msg.thinking!, reduced),
+        if (hasThinking && executionExpanded)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 0, 6),
+            child: SelectableText(
+              msg.thinking!,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: surfaces.inkSecondary,
+              ),
+            ),
+          ),
         if (msg.text.isNotEmpty)
           StreamingMarkdown(
             text: msg.text,
@@ -177,8 +144,8 @@ class AssistantMessageBlock extends ConsumerWidget {
           ),
         for (final attachment in msg.attachments)
           TimelineAttachmentDisplay(attachment: attachment),
-        for (final call in msg.toolCalls)
-          if (executionExpanded || !call.isSuccessful)
+        if (executionExpanded)
+          for (final call in msg.toolCalls)
             ToolCallAccordion(key: ValueKey(call.id), call: call),
         if (msg.isAborted || msg.hasError) ...[
           const SizedBox(height: 6),
