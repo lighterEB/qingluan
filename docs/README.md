@@ -18,6 +18,6 @@
 
 - **有效规范**随批准的行为或规则同步更新。其他文件链接到对应定义，不另存一套规则。
 - **当前状态**覆盖更新。路线图列方向，矩阵列能力，进度列证据和缺口；具体任务与变更过程分别跟踪到 Issue 和 PR。
-- **专项资料**按需查阅：[审计报告](code-audit.md)、[问题台账](code-review-issues.md)、[整改计划](remediation-plan.md)。结束时提取长期规则，转交未决事项，再决定保留、归档或清理，修复引用。
+- **专项资料**按需查阅：[对话工作区体验优化](initiatives/conversation-workspace-optimization.md)、[审计报告](code-audit.md)、[问题台账](code-review-issues.md)、[整改计划](remediation-plan.md)。结束时提取长期规则，转交未决事项，再决定保留、归档或清理，修复引用。
 - **设计资料**：[原型](prototypes/)与[设计交付](handoff/)按各自的版本和验收范围使用。模拟结果不证明功能已交付。
 - **[历史归档](archive/README.md)**：按需追溯交互研究、技术预研、设计草案与开源切换记录，历史结论不覆盖现行规范。

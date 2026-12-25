@@ -18,18 +18,24 @@ void main() {
       addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
       await pumpWorkbench(tester, FakeRuntimeState());
 
+      final original = tester.element(find.byType(WorkbenchScreen));
       Future<void> switchPage(String label, Type target) async {
         await tester.tap(find.text(label));
         await tester.pump();
         await tester.pump(QingluanMotion.standard ~/ 2);
         final page = find.byType(target);
         expect(tester.getTopLeft(page), Offset.zero);
-        final route = ModalRoute.of(tester.element(page))!;
         if (reduced) {
-          expect(route.transitionDuration, Duration.zero);
+          expect(
+            ModalRoute.of(tester.element(page))!.transitionDuration,
+            Duration.zero,
+          );
         } else {
+          // 返回时让设置页淡出，不重新挂载工作台。
+          final settings = find.byType(SettingsScreen);
+          final route = ModalRoute.of(tester.element(settings))!;
           final fade = find.ancestor(
-            of: page,
+            of: settings,
             matching: find.byType(FadeTransition),
           );
           expect(
@@ -44,6 +50,7 @@ void main() {
 
       await switchPage('设置', SettingsScreen);
       await switchPage('返回应用', WorkbenchScreen);
+      expect(tester.element(find.byType(WorkbenchScreen)), same(original));
     });
   }
 }

@@ -27,7 +27,6 @@ class ComposerSurface extends StatelessWidget {
     required this.launch,
     this.queuePanel,
     this.isBusy = false,
-    this.isFullAccess = false,
   });
 
   final TextEditingController controller;
@@ -45,7 +44,6 @@ class ComposerSurface extends StatelessWidget {
   final bool launch;
   final Widget? queuePanel;
   final bool isBusy;
-  final bool isFullAccess;
 
   String _hint(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -56,28 +54,25 @@ class ComposerSurface extends StatelessWidget {
         FollowUpBehavior.queue => l10n.composerBusyQueue,
       };
     }
-    if (!preferences.modifiedEnter) {
-      return launch ? l10n.launchInputHint : l10n.composerPlaceholder;
-    }
-    return l10n.settingsSendModifiedHint(
-      Theme.of(context).platform == TargetPlatform.macOS
-          ? l10n.settingsCmdEnter
-          : l10n.settingsCtrlEnter,
-    );
+    return launch ? l10n.launchInputHint : l10n.composerPlaceholder;
   }
 
   @override
   Widget build(BuildContext context) {
     final surfaces = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final shadows = isDark
-        ? QingluanElevation.composerDark
-        : QingluanElevation.composer;
-    final outerBorder = isFullAccess ? scheme.error : surfaces.borderStrong;
-    final innerBorder = isFullAccess
-        ? scheme.error.withValues(alpha: 0.35)
-        : surfaces.borderSubtle;
+    final tint = Theme.of(context).colorScheme.primaryContainer;
+    final glass = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(surfaces.raised, tint, 0.65)!,
+        Color.lerp(surfaces.raised, Colors.white, isDark ? 0.055 : 0)!,
+        surfaces.raised,
+        Color.lerp(surfaces.subtle, tint, 0.55)!,
+      ],
+      stops: const [0, 0.32, 0.48, 1],
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,64 +81,67 @@ class ComposerSurface extends StatelessWidget {
         Container(
           key: const Key('composer_surface_frame'),
           decoration: BoxDecoration(
-            color: surfaces.sheet,
+            gradient: glass,
             borderRadius: BorderRadius.circular(QingluanRadius.input),
-            border: Border.all(color: outerBorder),
-            boxShadow: shadows,
+            border: Border.all(color: surfaces.borderStrong),
+            boxShadow: isDark
+                ? QingluanElevation.composerDark
+                : QingluanElevation.composer,
           ),
-          padding: const EdgeInsets.all(1),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(QingluanRadius.input - 1),
-              border: Border.all(color: innerBorder),
-            ),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ComposerAttachments(
-                  fileRefs: input.fileRefs,
-                  attachments: input.attachments,
-                  onRemoveReference: editable ? onRemoveReference : null,
-                  onRemoveAttachment: editable ? onRemoveAttachment : null,
-                  imagesUnsupported:
-                      activeModel?.supportsImages == false &&
-                      input.attachments.any(
-                        (attachment) => attachment.kind == 'image',
-                      ),
-                ),
-                TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  minLines: 1,
-                  maxLines: 7,
-                  readOnly: !editable,
-                  decoration: InputDecoration(
-                    hintText: _hint(context),
-                    filled: false,
-                    disabledBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    border: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    isDense: true,
-                    constraints: BoxConstraints(
-                      minHeight: launch
-                          ? (MediaQuery.sizeOf(context).height <= 680 ? 64 : 94)
-                          : 54,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 2),
-                  ),
-                ),
-                if (showNoModel) const ComposerNoModelNotice(),
-                if (showUnavailableModel)
-                  const ComposerNoModelNotice(unavailableSelection: true),
-                const SizedBox(height: 6),
-                actions,
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(QingluanRadius.input),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: isDark ? 0.15 : 0.85),
+                Colors.white.withValues(alpha: 0),
               ],
+              stops: const [0, 0.022],
             ),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 10, 12, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ComposerAttachments(
+                fileRefs: input.fileRefs,
+                attachments: input.attachments,
+                onRemoveReference: editable ? onRemoveReference : null,
+                onRemoveAttachment: editable ? onRemoveAttachment : null,
+                imagesUnsupported:
+                    activeModel?.supportsImages == false &&
+                    input.attachments.any(
+                      (attachment) => attachment.kind == 'image',
+                    ),
+              ),
+              TextField(
+                controller: controller,
+                focusNode: focusNode,
+                minLines: 1,
+                maxLines: 7,
+                readOnly: !editable,
+                decoration: InputDecoration(
+                  hintText: _hint(context),
+                  filled: false,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  isDense: true,
+                  constraints: const BoxConstraints(minHeight: 38),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 2),
+                ),
+              ),
+              if (showNoModel) const ComposerNoModelNotice(),
+              if (showUnavailableModel)
+                const ComposerNoModelNotice(unavailableSelection: true),
+              const SizedBox(height: 6),
+              actions,
+            ],
           ),
         ),
         const SizedBox(height: 8),

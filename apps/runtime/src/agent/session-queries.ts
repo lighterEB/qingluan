@@ -127,7 +127,11 @@ async function querySessionContext(
   }
   try {
     const managed = await deps.ensureManagedSession(record);
-    return buildManagedSessionContext(managed, deps.agentDir);
+    return buildManagedSessionContext(
+      managed,
+      deps.agentDir,
+      (id) => deps.messageIdForEntry(sessionId, id) ?? id,
+    );
   } catch {
     return buildReadonlySessionContext(record);
   }

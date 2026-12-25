@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qingluan/app/theme.dart';
 import 'package:qingluan/features/chat/chat_provider.dart';
 import 'package:qingluan/features/chat/composer_suggestion_panel.dart';
 import 'package:qingluan/features/chat/composer_triggers.dart';
@@ -9,7 +10,7 @@ import 'package:qingluan/features/session/session_provider.dart';
 import 'workbench_test_support.dart';
 
 void main() {
-  testWidgets('完全访问权限给输入区外框加警示红框', (tester) async {
+  testWidgets('完全访问只标记权限入口，不改变输入区材质', (tester) async {
     final fake = FakeRuntimeState()
       ..sessions.add({
         'id': 'full',
@@ -31,8 +32,19 @@ void main() {
     );
     expect(
       (decoration.border! as Border).top.color,
-      Theme.of(context).colorScheme.error,
+      context.surfaces.borderStrong,
     );
+    final permission = tester.widget<TextButton>(
+      find.byKey(const Key('composer_permission_menu')),
+    );
+    final warningText = permission.style!.foregroundColor!.resolve({})!;
+    expect(warningText, Theme.of(context).colorScheme.onTertiaryContainer);
+    final contrast =
+        (context.surfaces.sheet.computeLuminance() + 0.05) /
+        (warningText.computeLuminance() + 0.05);
+    expect(contrast, greaterThanOrEqualTo(4.5));
+    expect(find.text('完全访问'), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
   });
 
   testWidgets('命令补全面板浮于输入区上方，不撑高底部 Dock', (tester) async {

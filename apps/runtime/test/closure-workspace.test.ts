@@ -52,6 +52,15 @@ void test(
     );
     const retained = await rt.api<SessionDetailDto>(`/api/sessions/${sid}`);
     assert.equal(retained.body.session.workspaceId, wid);
+    const messagePart = before.body.context.contextBreakdown?.items
+      .find((item) => item.id === 'messages')
+      ?.details.find((part) => part.label.includes('workspace history'));
+    assert.ok(messagePart?.messageId);
+    assert.ok(
+      retained.body.messages.some(
+        (m) => m.id === messagePart.messageId && m.text === 'workspace history',
+      ),
+    );
     await rt.server.coordinator.disposeAll();
     // Reproduce the historical ON DELETE SET NULL outcome in an isolated fixture.
     const db = new DatabaseSync(join(rt.dataDir, 'qingluan.sqlite'));
