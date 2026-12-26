@@ -1,0 +1,3921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>青鸾 · 桌面工作台 v7 交互原型</title>
+<style>
+/* ===== 基础变量与青鸾深浅主题令牌（不污染全局 :root） ===== */
+.ql-root {
+  --font-sans: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", "Noto Sans Mono", ui-monospace, monospace;
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+  --r-bubble: 16px;
+  --r-input: 18px;
+  --sidebar-w: 252px;
+  --inspector-w: 360px;
+  --topbar-h: 48px;
+  --proto-h: 36px;
+  --content-max: 760px;
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --ease-roll: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-glide: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.ql-root[data-theme="light"] {
+  color-scheme: light;
+  --primary: #0A7380;
+  --primary-hover: #085E69;
+  --on-primary: #FFFFFF;
+  --primary-container: #E6F2F4;
+  --on-primary-container: #074D56;
+  --tertiary: #9A6B16;
+  --tertiary-container: #FBF1DC;
+  --on-tertiary-container: #4C3304;
+  --error: #C2384A;
+  --error-container: #FDECEF;
+  --on-error-container: #6A1723;
+  --success: #16804A;
+  --success-container: #E5F4EC;
+  --on-success-container: #0B3D26;
+  --chrome: #F6F6F7;
+  --sheet: #FFFFFF;
+  --subtle: #F4F5F7;
+  --raised: #FFFFFF;
+  --hover: rgba(24, 24, 27, 0.05);
+  --pressed: rgba(24, 24, 27, 0.09);
+  --selected: #E6F2F4;
+  --ink: #18181B;
+  --ink-2: #52525B;
+  --muted: #71717A;
+  --disabled: #A1A1AA;
+  --border: #E6E6EA;
+  --border-subtle: #EFEFF2;
+  --border-strong: #D1D5DB;
+  --code-bg: #F6F8FA;
+  --diff-add-bg: rgba(22, 128, 74, 0.10);
+  --diff-add-ink: #0F5936;
+  --diff-del-bg: rgba(194, 56, 74, 0.10);
+  --diff-del-ink: #8E1E2B;
+  --rail-line: #E4E4E7;
+  --scrim: rgba(15, 23, 42, 0.28);
+
+  /* 玻璃光学令牌（浅色：中性微透 + 清晰镜面高光） */
+  --glass-bar: rgba(255, 255, 255, 0.72);
+  --glass-composer: rgba(255, 255, 255, 0.76);
+  --glass-tray: rgba(246, 246, 248, 0.80);
+  --glass-popover: rgba(255, 255, 255, 0.86);
+  --glass-pill: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(24, 24, 27, 0.11);
+  --glass-border-focus: rgba(10, 115, 128, 0.45);
+  --glass-focus-ring: 0 0 0 3px rgba(10, 115, 128, 0.12);
+  --glass-hairline: rgba(24, 24, 27, 0.07);
+  --glass-specular: rgba(255, 255, 255, 0.92);
+  --glass-inner-bottom: rgba(24, 24, 27, 0.04);
+  --glass-shadow-composer: 0 12px 34px -8px rgba(15, 25, 28, 0.14), 0 3px 10px rgba(15, 25, 28, 0.06);
+  --glass-shadow-pop: 0 10px 28px -4px rgba(15, 25, 28, 0.15), 0 2px 6px rgba(15, 25, 28, 0.07);
+  --glass-shadow-pill: 0 4px 16px rgba(15, 25, 28, 0.12), 0 1px 3px rgba(15, 25, 28, 0.06);
+  --fade-sheet-0: rgba(255, 255, 255, 0);
+  --fade-sheet-1: rgba(255, 255, 255, 0.34);
+
+  /* 语法着色 */
+  --syn-kw: #0A6C7A;
+  --syn-str: #1A6E3E;
+  --syn-num: #9A5516;
+  --syn-com: #6E7681;
+  --syn-fn: #6639BA;
+  --syn-type: #0550AE;
+}
+
+.ql-root[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #34B6C6;
+  --primary-hover: #4EC4D3;
+  --on-primary: #072226;
+  --primary-container: #163237;
+  --on-primary-container: #AEEFF7;
+  --tertiary: #E5B968;
+  --tertiary-container: #332712;
+  --on-tertiary-container: #F5DCA8;
+  --error: #E56B7A;
+  --error-container: #391B1F;
+  --on-error-container: #FAD2D8;
+  --success: #4AC988;
+  --success-container: #143225;
+  --on-success-container: #BCECD6;
+  --chrome: #111113;
+  --sheet: #18181B;
+  --subtle: #1F1F23;
+  --raised: #232329;
+  --hover: rgba(244, 244, 245, 0.06);
+  --pressed: rgba(244, 244, 245, 0.10);
+  --selected: #1D3236;
+  --ink: #F4F4F5;
+  --ink-2: #C4C4CC;
+  --muted: #9393A0;
+  --disabled: #636370;
+  --border: #27272E;
+  --border-subtle: #222228;
+  --border-strong: #3A3A44;
+  --code-bg: #131317;
+  --diff-add-bg: rgba(74, 201, 136, 0.14);
+  --diff-add-ink: #82DBB1;
+  --diff-del-bg: rgba(239, 115, 133, 0.14);
+  --diff-del-ink: #F5A3AF;
+  --rail-line: #2F2F37;
+  --scrim: rgba(0, 0, 0, 0.58);
+
+  /* 玻璃光学令牌（深色：透底不发闷 + 顶边细白高光） */
+  --glass-bar: rgba(24, 24, 27, 0.72);
+  --glass-composer: rgba(28, 28, 34, 0.72);
+  --glass-tray: rgba(22, 22, 26, 0.80);
+  --glass-popover: rgba(32, 32, 38, 0.88);
+  --glass-pill: rgba(34, 34, 41, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-focus: rgba(52, 182, 198, 0.55);
+  --glass-focus-ring: 0 0 0 3px rgba(52, 182, 198, 0.16);
+  --glass-hairline: rgba(255, 255, 255, 0.08);
+  --glass-specular: rgba(255, 255, 255, 0.18);
+  --glass-inner-bottom: rgba(0, 0, 0, 0.25);
+  --glass-shadow-composer: 0 14px 38px -8px rgba(0, 0, 0, 0.58), 0 3px 12px rgba(0, 0, 0, 0.36);
+  --glass-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.32);
+  --glass-shadow-pill: 0 6px 18px rgba(0, 0, 0, 0.44);
+  --fade-sheet-0: rgba(24, 24, 27, 0);
+  --fade-sheet-1: rgba(24, 24, 27, 0.38);
+
+  /* 语法着色 */
+  --syn-kw: #6AD2DF;
+  --syn-str: #7EE787;
+  --syn-num: #F2CC60;
+  --syn-com: #8B949E;
+  --syn-fn: #D2A8FF;
+  --syn-type: #79C0FF;
+}
+
+/* ===== 实色降级模式（对应 Skia / 系统降低透明度） ===== */
+.ql-root[data-glass="solid"] .topbar,
+.ql-root[data-glass="solid"] .composer-shell,
+.ql-root[data-glass="solid"] .composer-tray,
+.ql-root[data-glass="solid"] .glass-popover,
+.ql-root[data-glass="solid"] .jump-pill,
+.ql-root[data-glass="solid"] .proto-float-btn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.ql-root[data-glass="solid"] .topbar { background: var(--sheet); border-bottom-color: var(--border); }
+.ql-root[data-glass="solid"] .composer-shell { background: var(--raised); border-color: var(--border-strong); }
+.ql-root[data-glass="solid"] .composer-tray { background: var(--subtle); border-color: var(--border); }
+.ql-root[data-glass="solid"] .glass-popover { background: var(--raised); border-color: var(--border-strong); }
+.ql-root[data-glass="solid"] .jump-pill { background: var(--raised); border-color: var(--border-strong); }
+.ql-root[data-glass="solid"] .proto-float-btn { background: var(--raised); border-color: var(--border-strong); }
+
+/* ===== 减少动效模式 ===== */
+.ql-root[data-reduce-motion="true"] *,
+.ql-root[data-reduce-motion="true"] *::before,
+.ql-root[data-reduce-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* ===== 全局复位 ===== */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+.ql-root {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--chrome);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  position: relative;
+}
+.ql-root *, .ql-root *::before, .ql-root *::after { box-sizing: border-box; }
+:where(.ql-root) button, :where(.ql-root) input, :where(.ql-root) textarea { font: inherit; color: inherit; }
+:where(.ql-root) button { border: 0; background: none; cursor: pointer; padding: 0; }
+:where(.ql-root) button:disabled { cursor: not-allowed; opacity: 0.45; }
+:where(.ql-root) button:focus-visible,
+:where(.ql-root) input:focus-visible,
+:where(.ql-root) textarea:focus-visible,
+:where(.ql-root) [tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.ql-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ql-svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.ql-svg-sm { width: 14px; height: 14px; }
+.ql-svg-xs { width: 13px; height: 13px; }
+
+/* ===== 顶部原型体验栏（可一键收起） ===== */
+.proto-bar {
+  height: var(--proto-h);
+  flex: 0 0 var(--proto-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  z-index: 60;
+}
+.ql-root[data-proto="collapsed"] .proto-bar { display: none; }
+.proto-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.proto-brand-tag {
+  font-weight: 600;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+}
+.proto-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+.proto-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 110ms var(--ease-std), color 110ms var(--ease-std), border-color 110ms var(--ease-std);
+}
+.proto-btn:hover { background: var(--hover); color: var(--ink); }
+.proto-btn.active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: rgba(10, 115, 128, 0.22);
+  font-weight: 500;
+}
+.ql-root[data-theme="dark"] .proto-btn.active { border-color: rgba(52, 182, 198, 0.28); }
+.proto-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+.proto-float-btn {
+  display: none;
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  z-index: 70;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink-2);
+  background: var(--glass-pill);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-pill);
+  align-items: center;
+  gap: 5px;
+}
+.proto-float-btn:hover { color: var(--ink); }
+.ql-root[data-proto="collapsed"] .proto-float-btn { display: inline-flex; }
+
+/* ===== 主体三栏工作台 ===== */
+.app-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  background: var(--chrome);
+}
+
+/* ===== 侧栏（降噪 / 可折叠分组 / 拖拽调宽） ===== */
+.sidebar {
+  width: var(--sidebar-w);
+  flex: 0 0 var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  background: var(--chrome);
+  position: relative;
+  min-width: 0;
+  user-select: none;
+  z-index: 30;
+  transition: margin-left 180ms var(--ease-std), opacity 160ms var(--ease-std);
+}
+.ql-root[data-sidebar="collapsed"] .sidebar {
+  margin-left: calc(var(--sidebar-w) * -1);
+  opacity: 0;
+  pointer-events: none;
+}
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  width: 5px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 35;
+}
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 1px;
+  background: var(--border);
+  transition: background 140ms var(--ease-std), width 140ms var(--ease-std), left 140ms var(--ease-std);
+}
+.sidebar-resizer:hover::after,
+.sidebar-resizer.dragging::after {
+  left: 1px;
+  width: 2px;
+  background: var(--primary);
+}
+.ql-root[data-sidebar="collapsed"] .sidebar-resizer { display: none; }
+
+.sidebar-head {
+  height: var(--topbar-h);
+  flex: 0 0 var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 14px;
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.brand-logo { width: 22px; height: 22px; display: block; flex-shrink: 0; }
+.ql-root[data-theme="light"] .logo-dark { display: none; }
+.ql-root[data-theme="dark"] .logo-light { display: none; }
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: background 110ms var(--ease-std), color 110ms var(--ease-std);
+}
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn.active { background: var(--selected); color: var(--on-primary-container); }
+
+.sidebar-controls {
+  padding: 2px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.new-chat-btn {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  background: transparent;
+  transition: background 110ms var(--ease-std);
+}
+.new-chat-btn:hover { background: var(--hover); }
+.new-chat-btn .ql-svg { color: var(--primary); }
+.new-chat-kbd {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  opacity: 0;
+  transition: opacity 120ms var(--ease-std);
+}
+.new-chat-btn:hover .new-chat-kbd,
+.new-chat-btn:focus-visible .new-chat-kbd { opacity: 1; }
+
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-wrap .search-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 26px 0 30px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: var(--hover);
+  font-size: 12.5px;
+  color: var(--ink);
+  transition: background 120ms var(--ease-std), border-color 120ms var(--ease-std);
+}
+.search-input::placeholder { color: var(--muted); }
+.search-input:focus {
+  outline: none;
+  background: var(--sheet);
+  border-color: var(--border-strong);
+}
+.search-clear {
+  position: absolute;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-xs);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.search-clear:hover { background: var(--hover); color: var(--ink); }
+.search-wrap.has-value .search-clear { display: inline-flex; }
+
+.sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+}
+.sidebar-scroll::-webkit-scrollbar,
+.timeline-scroll::-webkit-scrollbar,
+.inspector-scroll::-webkit-scrollbar,
+[data-scrollable]::-webkit-scrollbar { width: 6px; height: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb,
+.timeline-scroll::-webkit-scrollbar-thumb,
+.inspector-scroll::-webkit-scrollbar-thumb,
+[data-scrollable]::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+.sidebar-scroll:hover::-webkit-scrollbar-thumb,
+.timeline-scroll:hover::-webkit-scrollbar-thumb,
+.inspector-scroll:hover::-webkit-scrollbar-thumb,
+[data-scrollable]:hover::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+}
+
+.nav-section { margin-top: 10px; }
+.nav-section:first-child { margin-top: 2px; }
+.nav-section-head {
+  height: 24px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.nav-section-head .hover-act {
+  opacity: 0;
+  transition: opacity 110ms var(--ease-std);
+}
+.nav-section:hover .nav-section-head .hover-act,
+.nav-section-head:focus-within .hover-act { opacity: 1; }
+
+.ws-group { margin-top: 2px; }
+.ws-header {
+  height: 30px;
+  padding: 0 4px 0 6px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background 110ms var(--ease-std);
+  position: relative;
+}
+.ws-header:hover { background: var(--hover); }
+.ws-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform 160ms var(--ease-std);
+  flex-shrink: 0;
+}
+.ws-group.collapsed .ws-chevron { transform: rotate(-90deg); }
+.ws-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding: 0 6px;
+  display: none;
+}
+.ws-group.collapsed .ws-count { display: inline; }
+.ws-group.collapsed .ws-header:hover .ws-count,
+.ws-group.collapsed .ws-header:focus-within .ws-count,
+.ws-group.collapsed .ws-header.menu-open .ws-count { display: none; }
+.ws-actions {
+  display: none;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+.ws-header:hover .ws-actions,
+.ws-header:focus-within .ws-actions,
+.ws-header.menu-open .ws-actions { display: flex; }
+.row-icon-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: background 100ms var(--ease-std), color 100ms var(--ease-std);
+}
+.row-icon-btn:hover { background: var(--pressed); color: var(--ink); }
+
+.ws-items {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 200ms var(--ease-glide);
+}
+.ws-group.collapsed .ws-items { grid-template-rows: 0fr; }
+.ws-items-inner { overflow: hidden; }
+
+.session-row {
+  height: 31px;
+  margin: 1px 0;
+  padding: 0 4px 0 10px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 13px;
+  position: relative;
+  transition: background 110ms var(--ease-std), color 110ms var(--ease-std);
+}
+.ws-items-inner .session-row { padding-left: 22px; }
+.session-row:hover { background: var(--hover); color: var(--ink); }
+.session-row.selected {
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 500;
+}
+.session-status-slot {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.status-dot-idle { width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); }
+.session-row.selected .status-dot-idle { background: var(--primary); }
+.status-dot-pending {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tertiary);
+  animation: ql-pulse 1.9s ease-in-out infinite;
+}
+.status-dot-error { width: 6px; height: 6px; border-radius: 50%; background: var(--error); }
+.session-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-more {
+  opacity: 0;
+  transition: opacity 110ms var(--ease-std);
+  flex-shrink: 0;
+}
+.session-row:hover .session-more,
+.session-row:focus-within .session-more,
+.session-row.menu-open .session-more { opacity: 1; }
+
+.sidebar-empty {
+  padding: 12px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.sidebar-footer {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+}
+.sidebar-footer-btn {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+  transition: background 110ms var(--ease-std), color 110ms var(--ease-std);
+}
+.sidebar-footer-btn:hover { background: var(--hover); color: var(--ink); }
+.conn-dot {
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+/* ===== 主舞台（时间线贯穿顶栏与悬浮输入框背后） ===== */
+.stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--sheet);
+}
+
+/* 顶部悬浮玻璃栏 */
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--glass-bar);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-bottom: 1px solid var(--glass-hairline);
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.topbar-title-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.topbar-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.topbar-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.topbar-sep { color: var(--border-strong); }
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.changes-pill {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  border: 1px solid transparent;
+  transition: background 110ms var(--ease-std), border-color 110ms var(--ease-std);
+}
+.changes-pill:hover { background: var(--hover); color: var(--ink); }
+.changes-pill.active { background: var(--selected); color: var(--on-primary-container); }
+.c-add { color: var(--success); }
+.c-del { color: var(--error); }
+.ctx-ring-btn {
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  transition: background 110ms var(--ease-std);
+}
+.ctx-ring-btn:hover { background: var(--hover); color: var(--ink); }
+.ctx-ring-btn.active { background: var(--selected); color: var(--on-primary-container); }
+
+/* ===== 可滚动信息流（真实贯穿至顶栏与输入框下方） ===== */
+.timeline-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 68px 28px 186px;
+  z-index: 1;
+}
+.timeline-inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 语义三档垂直节奏（对标 OpenCode rhythm.rs） */
+.gap-l { height: 32px; flex-shrink: 0; } /* 轮次/用户与助手之间 */
+.gap-m { height: 20px; flex-shrink: 0; } /* 正文与执行过程轨之间 */
+.gap-s { height: 12px; flex-shrink: 0; } /* 同组执行步骤之间 */
+
+/* 用户消息（右对齐中性圆角气泡，元信息悬停显露） */
+.user-turn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.user-bubble {
+  max-width: 78%;
+  padding: 10px 15px;
+  border-radius: var(--r-bubble);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  min-height: 22px;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-std);
+}
+.user-turn:hover .msg-meta-row,
+.user-turn:focus-within .msg-meta-row,
+.assistant-turn:hover .assistant-footer.visible,
+.assistant-turn:focus-within .assistant-footer.visible { opacity: 1; }
+/* 助手末段在已完成且停稳后柔和展示元信息，悬停加强 */
+.assistant-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  min-height: 24px;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 220ms var(--ease-std), transform 220ms var(--ease-glide);
+}
+.assistant-footer.visible {
+  opacity: 0.72;
+  transform: translateY(0);
+}
+.assistant-footer.visible:hover { opacity: 1; }
+.meta-time, .meta-info {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.meta-act {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: background 100ms var(--ease-std), color 100ms var(--ease-std);
+}
+.meta-act:hover { background: var(--hover); color: var(--ink); }
+
+/* 助手轮次 */
+.assistant-turn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* 紧凑折叠汇总条（仅在“紧凑折叠”模式显示） */
+.compact-summary-btn {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 6px;
+  margin: 0 0 12px -6px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  width: fit-content;
+  max-width: 100%;
+  transition: background 110ms var(--ease-std), color 110ms var(--ease-std);
+}
+.compact-summary-btn:hover { background: var(--hover); color: var(--ink); }
+.ql-root[data-detail="compact"] .process-group:not(.user-opened) .process-rail { display: none; }
+.ql-root[data-detail="compact"] .process-group .compact-summary-btn { display: inline-flex; }
+.compact-summary-btn .chev {
+  transition: transform 160ms var(--ease-std);
+  color: var(--muted);
+}
+.process-group.user-opened .compact-summary-btn .chev { transform: rotate(90deg); }
+
+/* 默认去折叠的执行过程轨（细导轨串联思考与工具步骤） */
+.process-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 16px;
+  margin-bottom: 18px;
+}
+.process-rail::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 8px;
+  bottom: 8px;
+  width: 1.5px;
+  background: var(--rail-line);
+  border-radius: 1px;
+}
+.process-rail:has(> :only-child)::before { display: none; }
+
+/* 思考块（默认展开，顶部提取实时小标题滚筒） */
+.thought-block {
+  position: relative;
+  border-radius: var(--r-md);
+}
+.thought-block::before {
+  content: "";
+  position: absolute;
+  left: -13.5px;
+  top: 10px;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--sheet);
+  border: 1.5px solid var(--muted);
+}
+.thought-block.running::before {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.thought-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  width: 100%;
+  text-align: left;
+  padding: 0 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-radius: var(--r-xs);
+}
+.thought-head:hover { color: var(--ink); }
+.thought-label { font-weight: 500; flex-shrink: 0; }
+.thought-sub {
+  color: var(--muted);
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+}
+.thought-dur {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.hover-chev {
+  color: var(--muted);
+  opacity: 0;
+  transform: rotate(0deg);
+  transition: opacity 140ms var(--ease-std), transform 180ms var(--ease-std);
+  flex-shrink: 0;
+}
+.thought-head:hover .hover-chev,
+.thought-block.collapsed .thought-head .hover-chev,
+.tool-row-btn:hover .hover-chev,
+.tool-step.open .hover-chev { opacity: 1; }
+.thought-block.collapsed .thought-head .hover-chev { transform: rotate(-90deg); }
+.tool-step.open .tool-row-btn .hover-chev { transform: rotate(90deg); }
+
+.spring-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 320ms var(--ease-glide), opacity 220ms var(--ease-std);
+  opacity: 1;
+}
+.thought-block.collapsed .spring-collapse,
+.tool-step:not(.open) .spring-collapse {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.spring-collapse-inner { overflow: hidden; }
+
+.thought-body {
+  margin: 4px 0 2px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-height: 168px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+.thought-body.expanded-full { max-height: none; }
+.thought-more-btn {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 2px 4px;
+  border-radius: var(--r-xs);
+}
+.thought-more-btn:hover { color: var(--ink); background: var(--hover); }
+
+/* 工具调用步骤行（默认逐条直接展示，二级详单点击弹簧展开） */
+.tool-step {
+  position: relative;
+}
+.tool-step::before {
+  content: "";
+  position: absolute;
+  left: -13.5px;
+  top: 11px;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--sheet);
+  border: 1.5px solid var(--border-strong);
+}
+.tool-step.done::before { border-color: var(--success); background: var(--success); }
+.tool-step.running::before { border-color: var(--primary); background: var(--primary); }
+.tool-step.waiting::before { border-color: var(--tertiary); background: var(--tertiary); }
+.tool-step.error::before { border-color: var(--error); background: var(--error); }
+
+.tool-row-btn {
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 6px 3px 4px;
+  margin-left: -4px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  transition: background 110ms var(--ease-std);
+}
+.tool-row-btn:hover { background: var(--hover); }
+.tool-icon { color: var(--muted); flex-shrink: 0; }
+.tool-verb {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  flex-shrink: 0;
+}
+.tool-target {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.tool-detail-box {
+  margin: 4px 0 4px 2px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.tool-detail-head {
+  height: 28px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.tool-detail-pre {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow-x: auto;
+  max-height: 220px;
+  overflow-y: auto;
+  white-space: pre;
+}
+.diff-line { display: block; padding: 0 4px; margin: 0 -4px; border-radius: 2px; }
+.diff-add { background: var(--diff-add-bg); color: var(--diff-add-ink); }
+.diff-del { background: var(--diff-del-bg); color: var(--diff-del-ink); }
+
+/* 独立审批卡 */
+.approval-card {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: var(--r-xl);
+  background: var(--sheet);
+  border: 1px solid var(--tertiary);
+  box-shadow: 0 0 0 3px var(--tertiary-container);
+}
+.approval-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-tertiary-container);
+}
+.ql-root[data-theme="dark"] .approval-head { color: var(--tertiary); }
+.approval-head .ql-svg { color: var(--tertiary); }
+.approval-meta {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.approval-cmd {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  overflow-x: auto;
+}
+.approval-actions {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-primary {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 110ms var(--ease-std);
+}
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--subtle);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 110ms var(--ease-std);
+}
+.btn-secondary:hover { background: var(--hover); }
+.btn-danger-ghost {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--error);
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-left: auto;
+  transition: background 110ms var(--ease-std);
+}
+.btn-danger-ghost:hover { background: var(--error-container); }
+
+/* 助手 Markdown 正文 */
+.md-prose {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+  word-break: break-word;
+}
+.md-prose > *:first-child { margin-top: 0; }
+.md-prose > *:last-child { margin-bottom: 0; }
+.md-prose p { margin: 0 0 12px; }
+.md-prose h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 18px 0 8px;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.md-prose ul, .md-prose ol { margin: 0 0 12px; padding-left: 22px; }
+.md-prose li { margin: 4px 0; }
+.md-prose strong { font-weight: 600; color: var(--ink); }
+.md-prose code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: var(--subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xs);
+  padding: 1px 5px;
+}
+.md-prose blockquote {
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--ink-2);
+}
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  display: block;
+  overflow-x: auto;
+}
+.md-prose th, .md-prose td {
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+.md-prose th {
+  background: var(--subtle);
+  font-weight: 600;
+  color: var(--ink);
+}
+.md-prose tr:last-child td { border-bottom: 0; }
+
+/* 代码块 */
+.code-card {
+  margin: 0 0 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.code-head {
+  height: 32px;
+  padding: 0 8px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--muted);
+}
+.code-copy {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--r-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.code-copy:hover { background: var(--hover); color: var(--ink); }
+.code-scroll {
+  overflow-x: auto;
+  padding: 10px 0;
+}
+.code-lines {
+  display: table;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.code-line { display: table-row; }
+.code-ln {
+  display: table-cell;
+  width: 40px;
+  padding: 0 10px 0 12px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  opacity: 0.7;
+}
+.code-tx {
+  display: table-cell;
+  padding-right: 16px;
+  white-space: pre;
+  color: var(--ink);
+}
+.tk-kw { color: var(--syn-kw); font-weight: 500; }
+.tk-str { color: var(--syn-str); }
+.tk-num { color: var(--syn-num); }
+.tk-com { color: var(--syn-com); font-style: italic; }
+.tk-fn { color: var(--syn-fn); }
+.tk-type { color: var(--syn-type); }
+
+/* 流式新块柔和下沉显墨 */
+@keyframes ql-ink-settle {
+  from { opacity: 0.28; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ink-enter {
+  animation: ql-ink-settle 240ms var(--ease-roll) both;
+}
+
+/* ===== 活跃运行状态行（Soft Radar + 羽化滚筒 + 连续相位扫光） ===== */
+.working-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  opacity: 1;
+  transition: opacity 220ms var(--ease-std), transform 220ms var(--ease-glide);
+}
+.working-row.hiding {
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+}
+
+/* 羽化滚筒（Masked Vertical Drum，对标 OpenCode drum.rs / text-reveal.css） */
+.drum-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin: -8px -18px -8px -1px;
+  padding: 8px 18px 8px 1px;
+  overflow: hidden;
+  vertical-align: middle;
+  transition: width 280ms var(--ease-glide);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%),
+              linear-gradient(to right, #000 0%, #000 calc(100% - 14px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%),
+                      linear-gradient(to right, #000 0%, #000 calc(100% - 14px), transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+.drum-track {
+  position: relative;
+  height: 20px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.drum-face {
+  height: 20px;
+  line-height: 20px;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.drum-face.entering {
+  transform: translateY(-20px);
+  opacity: 0.2;
+}
+.drum-face.leaving {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(0);
+  opacity: 1;
+}
+.drum-track.rolling .drum-face.entering {
+  transition: transform 360ms var(--ease-roll), opacity 260ms var(--ease-std);
+  transform: translateY(0);
+  opacity: 1;
+}
+.drum-track.rolling .drum-face.leaving {
+  transition: transform 360ms var(--ease-roll), opacity 240ms var(--ease-std);
+  transform: translateY(20px);
+  opacity: 0;
+}
+
+/* 连续相位柔光扫过（Text Shimmer） */
+.shimmer-text {
+  position: relative;
+  display: inline-block;
+  color: var(--muted);
+  --shimmer-x: -140px;
+  background-image: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    var(--muted) 34%,
+    var(--ink) 50%,
+    var(--muted) 66%,
+    var(--muted) 100%
+  );
+  background-size: 260px 100%;
+  background-position: var(--shimmer-x) 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.ql-root[data-reduce-motion="true"] .shimmer-text {
+  background-image: none;
+  -webkit-text-fill-color: var(--ink-2);
+  color: var(--ink-2);
+}
+
+/* Soft Radar 点阵画布 */
+.soft-radar {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ===== 发射台（新建空白对话态） ===== */
+.launchpad {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 24px 190px;
+  text-align: center;
+}
+.launch-logo { width: 44px; height: 44px; margin-bottom: 14px; }
+.launch-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  margin: 0 0 18px;
+}
+.launch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 620px;
+  margin-bottom: 20px;
+}
+.launch-chip {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 110ms var(--ease-std), border-color 110ms var(--ease-std), color 110ms var(--ease-std);
+}
+.launch-chip:hover { background: var(--hover); border-color: var(--border-strong); color: var(--ink); }
+.launch-assistants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+}
+@media (min-width: 780px) {
+  .launch-assistants { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; }
+}
+.assistant-card {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  transition: border-color 120ms var(--ease-std), background 120ms var(--ease-std);
+}
+.assistant-card:hover { border-color: var(--border-strong); background: var(--subtle); }
+.assistant-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-container);
+}
+.assistant-card-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.assistant-card-desc { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+/* ===== 悬浮底部输入区（真局部玻璃 + 一体化单壳 + 上沿托盘） ===== */
+.composer-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  padding: 28px 24px 14px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--fade-sheet-0) 0%, var(--fade-sheet-1) 60%, var(--fade-sheet-1) 100%);
+}
+.composer-inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  position: relative;
+  pointer-events: auto;
+}
+.ql-root[data-mode="launch"] .composer-inner { max-width: 680px; }
+
+/* 回到底部 / 有新内容 玻璃胶囊 */
+.jump-pill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  pointer-events: none;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--glass-pill);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: opacity 150ms var(--ease-std), transform 150ms var(--ease-glide);
+}
+.jump-pill.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.jump-pill .new-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  display: none;
+}
+.jump-pill.has-new .new-dot { display: inline-block; }
+
+/* 托盘（空态零占位；有待选/排队/附件时无缝贴合在输入框上沿） */
+.composer-tray {
+  display: none;
+  margin: 0 8px -10px;
+  padding: 8px 12px 16px;
+  border-radius: 14px 14px 0 0;
+  background: var(--glass-tray);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+  position: relative;
+  z-index: 1;
+}
+.composer-tray.open { display: flex; flex-direction: column; gap: 6px; }
+.tray-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tray-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tray-chip {
+  height: 24px;
+  padding: 0 7px 0 8px;
+  border-radius: var(--r-xs);
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 240px;
+}
+.tray-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tray-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.tray-btn:hover { background: var(--hover); }
+.tray-btn.primary { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+
+/* 单壳悬浮玻璃输入框 */
+.composer-shell {
+  position: relative;
+  z-index: 2;
+  border-radius: var(--r-input);
+  background: var(--glass-composer);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -1px 0 var(--glass-inner-bottom),
+    var(--glass-shadow-composer);
+  padding: 11px 12px 9px 14px;
+  transition: border-color 140ms var(--ease-std), box-shadow 140ms var(--ease-std);
+}
+.composer-shell:focus-within {
+  border-color: var(--glass-border-focus);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    var(--glass-focus-ring),
+    var(--glass-shadow-composer);
+}
+.composer-textarea {
+  width: 100%;
+  min-height: 26px;
+  max-height: 158px;
+  resize: none;
+  border: 0;
+  outline: none !important;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 2px 2px 6px;
+  display: block;
+}
+.composer-textarea::placeholder { color: var(--muted); }
+
+/* 统一单排底栏（不换行） */
+.composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.composer-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.composer-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.dock-pill {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 176px;
+  transition: background 110ms var(--ease-std), color 110ms var(--ease-std);
+}
+.dock-pill .ql-svg { color: var(--muted); }
+.dock-pill.danger-mark .ql-svg { color: var(--tertiary); }
+.dock-pill:hover { background: var(--hover); color: var(--ink); }
+.dock-pill .pill-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-pill.no-shrink { flex-shrink: 0; }
+.dock-pill.danger-mark { color: var(--tertiary); font-weight: 500; }
+.dock-pill.danger-mark:hover { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+.ql-root[data-theme="dark"] .dock-pill.danger-mark:hover { color: var(--tertiary); }
+.dock-stop-text {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--ink-2);
+  display: none;
+}
+.dock-stop-text:hover { background: var(--hover); color: var(--ink); }
+.dock-stop-text.visible { display: inline-flex; align-items: center; gap: 4px; }
+
+.primary-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 110ms var(--ease-std), transform 110ms var(--ease-std);
+}
+.primary-action:hover:not(:disabled) { background: var(--primary-hover); }
+.primary-action:active:not(:disabled) { transform: scale(0.95); }
+.primary-action.stop-mode {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.primary-action.stop-mode:hover { opacity: 0.88; }
+
+/* 玻璃浮层菜单 & `/` `@` 补全 */
+.glass-popover {
+  position: fixed;
+  z-index: 80;
+  min-width: 210px;
+  max-width: 340px;
+  padding: 5px;
+  border-radius: var(--r-lg);
+  background: var(--glass-popover);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-pop);
+  display: none;
+}
+.glass-popover.open { display: block; }
+.pop-title {
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.pop-item {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--ink);
+  transition: background 90ms var(--ease-std);
+}
+.pop-item:hover, .pop-item.active { background: var(--hover); }
+.pop-item.selected { color: var(--primary); font-weight: 500; }
+.pop-item.danger { color: var(--error); }
+.pop-item.danger:hover { background: var(--error-container); }
+.pop-item-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.pop-sep { height: 1px; background: var(--border-subtle); margin: 4px 2px; }
+.pop-seg {
+  display: flex;
+  gap: 3px;
+  padding: 4px 6px;
+  flex-wrap: wrap;
+}
+.pop-seg button {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+  font-size: 12px;
+  color: var(--ink-2);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+}
+.pop-seg button.selected {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+/* ===== 右侧轻量检视器抽屉 ===== */
+.inspector {
+  width: 0;
+  flex: 0 0 0;
+  overflow: hidden;
+  background: var(--sheet);
+  border-left: 0 solid var(--border);
+  display: flex;
+  flex-direction: column;
+  transition: width 200ms var(--ease-glide), flex-basis 200ms var(--ease-glide), border-left-width 140ms var(--ease-std);
+  z-index: 28;
+}
+.ql-root[data-booting="true"] .inspector { transition: none !important; }
+.ql-root[data-inspector="open"] .inspector {
+  width: var(--inspector-w);
+  flex: 0 0 var(--inspector-w);
+  border-left-width: 1px;
+}
+.inspector-head {
+  height: var(--topbar-h);
+  flex: 0 0 var(--topbar-h);
+  width: var(--inspector-w);
+  min-width: var(--inspector-w);
+  padding: 0 8px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.inspector-tabs { display: flex; gap: 2px; flex-shrink: 0; }
+.ins-tab {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.ins-tab:hover { background: var(--hover); color: var(--ink); }
+.ins-tab.active { background: var(--selected); color: var(--on-primary-container); font-weight: 500; }
+.inspector-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: var(--inspector-w);
+  min-width: var(--inspector-w);
+  overflow-y: auto;
+  padding: 14px;
+}
+.ins-file-row {
+  padding: 7px 8px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.ins-file-row:hover { background: var(--hover); }
+.ins-file-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--subtle);
+  gap: 1px;
+  margin: 10px 0 14px;
+}
+.ctx-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 2px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ctx-swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 7px; }
+
+/* 确认弹窗 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-box {
+  width: 100%;
+  max-width: 400px;
+  padding: 18px 20px;
+  border-radius: var(--r-xl);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--glass-shadow-pop);
+}
+.modal-title { font-size: 15px; font-weight: 600; color: var(--ink); margin: 0 0 8px; }
+.modal-body { font-size: 13px; color: var(--ink-2); line-height: 1.55; margin: 0 0 16px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* 轻提示 */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  z-index: 120;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: 12.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-std), transform 150ms var(--ease-glide);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 窄窗响应（900×600 下不换行不溢出） */
+@media (max-width: 960px) {
+  .timeline-scroll { padding-left: 18px; padding-right: 18px; }
+  .composer-dock { padding-left: 14px; padding-right: 14px; }
+  .dock-pill .pill-label.hide-narrow { display: none; }
+  .topbar-meta .hide-narrow { display: none; }
+  .ql-root[data-inspector="open"] .inspector {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    box-shadow: var(--glass-shadow-pop);
+  }
+}
+
+@keyframes ql-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- 隐藏 SVG 符号库：真实青鸾标识 + I4 自定义图标 + 通用精简图标 -->
+<svg style="display:none" aria-hidden="true">
+  <defs>
+    <symbol id="ql-logo-color" viewBox="0 0 1000 1000">
+      <g transform="translate(97.423 45.000) scale(0.8003518)">
+        <path fill="#055A69" fill-rule="evenodd" d="M831,882 L814,898 L789,916 L774,925 L742,941 L713,953 L687,962 L648,971 L625,973 L624,974 L587,974 L586,973 L581,973 L622,982 L628,982 L635,984 L645,984 L646,985 L660,985 L661,986 L689,986 L690,985 L708,984 L723,981 L738,976 L757,967 L771,958 L796,935 L818,906 Z M337,805 L304,837 L285,859 L274,874 L263,892 L256,907 L252,918 L248,936 L247,953 L248,954 L249,970 L254,987 L264,1007 L278,1026 L297,1045 L314,1058 L299,1038 L293,1027 L284,1004 L278,975 L277,946 L278,945 L278,935 L279,934 L280,922 L285,901 L296,871 L315,835 L325,820 Z M474,753 L462,777 L456,792 L448,822 L448,827 L447,828 L447,856 L451,874 L463,897 L480,916 L505,934 L525,944 L540,949 L530,942 L512,924 L502,912 L489,892 L476,862 L470,838 L469,820 L468,819 L468,792 L469,791 L470,774 L475,753 Z M929,663 L936,675 L940,685 L948,712 L949,725 L950,726 L950,737 L951,738 L951,752 L950,753 L949,773 L943,801 L933,828 L916,860 L903,879 L877,909 L858,927 L839,942 L805,963 L803,963 L801,965 L786,972 L756,983 L745,985 L737,988 L728,989 L759,988 L760,987 L767,987 L768,986 L774,986 L775,985 L802,981 L832,973 L871,958 L897,944 L924,925 L946,904 L966,877 L979,850 L985,829 L985,824 L988,811 L988,779 L987,778 L986,764 L979,739 L973,724 L964,707 L947,683 Z M492,224 L494,229 L501,239 L514,251 L528,258 L544,262 L570,262 L584,259 L605,252 L634,239 L653,234 L683,233 L693,235 L673,230 L646,230 L645,231 L627,233 L603,240 L576,246 L544,247 L525,243 L512,238 L503,233 Z M603,194 L628,196 L643,199 L661,205 L672,210 L692,223 L712,240 L707,224 L698,211 L690,204 L678,197 L664,192 L653,191 L652,190 L626,190 L625,191 L617,191 Z M520,152 L519,174 L520,175 L521,185 L525,196 L534,211 L543,220 L557,228 L575,233 L596,233 L597,232 L610,231 L633,225 L651,224 L652,223 L671,224 L683,228 L678,224 L656,214 L636,210 L622,210 L621,209 L614,209 L613,210 L612,209 L591,208 L569,202 L548,190 L538,181 L527,166 L521,153 L521,150 Z M491,101 L456,122 L430,142 L397,174 L375,202 L384,191 L411,164 L439,142 L469,124 L505,108 L543,97 L560,95 L561,94 L568,94 L569,93 L578,93 L579,92 L627,92 L628,93 L638,93 L639,94 L659,96 L687,103 L714,112 L730,120 L732,120 L734,122 L736,122 L750,129 L767,139 L804,166 L839,199 L863,227 L885,258 L903,292 L914,319 L921,342 L926,363 L928,381 L929,382 L929,389 L930,390 L930,400 L931,401 L931,430 L932,434 L931,435 L930,461 L929,462 L926,487 L918,520 L904,558 L894,578 L883,597 L868,619 L837,654 L808,678 L781,695 L809,680 L834,663 L850,650 L881,620 L901,596 L919,570 L934,544 L950,508 L958,484 L967,445 L969,421 L970,420 L970,407 L971,406 L971,371 L970,370 L970,358 L969,357 L967,335 L960,303 L958,299 L956,289 L952,280 L951,274 L938,244 L921,213 L900,183 L882,162 L853,135 L835,121 L805,102 L772,86 L747,77 L744,77 L741,75 L701,66 L685,65 L684,64 L673,64 L672,63 L619,64 L618,65 L610,65 L609,66 L590,68 L548,78 L522,87 L493,101 Z M93,2 L88,10 L80,28 L73,50 L68,73 L66,96 L65,97 L65,137 L66,138 L66,147 L67,148 L69,169 L78,204 L88,229 L96,244 L108,262 L121,278 L146,302 L145,303 L142,302 L104,278 L71,253 L43,226 L25,204 L14,187 L6,171 L5,171 L2,186 L2,221 L3,222 L3,230 L4,231 L6,248 L16,281 L32,314 L42,330 L52,343 L77,369 L98,386 L132,406 L160,418 L163,418 L172,422 L192,428 L191,429 L182,429 L181,428 L158,425 L138,420 L97,405 L76,394 L50,377 L40,369 L19,348 L14,341 L16,358 L23,383 L27,393 L43,423 L57,442 L75,461 L95,477 L126,495 L150,505 L174,512 L201,516 L202,517 L209,517 L210,518 L242,519 L243,520 L239,522 L229,524 L206,526 L205,527 L170,526 L169,525 L157,524 L132,517 L129,515 L124,514 L102,502 L113,524 L125,540 L146,559 L166,572 L183,580 L206,588 L223,592 L247,594 L248,595 L272,595 L273,594 L293,593 L323,587 L332,583 L335,584 L315,597 L293,607 L258,616 L237,617 L245,624 L267,636 L282,641 L306,646 L333,647 L334,646 L344,646 L345,645 L357,644 L377,639 L401,630 L436,611 L453,599 L458,594 L460,595 L446,615 L434,629 L421,641 L404,654 L385,664 L377,666 L371,669 L285,690 L253,702 L223,718 L204,732 L189,746 L171,769 L157,796 L153,807 L149,825 L155,812 L163,800 L183,779 L202,765 L223,754 L239,748 L245,747 L248,745 L261,742 L265,743 L250,759 L236,777 L233,783 L239,777 L250,769 L277,755 L288,751 L291,751 L297,748 L349,734 L352,732 L355,732 L373,725 L390,717 L392,718 L381,726 L363,735 L336,746 L328,748 L318,753 L313,754 L280,770 L265,779 L231,804 L210,825 L199,838 L185,858 L170,886 L168,893 L165,898 L157,925 L157,930 L154,942 L154,949 L153,950 L153,985 L154,986 L156,1004 L162,1026 L163,996 L166,981 L171,965 L182,942 L199,917 L232,883 L249,868 L304,824 L347,787 L393,754 L422,738 L424,739 L421,742 L404,754 L379,775 L356,798 L343,813 L325,839 L310,869 L301,898 L298,913 L298,921 L297,922 L297,954 L303,983 L311,1005 L325,1030 L343,1054 L366,1077 L378,1087 L395,1099 L428,1117 L443,1123 L467,1130 L446,1114 L425,1093 L407,1070 L398,1055 L383,1023 L377,1005 L378,1001 L391,1028 L409,1055 L433,1080 L444,1089 L447,1090 L457,1098 L467,1104 L485,1113 L511,1123 L535,1129 L553,1131 L554,1132 L563,1132 L564,1133 L583,1133 L584,1134 L612,1133 L613,1132 L636,1130 L668,1123 L701,1112 L718,1103 L722,1102 L707,1105 L696,1105 L695,1106 L668,1106 L667,1105 L656,1105 L655,1104 L642,1103 L619,1098 L606,1093 L600,1092 L577,1083 L551,1070 L526,1054 L507,1039 L478,1009 L465,990 L455,972 L444,944 L445,940 L456,962 L480,996 L502,1019 L530,1041 L559,1057 L588,1069 L619,1077 L637,1079 L638,1080 L648,1080 L649,1081 L693,1081 L694,1080 L725,1077 L760,1069 L794,1058 L822,1047 L869,1023 L902,1002 L937,974 L962,948 L983,921 L993,905 L1003,883 L998,890 L974,914 L945,937 L912,957 L880,972 L840,986 L801,995 L795,995 L775,999 L759,1000 L758,1001 L707,1003 L706,1002 L683,1002 L682,1001 L651,999 L650,998 L630,996 L599,990 L553,977 L548,974 L540,972 L505,956 L481,941 L464,928 L447,911 L439,901 L432,889 L427,878 L423,863 L423,858 L422,857 L422,831 L423,830 L424,820 L429,803 L442,775 L455,754 L474,729 L489,712 L519,682 L520,684 L512,694 L500,714 L489,743 L488,753 L487,754 L487,764 L486,765 L487,786 L493,808 L505,829 L519,843 L537,854 L530,846 L524,836 L519,823 L516,807 L516,787 L517,786 L518,774 L524,754 L532,737 L532,726 L531,725 L531,708 L532,706 L534,705 L536,707 L537,731 L543,762 L551,782 L553,784 L552,782 L553,757 L556,743 L563,724 L570,711 L583,693 L602,674 L611,667 L613,668 L600,688 L593,704 L609,693 L623,686 L628,685 L648,676 L650,674 L661,669 L674,660 L693,641 L707,619 L708,620 L708,625 L704,641 L697,656 L687,669 L692,667 L714,651 L731,633 L743,613 L749,597 L752,583 L757,571 L759,561 L759,554 L760,553 L760,534 L761,533 L764,539 L767,553 L767,560 L768,561 L768,584 L766,594 L774,579 L774,576 L777,569 L777,564 L779,557 L779,540 L774,519 L761,495 L762,494 L768,500 L777,512 L784,525 L787,536 L788,535 L788,508 L784,489 L777,471 L764,449 L741,423 L725,408 L710,390 L708,380 L706,376 L704,358 L709,340 L713,332 L722,321 L735,311 L750,303 L762,299 L777,296 L795,296 L796,297 L806,298 L810,300 L809,296 L804,289 L788,279 L758,272 L740,257 L724,250 L708,245 L692,242 L667,242 L653,245 L639,250 L627,256 L618,263 L627,259 L646,255 L663,255 L664,256 L646,264 L615,285 L591,294 L577,295 L567,293 L577,300 L596,305 L612,304 L625,299 L627,300 L615,317 L597,335 L579,346 L565,351 L542,352 L559,357 L580,357 L597,352 L613,343 L628,330 L651,300 L667,283 L680,276 L685,276 L686,277 L677,282 L667,290 L658,301 L651,312 L642,337 L635,384 L631,398 L628,404 L633,399 L640,389 L646,377 L649,366 L651,365 L652,366 L653,380 L659,406 L660,420 L661,421 L660,446 L658,455 L654,465 L647,476 L636,486 L624,491 L614,493 L605,493 L604,492 L597,492 L592,490 L588,490 L576,486 L557,477 L534,459 L520,443 L515,434 L510,428 L496,400 L486,384 L463,361 L451,353 L443,350 L435,345 L394,330 L371,319 L366,318 L329,299 L296,280 L266,260 L234,236 L223,225 L217,221 L182,185 L157,153 L146,137 L142,129 L137,123 L124,100 L113,77 L101,44 L95,19 Z"/>
+        <path fill="#078798" fill-rule="evenodd" d="M278,772 L265,779 L231,804 L202,834 L185,858 L170,886 L168,893 L165,898 L158,921 L154,942 L154,949 L153,950 L153,985 L154,986 L156,1004 L162,1024 L162,1003 L168,974 L173,960 L182,942 L199,917 L232,883 L267,853 L301,826 L301,823 L299,824 L301,825 L300,827 L297,825 L297,823 L294,820 L292,820 L290,823 L281,814 L280,809 L277,806 L280,802 L273,799 L270,795 L270,791 L266,787 L269,783 L269,780 L271,777 Z M366,833 L367,838 L366,849 L365,850 L366,876 L368,882 L368,887 L370,891 L370,895 L377,914 L388,935 L399,951 L409,963 L425,979 L438,990 L458,1004 L479,1016 L487,1019 L475,1005 L458,978 L444,944 L445,940 L456,962 L480,996 L502,1019 L530,1041 L559,1057 L588,1069 L619,1077 L637,1079 L638,1080 L648,1080 L649,1081 L693,1081 L694,1080 L725,1077 L745,1072 L749,1072 L802,1055 L822,1047 L853,1032 L860,1027 L884,1014 L902,1002 L937,974 L962,948 L983,921 L993,905 L1003,883 L998,890 L965,922 L933,945 L912,957 L880,972 L856,980 L853,982 L825,989 L821,991 L801,995 L795,995 L775,999 L759,1000 L758,1001 L746,1001 L745,1002 L707,1003 L706,1002 L670,1001 L669,1000 L660,1000 L659,999 L651,999 L650,998 L630,996 L599,990 L575,984 L535,970 L505,956 L481,941 L464,928 L447,911 L439,901 L427,878 L422,857 L422,831 L423,830 L424,820 L429,803 L442,775 L455,754 L474,729 L518,682 L508,690 L505,691 L485,705 L444,726 L426,737 L409,754 L387,783 L374,808 Z M506,605 L492,618 L476,630 L448,645 L433,651 L401,661 L388,664 L386,663 L364,671 L352,673 L340,677 L285,690 L253,702 L223,718 L196,739 L182,754 L171,769 L159,791 L153,807 L149,824 L155,812 L163,800 L183,779 L202,765 L223,754 L239,748 L245,747 L248,745 L261,742 L265,743 L250,759 L236,777 L233,783 L244,773 L266,760 L268,760 L282,753 L312,744 L307,736 L300,731 L301,730 L277,738 L267,744 L265,743 L289,720 L305,709 L316,704 L318,702 L339,694 L343,694 L353,691 L370,690 L371,689 L406,688 L407,687 L422,686 L441,681 L453,675 L457,675 L468,666 L480,654 L487,645 L500,622 Z M168,341 L174,358 L184,379 L200,404 L214,421 L227,434 L250,452 L266,462 L286,472 L311,481 L338,487 L353,488 L354,490 L357,490 L360,488 L375,488 L376,486 L367,483 L350,474 L330,459 L315,444 L305,431 L292,408 L291,402 L288,403 L284,401 L273,399 L249,391 L228,382 L194,362 L172,344 L169,340 Z M603,194 L628,196 L643,199 L661,205 L672,210 L692,223 L712,240 L707,224 L698,211 L690,204 L678,197 L664,192 L653,191 L652,190 L626,190 L625,191 L617,191 Z M520,152 L519,174 L520,175 L521,185 L525,196 L534,211 L543,220 L557,228 L575,233 L596,233 L597,232 L610,231 L633,225 L651,224 L652,223 L671,224 L683,228 L678,224 L656,214 L636,210 L622,210 L621,209 L614,209 L613,210 L612,209 L591,208 L569,202 L548,190 L538,181 L527,166 L521,153 L521,150 Z M137,124 L139,126 L139,131 L145,152 L145,156 L159,197 L170,220 L170,222 L188,255 L202,276 L222,301 L245,324 L265,340 L290,356 L329,374 L336,373 L346,376 L378,382 L400,389 L422,399 L441,412 L486,458 L497,467 L513,478 L539,491 L558,497 L574,500 L586,500 L587,501 L605,500 L627,493 L630,493 L630,492 L615,492 L614,493 L597,492 L576,486 L557,477 L537,462 L520,443 L515,434 L510,428 L496,400 L486,384 L463,361 L451,353 L443,350 L435,345 L389,328 L344,307 L296,280 L252,250 L217,221 L182,185 L165,164 L146,137 L142,129 Z"/>
+        <path fill="#36B3C0" fill-rule="evenodd" d="M472,758 L472,760 L470,762 L456,792 L448,822 L448,827 L447,828 L447,856 L451,874 L463,897 L480,916 L505,934 L525,944 L538,948 L530,942 L512,924 L502,912 L489,892 L476,862 L472,848 L470,832 L469,831 L469,824 L468,823 L468,784 L473,759 Z M929,663 L936,675 L940,685 L948,712 L949,725 L950,726 L950,737 L951,738 L951,752 L950,753 L949,773 L943,801 L933,828 L916,860 L903,879 L877,909 L858,927 L839,942 L805,963 L803,963 L801,965 L786,972 L756,983 L745,985 L737,988 L728,989 L759,988 L760,987 L767,987 L768,986 L774,986 L775,985 L802,981 L832,973 L871,958 L897,944 L924,925 L946,904 L966,877 L979,850 L985,829 L985,824 L988,811 L988,779 L987,778 L986,764 L979,739 L973,724 L964,707 L947,683 Z M241,477 L258,501 L277,519 L295,531 L316,541 L343,549 L353,550 L354,551 L363,551 L364,552 L389,552 L390,551 L406,550 L421,546 L425,547 L408,558 L388,567 L372,572 L357,574 L361,577 L382,583 L400,584 L401,585 L415,584 L435,578 L454,567 L486,539 L506,525 L486,531 L474,532 L473,533 L443,533 L442,532 L436,532 L419,528 L396,519 L381,510 L372,501 L374,500 L384,502 L414,502 L415,501 L424,501 L440,498 L405,495 L386,490 L377,486 L375,489 L360,489 L357,491 L335,492 L334,493 L300,492 L299,491 L292,491 L271,487 L252,481 L242,476 Z M668,367 L673,381 L681,397 L705,438 L717,465 L725,493 L727,521 L726,522 L725,539 L722,552 L716,568 L714,570 L714,572 L709,581 L698,596 L681,613 L666,624 L681,619 L695,612 L709,603 L720,594 L731,582 L740,569 L746,557 L751,543 L753,544 L754,547 L754,574 L755,574 L760,552 L760,529 L753,498 L742,475 L743,473 L775,509 L784,525 L787,536 L788,535 L787,501 L782,483 L770,458 L748,436 L706,407 L689,393 L675,378 Z"/>
+        <path fill="#D0A860" fill-rule="evenodd" d="M622,1106 L630,1106 L631,1104 L636,1103 L638,1104 L638,1106 L633,1107 L691,1106 L656,1105 L624,1099 L631,1102 L627,1103 L630,1104 Z M648,1105 L653,1104 L654,1106 L649,1107 Z M831,882 L820,893 L805,905 L774,925 L742,941 L713,953 L687,962 L660,968 L660,969 L662,968 L664,969 L663,970 L665,973 L663,975 L661,975 L657,969 L641,972 L625,973 L624,974 L587,974 L586,973 L581,973 L622,982 L628,982 L635,984 L645,984 L646,985 L660,985 L661,986 L689,986 L690,985 L708,984 L723,981 L738,976 L757,967 L771,958 L796,935 L818,906 Z M363,847 L362,863 L364,864 L364,847 Z M335,807 L304,837 L285,859 L274,874 L263,892 L256,907 L252,918 L248,936 L247,953 L248,954 L249,970 L254,987 L264,1007 L278,1026 L297,1045 L314,1058 L307,1050 L294,1029 L285,1007 L281,992 L279,976 L278,975 L278,966 L277,965 L277,946 L278,945 L279,928 L281,921 L279,916 L281,915 L282,917 L282,913 L289,889 L296,871 L315,835 Z M537,685 L533,686 L533,691 L532,692 L532,702 L533,703 L536,698 Z M415,445 L430,445 L431,447 L440,446 L440,445 Z M744,301 L749,302 L761,297 L762,299 L776,297 L777,294 L781,294 L782,296 L802,297 L810,300 L810,298 L804,289 L794,282 L785,278 L764,274 L757,271 L765,283 Z M492,224 L494,229 L501,239 L514,251 L528,258 L544,262 L546,260 L549,260 L550,262 L570,262 L584,259 L605,252 L634,239 L653,234 L683,233 L693,235 L673,230 L646,230 L645,231 L627,233 L591,243 L574,246 L573,248 L571,246 L566,247 L544,247 L540,246 L538,248 L536,245 L525,243 L506,235 Z M491,101 L456,122 L430,142 L397,174 L375,202 L384,191 L411,164 L439,142 L469,124 L505,108 L543,97 L560,95 L561,94 L568,94 L569,93 L578,93 L579,92 L627,92 L628,93 L638,93 L639,94 L659,96 L687,103 L714,112 L730,120 L732,120 L734,122 L736,122 L750,129 L767,139 L804,166 L839,199 L863,227 L885,258 L903,292 L914,319 L921,342 L926,363 L928,381 L929,382 L929,389 L930,390 L930,400 L931,401 L931,430 L932,434 L931,435 L930,461 L929,462 L926,487 L918,520 L904,558 L894,578 L883,597 L868,619 L837,654 L808,678 L781,695 L809,680 L834,663 L850,650 L881,620 L901,596 L919,570 L934,544 L950,508 L958,484 L967,445 L969,421 L970,420 L970,407 L971,406 L971,371 L970,370 L970,358 L969,357 L967,335 L960,303 L958,299 L956,289 L952,280 L951,274 L938,244 L921,213 L900,183 L882,162 L853,135 L835,121 L805,102 L772,86 L747,77 L744,77 L741,75 L701,66 L685,65 L684,64 L673,64 L672,63 L619,64 L618,65 L610,65 L609,66 L590,68 L548,78 L522,87 L493,101 Z"/>
+        <path fill="#E8BD6D" fill-rule="evenodd" d="M658,969 L661,974 L664,973 L662,970 L663,969 L661,970 Z M362,864 L362,884 L363,885 L364,901 L369,923 L378,949 L388,968 L399,985 L408,997 L434,1024 L468,1050 L493,1065 L495,1065 L497,1067 L527,1081 L551,1090 L554,1090 L583,1099 L610,1103 L611,1104 L619,1104 L620,1105 L629,1104 L626,1103 L630,1102 L625,1101 L623,1099 L606,1095 L574,1082 L539,1063 L515,1046 L489,1022 L479,1018 L458,1006 L442,995 L425,981 L401,956 L392,944 L381,926 L369,898 L365,881 L364,865 Z M448,680 L435,685 L422,688 L415,688 L407,690 L394,690 L393,691 L368,691 L367,692 L359,692 L339,696 L320,703 L305,711 L284,726 L271,739 L288,732 L310,726 L336,722 L342,720 L347,720 L353,718 L358,718 L381,712 L413,700 L438,687 Z M698,471 L697,471 L697,474 L692,487 L685,498 L673,510 L657,519 L642,523 L579,522 L578,523 L565,524 L552,527 L538,532 L526,538 L509,550 L497,562 L488,574 L485,580 L495,571 L511,560 L527,552 L544,546 L563,542 L583,541 L584,540 L602,541 L603,542 L601,545 L589,553 L574,568 L562,585 L552,604 L545,622 L545,625 L540,640 L540,644 L537,654 L537,660 L535,666 L534,684 L533,685 L537,684 L539,670 L545,648 L552,630 L559,616 L576,591 L596,571 L607,563 L619,557 L626,555 L638,555 L642,557 L648,563 L649,573 L647,578 L640,585 L632,589 L623,589 L619,587 L618,588 L624,593 L629,595 L642,595 L652,591 L663,581 L671,566 L673,558 L673,551 L683,537 L693,514 L698,488 Z M291,397 L293,406 L301,422 L316,443 L330,457 L352,473 L384,488 L387,488 L402,493 L424,495 L425,496 L447,496 L456,494 L456,493 L437,493 L436,492 L427,492 L426,491 L416,490 L404,487 L383,479 L364,468 L352,459 L327,433 L329,431 L343,438 L377,447 L409,449 L410,448 L423,448 L424,447 L430,447 L430,446 L415,446 L414,445 L393,443 L378,439 L374,439 L348,431 L320,418 L304,408 Z M761,298 L749,303 L745,303 L743,301 L749,295 L741,303 L736,311 L747,304 L760,299 L761,300 Z M138,135 L139,156 L140,157 L140,163 L141,164 L141,170 L144,186 L152,215 L154,218 L158,231 L163,240 L163,242 L165,244 L165,246 L179,270 L201,299 L230,327 L250,342 L266,352 L285,362 L309,372 L328,378 L350,383 L350,382 L330,376 L308,367 L274,348 L244,325 L215,295 L200,276 L188,258 L165,215 L153,186 L143,155 L139,135 Z"/>
+        <path fill="#F6F8F8" fill-rule="evenodd" d="M758,287 L738,292 L723,299 L717,303 L704,317 L697,333 L696,355 L702,375 L708,384 L709,384 L705,372 L704,358 L709,340 L713,332 L718,325 L728,316 L732,314 L740,303 Z M686,273 L709,273 L710,272 L725,273 L731,275 L734,278 L732,281 L726,282 L723,281 L721,279 L721,277 L721,279 L719,280 L713,276 L710,276 L714,280 L721,283 L730,283 L736,278 L746,280 L733,270 L729,268 L719,267 L718,266 L702,267 L689,271 Z"/>
+      </g>
+    </symbol>
+    <symbol id="ql-logo-white" viewBox="0 0 1000 1000">
+      <g transform="translate(97.423 45.000) scale(0.8003518)">
+        <path fill="#FFFFFF" fill-rule="evenodd" d="M831,882 L814,898 L789,916 L774,925 L742,941 L713,953 L687,962 L648,971 L625,973 L624,974 L587,974 L586,973 L581,973 L622,982 L628,982 L635,984 L645,984 L646,985 L660,985 L661,986 L689,986 L690,985 L708,984 L723,981 L738,976 L757,967 L771,958 L796,935 L818,906 Z M337,805 L304,837 L285,859 L274,874 L263,892 L256,907 L252,918 L248,936 L247,953 L248,954 L249,970 L254,987 L264,1007 L278,1026 L297,1045 L314,1058 L299,1038 L293,1027 L284,1004 L278,975 L277,946 L278,945 L278,935 L279,934 L280,922 L285,901 L296,871 L315,835 L325,820 Z M474,753 L462,777 L456,792 L448,822 L448,827 L447,828 L447,856 L451,874 L463,897 L480,916 L505,934 L525,944 L540,949 L530,942 L512,924 L502,912 L489,892 L476,862 L470,838 L469,820 L468,819 L468,792 L469,791 L470,774 L475,753 Z M929,663 L936,675 L940,685 L948,712 L949,725 L950,726 L950,737 L951,738 L951,752 L950,753 L949,773 L943,801 L933,828 L916,860 L903,879 L877,909 L858,927 L839,942 L805,963 L803,963 L801,965 L786,972 L756,983 L745,985 L737,988 L728,989 L759,988 L760,987 L767,987 L768,986 L774,986 L775,985 L802,981 L832,973 L871,958 L897,944 L924,925 L946,904 L966,877 L979,850 L985,829 L985,824 L988,811 L988,779 L987,778 L986,764 L979,739 L973,724 L964,707 L947,683 Z M492,224 L494,229 L501,239 L514,251 L528,258 L544,262 L570,262 L584,259 L605,252 L634,239 L653,234 L683,233 L693,235 L673,230 L646,230 L645,231 L627,233 L603,240 L576,246 L544,247 L525,243 L512,238 L503,233 Z M603,194 L628,196 L643,199 L661,205 L672,210 L692,223 L712,240 L707,224 L698,211 L690,204 L678,197 L664,192 L653,191 L652,190 L626,190 L625,191 L617,191 Z M520,152 L519,174 L520,175 L521,185 L525,196 L534,211 L543,220 L557,228 L575,233 L596,233 L597,232 L610,231 L633,225 L651,224 L652,223 L671,224 L683,228 L678,224 L656,214 L636,210 L622,210 L621,209 L614,209 L613,210 L612,209 L591,208 L569,202 L548,190 L538,181 L527,166 L521,153 L521,150 Z M491,101 L456,122 L430,142 L397,174 L375,202 L384,191 L411,164 L439,142 L469,124 L505,108 L543,97 L560,95 L561,94 L568,94 L569,93 L578,93 L579,92 L627,92 L628,93 L638,93 L639,94 L659,96 L687,103 L714,112 L730,120 L732,120 L734,122 L736,122 L750,129 L767,139 L804,166 L839,199 L863,227 L885,258 L903,292 L914,319 L921,342 L926,363 L928,381 L929,382 L929,389 L930,390 L930,400 L931,401 L931,430 L932,434 L931,435 L930,461 L929,462 L926,487 L918,520 L904,558 L894,578 L883,597 L868,619 L837,654 L808,678 L781,695 L809,680 L834,663 L850,650 L881,620 L901,596 L919,570 L934,544 L950,508 L958,484 L967,445 L969,421 L970,420 L970,407 L971,406 L971,371 L970,370 L970,358 L969,357 L967,335 L960,303 L958,299 L956,289 L952,280 L951,274 L938,244 L921,213 L900,183 L882,162 L853,135 L835,121 L805,102 L772,86 L747,77 L744,77 L741,75 L701,66 L685,65 L684,64 L673,64 L672,63 L619,64 L618,65 L610,65 L609,66 L590,68 L548,78 L522,87 L493,101 Z M93,2 L88,10 L80,28 L73,50 L68,73 L66,96 L65,97 L65,137 L66,138 L66,147 L67,148 L69,169 L78,204 L88,229 L96,244 L108,262 L121,278 L146,302 L145,303 L142,302 L104,278 L71,253 L43,226 L25,204 L14,187 L6,171 L5,171 L2,186 L2,221 L3,222 L3,230 L4,231 L6,248 L16,281 L32,314 L42,330 L52,343 L77,369 L98,386 L132,406 L160,418 L163,418 L172,422 L192,428 L191,429 L182,429 L181,428 L158,425 L138,420 L97,405 L76,394 L50,377 L40,369 L19,348 L14,341 L16,358 L23,383 L27,393 L43,423 L57,442 L75,461 L95,477 L126,495 L150,505 L174,512 L201,516 L202,517 L209,517 L210,518 L242,519 L243,520 L239,522 L229,524 L206,526 L205,527 L170,526 L169,525 L157,524 L132,517 L129,515 L124,514 L102,502 L113,524 L125,540 L146,559 L166,572 L183,580 L206,588 L223,592 L247,594 L248,595 L272,595 L273,594 L293,593 L323,587 L332,583 L335,584 L315,597 L293,607 L258,616 L237,617 L245,624 L267,636 L282,641 L306,646 L333,647 L334,646 L344,646 L345,645 L357,644 L377,639 L401,630 L436,611 L453,599 L458,594 L460,595 L446,615 L434,629 L421,641 L404,654 L385,664 L377,666 L371,669 L285,690 L253,702 L223,718 L204,732 L189,746 L171,769 L157,796 L153,807 L149,825 L155,812 L163,800 L183,779 L202,765 L223,754 L239,748 L245,747 L248,745 L261,742 L265,743 L250,759 L236,777 L233,783 L239,777 L250,769 L277,755 L288,751 L291,751 L297,748 L349,734 L352,732 L355,732 L373,725 L390,717 L392,718 L381,726 L363,735 L336,746 L328,748 L318,753 L313,754 L280,770 L265,779 L231,804 L210,825 L199,838 L185,858 L170,886 L168,893 L165,898 L157,925 L157,930 L154,942 L154,949 L153,950 L153,985 L154,986 L156,1004 L162,1026 L163,996 L166,981 L171,965 L182,942 L199,917 L232,883 L249,868 L304,824 L347,787 L393,754 L422,738 L424,739 L421,742 L404,754 L379,775 L356,798 L343,813 L325,839 L310,869 L301,898 L298,913 L298,921 L297,922 L297,954 L303,983 L311,1005 L325,1030 L343,1054 L366,1077 L378,1087 L395,1099 L428,1117 L443,1123 L467,1130 L446,1114 L425,1093 L407,1070 L398,1055 L383,1023 L377,1005 L378,1001 L391,1028 L409,1055 L433,1080 L444,1089 L447,1090 L457,1098 L467,1104 L485,1113 L511,1123 L535,1129 L553,1131 L554,1132 L563,1132 L564,1133 L583,1133 L584,1134 L612,1133 L613,1132 L636,1130 L668,1123 L701,1112 L718,1103 L722,1102 L707,1105 L696,1105 L695,1106 L668,1106 L667,1105 L656,1105 L655,1104 L642,1103 L619,1098 L606,1093 L600,1092 L577,1083 L551,1070 L526,1054 L507,1039 L478,1009 L465,990 L455,972 L444,944 L445,940 L456,962 L480,996 L502,1019 L530,1041 L559,1057 L588,1069 L619,1077 L637,1079 L638,1080 L648,1080 L649,1081 L693,1081 L694,1080 L725,1077 L760,1069 L794,1058 L822,1047 L869,1023 L902,1002 L937,974 L962,948 L983,921 L993,905 L1003,883 L998,890 L974,914 L945,937 L912,957 L880,972 L840,986 L801,995 L795,995 L775,999 L759,1000 L758,1001 L707,1003 L706,1002 L683,1002 L682,1001 L651,999 L650,998 L630,996 L599,990 L553,977 L548,974 L540,972 L505,956 L481,941 L464,928 L447,911 L439,901 L432,889 L427,878 L423,863 L423,858 L422,857 L422,831 L423,830 L424,820 L429,803 L442,775 L455,754 L474,729 L489,712 L519,682 L520,684 L512,694 L500,714 L489,743 L488,753 L487,754 L487,764 L486,765 L487,786 L493,808 L505,829 L519,843 L537,854 L530,846 L524,836 L519,823 L516,807 L516,787 L517,786 L518,774 L524,754 L532,737 L532,726 L531,725 L531,708 L532,706 L534,705 L536,707 L537,731 L543,762 L551,782 L553,784 L552,782 L553,757 L556,743 L563,724 L570,711 L583,693 L602,674 L611,667 L613,668 L600,688 L593,704 L609,693 L623,686 L628,685 L648,676 L650,674 L661,669 L674,660 L693,641 L707,619 L708,620 L708,625 L704,641 L697,656 L687,669 L692,667 L714,651 L731,633 L743,613 L749,597 L752,583 L757,571 L759,561 L759,554 L760,553 L760,534 L761,533 L764,539 L767,553 L767,560 L768,561 L768,584 L766,594 L774,579 L774,576 L777,569 L777,564 L779,557 L779,540 L774,519 L761,495 L762,494 L768,500 L777,512 L784,525 L787,536 L788,535 L788,508 L784,489 L777,471 L764,449 L741,423 L725,408 L710,390 L708,380 L706,376 L704,358 L709,340 L713,332 L722,321 L735,311 L750,303 L762,299 L777,296 L795,296 L796,297 L806,298 L810,300 L809,296 L804,289 L788,279 L758,272 L740,257 L724,250 L708,245 L692,242 L667,242 L653,245 L639,250 L627,256 L618,263 L627,259 L646,255 L663,255 L664,256 L646,264 L615,285 L591,294 L577,295 L567,293 L577,300 L596,305 L612,304 L625,299 L627,300 L615,317 L597,335 L579,346 L565,351 L542,352 L559,357 L580,357 L597,352 L613,343 L628,330 L651,300 L667,283 L680,276 L685,276 L686,277 L677,282 L667,290 L658,301 L651,312 L642,337 L635,384 L631,398 L628,404 L633,399 L640,389 L646,377 L649,366 L651,365 L652,366 L653,380 L659,406 L660,420 L661,421 L660,446 L658,455 L654,465 L647,476 L636,486 L624,491 L614,493 L605,493 L604,492 L597,492 L592,490 L588,490 L576,486 L557,477 L534,459 L520,443 L515,434 L510,428 L496,400 L486,384 L463,361 L451,353 L443,350 L435,345 L394,330 L371,319 L366,318 L329,299 L296,280 L266,260 L234,236 L223,225 L217,221 L182,185 L157,153 L146,137 L142,129 L137,123 L124,100 L113,77 L101,44 L95,19 Z"/>
+      </g>
+    </symbol>
+    <!-- I4 自定义图标 -->
+    <symbol id="i4-new-session" viewBox="0 0 24 24"><path d="M20 11.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6"/><path d="M6.5 8h9"/><path d="M18 15.5v6M15 18.5h6"/></symbol>
+    <symbol id="i4-workspace" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="8.5" cy="13.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/><path d="M8.5 13.5h6"/></symbol>
+    <symbol id="i4-assistant" viewBox="0 0 24 24"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18 16l.7 2.3L21 19l-2.3.7L18 22l-.7-2.3L15 19l2.3-.7z"/></symbol>
+    <symbol id="i4-tool-approval" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v7h7"/><path d="M8.5 15l2 2 4-4"/></symbol>
+    <!-- 通用精简图标 -->
+    <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="ic-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="ic-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ic-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="ic-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="ic-sidebar-l" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+    <symbol id="ic-inspector" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="ic-quote" viewBox="0 0 24 24"><path d="M10 11H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3v6a4 4 0 0 1-3 4M20 11h-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3v6a4 4 0 0 1-3 4"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="ic-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="ic-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+    <symbol id="ic-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ic-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="ic-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="ic-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="ic-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="ic-spark" viewBox="0 0 24 24"><path d="M12 3l1.6 4.8L18.5 9.5l-4.9 1.7L12 16l-1.6-4.8-4.9-1.7 4.9-1.7z"/><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"/></symbol>
+    <symbol id="ic-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M18 8.5a6.5 6.5 0 0 1-6.5 6.5H8.5"/></symbol>
+    <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="ic-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8V4z"/></symbol>
+    <symbol id="ic-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  </defs>
+</svg>
+
+<div id="qlRoot" class="ql-root" data-theme="light" data-glass="frosted" data-detail="expanded" data-reduce-motion="false" data-sidebar="open" data-inspector="closed" data-mode="chat" data-proto="open">
+  <!-- 顶部原型体验栏 -->
+  <header class="proto-bar">
+    <div class="proto-group">
+      <span class="proto-brand-tag"><span class="proto-dot"></span>青鸾 v7 交互原型</span>
+      <span class="proto-sep"></span>
+      <button id="btnReplay" class="proto-btn" type="button" title="重放完整思考、工具与流式正文下沉流程">
+        <svg class="ql-svg ql-svg-xs"><use href="#ic-play"/></svg>重放流式任务
+      </button>
+      <button id="btnApproval" class="proto-btn" type="button">
+        <svg class="ql-svg ql-svg-xs"><use href="#i4-tool-approval"/></svg>触发工具审批
+      </button>
+      <button id="btnLaunch" class="proto-btn" type="button">
+        <svg class="ql-svg ql-svg-xs"><use href="#i4-new-session"/></svg>发射台
+      </button>
+    </div>
+    <div class="proto-group">
+      <button id="btnTheme" class="proto-btn" type="button">
+        <svg class="ql-svg ql-svg-xs"><use id="themeIconUse" href="#ic-moon"/></svg><span id="themeLabel">深色</span>
+      </button>
+      <button id="btnGlass" class="proto-btn active" type="button">真玻璃</button>
+      <button id="btnDetail" class="proto-btn active" type="button">过程展开</button>
+      <button id="btnMotion" class="proto-btn" type="button">减少动效</button>
+      <span class="proto-sep"></span>
+      <button id="btnProtoCollapse" class="proto-btn" type="button" title="收起体验栏观察纯净桌面窗口">收起</button>
+    </div>
+  </header>
+
+  <button id="btnProtoExpand" class="proto-float-btn" type="button">
+    <span class="proto-dot"></span>体验控制
+  </button>
+
+  <!-- 桌面工作台主体 -->
+  <div class="app-shell">
+    <!-- 侧栏 -->
+    <aside class="sidebar" aria-label="会话侧栏">
+      <div class="sidebar-head">
+        <div class="brand-mark">
+          <svg class="brand-logo logo-light"><use href="#ql-logo-color"/></svg>
+          <svg class="brand-logo logo-dark"><use href="#ql-logo-white"/></svg>
+          <span>青鸾</span>
+        </div>
+        <button id="btnCollapseSidebar" class="icon-btn" type="button" title="收起侧栏 (⌘B)" aria-label="收起侧栏">
+          <svg class="ql-svg"><use href="#ic-sidebar-l"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-controls">
+        <button id="btnNewChat" class="new-chat-btn" type="button">
+          <svg class="ql-svg"><use href="#i4-new-session"/></svg>
+          <span>新建对话</span>
+          <span class="new-chat-kbd" id="newChatKbd">⌘N</span>
+        </button>
+        <div id="searchWrap" class="search-wrap">
+          <svg class="ql-svg ql-svg-sm search-icon"><use href="#ic-search"/></svg>
+          <input id="sidebarSearch" class="search-input" type="text" placeholder="搜索会话" aria-label="搜索会话" />
+          <button id="searchClear" class="search-clear" type="button" title="清除搜索" aria-label="清除搜索">
+            <svg class="ql-svg ql-svg-xs"><use href="#ic-x"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="sidebarList" class="sidebar-scroll"></div>
+
+      <div class="sidebar-footer">
+        <button id="btnSettings" class="sidebar-footer-btn" type="button">
+          <svg class="ql-svg"><use href="#ic-settings"/></svg>
+          <span>设置</span>
+          <span class="conn-dot" title="已连接本地运行时"></span>
+        </button>
+      </div>
+
+      <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="调整侧栏宽度"></div>
+    </aside>
+
+    <!-- 主舞台 -->
+    <main class="stage">
+      <!-- 顶部悬浮玻璃栏 -->
+      <div class="topbar">
+        <div class="topbar-left">
+          <button id="btnExpandSidebar" class="icon-btn" type="button" title="展开侧栏 (⌘B)" aria-label="展开侧栏" style="display:none">
+            <svg class="ql-svg"><use href="#ic-sidebar-l"/></svg>
+          </button>
+          <div class="topbar-title-group">
+            <span id="topbarTitle" class="topbar-title">优化对话工作区与动效</span>
+            <span id="topbarMeta" class="topbar-meta">
+              <span class="topbar-sep hide-narrow">·</span>
+              <span id="topbarWs" class="hide-narrow">qingluan</span>
+              <span class="topbar-sep hide-narrow">·</span>
+              <span id="topbarBranch" class="hide-narrow topbar-branch"><svg class="ql-svg ql-svg-xs"><use href="#ic-git"/></svg>feat/ui-system-v7</span>
+            </span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="btnCtxRing" class="ctx-ring-btn" type="button" title="上下文用量">
+            <svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true">
+              <circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--border-strong)" stroke-width="2.2"/>
+              <circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-dasharray="40.84" stroke-dashoffset="27.36" stroke-linecap="round" transform="rotate(-90 9 9)"/>
+            </svg>
+            <span class="ql-mono">33%</span>
+          </button>
+          <button id="btnChanges" class="changes-pill" type="button" title="变更对比">
+            <span class="c-add">+42</span>
+            <span class="c-del">-18</span>
+          </button>
+          <button id="btnToggleInspector" class="icon-btn" type="button" title="检视器" aria-label="检视器">
+            <svg class="ql-svg"><use href="#ic-inspector"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 滚动消息时间线（物理贯穿顶栏与悬浮输入框背后） -->
+      <div id="timelineScroll" class="timeline-scroll" tabindex="0">
+        <div id="timelineInner" class="timeline-inner"></div>
+      </div>
+
+      <!-- 发射台视图 -->
+      <div id="launchpadView" class="launchpad" style="display:none">
+        <svg class="launch-logo logo-light"><use href="#ql-logo-color"/></svg>
+        <svg class="launch-logo logo-dark"><use href="#ql-logo-white"/></svg>
+        <h1 class="launch-title">今天想做什么？</h1>
+        <div class="launch-chips">
+          <button class="launch-chip" type="button" data-prompt="审查当前分支相对于 main 的核心改动，指出潜在风险与缺失测试。">审查当前变更</button>
+          <button class="launch-chip" type="button" data-prompt="梳理对话时间线与悬浮输入框的层级结构，整理出最小重构步骤。">梳理项目结构</button>
+          <button class="launch-chip" type="button" data-prompt="整理 0.1.0-alpha.3 候选版本的更新摘要与已知限制。">整理发布文档</button>
+        </div>
+        <div class="launch-assistants" id="launchAssistants"></div>
+      </div>
+
+      <!-- 悬浮真玻璃底部输入区 -->
+      <div class="composer-dock">
+        <div class="composer-inner">
+          <button id="jumpPill" class="jump-pill" type="button">
+            <span class="new-dot"></span>
+            <svg class="ql-svg ql-svg-xs"><use href="#ic-arrow-down"/></svg>
+            <span id="jumpPillLabel">回到底部</span>
+          </button>
+
+          <!-- 无缝贴合托盘（仅在有附件、引用、待选或队列时显示） -->
+          <div id="composerTray" class="composer-tray"></div>
+
+          <!-- 单壳一体化悬浮玻璃输入框 -->
+          <div class="composer-shell">
+            <textarea id="composerInput" class="composer-textarea" rows="1" placeholder="输入消息，/ 调用命令或技能，@ 引用工作区文件"></textarea>
+            <div class="composer-bar">
+              <div class="composer-bar-left">
+                <button id="btnAttach" class="icon-btn" type="button" title="添加附件" aria-label="添加附件" style="width:28px;height:28px">
+                  <svg class="ql-svg ql-svg-sm"><use href="#ic-paperclip"/></svg>
+                </button>
+                <button id="btnWorkspace" class="dock-pill" type="button" title="工作区" style="display:none">
+                  <svg class="ql-svg ql-svg-xs"><use href="#i4-workspace"/></svg>
+                  <span class="pill-label" id="workspaceLabel">qingluan</span>
+                </button>
+                <button id="btnModel" class="dock-pill" type="button" title="模型与思考深度">
+                  <svg class="ql-svg ql-svg-xs"><use href="#ic-cpu"/></svg>
+                  <span class="pill-label" id="modelLabel">Claude Sonnet · 中</span>
+                </button>
+                <button id="btnAssistant" class="dock-pill" type="button" title="助手">
+                  <svg class="ql-svg ql-svg-xs"><use href="#i4-assistant"/></svg>
+                  <span class="pill-label hide-narrow" id="assistantLabel">默认助手</span>
+                </button>
+                <button id="btnPermission" class="dock-pill no-shrink" type="button" title="工具权限">
+                  <svg class="ql-svg ql-svg-xs"><use href="#ic-shield"/></svg>
+                  <span class="pill-label" id="permissionLabel">每次询问</span>
+                </button>
+              </div>
+              <div class="composer-bar-right">
+                <button id="btnStopText" class="dock-stop-text" type="button">
+                  <svg class="ql-svg ql-svg-xs"><use href="#ic-stop"/></svg>停止
+                </button>
+                <button id="btnPrimaryAction" class="primary-action" type="button" title="发送 (Enter)" aria-label="发送">
+                  <svg class="ql-svg ql-svg-sm"><use id="primaryIconUse" href="#ic-arrow-up"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右侧轻量检视器 -->
+    <aside class="inspector" aria-label="检视器">
+      <div class="inspector-head">
+        <div class="inspector-tabs">
+          <button class="ins-tab active" data-tab="changes" type="button">变更</button>
+          <button class="ins-tab" data-tab="files" type="button">文件</button>
+          <button class="ins-tab" data-tab="context" type="button">上下文</button>
+        </div>
+        <button id="btnCloseInspector" class="icon-btn" type="button" title="关闭检视器" aria-label="关闭检视器">
+          <svg class="ql-svg ql-svg-sm"><use href="#ic-x"/></svg>
+        </button>
+      </div>
+      <div id="inspectorBody" class="inspector-scroll"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- 统一玻璃浮层菜单 / 补全弹层 -->
+<div id="glassPopover" class="glass-popover" role="menu"></div>
+
+<!-- 确认弹窗（如开启「完全访问」） -->
+<div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h2 id="modalTitle" class="modal-title"></h2>
+    <p id="modalBody" class="modal-body"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn-secondary" type="button">取消</button>
+      <button id="modalConfirm" class="btn-primary" type="button">确认</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const root = document.getElementById('qlRoot');
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+  document.getElementById('newChatKbd').textContent = isMac ? '⌘N' : 'Ctrl+N';
+
+  // ===== 主题自动检测与同步 =====
+  let themeManual = false;
+  function detectHostTheme() {
+    if (document.documentElement.classList.contains('dark')) return 'dark';
+    if (document.documentElement.classList.contains('light')) return 'light';
+    return 'light';
+  }
+  function applyTheme(t, manual = false) {
+    if (manual) themeManual = true;
+    root.dataset.theme = t;
+    const isDark = t === 'dark';
+    document.getElementById('themeLabel').textContent = isDark ? '浅色' : '深色';
+    document.getElementById('themeIconUse').setAttribute('href', isDark ? '#ic-sun' : '#ic-moon');
+    drawAllRadars(performance.now());
+  }
+  window.addEventListener('themechange', () => {
+    if (!themeManual) applyTheme(detectHostTheme(), false);
+  });
+
+  // ===== 状态 =====
+  const state = {
+    activeSessionId: 's-main',
+    sidebarCollapsed: false,
+    inspectorOpen: false,
+    inspectorTab: 'changes',
+    glass: 'frosted',
+    detail: 'expanded',
+    reduceMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false,
+    search: '',
+    collapsedWorkspaces: new Set(['ws-docs']),
+    archivedExpanded: false,
+    model: { id: 'sonnet', name: 'Claude Sonnet', thinking: '中', levels: ['关', '低', '中', '高'] },
+    assistant: '默认助手',
+    workspace: 'qingluan',
+    permission: '每次询问',
+    attachments: [],
+    pendingItems: [], // 执行中发送后待选引导/排队
+    queuedItems: [],  // 已入队
+    isBusy: false,
+    runSince: performance.now(),
+    popoverType: null,
+    popoverAnchor: null,
+    popoverIndex: 0,
+    popoverItems: [],
+    approvalResolved: false,
+  };
+
+  const models = [
+    { id: 'sonnet', name: 'Claude Sonnet', levels: ['关', '低', '中', '高'] },
+    { id: 'opus', name: 'Claude Opus', levels: ['低', '中', '高', '极高'] },
+    { id: 'gpt', name: 'GPT-5 Codex', levels: ['低', '中', '高'] },
+    { id: 'qwen', name: 'Qwen3 Coder', levels: ['关'] },
+  ];
+  const assistants = [
+    { name: '默认助手', desc: '全能开发协作' },
+    { name: '代码评审', desc: '只读检查与风险' },
+    { name: '架构设计', desc: '方案拆解与权衡' },
+    { name: '排障调试', desc: '定位与复现分析' },
+  ];
+  const permissions = [
+    { name: '每次询问', desc: '每次工具调用前请求确认' },
+    { name: '自动审批', desc: '放行工作区常规读写与检索' },
+    { name: '主代理自动审批', desc: '按安全规则与白名单放行' },
+    { name: '完全访问', desc: '不经过工具审批，需谨慎开启', danger: true },
+  ];
+  const slashCommands = [
+    { cmd: '/review', desc: '审查当前工作区 Git 变更' },
+    { cmd: '/compact', desc: '手动压缩当前会话上下文' },
+    { cmd: '/plan', desc: '先拆解实现步骤再修改文件' },
+    { cmd: '/skill:flutter-perf', desc: '排查滚动帧率与重建开销' },
+  ];
+  const workspaceFiles = [
+    { path: 'apps/client/lib/features/chat/conversation_stage.dart', desc: '对话舞台与叠层布局' },
+    { path: 'apps/client/lib/features/chat/composer_surface.dart', desc: '悬浮输入框材质' },
+    { path: 'apps/client/lib/features/chat/turn_activity_bar.dart', desc: '轮次状态与阶段动效' },
+    { path: 'apps/client/lib/features/session/sidebar.dart', desc: '侧栏分组与搜索' },
+    { path: 'docs/design-system.md', desc: '视觉设计规范令牌' },
+  ];
+
+  const workspaces = [
+    { id: 'ws-ql', name: 'qingluan' },
+    { id: 'ws-docs', name: 'docs-site' },
+  ];
+  const sessions = [
+    { id: 's-main', ws: 'ws-ql', title: '优化对话工作区与动效', status: 'idle', archived: false },
+    { id: 's-approval', ws: 'ws-ql', title: '排查 Windows 安装器权限', status: 'waiting', archived: false },
+    { id: 's-bun', ws: 'ws-ql', title: 'Bun 运行时许可核对', status: 'idle', archived: false },
+    { id: 's-rel', ws: 'ws-docs', title: '整理 0.1.0 发布说明', status: 'idle', archived: false },
+    { id: 's-free', ws: null, title: '流式 Markdown 方案对比', status: 'idle', archived: false },
+    { id: 's-old', ws: 'ws-ql', title: '早期模型服务商分栏走查', status: 'idle', archived: true },
+  ];
+
+  // ===== Soft Radar 5×5 点阵雷达引擎（严格对齐 OpenCode spinner-radar.ts） =====
+  const RADAR_SPAN = 5;
+  const RADAR_LOOP_MS = 1800;
+  const RADAR_DIM = 0.20;
+  const RADAR_FADE = [1, 0.987, 0.934, 0.812, 0.599, 0.384, 0.238, 0.143, 0.081, 0.041, 0.017, 0.004, 0];
+  const RADAR_DOTS = [];
+  for (let i = 0; i < RADAR_SPAN * RADAR_SPAN; i++) {
+    const gx = (i % RADAR_SPAN) - 2;
+    const gy = Math.floor(i / RADAR_SPAN) - 2;
+    const angle = (Math.atan2(gx, -gy) / (Math.PI * 2) + 1) % 1;
+    RADAR_DOTS.push({ gx, gy, at: angle, steady: gx === 0 && gy === 0 });
+  }
+  function radarDotAlpha(dot, phase) {
+    if (dot.steady) return RADAR_DIM + (1 - RADAR_DIM) * 0.55;
+    const delta = ((phase - dot.at) % 1 + 1) % 1;
+    if (delta > 0.48) return RADAR_DIM;
+    const t = (delta / 0.48) * (RADAR_FADE.length - 1);
+    const idx = Math.floor(t);
+    const frac = t - idx;
+    const a = RADAR_FADE[idx];
+    const b = RADAR_FADE[Math.min(idx + 1, RADAR_FADE.length - 1)];
+    const lvl = 0.82 * (a + (b - a) * frac);
+    return RADAR_DIM + (1 - RADAR_DIM) * lvl;
+  }
+  function drawRadarCanvas(canvas, phase, color) {
+    const size = Number(canvas.dataset.size || 14);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(size * dpr) || canvas.height !== Math.round(size * dpr)) {
+      canvas.width = Math.round(size * dpr);
+      canvas.height = Math.round(size * dpr);
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    const unit = size / 16;
+    const dotSize = 2.05 * unit;
+    const pitch = 3.0 * unit;
+    const r = 0.45 * unit;
+    ctx.fillStyle = color;
+    for (const d of RADAR_DOTS) {
+      const alpha = state.reduceMotion ? (d.steady ? 0.95 : 0.42) : radarDotAlpha(d, phase);
+      const x = 8 * unit + d.gx * pitch - dotSize / 2;
+      const y = 8 * unit + d.gy * pitch - dotSize / 2;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, dotSize, dotSize, r) : ctx.rect(x, y, dotSize, dotSize);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawAllRadars(now) {
+    const phase = ((now - state.runSince) / RADAR_LOOP_MS) % 1;
+    const cs = getComputedStyle(root);
+    const primary = cs.getPropertyValue('--primary').trim() || '#0A7380';
+    const muted = cs.getPropertyValue('--ink-2').trim() || '#52525B';
+    document.querySelectorAll('canvas.soft-radar').forEach((c) => {
+      const col = c.dataset.tone === 'muted' ? muted : primary;
+      drawRadarCanvas(c, phase, col);
+    });
+  }
+  function createRadar(size = 14, tone = 'primary') {
+    const c = document.createElement('canvas');
+    c.className = 'soft-radar';
+    c.dataset.size = String(size);
+    c.dataset.tone = tone;
+    return c;
+  }
+
+  // ===== 全局动效时钟（同相驱动 Soft Radar + 连续相位 Shimmer） =====
+  function animLoop(now) {
+    const hasRadar = document.querySelector('canvas.soft-radar');
+    if (hasRadar) drawAllRadars(now);
+    const shimmers = document.querySelectorAll('.shimmer-text');
+    if (shimmers.length && !state.reduceMotion) {
+      shimmers.forEach((el) => {
+        const w = el.offsetWidth || 120;
+        const speed = el.dataset.speed === 'fast' ? 190 : 145;
+        const band = 140;
+        const span = w + band * 2;
+        const period = span / speed;
+        const t = ((now - state.runSince) / 1000) % period;
+        const x = -band + t * speed;
+        el.style.setProperty('--shimmer-x', `${x.toFixed(1)}px`);
+      });
+    }
+    requestAnimationFrame(animLoop);
+  }
+  requestAnimationFrame(animLoop);
+
+  // ===== 羽化滚筒 + Steady 防抖 =====
+  function measureTextWidth(text, font) {
+    const span = document.createElement('span');
+    span.style.cssText = 'position:fixed;visibility:hidden;white-space:nowrap;pointer-events:none;font:' + font;
+    span.textContent = text;
+    document.body.appendChild(span);
+    const w = span.getBoundingClientRect().width;
+    span.remove();
+    return Math.ceil(w);
+  }
+  function createDrum(initialText, { shimmer = false, font = '500 13px/20px "PingFang SC","Noto Sans CJK SC",system-ui,sans-serif', speed = 'normal' } = {}) {
+    const slot = document.createElement('span');
+    slot.className = 'drum-slot';
+    const track = document.createElement('span');
+    track.className = 'drum-track';
+    const cur = document.createElement('span');
+    cur.className = 'drum-face' + (shimmer ? ' shimmer-text' : '');
+    if (shimmer && speed === 'fast') cur.dataset.speed = 'fast';
+    cur.textContent = initialText;
+    track.appendChild(cur);
+    slot.appendChild(track);
+    let shownText = initialText;
+    let shownAt = performance.now();
+    let pendingTimer = null;
+    let currentEl = cur;
+
+    function applyWidth(txt) {
+      const w = measureTextWidth(txt, font);
+      slot.style.width = (w + 24) + 'px';
+    }
+    requestAnimationFrame(() => applyWidth(initialText));
+
+    function setImmediate(nextText, isFast = false) {
+      if (nextText === shownText) return;
+      if (state.reduceMotion) {
+        shownText = nextText;
+        currentEl.textContent = nextText;
+        if (shimmer) currentEl.dataset.speed = isFast ? 'fast' : 'normal';
+        applyWidth(nextText);
+        return;
+      }
+      // 同前缀增长：原地拉宽，不做无意义翻滚
+      if (nextText.startsWith(shownText) && shownText.length >= 2) {
+        shownText = nextText;
+        currentEl.textContent = nextText;
+        applyWidth(nextText);
+        return;
+      }
+      const leaving = currentEl;
+      leaving.classList.remove('entering');
+      leaving.classList.add('leaving');
+      const entering = document.createElement('span');
+      entering.className = 'drum-face entering' + (shimmer ? ' shimmer-text' : '');
+      if (shimmer && isFast) entering.dataset.speed = 'fast';
+      entering.textContent = nextText;
+      track.classList.remove('rolling');
+      track.appendChild(entering);
+      applyWidth(nextText);
+      // 强制一帧后触发滚筒滑动
+      void entering.offsetWidth;
+      track.classList.add('rolling');
+      shownText = nextText;
+      shownAt = performance.now();
+      currentEl = entering;
+      setTimeout(() => {
+        if (leaving.parentNode === track) leaving.remove();
+        entering.classList.remove('entering');
+        track.classList.remove('rolling');
+      }, 390);
+    }
+
+    function set(nextText, { urgent = false, fast = false } = {}) {
+      if (nextText === shownText) return;
+      clearTimeout(pendingTimer);
+      if (urgent || state.reduceMotion) {
+        setImmediate(nextText, fast);
+        return;
+      }
+      const elapsed = performance.now() - shownAt;
+      const wait = Math.max(250, 500 - elapsed); // STATUS_SETTLE=250ms, STATUS_DWELL=500ms
+      pendingTimer = setTimeout(() => setImmediate(nextText, fast), wait);
+    }
+    return { el: slot, set, setImmediate };
+  }
+
+  // ===== 自动滚动与嵌套滚动保护（对标 create-auto-scroll.tsx） =====
+  const timelineScroll = document.getElementById('timelineScroll');
+  const jumpPill = document.getElementById('jumpPill');
+  const jumpPillLabel = document.getElementById('jumpPillLabel');
+  let autoFollow = true;
+  let hasNewBelow = false;
+  let followRaf = null;
+  let followVel = 0;
+  let followRestSince = null;
+  let lastFollowTs = 0;
+
+  function updateJumpPill() {
+    const dist = timelineScroll.scrollHeight - timelineScroll.clientHeight - timelineScroll.scrollTop;
+    const away = dist > 36;
+    jumpPill.classList.toggle('visible', away);
+    jumpPill.classList.toggle('has-new', away && hasNewBelow);
+    jumpPillLabel.textContent = away && hasNewBelow ? '有新内容' : '回到底部';
+  }
+  function stopFollow() {
+    if (followRaf) cancelAnimationFrame(followRaf);
+    followRaf = null;
+    followVel = 0;
+    followRestSince = null;
+  }
+  function stepFollow(ts) {
+    if (!autoFollow) { stopFollow(); return; }
+    const target = Math.max(0, timelineScroll.scrollHeight - timelineScroll.clientHeight);
+    if (state.reduceMotion) {
+      timelineScroll.scrollTop = target;
+      hasNewBelow = false;
+      updateJumpPill();
+      stopFollow();
+      return;
+    }
+    if (!lastFollowTs) lastFollowTs = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastFollowTs) / 1000));
+    lastFollowTs = ts;
+    const cur = timelineScroll.scrollTop;
+    const diff = cur - target;
+    if (Math.abs(diff) <= 0.5 && Math.abs(followVel) <= 5) {
+      timelineScroll.scrollTop = target;
+      followVel = 0;
+      if (!followRestSince) followRestSince = ts;
+      if (ts - followRestSince >= 300) { // SETTLE_MS = 300ms
+        stopFollow();
+        updateJumpPill();
+        return;
+      }
+      followRaf = requestAnimationFrame(stepFollow);
+      return;
+    }
+    followRestSince = null;
+    const omega = 42; // 临界阻尼 ζ = 1.0
+    const temp = (followVel + omega * diff) * dt;
+    const decay = Math.exp(-omega * dt);
+    const next = target + (diff + temp) * decay;
+    followVel = (followVel - omega * temp) * decay;
+    timelineScroll.scrollTop = next;
+    updateJumpPill();
+    followRaf = requestAnimationFrame(stepFollow);
+  }
+  function requestFollow(force = false) {
+    if (force) { autoFollow = true; hasNewBelow = false; }
+    if (!autoFollow) {
+      hasNewBelow = true;
+      updateJumpPill();
+      return;
+    }
+    if (!followRaf) {
+      lastFollowTs = 0;
+      followRestSince = null;
+      followRaf = requestAnimationFrame(stepFollow);
+    }
+  }
+  timelineScroll.addEventListener('wheel', (e) => {
+    if (e.deltaY >= 0) return;
+    // 嵌套可滚动区（代码块、工具输出、思考限高区）不打断主时间线跟随
+    const nested = e.target.closest?.('[data-scrollable]');
+    if (nested && nested !== timelineScroll) return;
+    autoFollow = false;
+    stopFollow();
+    updateJumpPill();
+  }, { passive: true });
+  timelineScroll.addEventListener('scroll', () => {
+    const dist = timelineScroll.scrollHeight - timelineScroll.clientHeight - timelineScroll.scrollTop;
+    if (dist <= 12) {
+      autoFollow = true;
+      hasNewBelow = false;
+    }
+    updateJumpPill();
+  }, { passive: true });
+  timelineScroll.addEventListener('pointerup', () => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && sel.toString().length > 0) {
+      autoFollow = false;
+      stopFollow();
+    }
+  });
+  jumpPill.addEventListener('click', () => requestFollow(true));
+
+  // ===== 简易工具：代码高亮、Markdown 转 HTML =====
+  function esc(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function highlightDart(line) {
+    let s = esc(line);
+    if (/^\s*\/\//.test(line)) return `<span class="tk-com">${s}</span>`;
+    s = s.replace(/(&#39;[^']*&#39;|'[^']*'|"[^"]*")/g, '<span class="tk-str">$1</span>');
+    s = s.replace(/\b(const|final|class|extends|return|void|if|else|required|super|override|double|bool|true|false|new)\b/g, '<span class="tk-kw">$1</span>');
+    s = s.replace(/\b(Widget|BuildContext|BackdropFilter|ClipRRect|BorderRadius|ImageFilter|BoxDecoration|LinearGradient|Color|EdgeInsets|StatelessWidget)\b/g, '<span class="tk-type">$1</span>');
+    s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tk-num">$1</span>');
+    return s;
+  }
+  function renderCodeCard(lang, code) {
+    const lines = code.replace(/\n$/, '').split('\n');
+    const body = lines.map((ln, idx) =>
+      `<div class="code-line"><span class="code-ln">${idx + 1}</span><span class="code-tx">${highlightDart(ln)}</span></div>`
+    ).join('');
+    return `<div class="code-card">
+      <div class="code-head">
+        <span class="ql-mono">${esc(lang)}</span>
+        <button class="code-copy" type="button" data-copy="${esc(code).replace(/"/g, '&quot;')}">
+          <svg class="ql-svg ql-svg-xs"><use href="#ic-copy"/></svg>复制
+        </button>
+      </div>
+      <div class="code-scroll" data-scrollable="true"><div class="code-lines">${body}</div></div>
+    </div>`;
+  }
+  function renderDiffHtml(lines) {
+    return lines.map((ln) => {
+      if (ln.startsWith('+')) return `<span class="diff-line diff-add">${esc(ln)}</span>`;
+      if (ln.startsWith('-')) return `<span class="diff-line diff-del">${esc(ln)}</span>`;
+      return `<span>${esc(ln)}</span>`;
+    }).join('\n');
+  }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  // ===== 构造 DOM 片段 =====
+  function buildUserTurn(text, time = '19:02') {
+    const wrap = document.createElement('div');
+    wrap.className = 'user-turn';
+    wrap.innerHTML = `
+      <div class="user-bubble">${esc(text)}</div>
+      <div class="msg-meta-row">
+        <span class="meta-time">${time}</span>
+        <button class="meta-act" type="button" title="复制" data-copy="${esc(text).replace(/"/g, '&quot;')}"><svg class="ql-svg ql-svg-xs"><use href="#ic-copy"/></svg></button>
+        <button class="meta-act" type="button" title="引用" data-quote="${esc(text).replace(/"/g, '&quot;')}"><svg class="ql-svg ql-svg-xs"><use href="#ic-quote"/></svg></button>
+      </div>`;
+    return wrap;
+  }
+
+  function buildToolStep({ icon, verb, target, status = 'done', stat = '', detailTitle = '', detailContent = '', isDiff = false, autoOpen = false }) {
+    const step = document.createElement('div');
+    step.className = `tool-step ${status}${autoOpen ? ' open' : ''}`;
+    const btn = document.createElement('button');
+    btn.className = 'tool-row-btn';
+    btn.type = 'button';
+    const statHtml = status === 'running'
+      ? `<span class="tool-stat js-tool-radar"></span>`
+      : `<span class="tool-stat">${stat}</span>`;
+    btn.innerHTML = `
+      <svg class="ql-svg ql-svg-sm tool-icon"><use href="#${icon}"/></svg>
+      <span class="tool-verb">${esc(verb)}</span>
+      <span class="tool-target">${esc(target)}</span>
+      ${statHtml}
+      <svg class="ql-svg ql-svg-xs hover-chev"><use href="#ic-chev-r"/></svg>`;
+    if (status === 'running') {
+      btn.querySelector('.js-tool-radar').appendChild(createRadar(13, 'muted'));
+    }
+    const col = document.createElement('div');
+    col.className = 'spring-collapse';
+    const inner = document.createElement('div');
+    inner.className = 'spring-collapse-inner';
+    const box = document.createElement('div');
+    box.className = 'tool-detail-box';
+    const pre = isDiff ? renderDiffHtml(detailContent) : esc(detailContent);
+    box.innerHTML = `
+      <div class="tool-detail-head">
+        <span class="ql-mono">${esc(detailTitle || target)}</span>
+        <button class="code-copy" type="button" data-copy="${esc(Array.isArray(detailContent) ? detailContent.join('\n') : detailContent).replace(/"/g, '&quot;')}">
+          <svg class="ql-svg ql-svg-xs"><use href="#ic-copy"/></svg>复制
+        </button>
+      </div>
+      <pre class="tool-detail-pre" data-scrollable="true">${pre}</pre>`;
+    inner.appendChild(box);
+    col.appendChild(inner);
+    btn.addEventListener('click', () => step.classList.toggle('open'));
+    step.appendChild(btn);
+    step.appendChild(col);
+    return step;
+  }
+
+  function buildThoughtBlock({ heading = '', body = '', duration = '3.2s', running = false }) {
+    const block = document.createElement('div');
+    block.className = `thought-block${running ? ' running' : ''}`;
+    const head = document.createElement('button');
+    head.className = 'thought-head';
+    head.type = 'button';
+    const subWrap = document.createElement('span');
+    subWrap.className = 'thought-sub';
+    const subDrum = createDrum(heading, { shimmer: false, font: '400 12.5px/20px "PingFang SC","Noto Sans CJK SC",system-ui,sans-serif' });
+    subWrap.appendChild(subDrum.el);
+
+    head.innerHTML = `
+      <svg class="ql-svg ql-svg-sm" style="color:var(--muted)"><use href="#ic-spark"/></svg>
+      <span class="thought-label">思考过程</span>`;
+    head.appendChild(subWrap);
+    const dur = document.createElement('span');
+    dur.className = 'thought-dur';
+    dur.textContent = duration;
+    head.appendChild(dur);
+    const chev = document.createElement('svg');
+    chev.setAttribute('class', 'ql-svg ql-svg-xs hover-chev');
+    chev.innerHTML = '<use href="#ic-chev-d"/>';
+    head.appendChild(chev);
+
+    const col = document.createElement('div');
+    col.className = 'spring-collapse';
+    const inner = document.createElement('div');
+    inner.className = 'spring-collapse-inner';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 'thought-body';
+    bodyEl.dataset.scrollable = 'true';
+    bodyEl.textContent = body;
+    inner.appendChild(bodyEl);
+    col.appendChild(inner);
+
+    head.addEventListener('click', () => block.classList.toggle('collapsed'));
+    block.appendChild(head);
+    block.appendChild(col);
+    return { el: block, subDrum, bodyEl, durEl: dur };
+  }
+
+  function buildProcessGroup({ summary, nodes }) {
+    const group = document.createElement('div');
+    group.className = 'process-group';
+    const toggle = document.createElement('button');
+    toggle.className = 'compact-summary-btn';
+    toggle.type = 'button';
+    toggle.innerHTML = `<svg class="ql-svg ql-svg-xs chev"><use href="#ic-chev-r"/></svg><span>${esc(summary)}</span>`;
+    toggle.addEventListener('click', () => group.classList.toggle('user-opened'));
+    const rail = document.createElement('div');
+    rail.className = 'process-rail';
+    nodes.forEach((n) => rail.appendChild(n));
+    group.appendChild(toggle);
+    group.appendChild(rail);
+    return { el: group, rail, summarySpan: toggle.querySelector('span') };
+  }
+
+  function buildAssistantFooter(metaText, copyText) {
+    const ft = document.createElement('div');
+    ft.className = 'assistant-footer visible';
+    ft.innerHTML = `
+      <button class="meta-act" type="button" title="复制" data-copy="${esc(copyText).replace(/"/g, '&quot;')}"><svg class="ql-svg ql-svg-xs"><use href="#ic-copy"/></svg></button>
+      <button class="meta-act" type="button" title="引用" data-quote="${esc(copyText).replace(/"/g, '&quot;')}"><svg class="ql-svg ql-svg-xs"><use href="#ic-quote"/></svg></button>
+      <span class="meta-info">${esc(metaText)}</span>`;
+    return ft;
+  }
+
+  // ===== 渲染默认主会话（内容丰富，首屏底部代码块与正文直接落在真玻璃输入框背后） =====
+  const timelineInner = document.getElementById('timelineInner');
+
+  function renderMainSession() {
+    timelineInner.innerHTML = '';
+
+    // 第 1 轮（已完成的完整示例：用户 -> 思考 + 多工具默认展开 -> 正文 + 表格）
+    timelineInner.appendChild(buildUserTurn(
+      '梳理一下当前对话框玻璃感不真、侧栏太吵和执行过程折叠过深的问题，给出系统改造方案。',
+      '18:54'
+    ));
+    const g1 = document.createElement('div');
+    g1.className = 'gap-l';
+    timelineInner.appendChild(g1);
+
+    const a1 = document.createElement('div');
+    a1.className = 'assistant-turn';
+    const th1 = buildThoughtBlock({
+      heading: '检查叠层结构与光学令牌',
+      duration: '2.8s',
+      body: '先检查 conversation_stage.dart 的布局关系。当前时间线和输入框使用 Column 上下拼接，消息不会从输入框下方穿过，所以任何半透明背景都看不到真实折射。\n再核对 sidebar_session_tile.dart 与 turn_activity_bar.dart 的常驻按钮与静态状态点，确定需要收拢的层级与动效时钟。',
+    });
+    const pg1 = buildProcessGroup({
+      summary: '已思考 2.8s · 读取 3 个文件 · 检索 1 次',
+      nodes: [
+        th1.el,
+        buildToolStep({
+          icon: 'ic-file',
+          verb: '读取',
+          target: 'apps/client/lib/features/chat/conversation_stage.dart',
+          stat: '160–240 行 · 42ms',
+          detailContent: '174: Expanded(\n175:   child: Stack(children: [MessageTimeline(...)]),\n176: ),\n227: ColoredBox(\n228:   color: sheet,\n229:   child: ChatComposer(selectedSession: session),\n237: )',
+        }),
+        buildToolStep({
+          icon: 'ic-search',
+          verb: '检索',
+          target: 'BackdropFilter|composer_surface',
+          stat: '命中 2 处 · 68ms',
+          detailContent: 'apps/client/lib/features/chat/composer_surface.dart:65  final glass = LinearGradient(...);\napps/client/lib/features/chat/composer_surface.dart:83  decoration: BoxDecoration(gradient: glass);',
+        }),
+      ],
+    });
+    a1.appendChild(pg1.el);
+
+    const prose1 = document.createElement('div');
+    prose1.className = 'md-prose';
+    prose1.innerHTML = `
+      <p>问题根源集中在<strong>叠层缺失</strong>与<strong>信息层级平均用力</strong>，建议按四条主线同步调整：</p>
+      <table>
+        <thead><tr><th>模块</th><th>改造重点</th><th>预期变化</th></tr></thead>
+        <tbody>
+          <tr><td>叠层与玻璃</td><td><code>Column</code> 改为 <code>Stack</code>，局部 <code>BackdropFilter</code></td><td>消息真实穿过悬浮顶栏与输入框下方</td></tr>
+          <tr><td>执行过程轨</td><td>步骤默认展开，输出与 Diff 保留二级折叠</td><td>思考与工具轨迹清晰可见，不占满屏</td></tr>
+          <tr><td>状态微动效</td><td>羽化滚筒 + 连续扫光 + 同相 Soft Radar</td><td>切换不硬切、不闪烁，有真实运行节奏</td></tr>
+          <tr><td>侧栏降噪</td><td>悬停显操作、可折叠工作区、拖拽调宽</td><td>常驻图标减少，重点聚焦当前会话</td></tr>
+        </tbody>
+      </table>
+    `;
+    a1.appendChild(prose1);
+    a1.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 4.6s · 18:54', '问题根源集中在叠层缺失与信息层级平均用力，建议按叠层与玻璃、执行过程轨、状态微动效、侧栏降噪四条主线同步调整。'));
+    timelineInner.appendChild(a1);
+
+    const g2 = document.createElement('div');
+    g2.className = 'gap-l';
+    timelineInner.appendChild(g2);
+
+    // 第 2 轮（底部包含编辑 Diff 与 Dart 代码块，确保首屏透过悬浮玻璃输入框有丰富层次）
+    timelineInner.appendChild(buildUserTurn(
+      '把悬浮输入框的真玻璃壳体实现写成 Flutter 示例，同时兼容 Intel Skia 实色降级。',
+      '19:02'
+    ));
+    const g3 = document.createElement('div');
+    g3.className = 'gap-l';
+    timelineInner.appendChild(g3);
+
+    const a2 = document.createElement('div');
+    a2.className = 'assistant-turn';
+    const th2 = buildThoughtBlock({
+      heading: '编写模糊壳体与降级分支',
+      duration: '1.9s',
+      body: '用 ClipRRect 限定 BackdropFilter 区域到圆角输入壳体内，避免大面积实时模糊。通过 useGlass 开关在 Skia 或系统降低透明度时自动切换为高质感实色表面，保留顶部 0.5px 镜面高光与单层细边框。',
+    });
+    const pg2 = buildProcessGroup({
+      summary: '已思考 1.9s · 编辑 1 个文件 · 校验 1 次',
+      nodes: [
+        th2.el,
+        buildToolStep({
+          icon: 'ic-edit',
+          verb: '编辑',
+          target: 'apps/client/lib/features/chat/composer_surface.dart',
+          stat: '<span class="c-add">+28</span> <span class="c-del">-18</span> · 120ms',
+          isDiff: true,
+          detailContent: [
+            '@@ -63,14 +63,24 @@ Widget build(BuildContext context) {',
+            '-  final glass = LinearGradient(',
+            '-    colors: [Color.lerp(surfaces.raised, tint, 0.65)!, ...],',
+            '-  );',
+            '+  final shell = DecoratedBox(',
+            '+    decoration: BoxDecoration(',
+            '+      color: useGlass ? surfaces.glassComposer : surfaces.raised,',
+            '+      borderRadius: BorderRadius.circular(QingluanRadius.input),',
+            '+      border: Border.all(color: surfaces.glassBorder),',
+            '+    ),',
+            '+    child: content,',
+            '+  );',
+            '+  return useGlass',
+            '+      ? ClipRRect(borderRadius: radius, child: BackdropFilter(filter: blur, child: shell))',
+            '+      : shell;',
+          ],
+        }),
+        buildToolStep({
+          icon: 'ic-terminal',
+          verb: '运行',
+          target: 'flutter analyze lib/features/chat/',
+          stat: '通过 · 1.4s',
+          detailContent: 'Analyzing chat...\nNo issues found! (ran in 1.4s)',
+        }),
+      ],
+    });
+    a2.appendChild(pg2.el);
+
+    const prose2 = document.createElement('div');
+    prose2.className = 'md-prose';
+    prose2.innerHTML = `<p>已将模拟青色渐变替换为<strong>真实局部模糊壳体</strong>，仅对输入框与悬浮胶囊做采样，主阅读区保持实色高对比：</p>`
+      + renderCodeCard('dart', `Widget buildComposerShell({
+  required bool useGlass,
+  required QingluanSurfaceColors surfaces,
+  required Widget child,
+}) {
+  final radius = BorderRadius.circular(QingluanRadius.input);
+  final surface = DecoratedBox(
+    decoration: BoxDecoration(
+      color: useGlass ? surfaces.glassComposer : surfaces.raised,
+      borderRadius: radius,
+      border: Border.all(color: surfaces.glassBorder),
+      boxShadow: surfaces.composerShadow,
+    ),
+    child: child,
+  );
+  if (!useGlass) return surface;
+  return ClipRRect(
+    borderRadius: radius,
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: surface,
+    ),
+  );
+}`)
+      + `<p>滚动上方历史内容时，正文与表格会自然经过顶栏与输入框后方并柔和折射；在 <code>实色降级</code> 模式下则会退回清晰的抬升面板与单层细描边。</p>`;
+    a2.appendChild(prose2);
+    a2.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 3.8s · 19:02', '已将模拟青色渐变替换为真实局部模糊壳体，仅对输入框与悬浮胶囊做采样。'));
+    timelineInner.appendChild(a2);
+
+    // 滚动到底部但让代码块自然处于悬浮输入框背后
+    requestAnimationFrame(() => {
+      timelineScroll.scrollTop = timelineScroll.scrollHeight;
+      updateJumpPill();
+    });
+  }
+
+  function renderSimpleSession(sess) {
+    timelineInner.innerHTML = '';
+    if (sess.id === 's-approval') {
+      timelineInner.appendChild(buildUserTurn('检查 Windows 安装器为什么在普通用户覆盖升级时提示权限不足。', '17:40'));
+      timelineInner.appendChild(Object.assign(document.createElement('div'), { className: 'gap-l' }));
+      const turn = document.createElement('div');
+      turn.className = 'assistant-turn';
+      const pg = buildProcessGroup({
+        summary: '已思考 1.4s · 读取 1 个文件 · 等待审批',
+        nodes: [
+          buildThoughtBlock({
+            heading: '核对安装范围与注册表键',
+            duration: '1.4s',
+            body: '需要查看 Inno Setup 脚本中的 PrivilegesRequiredOverridesAllowed 配置，以及当前用户目录下是否有残留锁文件。',
+          }).el,
+          buildToolStep({
+            icon: 'ic-file',
+            verb: '读取',
+            target: 'apps/client/windows/installer/qingluan.iss',
+            stat: '1–90 行 · 35ms',
+            detailContent: 'PrivilegesRequired=lowest\nPrivilegesRequiredOverridesAllowed=dialog\nAppId={{7B2E...}}',
+          }),
+        ],
+      });
+      turn.appendChild(pg.el);
+      turn.appendChild(createApprovalCard('powershell', 'Get-ChildItem "$env:LOCALAPPDATA\\Programs\\Qingluan" -Force', () => {
+        toast('已允许并继续执行');
+        sess.status = 'idle';
+        renderSidebar();
+      }));
+      timelineInner.appendChild(turn);
+      return;
+    }
+    timelineInner.appendChild(buildUserTurn(sess.title, '昨天 21:14'));
+    timelineInner.appendChild(Object.assign(document.createElement('div'), { className: 'gap-l' }));
+    const turn = document.createElement('div');
+    turn.className = 'assistant-turn';
+    turn.appendChild(buildProcessGroup({
+      summary: '已思考 1.6s · 读取 2 个文件',
+      nodes: [
+        buildThoughtBlock({
+          heading: '对照仓库规范整理结论',
+          duration: '1.6s',
+          body: '已核对相关实现与进度记录，整理出简洁可执行的关键差异。',
+        }).el,
+        buildToolStep({
+          icon: 'ic-file',
+          verb: '读取',
+          target: 'docs/progress.md',
+          stat: '1–50 行 · 28ms',
+          detailContent: '当前版本：0.1.0-alpha.2\n阶段：0.1 基础与可靠性',
+        }),
+      ],
+    }).el);
+    const p = document.createElement('div');
+    p.className = 'md-prose';
+    p.innerHTML = `<p>已完成<strong>${esc(sess.title)}</strong>的初步梳理。当前演示会话保留了简洁的阅读节奏，点击上方「重放流式任务」可完整体验平滑下沉、羽化滚筒、扫光与 Soft Radar 协同动效。</p>`;
+    turn.appendChild(p);
+    turn.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 2.1s', p.textContent));
+    timelineInner.appendChild(turn);
+  }
+
+  // ===== 独立工具审批卡 =====
+  function createApprovalCard(toolName, cmd, onDone) {
+    const card = document.createElement('div');
+    card.className = 'approval-card ink-enter';
+    card.innerHTML = `
+      <div class="approval-head">
+        <svg class="ql-svg"><use href="#i4-tool-approval"/></svg>
+        <span>等待审批：${esc(toolName)}</span>
+      </div>
+      <div class="approval-meta">
+        <span>目录：<code class="ql-mono">~/lighterEB/qingluan</code></span>
+        <span>策略：${esc(state.permission)}</span>
+      </div>
+      <div class="approval-cmd">${esc(cmd)}</div>
+      <div class="approval-actions">
+        <button class="btn-primary" data-act="allow" type="button">允许</button>
+        <button class="btn-secondary" data-act="whitelist" type="button">允许并加入白名单</button>
+        <button class="btn-danger-ghost" data-act="deny" type="button">拒绝</button>
+      </div>`;
+    card.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('click', () => {
+        const act = b.dataset.act;
+        card.innerHTML = act === 'deny'
+          ? `<div class="approval-head" style="color:var(--error)"><svg class="ql-svg" style="color:var(--error)"><use href="#ic-x"/></svg>已拒绝执行 ${esc(toolName)}</div>`
+          : `<div class="approval-head" style="color:var(--success)"><svg class="ql-svg" style="color:var(--success)"><use href="#ic-check"/></svg>${act === 'whitelist' ? '已允许并加入白名单' : '已允许执行'} ${esc(toolName)}</div>`;
+        card.style.borderColor = act === 'deny' ? 'var(--error)' : 'var(--success)';
+        card.style.boxShadow = 'none';
+        onDone?.(act);
+      });
+    });
+    return card;
+  }
+
+  // ===== 流式任务模拟引擎（Adaptive Drip + 滚筒 + 扫光 + Soft Radar + Handoff） =====
+  let activeRunToken = 0;
+  function cancelActiveRun() {
+    activeRunToken++;
+    state.isBusy = false;
+    const s = sessions.find((x) => x.id === state.activeSessionId);
+    if (s && s.status === 'running') s.status = 'idle';
+    syncComposerControls();
+    renderSidebar();
+  }
+
+  function startStreamingDemo(userPrompt = '把对话信息流的实时阶段、思考标题和正文平滑下沉联动起来，并验证回合结束的交接手感。', withApproval = false) {
+    cancelActiveRun();
+    switchToChatMode('s-main', false);
+    const token = ++activeRunToken;
+    const alive = () => token === activeRunToken;
+    state.isBusy = true;
+    state.runSince = performance.now();
+    const curSess = sessions.find((x) => x.id === 's-main');
+    if (curSess) curSess.status = 'running';
+    syncComposerControls();
+    renderSidebar();
+
+    timelineInner.appendChild(Object.assign(document.createElement('div'), { className: 'gap-l' }));
+    timelineInner.appendChild(buildUserTurn(userPrompt, '刚刚'));
+    timelineInner.appendChild(Object.assign(document.createElement('div'), { className: 'gap-l' }));
+
+    const turn = document.createElement('div');
+    turn.className = 'assistant-turn';
+
+    const nodes = [];
+    const pg = buildProcessGroup({ summary: '正在执行…', nodes });
+    turn.appendChild(pg.el);
+
+    const prose = document.createElement('div');
+    prose.className = 'md-prose';
+    turn.appendChild(prose);
+
+    // 底部活跃状态行（Soft Radar + 羽化滚筒 + 连续相位扫光）
+    const workingRow = document.createElement('div');
+    workingRow.className = 'working-row';
+    workingRow.appendChild(createRadar(14, 'primary'));
+    const statusDrum = createDrum('正在思考', { shimmer: true });
+    workingRow.appendChild(statusDrum.el);
+    turn.appendChild(workingRow);
+
+    timelineInner.appendChild(turn);
+    requestFollow(true);
+
+    // 阶段 1：思考（实时提取小标题滚筒 + 漏桶流式思考正文）
+    const th = buildThoughtBlock({ heading: '分析动效节奏参数', duration: '进行中', body: '', running: true });
+    pg.rail.appendChild(th.el);
+    const thoughtText = '对照 OpenCode 的 Adaptive Drip 与 Steady 机制：\n1. 状态切换先稳定 250ms、至少驻留 500ms，避免工具密集时来回闪字。\n2. 思考过程中将最新段落短标题推到右侧滚筒，错峰过渡。\n3. 正文用 60fps 漏桶释放字符，遇到未闭合表格行暂存 180ms 防抖。';
+
+    const runSteps = async () => {
+      await dripText(thoughtText, (t) => { th.bodyEl.textContent = t; requestFollow(); }, alive, 260);
+      if (!alive()) return;
+      th.subDrum.set('校验滴流与表格暂存');
+      await sleep(state.reduceMotion ? 50 : 650);
+      if (!alive()) return;
+      th.el.classList.remove('running');
+      th.durEl.textContent = '1.6s';
+
+      // 阶段 2：并行感工具调用（实时 Soft Radar + 状态文字滚筒）
+      statusDrum.set('正在读取 turn_activity_bar.dart');
+      const t1 = buildToolStep({
+        icon: 'ic-file', verb: '读取', target: 'apps/client/lib/features/chat/turn_activity_bar.dart',
+        status: 'running', detailContent: 'class TurnActivityBar extends StatelessWidget { ... }',
+      });
+      pg.rail.appendChild(t1);
+      requestFollow();
+      await sleep(state.reduceMotion ? 80 : 950);
+      if (!alive()) return;
+      t1.classList.remove('running'); t1.classList.add('done');
+      t1.querySelector('.tool-stat').textContent = '194 行 · 52ms';
+
+      statusDrum.set('正在读取 streaming_markdown.dart');
+      const t2 = buildToolStep({
+        icon: 'ic-search', verb: '检索', target: 'StreamingMarkdown|_interval',
+        status: 'running', detailContent: 'streaming_markdown.dart:37  static const _interval = Duration(milliseconds: 48);',
+      });
+      pg.rail.appendChild(t2);
+      requestFollow();
+      await sleep(state.reduceMotion ? 80 : 820);
+      if (!alive()) return;
+      t2.classList.remove('running'); t2.classList.add('done');
+      t2.querySelector('.tool-stat').textContent = '命中 3 处 · 41ms';
+
+      if (withApproval) {
+        statusDrum.set('等待审批 bash', { urgent: true, fast: true });
+        if (curSess) curSess.status = 'waiting';
+        renderSidebar();
+        await new Promise((resolve) => {
+          const card = createApprovalCard('bash', 'flutter test test/workbench/conversation_workspace_polish_test.dart', (act) => {
+            if (curSess) curSess.status = 'running';
+            renderSidebar();
+            resolve(act);
+          });
+          turn.insertBefore(card, workingRow);
+          requestFollow(true);
+        });
+        if (!alive()) return;
+      }
+
+      statusDrum.set('正在生成回复', { urgent: true });
+      const blocks = [
+        { tag: 'p', html: '已完成联动设计。运行态由单一全局时钟驱动，保证<strong>侧栏、工具行和底部状态行</strong>的 5×5 点阵雷达严格同相：' },
+        { tag: 'table', raw: true, html: `<table><thead><tr><th>微动效</th><th>关键参数</th><th>效果</th></tr></thead><tbody>
+          <tr><td>信息平滑下沉</td><td><code>60fps</code> 漏桶 · <code>90ms</code> 排空</td><td>消除离散换行跳变</td></tr>
+          <tr><td>状态羽化滚筒</td><td><code>360ms</code> 弹簧 · <code>250/500ms</code> 防抖</td><td>上下柔化进出、不乱闪</td></tr>
+          <tr><td>执行柔光扫过</td><td><code>145pt/s</code> · 连续相位</td><td>切词不跳回起点</td></tr>
+          <tr><td>回合落地交接</td><td><code>280ms</code> 稳态等待</td><td>落定后再淡入操作栏</td></tr>
+        </tbody></table>` },
+        { tag: 'p', html: '你可以在上方体验栏实时切换<strong>过程展开 / 紧凑折叠</strong>和<strong>真玻璃 / 实色降级</strong>，或尝试在代码框内滚动（不会打断主时间线自动跟随）。' },
+      ];
+
+      for (const blk of blocks) {
+        if (!alive()) return;
+        if (blk.raw) {
+          // 模拟未闭合表格暂存防抖（180ms 后整块柔和落位）
+          await sleep(state.reduceMotion ? 0 : 180);
+          const wrap = document.createElement('div');
+          wrap.className = state.reduceMotion ? '' : 'ink-enter';
+          wrap.innerHTML = blk.html;
+          prose.appendChild(wrap);
+          requestFollow();
+        } else {
+          const el = document.createElement(blk.tag);
+          if (!state.reduceMotion) el.className = 'ink-enter';
+          prose.appendChild(el);
+          const tmp = document.createElement('div');
+          tmp.innerHTML = blk.html;
+          const fullText = tmp.textContent || '';
+          await dripText(fullText, (sub) => {
+            el.textContent = sub;
+            requestFollow();
+          }, alive, 95);
+          if (!alive()) return;
+          el.innerHTML = blk.html; // 落定后应用富文本强调
+        }
+      }
+
+      // 回合落地交接（Handoff：90ms 排空 + 280ms 视觉稳定后再交接状态行 → 操作栏）
+      pg.summarySpan.textContent = `已思考 1.6s · 读取 1 个文件 · 检索 1 次${withApproval ? ' · 已审批 1 次' : ''}`;
+      await sleep(state.reduceMotion ? 0 : 280);
+      if (!alive()) return;
+      workingRow.classList.add('hiding');
+      await sleep(state.reduceMotion ? 0 : 200);
+      if (!alive()) return;
+      workingRow.remove();
+      turn.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 4.9s · 刚刚', prose.textContent || ''));
+
+      state.isBusy = false;
+      if (curSess) curSess.status = 'idle';
+      // 把队列中已入队的消息标为待取回提示
+      renderComposerTray();
+      syncComposerControls();
+      renderSidebar();
+      requestFollow();
+    };
+    runSteps();
+  }
+
+  function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+  function dripText(text, onUpdate, alive, cps = 110) {
+    return new Promise((resolve) => {
+      if (state.reduceMotion) {
+        onUpdate(text);
+        resolve();
+        return;
+      }
+      const start = performance.now();
+      const total = text.length;
+      const tick = (now) => {
+        if (!alive()) { resolve(); return; }
+        const elapsed = (now - start) / 1000;
+        const shown = Math.min(total, Math.ceil(elapsed * cps));
+        onUpdate(text.slice(0, shown));
+        if (shown >= total) { resolve(); return; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // ===== 侧栏渲染与交互（悬停显操作 / 可折叠工作区 / 拖拽调宽） =====
+  const sidebarList = document.getElementById('sidebarList');
+  function renderSidebar() {
+    const q = state.search.trim().toLowerCase();
+    const visible = sessions.filter((s) => !q || s.title.toLowerCase().includes(q));
+    sidebarList.innerHTML = '';
+
+    if (q && !visible.length) {
+      const emp = document.createElement('div');
+      emp.className = 'sidebar-empty';
+      emp.textContent = '未找到匹配的会话';
+      sidebarList.appendChild(emp);
+      return;
+    }
+
+    const pending = visible.filter((s) => !s.archived && s.status === 'waiting');
+    const active = visible.filter((s) => !s.archived && s.status !== 'waiting');
+    const free = active.filter((s) => s.ws === null);
+    const archived = visible.filter((s) => s.archived);
+
+    if (pending.length) {
+      const sec = document.createElement('div');
+      sec.className = 'nav-section';
+      sec.innerHTML = `<div class="nav-section-head"><span>待处理 (${pending.length})</span></div>`;
+      pending.forEach((s) => sec.appendChild(buildSessionRow(s)));
+      sidebarList.appendChild(sec);
+    }
+
+    const wsSec = document.createElement('div');
+    wsSec.className = 'nav-section';
+    wsSec.innerHTML = `<div class="nav-section-head"><span>工作区</span><button class="row-icon-btn hover-act" type="button" title="添加工作区" aria-label="添加工作区"><svg class="ql-svg ql-svg-xs"><use href="#ic-plus"/></svg></button></div>`;
+    wsSec.querySelector('button').addEventListener('click', () => toast('演示模式：添加本地或 Git 工作区'));
+
+    workspaces.forEach((ws) => {
+      const items = active.filter((s) => s.ws === ws.id);
+      if (q && !items.length) return;
+      const collapsed = state.collapsedWorkspaces.has(ws.id) && !q;
+      const group = document.createElement('div');
+      group.className = `ws-group${collapsed ? ' collapsed' : ''}`;
+      group.innerHTML = `
+        <div class="ws-header" tabindex="0">
+          <svg class="ql-svg ws-chevron"><use href="#ic-chev-d"/></svg>
+          <span class="ws-name">${esc(ws.name)}</span>
+          <span class="ws-count">${items.length}</span>
+          <div class="ws-actions">
+            <button class="row-icon-btn js-ws-new" type="button" title="在此工作区新建对话" aria-label="新建对话"><svg class="ql-svg ql-svg-xs"><use href="#ic-plus"/></svg></button>
+            <button class="row-icon-btn js-ws-more" type="button" title="工作区操作" aria-label="工作区操作"><svg class="ql-svg ql-svg-xs"><use href="#ic-more"/></svg></button>
+          </div>
+        </div>
+        <div class="ws-items"><div class="ws-items-inner"></div></div>`;
+      const header = group.querySelector('.ws-header');
+      header.addEventListener('click', (e) => {
+        if (e.target.closest('.ws-actions')) return;
+        if (state.collapsedWorkspaces.has(ws.id)) state.collapsedWorkspaces.delete(ws.id);
+        else state.collapsedWorkspaces.add(ws.id);
+        group.classList.toggle('collapsed');
+      });
+      group.querySelector('.js-ws-new').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.workspace = ws.name;
+        switchToLaunchMode();
+      });
+      group.querySelector('.js-ws-more').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openMenuPopover(e.currentTarget, 'ws-menu', [
+          { label: '新建对话', onClick: () => { state.workspace = ws.name; switchToLaunchMode(); } },
+          { label: '在文件管理器中显示', onClick: () => toast(`演示：定位目录 ${ws.name}`) },
+          { sep: true },
+          { label: '移除工作区', danger: true, onClick: () => toast('存在关联会话时需先移出或归档') },
+        ], header);
+      });
+      const inner = group.querySelector('.ws-items-inner');
+      items.forEach((s) => inner.appendChild(buildSessionRow(s)));
+      wsSec.appendChild(group);
+    });
+    sidebarList.appendChild(wsSec);
+
+    if (free.length || !q) {
+      const fSec = document.createElement('div');
+      fSec.className = 'nav-section';
+      fSec.innerHTML = `<div class="nav-section-head"><span>自由对话</span><button class="row-icon-btn hover-act" type="button" title="新建自由对话"><svg class="ql-svg ql-svg-xs"><use href="#ic-plus"/></svg></button></div>`;
+      fSec.querySelector('button').addEventListener('click', () => switchToLaunchMode());
+      free.forEach((s) => fSec.appendChild(buildSessionRow(s)));
+      sidebarList.appendChild(fSec);
+    }
+
+    if (archived.length) {
+      const aSec = document.createElement('div');
+      aSec.className = 'nav-section';
+      const head = document.createElement('button');
+      head.className = 'ws-header';
+      head.style.cssText = 'width:100%;color:var(--muted);font-size:12px;';
+      head.innerHTML = `<svg class="ql-svg ws-chevron" style="transform:rotate(${state.archivedExpanded ? 0 : -90}deg)"><use href="#ic-chev-d"/></svg><span>已归档 (${archived.length})</span>`;
+      head.addEventListener('click', () => { state.archivedExpanded = !state.archivedExpanded; renderSidebar(); });
+      aSec.appendChild(head);
+      if (state.archivedExpanded) archived.forEach((s) => aSec.appendChild(buildSessionRow(s)));
+      sidebarList.appendChild(aSec);
+    }
+  }
+
+  function buildSessionRow(sess) {
+    const row = document.createElement('div');
+    row.className = `session-row${state.activeSessionId === sess.id && root.dataset.mode === 'chat' ? ' selected' : ''}`;
+    row.tabIndex = 0;
+    const slot = document.createElement('span');
+    slot.className = 'session-status-slot';
+    if (sess.status === 'running') slot.appendChild(createRadar(13, 'primary'));
+    else if (sess.status === 'waiting') slot.innerHTML = '<span class="status-dot-pending" title="等待审批"></span>';
+    else if (sess.status === 'failed') slot.innerHTML = '<span class="status-dot-error" title="执行失败"></span>';
+    else slot.innerHTML = '<span class="status-dot-idle"></span>';
+    const title = document.createElement('span');
+    title.className = 'session-title';
+    title.textContent = sess.title;
+    const more = document.createElement('button');
+    more.className = 'row-icon-btn session-more';
+    more.type = 'button';
+    more.title = '更多操作';
+    more.setAttribute('aria-label', '更多操作');
+    more.innerHTML = '<svg class="ql-svg ql-svg-xs"><use href="#ic-more"/></svg>';
+    more.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openMenuPopover(more, 'session-menu', [
+        { label: '重命名', onClick: () => toast('演示：重命名会话') },
+        { label: '从最后回复分叉', onClick: () => toast('演示：创建分叉会话') },
+        { label: sess.archived ? '恢复' : '归档', onClick: () => { sess.archived = !sess.archived; renderSidebar(); } },
+        { sep: true },
+        { label: '删除', danger: true, onClick: () => toast('演示：删除前需确认') },
+      ], row);
+    });
+    row.append(slot, title, more);
+    row.addEventListener('click', () => switchToChatMode(sess.id, true));
+    return row;
+  }
+
+  // 拖拽调宽侧栏
+  const resizer = document.getElementById('sidebarResizer');
+  resizer.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    resizer.classList.add('dragging');
+    resizer.setPointerCapture(e.pointerId);
+    const startX = e.clientX;
+    const startW = parseFloat(getComputedStyle(root).getPropertyValue('--sidebar-w')) || 252;
+    const onMove = (ev) => {
+      const next = Math.max(216, Math.min(340, startW + (ev.clientX - startX)));
+      root.style.setProperty('--sidebar-w', next + 'px');
+    };
+    const onUp = () => {
+      resizer.classList.remove('dragging');
+      resizer.removeEventListener('pointermove', onMove);
+      resizer.removeEventListener('pointerup', onUp);
+    };
+    resizer.addEventListener('pointermove', onMove);
+    resizer.addEventListener('pointerup', onUp);
+  });
+
+  // ===== 切换会话与发射台 =====
+  function switchToChatMode(id, render = true) {
+    state.activeSessionId = id;
+    root.dataset.mode = 'chat';
+    document.getElementById('timelineScroll').style.display = 'block';
+    document.getElementById('launchpadView').style.display = 'none';
+    document.getElementById('btnWorkspace').style.display = 'none';
+    const sess = sessions.find((s) => s.id === id) || sessions[0];
+    document.getElementById('topbarTitle').textContent = sess.title;
+    document.getElementById('topbarMeta').style.display = sess.ws ? 'inline-flex' : 'none';
+    document.getElementById('btnCtxRing').style.display = 'inline-flex';
+    document.getElementById('btnChanges').style.display = sess.ws ? 'inline-flex' : 'none';
+    if (render) {
+      if (sess.id === 's-main') renderMainSession();
+      else renderSimpleSession(sess);
+    }
+    renderSidebar();
+  }
+  function switchToLaunchMode() {
+    root.dataset.mode = 'launch';
+    document.getElementById('timelineScroll').style.display = 'none';
+    document.getElementById('launchpadView').style.display = 'flex';
+    document.getElementById('btnWorkspace').style.display = 'inline-flex';
+    document.getElementById('workspaceLabel').textContent = state.workspace;
+    document.getElementById('topbarTitle').textContent = '新建对话';
+    document.getElementById('topbarMeta').style.display = 'none';
+    document.getElementById('btnCtxRing').style.display = 'none';
+    document.getElementById('btnChanges').style.display = 'none';
+    jumpPill.classList.remove('visible');
+    renderLaunchAssistants();
+    renderSidebar();
+  }
+  function renderLaunchAssistants() {
+    const grid = document.getElementById('launchAssistants');
+    grid.innerHTML = '';
+    assistants.forEach((a) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `assistant-card${state.assistant === a.name ? ' selected' : ''}`;
+      btn.innerHTML = `<div class="assistant-card-title">${esc(a.name)}</div><div class="assistant-card-desc">${esc(a.desc)}</div>`;
+      btn.addEventListener('click', () => {
+        state.assistant = a.name;
+        document.getElementById('assistantLabel').textContent = a.name;
+        renderLaunchAssistants();
+      });
+      grid.appendChild(btn);
+    });
+  }
+  document.querySelectorAll('.launch-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const inp = document.getElementById('composerInput');
+      inp.value = inp.value ? `${inp.value}\n${chip.dataset.prompt}` : chip.dataset.prompt;
+      autoGrowTextarea();
+      inp.focus();
+    });
+  });
+
+  // ===== 输入框：自适应高度、保持焦点、托盘、斜杠/@ 补全 =====
+  const composerInput = document.getElementById('composerInput');
+  const composerTray = document.getElementById('composerTray');
+  const btnPrimaryAction = document.getElementById('btnPrimaryAction');
+  const primaryIconUse = document.getElementById('primaryIconUse');
+  const btnStopText = document.getElementById('btnStopText');
+
+  function autoGrowTextarea() {
+    composerInput.style.height = 'auto';
+    const next = Math.min(158, Math.max(26, composerInput.scrollHeight));
+    composerInput.style.height = next + 'px';
+    syncComposerControls();
+  }
+  function syncComposerControls() {
+    const hasText = composerInput.value.trim().length > 0;
+    const stopMode = state.isBusy && !hasText;
+    btnPrimaryAction.classList.toggle('stop-mode', stopMode);
+    primaryIconUse.setAttribute('href', stopMode ? '#ic-stop' : '#ic-arrow-up');
+    btnPrimaryAction.title = stopMode ? '停止执行' : (state.isBusy ? '加入引导或排队' : '发送 (Enter)');
+    btnStopText.classList.toggle('visible', state.isBusy && hasText);
+    composerInput.placeholder = state.isBusy
+      ? '输入补充说明，发送后选择引导或排队'
+      : '输入消息，/ 调用命令或技能，@ 引用工作区文件';
+  }
+  function renderComposerTray() {
+    const hasAny = state.attachments.length || state.pendingItems.length || state.queuedItems.length;
+    composerTray.classList.toggle('open', Boolean(hasAny));
+    if (!hasAny) { composerTray.innerHTML = ''; return; }
+    composerTray.innerHTML = '';
+    if (state.attachments.length) {
+      const row = document.createElement('div');
+      row.className = 'tray-row';
+      const items = document.createElement('div');
+      items.className = 'tray-items';
+      state.attachments.forEach((att, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'tray-chip';
+        chip.innerHTML = `<svg class="ql-svg ql-svg-xs" style="color:var(--muted)"><use href="#ic-file"/></svg><span class="tray-chip-text ql-mono">${esc(att)}</span><button type="button" aria-label="移除"><svg class="ql-svg ql-svg-xs"><use href="#ic-x"/></svg></button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+          state.attachments.splice(idx, 1);
+          renderComposerTray();
+        });
+        items.appendChild(chip);
+      });
+      row.appendChild(items);
+      composerTray.appendChild(row);
+    }
+    state.pendingItems.forEach((txt, idx) => {
+      const row = document.createElement('div');
+      row.className = 'tray-row';
+      row.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">待处理：${esc(txt)}</span>
+        <div class="tray-items">
+          <button class="tray-btn primary" data-a="steer" type="button">引导</button>
+          <button class="tray-btn" data-a="queue" type="button">排队</button>
+          <button class="tray-btn" data-a="restore" type="button">放回草稿</button>
+        </div>`;
+      row.querySelector('[data-a="steer"]').addEventListener('click', () => {
+        state.pendingItems.splice(idx, 1);
+        toast('已作为本轮引导发送');
+        renderComposerTray();
+      });
+      row.querySelector('[data-a="queue"]').addEventListener('click', () => {
+        state.pendingItems.splice(idx, 1);
+        state.queuedItems.push(txt);
+        renderComposerTray();
+      });
+      row.querySelector('[data-a="restore"]').addEventListener('click', () => {
+        state.pendingItems.splice(idx, 1);
+        composerInput.value = txt + (composerInput.value ? '\n\n' + composerInput.value : '');
+        autoGrowTextarea();
+        composerInput.focus();
+        renderComposerTray();
+      });
+      composerTray.appendChild(row);
+    });
+    if (state.queuedItems.length) {
+      const row = document.createElement('div');
+      row.className = 'tray-row';
+      row.innerHTML = `<span>${state.isBusy ? `排队中 ${state.queuedItems.length} 条` : `待取回 ${state.queuedItems.length} 条`}</span>
+        <button class="tray-btn" type="button">取回草稿</button>`;
+      row.querySelector('button').addEventListener('click', () => {
+        const joined = state.queuedItems.join('\n\n');
+        state.queuedItems = [];
+        composerInput.value = joined + (composerInput.value ? '\n\n' + composerInput.value : '');
+        autoGrowTextarea();
+        composerInput.focus();
+        renderComposerTray();
+      });
+      composerTray.appendChild(row);
+    }
+  }
+
+  function submitComposer() {
+    const text = composerInput.value.trim();
+    if (state.isBusy && !text) {
+      cancelActiveRun();
+      toast('已停止执行');
+      return;
+    }
+    if (!text) return;
+    if (state.isBusy) {
+      state.pendingItems.push(text);
+      composerInput.value = '';
+      autoGrowTextarea();
+      renderComposerTray();
+      composerInput.focus(); // 保持连续输入不失焦
+      return;
+    }
+    composerInput.value = '';
+    state.attachments = [];
+    autoGrowTextarea();
+    renderComposerTray();
+    startStreamingDemo(text, false);
+    composerInput.focus(); // 提交后保留输入焦点
+  }
+  btnPrimaryAction.addEventListener('click', submitComposer);
+  btnStopText.addEventListener('click', () => { cancelActiveRun(); toast('已停止执行'); });
+
+  composerInput.addEventListener('input', () => {
+    autoGrowTextarea();
+    const val = composerInput.value;
+    if (/^\/\S*$/.test(val)) {
+      const kw = val.slice(1).toLowerCase();
+      const hits = slashCommands.filter((c) => c.cmd.toLowerCase().includes(kw));
+      openSuggestionPopover(hits.map((h) => ({ label: h.cmd, desc: h.desc, insert: h.cmd + ' ' })));
+    } else if (/(?:^|\s)@([^\s]*)$/.test(val)) {
+      const m = val.match(/@([^\s]*)$/);
+      const kw = (m?.[1] || '').toLowerCase();
+      const hits = workspaceFiles.filter((f) => f.path.toLowerCase().includes(kw));
+      openSuggestionPopover(hits.map((h) => ({
+        label: h.path.split('/').pop(),
+        desc: h.path,
+        onPick: () => {
+          state.attachments.push(h.path.split('/').pop());
+          composerInput.value = val.replace(/@([^\s]*)$/, '');
+          autoGrowTextarea();
+          renderComposerTray();
+          composerInput.focus();
+        },
+      })));
+    } else if (state.popoverType === 'suggest') {
+      closePopover();
+    }
+  });
+  composerInput.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (state.popoverType === 'suggest') {
+      if (e.key === 'ArrowDown') { e.preventDefault(); movePopover(1); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); movePopover(-1); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickPopoverActive(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); closePopover(); return; }
+    }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitComposer();
+    }
+  });
+
+  // ===== 统一玻璃浮层菜单 =====
+  const popover = document.getElementById('glassPopover');
+  let activeMenuOwner = null;
+  function closePopover() {
+    popover.classList.remove('open');
+    popover.innerHTML = '';
+    if (activeMenuOwner) { activeMenuOwner.classList.remove('menu-open'); activeMenuOwner = null; }
+    state.popoverType = null;
+    state.popoverItems = [];
+    state.popoverIndex = 0;
+  }
+  function positionPopover(anchor, preferAbove = false) {
+    const rect = anchor.getBoundingClientRect();
+    popover.classList.add('open');
+    const pr = popover.getBoundingClientRect();
+    let left = Math.min(window.innerWidth - pr.width - 10, Math.max(10, rect.left));
+    let top = preferAbove ? rect.top - pr.height - 8 : rect.bottom + 6;
+    if (!preferAbove && top + pr.height > window.innerHeight - 10) top = Math.max(10, rect.top - pr.height - 8);
+    if (preferAbove && top < 10) top = rect.bottom + 6;
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+  }
+  function openMenuPopover(anchor, type, items, ownerEl = null, preferAbove = false) {
+    if (state.popoverType === type && state.popoverAnchor === anchor) { closePopover(); return; }
+    closePopover();
+    state.popoverType = type;
+    state.popoverAnchor = anchor;
+    activeMenuOwner = ownerEl;
+    if (ownerEl) ownerEl.classList.add('menu-open');
+    items.forEach((it) => {
+      if (it.sep) {
+        popover.appendChild(Object.assign(document.createElement('div'), { className: 'pop-sep' }));
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `pop-item${it.selected ? ' selected' : ''}${it.danger ? ' danger' : ''}`;
+      btn.innerHTML = `<div style="flex:1;min-width:0"><div>${esc(it.label)}</div>${it.desc ? `<span class="pop-item-desc">${esc(it.desc)}</span>` : ''}</div>${it.selected ? '<svg class="ql-svg ql-svg-xs"><use href="#ic-check"/></svg>' : ''}`;
+      btn.addEventListener('click', () => { closePopover(); it.onClick?.(); });
+      popover.appendChild(btn);
+    });
+    positionPopover(anchor, preferAbove);
+  }
+  function openSuggestionPopover(items) {
+    if (!items.length) { closePopover(); return; }
+    closePopover();
+    state.popoverType = 'suggest';
+    state.popoverItems = items;
+    state.popoverIndex = 0;
+    const shell = composerInput.closest('.composer-shell');
+    popover.style.minWidth = Math.min(400, shell.offsetWidth) + 'px';
+    items.forEach((it, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `pop-item${idx === 0 ? ' active' : ''}`;
+      btn.innerHTML = `<div style="flex:1;min-width:0"><div class="ql-mono" style="font-size:12px">${esc(it.label)}</div><span class="pop-item-desc" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.desc)}</span></div>`;
+      btn.addEventListener('click', () => {
+        if (it.onPick) it.onPick();
+        else { composerInput.value = it.insert; autoGrowTextarea(); composerInput.focus(); }
+        closePopover();
+      });
+      popover.appendChild(btn);
+    });
+    positionPopover(shell, true);
+  }
+  function movePopover(delta) {
+    const btns = popover.querySelectorAll('.pop-item');
+    if (!btns.length) return;
+    btns[state.popoverIndex]?.classList.remove('active');
+    state.popoverIndex = (state.popoverIndex + delta + btns.length) % btns.length;
+    btns[state.popoverIndex]?.classList.add('active');
+  }
+  function pickPopoverActive() {
+    const it = state.popoverItems[state.popoverIndex];
+    if (!it) return;
+    if (it.onPick) it.onPick();
+    else { composerInput.value = it.insert; autoGrowTextarea(); composerInput.focus(); }
+    closePopover();
+  }
+  document.addEventListener('click', (e) => {
+    if (state.popoverType && !popover.contains(e.target) && e.target !== state.popoverAnchor && !e.target.closest?.('.dock-pill,.session-more,.js-ws-more')) {
+      closePopover();
+    }
+  });
+
+  // 底栏选择器：工作区、模型与思考深度、助手、权限
+  document.getElementById('btnAttach').addEventListener('click', () => {
+    state.attachments.push('design-notes.md');
+    renderComposerTray();
+    composerInput.focus();
+  });
+  document.getElementById('btnWorkspace').addEventListener('click', (e) => {
+    openMenuPopover(e.currentTarget, 'workspace', workspaces.map((w) => ({
+      label: w.name,
+      selected: state.workspace === w.name,
+      onClick: () => {
+        state.workspace = w.name;
+        document.getElementById('workspaceLabel').textContent = w.name;
+      },
+    })), null, true);
+  });
+  document.getElementById('btnModel').addEventListener('click', (e) => {
+    const anchor = e.currentTarget;
+    if (state.popoverType === 'model') { closePopover(); return; }
+    closePopover();
+    state.popoverType = 'model';
+    state.popoverAnchor = anchor;
+    const t1 = document.createElement('div');
+    t1.className = 'pop-title'; t1.textContent = '模型';
+    popover.appendChild(t1);
+    models.forEach((m) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `pop-item${state.model.id === m.id ? ' selected' : ''}`;
+      btn.innerHTML = `<span style="flex:1">${esc(m.name)}</span>${state.model.id === m.id ? '<svg class="ql-svg ql-svg-xs"><use href="#ic-check"/></svg>' : ''}`;
+      btn.addEventListener('click', () => {
+        state.model = { ...m, thinking: m.levels.includes(state.model.thinking) ? state.model.thinking : m.levels[0] };
+        syncModelLabel();
+        closePopover();
+      });
+      popover.appendChild(btn);
+    });
+    if (state.model.levels.length > 1) {
+      popover.appendChild(Object.assign(document.createElement('div'), { className: 'pop-sep' }));
+      const t2 = document.createElement('div');
+      t2.className = 'pop-title'; t2.textContent = '思考深度';
+      popover.appendChild(t2);
+      const seg = document.createElement('div');
+      seg.className = 'pop-seg';
+      state.model.levels.forEach((lv) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = state.model.thinking === lv ? 'selected' : '';
+        b.textContent = lv;
+        b.addEventListener('click', () => {
+          state.model.thinking = lv;
+          syncModelLabel();
+          closePopover();
+        });
+        seg.appendChild(b);
+      });
+      popover.appendChild(seg);
+    }
+    positionPopover(anchor, true);
+  });
+  function syncModelLabel() {
+    const suffix = state.model.levels.length > 1 ? ` · ${state.model.thinking}` : '';
+    document.getElementById('modelLabel').textContent = state.model.name + suffix;
+  }
+  document.getElementById('btnAssistant').addEventListener('click', (e) => {
+    openMenuPopover(e.currentTarget, 'assistant', assistants.map((a) => ({
+      label: a.name,
+      desc: a.desc,
+      selected: state.assistant === a.name,
+      onClick: () => {
+        state.assistant = a.name;
+        document.getElementById('assistantLabel').textContent = a.name;
+      },
+    })), null, true);
+  });
+  document.getElementById('btnPermission').addEventListener('click', (e) => {
+    openMenuPopover(e.currentTarget, 'permission', permissions.map((p) => ({
+      label: p.name,
+      desc: p.desc,
+      danger: p.danger,
+      selected: state.permission === p.name,
+      onClick: () => {
+        if (p.name === '完全访问' && state.permission !== '完全访问') {
+          showConfirmModal(
+            '开启完全访问？',
+            '开启后工具调用将不再经过青鸾审批，直接以当前应用进程权限执行。输入框材质保持不变，仅在权限按钮处标记提醒。',
+            () => applyPermission('完全访问'),
+          );
+          return;
+        }
+        applyPermission(p.name);
+      },
+    })), null, true);
+  });
+  function applyPermission(name) {
+    state.permission = name;
+    document.getElementById('permissionLabel').textContent = name;
+    document.getElementById('btnPermission').classList.toggle('danger-mark', name === '完全访问');
+  }
+
+  // ===== 确认弹窗 =====
+  let modalOnConfirm = null;
+  function showConfirmModal(title, body, onConfirm) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').textContent = body;
+    modalOnConfirm = onConfirm;
+    document.getElementById('modalBackdrop').classList.add('open');
+  }
+  document.getElementById('modalCancel').addEventListener('click', () => {
+    document.getElementById('modalBackdrop').classList.remove('open');
+    modalOnConfirm = null;
+  });
+  document.getElementById('modalConfirm').addEventListener('click', () => {
+    document.getElementById('modalBackdrop').classList.remove('open');
+    const fn = modalOnConfirm; modalOnConfirm = null;
+    fn?.();
+  });
+
+  // ===== 右侧检视器抽屉 =====
+  function setInspector(open, tab) {
+    state.inspectorOpen = open;
+    if (tab) state.inspectorTab = tab;
+    root.dataset.inspector = open ? 'open' : 'closed';
+    document.getElementById('btnToggleInspector').classList.toggle('active', open);
+    document.getElementById('btnChanges').classList.toggle('active', open && state.inspectorTab === 'changes');
+    document.getElementById('btnCtxRing').classList.toggle('active', open && state.inspectorTab === 'context');
+    document.querySelectorAll('.ins-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === state.inspectorTab));
+    if (open) renderInspector();
+  }
+  function renderInspector() {
+    const body = document.getElementById('inspectorBody');
+    if (state.inspectorTab === 'changes') {
+      body.innerHTML = `
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">工作区未提交变更（3）</div>
+        <div class="ins-file-row"><svg class="ql-svg ql-svg-xs" style="color:var(--primary)"><use href="#ic-edit"/></svg><span class="ins-file-path">conversation_stage.dart</span><span class="ql-mono" style="font-size:12px"><span class="c-add">+18</span> <span class="c-del">-9</span></span></div>
+        <div class="ins-file-row"><svg class="ql-svg ql-svg-xs" style="color:var(--primary)"><use href="#ic-edit"/></svg><span class="ins-file-path">composer_surface.dart</span><span class="ql-mono" style="font-size:12px"><span class="c-add">+24</span> <span class="c-del">-9</span></span></div>
+        <div class="ins-file-row"><svg class="ql-svg ql-svg-xs" style="color:var(--success)"><use href="#ic-plus"/></svg><span class="ins-file-path">soft_radar_indicator.dart</span><span class="ql-mono" style="font-size:12px"><span class="c-add">+82</span></span></div>
+        <div class="tool-detail-box" style="margin-top:12px">
+          <div class="tool-detail-head"><span class="ql-mono">composer_surface.dart</span></div>
+          <pre class="tool-detail-pre" data-scrollable="true">${renderDiffHtml([
+            '-  final glass = LinearGradient(...);',
+            '+  return ClipRRect(',
+            '+    borderRadius: radius,',
+            '+    child: BackdropFilter(',
+            '+      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),',
+            '+      child: surface,',
+            '+    ),',
+            '+  );',
+          ])}</pre>
+        </div>`;
+    } else if (state.inspectorTab === 'files') {
+      body.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px">apps/client/lib/features/chat</div>` +
+        workspaceFiles.map((f) => `<div class="ins-file-row"><svg class="ql-svg ql-svg-xs" style="color:var(--muted)"><use href="#ic-file"/></svg><span class="ins-file-path">${esc(f.path.split('/').pop())}</span></div>`).join('');
+    } else {
+      body.innerHTML = `
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;white-space:nowrap">
+          <span style="font-size:13px;font-weight:600">上下文估算用量</span>
+          <span class="ql-mono" style="font-size:13px;color:var(--primary)">66.4k / 200k</span>
+        </div>
+        <div class="ctx-bar">
+          <div style="width:14%;background:var(--primary)" title="对话消息"></div>
+          <div style="width:11%;background:#5B8DEF" title="文件与工具结果"></div>
+          <div style="width:5%;background:var(--tertiary)" title="思考内容"></div>
+          <div style="width:3%;background:var(--muted)" title="系统与规则"></div>
+        </div>
+        <div class="ctx-legend-row"><span><span class="ctx-swatch" style="background:var(--primary)"></span>对话消息</span><span class="ql-mono">28.0k</span></div>
+        <div class="ctx-legend-row"><span><span class="ctx-swatch" style="background:#5B8DEF"></span>文件与工具结果</span><span class="ql-mono">22.1k</span></div>
+        <div class="ctx-legend-row"><span><span class="ctx-swatch" style="background:var(--tertiary)"></span>思考内容</span><span class="ql-mono">10.2k</span></div>
+        <div class="ctx-legend-row"><span><span class="ctx-swatch" style="background:var(--muted)"></span>系统与规则</span><span class="ql-mono">6.1k</span></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.5">分类占比基于当前投影估算，非服务商逐项计费明细。</div>`;
+    }
+  }
+  document.querySelectorAll('.ins-tab').forEach((t) => t.addEventListener('click', () => setInspector(true, t.dataset.tab)));
+  document.getElementById('btnToggleInspector').addEventListener('click', () => setInspector(!state.inspectorOpen));
+  document.getElementById('btnCloseInspector').addEventListener('click', () => setInspector(false));
+  document.getElementById('btnChanges').addEventListener('click', () => setInspector(!(state.inspectorOpen && state.inspectorTab === 'changes'), 'changes'));
+  document.getElementById('btnCtxRing').addEventListener('click', () => setInspector(!(state.inspectorOpen && state.inspectorTab === 'context'), 'context'));
+
+  // ===== 顶栏/侧栏/全局复制引用与体验栏控件 =====
+  function setSidebarCollapsed(collapsed) {
+    state.sidebarCollapsed = collapsed;
+    root.dataset.sidebar = collapsed ? 'collapsed' : 'open';
+    document.getElementById('btnExpandSidebar').style.display = collapsed ? 'inline-flex' : 'none';
+  }
+  document.getElementById('btnCollapseSidebar').addEventListener('click', () => setSidebarCollapsed(true));
+  document.getElementById('btnExpandSidebar').addEventListener('click', () => setSidebarCollapsed(false));
+  document.getElementById('btnNewChat').addEventListener('click', () => switchToLaunchMode());
+  document.getElementById('btnSettings').addEventListener('click', () => toast('演示：进入独立设置工作台'));
+
+  const sidebarSearch = document.getElementById('sidebarSearch');
+  const searchWrap = document.getElementById('searchWrap');
+  sidebarSearch.addEventListener('input', () => {
+    state.search = sidebarSearch.value;
+    searchWrap.classList.toggle('has-value', state.search.length > 0);
+    renderSidebar();
+  });
+  document.getElementById('searchClear').addEventListener('click', () => {
+    sidebarSearch.value = '';
+    state.search = '';
+    searchWrap.classList.remove('has-value');
+    renderSidebar();
+    sidebarSearch.focus();
+  });
+
+  document.addEventListener('click', (e) => {
+    const copyBtn = e.target.closest?.('[data-copy]');
+    if (copyBtn) {
+      navigator.clipboard?.writeText(copyBtn.dataset.copy).catch(() => {});
+      toast('已复制');
+      return;
+    }
+    const quoteBtn = e.target.closest?.('[data-quote]');
+    if (quoteBtn) {
+      const q = quoteBtn.dataset.quote.split('\n').map((l) => `> ${l}`).join('\n');
+      composerInput.value = composerInput.value ? `${composerInput.value}\n\n${q}\n` : `${q}\n`;
+      autoGrowTextarea();
+      composerInput.focus();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+      e.preventDefault();
+      setSidebarCollapsed(!state.sidebarCollapsed);
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+      e.preventDefault();
+      switchToLaunchMode();
+    }
+  });
+
+  // 体验栏开关
+  document.getElementById('btnReplay').addEventListener('click', () => startStreamingDemo());
+  document.getElementById('btnApproval').addEventListener('click', () => startStreamingDemo('运行对话体验回归测试并检查结果。', true));
+  document.getElementById('btnLaunch').addEventListener('click', () => switchToLaunchMode());
+  document.getElementById('btnTheme').addEventListener('click', () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
+  document.getElementById('btnGlass').addEventListener('click', (e) => {
+    state.glass = state.glass === 'frosted' ? 'solid' : 'frosted';
+    root.dataset.glass = state.glass;
+    e.currentTarget.textContent = state.glass === 'frosted' ? '真玻璃' : '实色降级';
+    e.currentTarget.classList.toggle('active', state.glass === 'frosted');
+  });
+  document.getElementById('btnDetail').addEventListener('click', (e) => {
+    state.detail = state.detail === 'expanded' ? 'compact' : 'expanded';
+    root.dataset.detail = state.detail;
+    e.currentTarget.textContent = state.detail === 'expanded' ? '过程展开' : '紧凑折叠';
+    e.currentTarget.classList.toggle('active', state.detail === 'expanded');
+  });
+  document.getElementById('btnMotion').addEventListener('click', (e) => {
+    state.reduceMotion = !state.reduceMotion;
+    root.dataset.reduceMotion = String(state.reduceMotion);
+    e.currentTarget.classList.toggle('active', state.reduceMotion);
+    drawAllRadars(performance.now());
+  });
+  document.getElementById('btnProtoCollapse').addEventListener('click', () => { root.dataset.proto = 'collapsed'; });
+  document.getElementById('btnProtoExpand').addEventListener('click', () => { root.dataset.proto = 'open'; });
+
+  // ===== 初始化 & URL hash 状态快捷入口（便于多状态视觉复验） =====
+  renderSidebar();
+  renderMainSession();
+  syncModelLabel();
+  syncComposerControls();
+  root.dataset.reduceMotion = String(state.reduceMotion);
+  document.getElementById('btnMotion').classList.toggle('active', state.reduceMotion);
+
+  applyTheme(detectHostTheme(), false);
+  const hash = (location.hash || '').toLowerCase();
+  if (hash) root.dataset.booting = 'true';
+  if (hash.includes('dark')) applyTheme('dark', true);
+  if (hash.includes('solid')) {
+    state.glass = 'solid'; root.dataset.glass = 'solid';
+    document.getElementById('btnGlass').textContent = '实色降级';
+    document.getElementById('btnGlass').classList.remove('active');
+  }
+  if (hash.includes('compact')) {
+    state.detail = 'compact'; root.dataset.detail = 'compact';
+    document.getElementById('btnDetail').textContent = '紧凑折叠';
+    document.getElementById('btnDetail').classList.remove('active');
+  }
+  if (hash.includes('clean')) root.dataset.proto = 'collapsed';
+  if (hash.includes('inspector')) setInspector(true, 'context');
+  if (hash.includes('launch')) switchToLaunchMode();
+  else if (hash.includes('running')) startStreamingDemo('演示运行态：观察 Soft Radar、羽化滚筒、连续扫光与平滑下沉。', false);
+  else if (hash.includes('approval')) switchToChatMode('s-approval', true);
+  if (hash.includes('scrolled')) {
+    requestAnimationFrame(() => {
+      timelineScroll.scrollTop = Math.max(0, timelineScroll.scrollHeight - timelineScroll.clientHeight - 250);
+      autoFollow = false;
+      updateJumpPill();
+    });
+  }
+  if (hash) requestAnimationFrame(() => { delete root.dataset.booting; });
+})();
+</script>
+</body>
+</html>
