@@ -64,23 +64,28 @@
   --rail-line: #E4E4E7;
   --scrim: rgba(15, 23, 42, 0.28);
 
-  /* 玻璃光学令牌（浅色：中性微透 + 清晰镜面高光） */
-  --glass-bar: rgba(255, 255, 255, 0.72);
-  --glass-composer: rgba(255, 255, 255, 0.76);
-  --glass-tray: rgba(246, 246, 248, 0.80);
-  --glass-popover: rgba(255, 255, 255, 0.86);
-  --glass-pill: rgba(255, 255, 255, 0.84);
-  --glass-border: rgba(24, 24, 27, 0.11);
-  --glass-border-focus: rgba(10, 115, 128, 0.45);
-  --glass-focus-ring: 0 0 0 3px rgba(10, 115, 128, 0.12);
-  --glass-hairline: rgba(24, 24, 27, 0.07);
-  --glass-specular: rgba(255, 255, 255, 0.92);
-  --glass-inner-bottom: rgba(24, 24, 27, 0.04);
-  --glass-shadow-composer: 0 12px 34px -8px rgba(15, 25, 28, 0.14), 0 3px 10px rgba(15, 25, 28, 0.06);
-  --glass-shadow-pop: 0 10px 28px -4px rgba(15, 25, 28, 0.15), 0 2px 6px rgba(15, 25, 28, 0.07);
-  --glass-shadow-pill: 0 4px 16px rgba(15, 25, 28, 0.12), 0 1px 3px rgba(15, 25, 28, 0.06);
+  /* 窗口底壳原生毛玻璃令牌（浅色：柔和壁纸透底 + 实体内容纸面） */
+  --chrome-wallpaper:
+    radial-gradient(62% 72% at 6% 12%, rgba(162, 212, 224, 0.72) 0%, rgba(162, 212, 224, 0) 68%),
+    radial-gradient(54% 66% at 18% 92%, rgba(226, 213, 198, 0.68) 0%, rgba(226, 213, 198, 0) 70%),
+    radial-gradient(48% 58% at 92% 8%, rgba(193, 209, 232, 0.62) 0%, rgba(193, 209, 232, 0) 68%),
+    radial-gradient(45% 55% at 88% 90%, rgba(188, 222, 214, 0.56) 0%, rgba(188, 222, 214, 0) 68%),
+    linear-gradient(135deg, #E8EFF2 0%, #EEF0F4 48%, #ECEAE6 100%);
+  --chrome-glass: rgba(246, 247, 249, 0.58);
+  --chrome-divider: rgba(24, 24, 27, 0.08);
+  --chrome-sheet-border: rgba(24, 24, 27, 0.09);
+  --chrome-sheet-shadow: 0 2px 10px rgba(15, 23, 42, 0.06), 0 0 0 0.5px rgba(255, 255, 255, 0.72) inset;
+  --sidebar-hover: rgba(24, 24, 27, 0.06);
+  --sidebar-selected: rgba(255, 255, 255, 0.72);
+  --sidebar-search-bg: rgba(24, 24, 27, 0.055);
+  --focus-border: rgba(10, 115, 128, 0.55);
+  --focus-ring: 0 0 0 3px rgba(10, 115, 128, 0.12);
+  --composer-specular: rgba(255, 255, 255, 0.9);
+  --shadow-composer: 0 10px 28px -10px rgba(15, 25, 28, 0.13), 0 2px 8px rgba(15, 25, 28, 0.05);
+  --shadow-pop: 0 12px 32px -4px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --shadow-pill: 0 4px 14px rgba(15, 23, 42, 0.11), 0 1px 3px rgba(15, 23, 42, 0.06);
   --fade-sheet-0: rgba(255, 255, 255, 0);
-  --fade-sheet-1: rgba(255, 255, 255, 0.34);
+  --fade-sheet-1: rgba(255, 255, 255, 0.92);
 
   /* 语法着色 */
   --syn-kw: #0A6C7A;
@@ -129,23 +134,28 @@
   --rail-line: #2F2F37;
   --scrim: rgba(0, 0, 0, 0.58);
 
-  /* 玻璃光学令牌（深色：透底不发闷 + 顶边细白高光） */
-  --glass-bar: rgba(24, 24, 27, 0.72);
-  --glass-composer: rgba(28, 28, 34, 0.72);
-  --glass-tray: rgba(22, 22, 26, 0.80);
-  --glass-popover: rgba(32, 32, 38, 0.88);
-  --glass-pill: rgba(34, 34, 41, 0.84);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-border-focus: rgba(52, 182, 198, 0.55);
-  --glass-focus-ring: 0 0 0 3px rgba(52, 182, 198, 0.16);
-  --glass-hairline: rgba(255, 255, 255, 0.08);
-  --glass-specular: rgba(255, 255, 255, 0.18);
-  --glass-inner-bottom: rgba(0, 0, 0, 0.25);
-  --glass-shadow-composer: 0 14px 38px -8px rgba(0, 0, 0, 0.58), 0 3px 12px rgba(0, 0, 0, 0.36);
-  --glass-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.32);
-  --glass-shadow-pill: 0 6px 18px rgba(0, 0, 0, 0.44);
+  /* 窗口底壳原生毛玻璃令牌（深色：深邃壁纸透底 + 实体内容纸面） */
+  --chrome-wallpaper:
+    radial-gradient(60% 70% at 6% 14%, rgba(28, 92, 108, 0.56) 0%, rgba(28, 92, 108, 0) 68%),
+    radial-gradient(52% 62% at 18% 92%, rgba(62, 52, 88, 0.44) 0%, rgba(62, 52, 88, 0) 70%),
+    radial-gradient(48% 58% at 92% 8%, rgba(30, 62, 92, 0.48) 0%, rgba(30, 62, 92, 0) 68%),
+    radial-gradient(44% 52% at 88% 92%, rgba(22, 68, 66, 0.40) 0%, rgba(22, 68, 66, 0) 68%),
+    linear-gradient(135deg, #0E1418 0%, #111319 52%, #131116 100%);
+  --chrome-glass: rgba(17, 18, 22, 0.62);
+  --chrome-divider: rgba(255, 255, 255, 0.08);
+  --chrome-sheet-border: rgba(255, 255, 255, 0.09);
+  --chrome-sheet-shadow: 0 4px 18px rgba(0, 0, 0, 0.42), 0 0 0 0.5px rgba(255, 255, 255, 0.06) inset;
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-selected: rgba(255, 255, 255, 0.11);
+  --sidebar-search-bg: rgba(255, 255, 255, 0.065);
+  --focus-border: rgba(52, 182, 198, 0.58);
+  --focus-ring: 0 0 0 3px rgba(52, 182, 198, 0.16);
+  --composer-specular: rgba(255, 255, 255, 0.10);
+  --shadow-composer: 0 12px 32px -10px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.30);
+  --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.60), 0 2px 8px rgba(0, 0, 0, 0.36);
+  --shadow-pill: 0 6px 18px rgba(0, 0, 0, 0.44);
   --fade-sheet-0: rgba(24, 24, 27, 0);
-  --fade-sheet-1: rgba(24, 24, 27, 0.38);
+  --fade-sheet-1: rgba(24, 24, 27, 0.94);
 
   /* 语法着色 */
   --syn-kw: #6AD2DF;
@@ -156,22 +166,23 @@
   --syn-type: #79C0FF;
 }
 
-/* ===== 实色降级模式（对应 Skia / 系统降低透明度） ===== */
-.ql-root[data-glass="solid"] .topbar,
-.ql-root[data-glass="solid"] .composer-shell,
-.ql-root[data-glass="solid"] .composer-tray,
-.ql-root[data-glass="solid"] .glass-popover,
-.ql-root[data-glass="solid"] .jump-pill,
-.ql-root[data-glass="solid"] .proto-float-btn {
+/* ===== 实色降级模式（对应不支持原生窗口材质 / 系统降低透明度） ===== */
+.ql-root[data-glass="solid"] { background: var(--chrome); }
+.ql-root[data-glass="solid"] .window-glass-layer {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  background: var(--chrome);
 }
-.ql-root[data-glass="solid"] .topbar { background: var(--sheet); border-bottom-color: var(--border); }
-.ql-root[data-glass="solid"] .composer-shell { background: var(--raised); border-color: var(--border-strong); }
-.ql-root[data-glass="solid"] .composer-tray { background: var(--subtle); border-color: var(--border); }
-.ql-root[data-glass="solid"] .glass-popover { background: var(--raised); border-color: var(--border-strong); }
-.ql-root[data-glass="solid"] .jump-pill { background: var(--raised); border-color: var(--border-strong); }
-.ql-root[data-glass="solid"] .proto-float-btn { background: var(--raised); border-color: var(--border-strong); }
+.ql-root[data-glass="solid"] .proto-bar { background: var(--chrome); border-bottom-color: var(--border); }
+.ql-root[data-glass="solid"] .sidebar-footer { border-top-color: var(--border-subtle); }
+.ql-root[data-glass="solid"] .workspace-surface {
+  border-color: var(--border);
+  box-shadow: none;
+}
+.ql-root[data-glass="solid"] .session-row.selected { background: var(--selected); }
+.ql-root[data-glass="solid"] .session-row:hover,
+.ql-root[data-glass="solid"] .ws-header:hover { background: var(--hover); }
+.ql-root[data-glass="solid"] .search-input { background: var(--hover); }
 
 /* ===== 减少动效模式 ===== */
 .ql-root[data-reduce-motion="true"] *,
@@ -199,10 +210,19 @@ html, body {
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink);
-  background: var(--chrome);
+  background: var(--chrome-wallpaper);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   position: relative;
+}
+.window-glass-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--chrome-glass);
+  backdrop-filter: blur(48px) saturate(185%);
+  -webkit-backdrop-filter: blur(48px) saturate(185%);
 }
 .ql-root *, .ql-root *::before, .ql-root *::after { box-sizing: border-box; }
 :where(.ql-root) button, :where(.ql-root) input, :where(.ql-root) textarea { font: inherit; color: inherit; }
@@ -224,13 +244,14 @@ html, body {
 .proto-bar {
   height: var(--proto-h);
   flex: 0 0 var(--proto-h);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 0 12px;
-  background: var(--chrome);
-  border-bottom: 1px solid var(--border);
+  background: transparent;
+  border-bottom: 1px solid var(--chrome-divider);
   font-size: 12px;
   color: var(--ink-2);
   white-space: nowrap;
@@ -274,42 +295,55 @@ html, body {
 .proto-float-btn {
   display: none;
   position: fixed;
-  top: 8px;
-  right: 12px;
+  top: 14px;
+  right: 16px;
   z-index: 70;
   height: 28px;
   padding: 0 10px;
   border-radius: 999px;
   font-size: 12px;
   color: var(--ink-2);
-  background: var(--glass-pill);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-pill);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pill);
   align-items: center;
   gap: 5px;
 }
 .proto-float-btn:hover { color: var(--ink); }
 .ql-root[data-proto="collapsed"] .proto-float-btn { display: inline-flex; }
 
-/* ===== 主体三栏工作台 ===== */
+/* ===== 主体工作台（窗口玻璃底壳 + 内嵌圆角实体纸面） ===== */
 .app-shell {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   position: relative;
+  z-index: 1;
   overflow: hidden;
-  background: var(--chrome);
+  padding: 8px 8px 8px 0;
+  background: transparent;
+}
+.ql-root[data-sidebar="collapsed"] .app-shell { padding: 8px; }
+.workspace-surface {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sheet);
+  border: 1px solid var(--chrome-sheet-border);
+  box-shadow: var(--chrome-sheet-shadow);
 }
 
-/* ===== 侧栏（降噪 / 可折叠分组 / 拖拽调宽） ===== */
+/* ===== 侧栏（原生通透毛玻璃底壳 / 降噪 / 可折叠分组 / 拖拽调宽） ===== */
 .sidebar {
   width: var(--sidebar-w);
   flex: 0 0 var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  background: var(--chrome);
+  background: transparent;
   position: relative;
   min-width: 0;
   user-select: none;
@@ -333,11 +367,11 @@ html, body {
 .sidebar-resizer::after {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 8px;
+  bottom: 8px;
   left: 2px;
   width: 1px;
-  background: var(--border);
+  background: transparent;
   transition: background 140ms var(--ease-std), width 140ms var(--ease-std), left 140ms var(--ease-std);
 }
 .sidebar-resizer:hover::after,
@@ -431,7 +465,7 @@ html, body {
   padding: 0 26px 0 30px;
   border-radius: var(--r-sm);
   border: 1px solid transparent;
-  background: var(--hover);
+  background: var(--sidebar-search-bg);
   font-size: 12.5px;
   color: var(--ink);
   transition: background 120ms var(--ease-std), border-color 120ms var(--ease-std);
@@ -439,7 +473,7 @@ html, body {
 .search-input::placeholder { color: var(--muted); }
 .search-input:focus {
   outline: none;
-  background: var(--sheet);
+  background: var(--raised);
   border-color: var(--border-strong);
 }
 .search-clear {
@@ -514,7 +548,7 @@ html, body {
   transition: background 110ms var(--ease-std);
   position: relative;
 }
-.ws-header:hover { background: var(--hover); }
+.ws-header:hover { background: var(--sidebar-hover); }
 .ws-chevron {
   width: 14px;
   height: 14px;
@@ -585,9 +619,9 @@ html, body {
   transition: background 110ms var(--ease-std), color 110ms var(--ease-std);
 }
 .ws-items-inner .session-row { padding-left: 22px; }
-.session-row:hover { background: var(--hover); color: var(--ink); }
+.session-row:hover { background: var(--sidebar-hover); color: var(--ink); }
 .session-row.selected {
-  background: var(--selected);
+  background: var(--sidebar-selected);
   color: var(--ink);
   font-weight: 500;
 }
@@ -633,8 +667,8 @@ html, body {
 
 .sidebar-footer {
   flex: 0 0 auto;
-  padding: 8px 10px;
-  border-top: 1px solid var(--border-subtle);
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--chrome-divider);
   display: flex;
   align-items: center;
 }
@@ -659,7 +693,7 @@ html, body {
   background: var(--success);
 }
 
-/* ===== 主舞台（时间线贯穿顶栏与悬浮输入框背后） ===== */
+/* ===== 主舞台（干净实体内容纸面） ===== */
 .stage {
   flex: 1 1 auto;
   min-width: 0;
@@ -669,7 +703,7 @@ html, body {
   background: var(--sheet);
 }
 
-/* 顶部悬浮玻璃栏 */
+/* 顶部实体栏 */
 .topbar {
   position: absolute;
   top: 0;
@@ -682,10 +716,8 @@ html, body {
   justify-content: space-between;
   gap: 8px;
   padding: 0 12px;
-  background: var(--glass-bar);
-  backdrop-filter: blur(18px) saturate(165%);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  border-bottom: 1px solid var(--glass-hairline);
+  background: var(--sheet);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .topbar-left {
   display: flex;
@@ -1476,7 +1508,7 @@ html, body {
 .assistant-card-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .assistant-card-desc { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
 
-/* ===== 悬浮底部输入区（真局部玻璃 + 一体化单壳 + 上沿托盘） ===== */
+/* ===== 悬浮实体底部输入区（一体化单壳 + 上沿托盘） ===== */
 .composer-dock {
   position: absolute;
   left: 0;
@@ -1485,8 +1517,9 @@ html, body {
   z-index: 25;
   padding: 28px 24px 14px;
   pointer-events: none;
-  background: linear-gradient(to bottom, var(--fade-sheet-0) 0%, var(--fade-sheet-1) 60%, var(--fade-sheet-1) 100%);
+  background: linear-gradient(to bottom, var(--fade-sheet-0) 0%, var(--sheet) 45%, var(--sheet) 100%);
 }
+.ql-root[data-mode="launch"] .composer-dock { background: transparent; }
 .composer-inner {
   max-width: var(--content-max);
   margin: 0 auto;
@@ -1495,7 +1528,7 @@ html, body {
 }
 .ql-root[data-mode="launch"] .composer-inner { max-width: 680px; }
 
-/* 回到底部 / 有新内容 玻璃胶囊 */
+/* 回到底部 / 有新内容 实体胶囊 */
 .jump-pill {
   position: absolute;
   left: 50%;
@@ -1506,11 +1539,9 @@ html, body {
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--glass-pill);
-  backdrop-filter: blur(18px) saturate(165%);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-pill);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pill);
   font-size: 12px;
   font-weight: 500;
   color: var(--ink);
@@ -1539,10 +1570,8 @@ html, body {
   margin: 0 8px -10px;
   padding: 8px 12px 16px;
   border-radius: 14px 14px 0 0;
-  background: var(--glass-tray);
-  backdrop-filter: blur(18px) saturate(165%);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  border: 1px solid var(--glass-border);
+  background: var(--subtle);
+  border: 1px solid var(--border-strong);
   border-bottom: 0;
   font-size: 12px;
   color: var(--ink-2);
@@ -1584,28 +1613,25 @@ html, body {
 .tray-btn:hover { background: var(--hover); }
 .tray-btn.primary { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
 
-/* 单壳悬浮玻璃输入框 */
+/* 单壳实体抬升输入框 */
 .composer-shell {
   position: relative;
   z-index: 2;
   border-radius: var(--r-input);
-  background: var(--glass-composer);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid var(--glass-border);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
   box-shadow:
-    inset 0 1px 0 var(--glass-specular),
-    inset 0 -1px 0 var(--glass-inner-bottom),
-    var(--glass-shadow-composer);
+    inset 0 1px 0 var(--composer-specular),
+    var(--shadow-composer);
   padding: 11px 12px 9px 14px;
   transition: border-color 140ms var(--ease-std), box-shadow 140ms var(--ease-std);
 }
 .composer-shell:focus-within {
-  border-color: var(--glass-border-focus);
+  border-color: var(--focus-border);
   box-shadow:
-    inset 0 1px 0 var(--glass-specular),
-    var(--glass-focus-ring),
-    var(--glass-shadow-composer);
+    inset 0 1px 0 var(--composer-specular),
+    var(--focus-ring),
+    var(--shadow-composer);
 }
 .composer-textarea {
   width: 100%;
@@ -1700,7 +1726,7 @@ html, body {
 }
 .primary-action.stop-mode:hover { opacity: 0.88; }
 
-/* 玻璃浮层菜单 & `/` `@` 补全 */
+/* 实体浮层菜单 & `/` `@` 补全 */
 .glass-popover {
   position: fixed;
   z-index: 80;
@@ -1708,11 +1734,9 @@ html, body {
   max-width: 340px;
   padding: 5px;
   border-radius: var(--r-lg);
-  background: var(--glass-popover);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-pop);
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
   display: none;
 }
 .glass-popover.open { display: block; }
@@ -1872,7 +1896,7 @@ html, body {
   border-radius: var(--r-xl);
   background: var(--raised);
   border: 1px solid var(--border-strong);
-  box-shadow: var(--glass-shadow-pop);
+  box-shadow: var(--shadow-pop);
 }
 .modal-title { font-size: 15px; font-weight: 600; color: var(--ink); margin: 0 0 8px; }
 .modal-body { font-size: 13px; color: var(--ink-2); line-height: 1.55; margin: 0 0 16px; }
@@ -1907,7 +1931,7 @@ html, body {
     right: 0;
     top: 0;
     bottom: 0;
-    box-shadow: var(--glass-shadow-pop);
+    box-shadow: var(--shadow-pop);
   }
 }
 
@@ -1974,6 +1998,7 @@ html, body {
 </svg>
 
 <div id="qlRoot" class="ql-root" data-theme="light" data-glass="frosted" data-detail="expanded" data-reduce-motion="false" data-sidebar="open" data-inspector="closed" data-mode="chat" data-proto="open">
+  <div class="window-glass-layer" aria-hidden="true"></div>
   <!-- 顶部原型体验栏 -->
   <header class="proto-bar">
     <div class="proto-group">
@@ -1993,7 +2018,7 @@ html, body {
       <button id="btnTheme" class="proto-btn" type="button">
         <svg class="ql-svg ql-svg-xs"><use id="themeIconUse" href="#ic-moon"/></svg><span id="themeLabel">深色</span>
       </button>
-      <button id="btnGlass" class="proto-btn active" type="button">真玻璃</button>
+      <button id="btnGlass" class="proto-btn active" type="button">窗口玻璃</button>
       <button id="btnDetail" class="proto-btn active" type="button">过程展开</button>
       <button id="btnMotion" class="proto-btn" type="button">减少动效</button>
       <span class="proto-sep"></span>
@@ -2048,9 +2073,11 @@ html, body {
       <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="调整侧栏宽度"></div>
     </aside>
 
+    <!-- 内嵌圆角实体主工作区 -->
+    <div class="workspace-surface">
     <!-- 主舞台 -->
     <main class="stage">
-      <!-- 顶部悬浮玻璃栏 -->
+      <!-- 顶部实体栏 -->
       <div class="topbar">
         <div class="topbar-left">
           <button id="btnExpandSidebar" class="icon-btn" type="button" title="展开侧栏 (⌘B)" aria-label="展开侧栏" style="display:none">
@@ -2102,7 +2129,7 @@ html, body {
         <div class="launch-assistants" id="launchAssistants"></div>
       </div>
 
-      <!-- 悬浮真玻璃底部输入区 -->
+      <!-- 悬浮实体底部输入区 -->
       <div class="composer-dock">
         <div class="composer-inner">
           <button id="jumpPill" class="jump-pill" type="button">
@@ -2167,25 +2194,26 @@ html, body {
       </div>
       <div id="inspectorBody" class="inspector-scroll"></div>
     </aside>
-  </div>
-</div>
-
-<!-- 统一玻璃浮层菜单 / 补全弹层 -->
-<div id="glassPopover" class="glass-popover" role="menu"></div>
-
-<!-- 确认弹窗（如开启「完全访问」） -->
-<div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
-  <div class="modal-box">
-    <h2 id="modalTitle" class="modal-title"></h2>
-    <p id="modalBody" class="modal-body"></p>
-    <div class="modal-actions">
-      <button id="modalCancel" class="btn-secondary" type="button">取消</button>
-      <button id="modalConfirm" class="btn-primary" type="button">确认</button>
     </div>
   </div>
-</div>
 
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- 统一实体浮层菜单 / 补全弹层 -->
+  <div id="glassPopover" class="glass-popover" role="menu"></div>
+
+  <!-- 确认弹窗（如开启「完全访问」） -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2 id="modalTitle" class="modal-title"></h2>
+      <p id="modalBody" class="modal-body"></p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn-secondary" type="button">取消</button>
+        <button id="modalConfirm" class="btn-primary" type="button">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
 
 <script>
 (() => {
@@ -2729,7 +2757,7 @@ html, body {
     return ft;
   }
 
-  // ===== 渲染默认主会话（内容丰富，首屏底部代码块与正文直接落在真玻璃输入框背后） =====
+  // ===== 渲染默认主会话（示例内容与「窗口底壳毛玻璃 + 实体主纸面/输入区」保持一致） =====
   const timelineInner = document.getElementById('timelineInner');
 
   function renderMainSession() {
@@ -2737,7 +2765,7 @@ html, body {
 
     // 第 1 轮（已完成的完整示例：用户 -> 思考 + 多工具默认展开 -> 正文 + 表格）
     timelineInner.appendChild(buildUserTurn(
-      '梳理一下当前对话框玻璃感不真、侧栏太吵和执行过程折叠过深的问题，给出系统改造方案。',
+      '梳理一下当前工作台玻璃层级、侧栏太吵和执行过程折叠过深的问题，给出系统改造方案。',
       '18:54'
     ));
     const g1 = document.createElement('div');
@@ -2747,9 +2775,9 @@ html, body {
     const a1 = document.createElement('div');
     a1.className = 'assistant-turn';
     const th1 = buildThoughtBlock({
-      heading: '检查叠层结构与光学令牌',
+      heading: '检查窗口底壳与实体纸面层级',
       duration: '2.8s',
-      body: '先检查 conversation_stage.dart 的布局关系。当前时间线和输入框使用 Column 上下拼接，消息不会从输入框下方穿过，所以任何半透明背景都看不到真实折射。\n再核对 sidebar_session_tile.dart 与 turn_activity_bar.dart 的常驻按钮与静态状态点，确定需要收拢的层级与动效时钟。',
+      body: '将原生通透毛玻璃收敛到窗口底壳与侧栏（macOS Vibrancy / Windows Mica・Acrylic），对话舞台、发射台与输入区保持干净实体圆角纸面，避免透底干扰阅读与弹窗辨识。\n再核对 sidebar_session_tile.dart 与 turn_activity_bar.dart 的常驻按钮与静态状态点，确定需要收拢的层级与动效时钟。',
     });
     const pg1 = buildProcessGroup({
       summary: '已思考 2.8s · 读取 3 个文件 · 检索 1 次',
@@ -2765,9 +2793,9 @@ html, body {
         buildToolStep({
           icon: 'ic-search',
           verb: '检索',
-          target: 'BackdropFilter|composer_surface',
+          target: 'window_effect|sidebar_surface',
           stat: '命中 2 处 · 68ms',
-          detailContent: 'apps/client/lib/features/chat/composer_surface.dart:65  final glass = LinearGradient(...);\napps/client/lib/features/chat/composer_surface.dart:83  decoration: BoxDecoration(gradient: glass);',
+          detailContent: 'apps/client/macos/Runner/MainFlutterWindow.swift:24  NSVisualEffectView(material: .sidebar)\napps/client/lib/features/session/sidebar.dart:41  backgroundColor: Colors.transparent;',
         }),
       ],
     });
@@ -2776,28 +2804,28 @@ html, body {
     const prose1 = document.createElement('div');
     prose1.className = 'md-prose';
     prose1.innerHTML = `
-      <p>问题根源集中在<strong>叠层缺失</strong>与<strong>信息层级平均用力</strong>，建议按四条主线同步调整：</p>
+      <p>建议按四条主线同步调整，把<strong>窗口通透感</strong>与<strong>阅读清晰度</strong>彻底解耦：</p>
       <table>
         <thead><tr><th>模块</th><th>改造重点</th><th>预期变化</th></tr></thead>
         <tbody>
-          <tr><td>叠层与玻璃</td><td><code>Column</code> 改为 <code>Stack</code>，局部 <code>BackdropFilter</code></td><td>消息真实穿过悬浮顶栏与输入框下方</td></tr>
+          <tr><td>窗口底壳玻璃</td><td>侧栏与底壳采用原生 Vibrancy / Mica・Acrylic</td><td>柔和透出桌面壁纸，主体圆角纸面清晰浮起</td></tr>
+          <tr><td>实体舞台与输入</td><td>对话页、发射台、输入区与弹窗保持实体表面</td><td>长文高对比阅读，弹窗菜单清晰锐利</td></tr>
           <tr><td>执行过程轨</td><td>步骤默认展开，输出与 Diff 保留二级折叠</td><td>思考与工具轨迹清晰可见，不占满屏</td></tr>
           <tr><td>状态微动效</td><td>羽化滚筒 + 连续扫光 + 同相 Soft Radar</td><td>切换不硬切、不闪烁，有真实运行节奏</td></tr>
-          <tr><td>侧栏降噪</td><td>悬停显操作、可折叠工作区、拖拽调宽</td><td>常驻图标减少，重点聚焦当前会话</td></tr>
         </tbody>
       </table>
     `;
     a1.appendChild(prose1);
-    a1.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 4.6s · 18:54', '问题根源集中在叠层缺失与信息层级平均用力，建议按叠层与玻璃、执行过程轨、状态微动效、侧栏降噪四条主线同步调整。'));
+    a1.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 4.6s · 18:54', '建议按窗口底壳玻璃、实体舞台与输入、执行过程轨、状态微动效四条主线同步调整。'));
     timelineInner.appendChild(a1);
 
     const g2 = document.createElement('div');
     g2.className = 'gap-l';
     timelineInner.appendChild(g2);
 
-    // 第 2 轮（底部包含编辑 Diff 与 Dart 代码块，确保首屏透过悬浮玻璃输入框有丰富层次）
+    // 第 2 轮（展示原生窗口底壳与内嵌实体纸面的层次实现）
     timelineInner.appendChild(buildUserTurn(
-      '把悬浮输入框的真玻璃壳体实现写成 Flutter 示例，同时兼容 Intel Skia 实色降级。',
+      '把窗口底壳透明毛玻璃与内嵌圆角实体纸面的 Flutter 布局示例写出来，同时兼容实色降级。',
       '19:02'
     ));
     const g3 = document.createElement('div');
@@ -2807,9 +2835,9 @@ html, body {
     const a2 = document.createElement('div');
     a2.className = 'assistant-turn';
     const th2 = buildThoughtBlock({
-      heading: '编写模糊壳体与降级分支',
+      heading: '编写底壳透明与降级分支',
       duration: '1.9s',
-      body: '用 ClipRRect 限定 BackdropFilter 区域到圆角输入壳体内，避免大面积实时模糊。通过 useGlass 开关在 Skia 或系统降低透明度时自动切换为高质感实色表面，保留顶部 0.5px 镜面高光与单层细边框。',
+      body: '窗口根部与侧栏在支持原生 Vibrancy / Mica 时保持透明底色，让系统合成器负责低开销背景模糊；右侧主舞台与输入区放进圆角实体容器内，并在降低透明度或不支持平台时一键退回 chrome 实色。',
     });
     const pg2 = buildProcessGroup({
       summary: '已思考 1.9s · 编辑 1 个文件 · 校验 1 次',
@@ -2818,33 +2846,30 @@ html, body {
         buildToolStep({
           icon: 'ic-edit',
           verb: '编辑',
-          target: 'apps/client/lib/features/chat/composer_surface.dart',
-          stat: '<span class="c-add">+28</span> <span class="c-del">-18</span> · 120ms',
+          target: 'apps/client/lib/features/shell/workbench_shell.dart',
+          stat: '<span class="c-add">+24</span> <span class="c-del">-14</span> · 120ms',
           isDiff: true,
           detailContent: [
-            '@@ -63,14 +63,24 @@ Widget build(BuildContext context) {',
-            '-  final glass = LinearGradient(',
-            '-    colors: [Color.lerp(surfaces.raised, tint, 0.65)!, ...],',
+            '@@ -48,12 +48,22 @@ Widget build(BuildContext context) {',
+            '-  return ColoredBox(',
+            '-    color: surfaces.chrome,',
+            '-    child: Row(children: [sidebar, stage]),',
             '-  );',
-            '+  final shell = DecoratedBox(',
-            '+    decoration: BoxDecoration(',
-            '+      color: useGlass ? surfaces.glassComposer : surfaces.raised,',
-            '+      borderRadius: BorderRadius.circular(QingluanRadius.input),',
-            '+      border: Border.all(color: surfaces.glassBorder),',
+            '+  return ColoredBox(',
+            '+    color: useWindowGlass ? Colors.transparent : surfaces.chrome,',
+            '+    child: Padding(',
+            '+      padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),',
+            '+      child: Row(children: [sidebar, InsetSheet(child: stage)]),',
             '+    ),',
-            '+    child: content,',
             '+  );',
-            '+  return useGlass',
-            '+      ? ClipRRect(borderRadius: radius, child: BackdropFilter(filter: blur, child: shell))',
-            '+      : shell;',
           ],
         }),
         buildToolStep({
           icon: 'ic-terminal',
           verb: '运行',
-          target: 'flutter analyze lib/features/chat/',
+          target: 'flutter analyze lib/features/shell/',
           stat: '通过 · 1.4s',
-          detailContent: 'Analyzing chat...\nNo issues found! (ran in 1.4s)',
+          detailContent: 'Analyzing shell...\nNo issues found! (ran in 1.4s)',
         }),
       ],
     });
@@ -2852,37 +2877,43 @@ html, body {
 
     const prose2 = document.createElement('div');
     prose2.className = 'md-prose';
-    prose2.innerHTML = `<p>已将模拟青色渐变替换为<strong>真实局部模糊壳体</strong>，仅对输入框与悬浮胶囊做采样，主阅读区保持实色高对比：</p>`
-      + renderCodeCard('dart', `Widget buildComposerShell({
-  required bool useGlass,
+    prose2.innerHTML = `<p>原生窗口材质由系统合成器驱动，<strong>侧栏与窗口边框柔和透出桌面壁纸</strong>，主阅读区、发射台、输入区与弹窗均保持高对比实体表面：</p>`
+      + renderCodeCard('dart', `Widget buildWorkbenchShell({
+  required bool useWindowGlass,
   required QingluanSurfaceColors surfaces,
-  required Widget child,
+  required Widget sidebar,
+  required Widget stage,
 }) {
-  final radius = BorderRadius.circular(QingluanRadius.input);
-  final surface = DecoratedBox(
-    decoration: BoxDecoration(
-      color: useGlass ? surfaces.glassComposer : surfaces.raised,
-      borderRadius: radius,
-      border: Border.all(color: surfaces.glassBorder),
-      boxShadow: surfaces.composerShadow,
-    ),
-    child: child,
-  );
-  if (!useGlass) return surface;
-  return ClipRRect(
-    borderRadius: radius,
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-      child: surface,
+  return ColoredBox(
+    color: useWindowGlass ? Colors.transparent : surfaces.chrome,
+    child: Row(
+      children: [
+        sidebar,
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: surfaces.sheet,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: surfaces.sheetBorder),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: stage,
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }`)
-      + `<p>滚动上方历史内容时，正文与表格会自然经过顶栏与输入框后方并柔和折射；在 <code>实色降级</code> 模式下则会退回清晰的抬升面板与单层细描边。</p>`;
+      + `<p>可以在上方体验栏切换<strong>窗口玻璃 / 实色降级</strong>对比效果，或进入<strong>发射台</strong>检查浅色与深色下的选择器弹窗可读性。</p>`;
     a2.appendChild(prose2);
-    a2.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 3.8s · 19:02', '已将模拟青色渐变替换为真实局部模糊壳体，仅对输入框与悬浮胶囊做采样。'));
+    a2.appendChild(buildAssistantFooter('默认助手 · Claude Sonnet · 3.8s · 19:02', '原生窗口材质由系统合成器驱动，侧栏与窗口边框柔和透出桌面壁纸，主阅读区与输入区保持高对比实体表面。'));
     timelineInner.appendChild(a2);
 
-    // 滚动到底部但让代码块自然处于悬浮输入框背后
     requestAnimationFrame(() => {
       timelineScroll.scrollTop = timelineScroll.scrollHeight;
       updateJumpPill();
@@ -3097,7 +3128,7 @@ html, body {
           <tr><td>执行柔光扫过</td><td><code>145pt/s</code> · 连续相位</td><td>切词不跳回起点</td></tr>
           <tr><td>回合落地交接</td><td><code>280ms</code> 稳态等待</td><td>落定后再淡入操作栏</td></tr>
         </tbody></table>` },
-        { tag: 'p', html: '你可以在上方体验栏实时切换<strong>过程展开 / 紧凑折叠</strong>和<strong>真玻璃 / 实色降级</strong>，或尝试在代码框内滚动（不会打断主时间线自动跟随）。' },
+        { tag: 'p', html: '你可以在上方体验栏实时切换<strong>过程展开 / 紧凑折叠</strong>和<strong>窗口玻璃 / 实色降级</strong>，或尝试在代码框内滚动（不会打断主时间线自动跟随）。' },
       ];
 
       for (const blk of blocks) {
@@ -3545,6 +3576,7 @@ html, body {
   function closePopover() {
     popover.classList.remove('open');
     popover.innerHTML = '';
+    popover.style.minWidth = '';
     if (activeMenuOwner) { activeMenuOwner.classList.remove('menu-open'); activeMenuOwner = null; }
     state.popoverType = null;
     state.popoverItems = [];
@@ -3862,7 +3894,7 @@ html, body {
   document.getElementById('btnGlass').addEventListener('click', (e) => {
     state.glass = state.glass === 'frosted' ? 'solid' : 'frosted';
     root.dataset.glass = state.glass;
-    e.currentTarget.textContent = state.glass === 'frosted' ? '真玻璃' : '实色降级';
+    e.currentTarget.textContent = state.glass === 'frosted' ? '窗口玻璃' : '实色降级';
     e.currentTarget.classList.toggle('active', state.glass === 'frosted');
   });
   document.getElementById('btnDetail').addEventListener('click', (e) => {
